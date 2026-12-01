@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, BrowserWindow, ipcMain, safeStorage, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, safeStorage, dialog, shell, desktopCapturer } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
@@ -11,7 +11,8 @@ const { spawn } = require('node:child_process');
 const readline = require('node:readline');
 const { pairingClient, CODE } = require('./windows-teacher-pair-code.cjs');
 const { callHost, callPairHandshake, endpoint, PORT } = require('./windows-teacher-tls.cjs');
-const { atomicJson, PREFIX, DISCOVER } = require('./windows-teacher-service.cjs');
+const { createTeacherCollection } = require('./windows-teacher-collection.cjs');
+const { atomicJson, PREFIX, DISCOVER, WORKSPACE_READS } = require('./windows-teacher-service.cjs');
 const { lanDiscoveryBroadcastTargets } = require('./lan-discovery.cjs');
 const { manage } = require('./windows-teacher-agent-install.cjs');
 const { stageTerminalUpload, readTerminalUploadQueue, writeTerminalUploadQueue, verifyTerminalStagedCopy,
@@ -24,7 +25,7 @@ if (isolated) {
   app.setPath('userData', isolated);
 }
 const providers = ['codex', 'workbuddy'];
-let window, localServer, localToken, draining, draft = [];
+let window, localServer, localToken, draining;
 const root = () => app.getPath('userData');
 const configFile = () => path.join(root(), 'connection.json');
 const queueFile = () => path.join(root(), 'uploads.json');
@@ -144,7 +145,7 @@ async function connect(input) {
     result = await register();
   }
   save({ ...connection, deviceId, credential: encrypted(token) });
-  draft = [];
+  collection.stopCapture();
   return result;
 }
 
@@ -264,7 +265,7 @@ function setQueueItem(item, changes) {
 }
 function uploadRoute(item) {
   return PREFIX + '/upload?' + new URLSearchParams({ studentId: item.studentId,
-    projectId: item.target.type === 'project' ? item.target.id : '', uploadId: item.uploadId, filename: item.filename });
+    projectId: item.target.type === 'project' ? item.target.id : '', uploadId: item.uploadId, filename: item.filename, sourceType: item.sourceType });
 }
 async function flush() {
   if (draining) return draining;
@@ -302,46 +303,65 @@ async function flush() {
   return draining;
 }
 
-async function stage(input) {
+async function authorizeTarget(input) {
   const config = readConfig();
-  const status = await statusFor(config);
   const connection = host(config);
-  const student = encodeURIComponent(input.studentId);
-  if (input.projectId) {
-    const projects = await callHost(connection, PREFIX + '/student/' + student + '/projects');
-    if (!projects.projects.some(project => project.id === input.projectId && project.status !== 'sealed')) throw Error('项目不可写。');
-  } else {
-    const students = await callHost(connection, PREFIX + '/students');
-    if (!students.students.some(item => item.studentId === input.studentId)) throw Error('学生未获授权。');
+  const [status, directory] = await Promise.all([statusFor(config), callHost(connection, PREFIX + '/students', { timeoutMs: 6500 })]);
+  if (status.status !== 'active') throw Error('设备尚未获得授权。');
+  const student = directory.students.find(item => item.studentId === input.studentId);
+  if (!student) throw Error('学生未获授权。');
+  let projectName = '';
+  const projectId = String(input.projectId || '');
+  if (projectId) {
+    const projects = await callHost(connection, PREFIX + '/student/' + encodeURIComponent(student.studentId) + '/projects', { timeoutMs: 6500 });
+    const project = projects.projects.find(item => item.id === projectId && item.status !== 'sealed');
+    if (!project) throw Error('项目未获授权或已封存。');
+    projectName = project.name;
   }
-  if (!draft.length || draft.some(item => item.studentId !== input.studentId || item.projectId !== input.projectId ||
-      item.deviceId !== config.deviceId || item.dataGeneration !== status.dataGeneration)) throw Error('上传目标已变化，请重新选择资料。');
-  for (const item of draft) {
-    stageTerminalUpload({
-      sourcePath: item.file, queuePath: queueFile(), stagingDir: path.join(root(), 'upload-staging'), uploadId: item.uploadId,
-      hostId: status.hostId, dataGeneration: status.dataGeneration, hostUrl: config.address, deviceId: config.deviceId,
-      studentId: input.studentId, target: { type: input.projectId ? 'project' : 'student', id: input.projectId || input.studentId, studentId: input.studentId },
-      sourceType: 'windows_teacher_terminal',
-    });
-  }
-  draft = [];
-  void flush().catch(() => {});
-  return visibleQueue(config);
+  if (config.deviceId !== readConfig()?.deviceId) throw Error('连接已变化，请重新选择目标。');
+  return { hostId: status.hostId, dataGeneration: status.dataGeneration, deviceId: config.deviceId, hostUrl: config.address,
+    studentId: student.studentId, studentName: student.name, projectId, projectName };
 }
+
+function stageFiles(target, items) {
+  for (const item of items) stageTerminalUpload({
+    sourcePath: item.file, queuePath: queueFile(), stagingDir: path.join(root(), 'upload-staging'), uploadId: item.uploadId,
+    hostId: target.hostId, dataGeneration: target.dataGeneration, hostUrl: target.hostUrl, deviceId: target.deviceId,
+    studentId: target.studentId, target: { type: target.projectId ? 'project' : 'student', id: target.projectId || target.studentId, studentId: target.studentId },
+    sourceType: item.sourceType,
+  });
+  void flush().catch(() => {});
+  return visibleQueue();
+}
+
+async function captureScreenshot(sourceId) {
+  if (typeof sourceId !== 'string' || !/^(?:screen|window):/.test(sourceId)) throw Error('请选择采集屏幕或窗口。');
+  const sources = await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 1920, height: 1080 } });
+  const source = sources.find(item => item.id === sourceId);
+  if (!source || source.thumbnail.isEmpty()) throw Error('该屏幕或窗口当前不可截取。');
+  return source.thumbnail.toPNG();
+}
+
+const collection = createTeacherCollection({ root, authorize: authorizeTarget, config: readConfig, stageFiles, screenshot: captureScreenshot });
 
 async function action(input) {
   const config = readConfig();
   switch (input.action) {
-    case 'snapshot': return { connection: publicConfig(config), enabled: Boolean(localServer), agents: installers(), uploads: visibleQueue(config) };
+    case 'snapshot': return { connection: publicConfig(config), enabled: Boolean(localServer), capture: collection.state({ studentId: '', projectId: '' }).capture, agents: installers(), uploads: visibleQueue(config) };
     case 'discover': return discover();
     case 'pair': return connect(input);
     case 'relocate': return relocate(input.address);
     case 'status': return statusFor(config);
     case 'students': return callHost(host(config), PREFIX + '/students');
     case 'read': {
-      if (!['archives', 'growth', 'projects', 'project-files', 'project-file', 'reports'].includes(input.section)) throw Error('资料类别无效。');
+      if (!WORKSPACE_READS.has(input.section)) throw Error('资料类别无效。');
       const encoded = [input.studentId, input.section, input.item].filter(Boolean).map(encodeURIComponent).join('/');
       return callHost(host(config), PREFIX + '/student/' + encoded + '?' + new URLSearchParams({ file: input.file || '', ...(input.offset === undefined ? {} : { offset: input.offset, contentHash: input.contentHash || '' }) }));
+    }
+    case 'open-link': {
+      const url = new URL(input.url);
+      if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) throw Error('不支持此链接。');
+      return shell.openExternal(url.href);
     }
     case 'enable-agent': await startMcp(); return true;
     case 'disable-agent': await stopMcp(); return false;
@@ -361,15 +381,26 @@ async function action(input) {
       fs.renameSync(temporary, script);
       return manage(options, 'install');
     }
+    case 'collection-state': return collection.state(input);
     case 'pick-files': {
-      const status = await statusFor(config);
-      if (status.status !== 'active') throw Error('设备待审批。');
-      const selected = await dialog.showOpenDialog(window, { properties: ['openFile', 'multiSelections'] });
-      draft = selected.filePaths.map(file => ({ file, deviceId: config.deviceId, dataGeneration: status.dataGeneration,
-        studentId: input.studentId, projectId: input.projectId, uploadId: crypto.randomUUID() }));
-      return draft.map(item => path.basename(item.file));
+      const filters = input.kind === 'images' ? [{ name: '图片', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif'] }] : undefined;
+      const selection = await dialog.showOpenDialog(window, { properties: ['openFile', 'multiSelections'], ...(filters ? { filters } : {}) });
+      return selection.canceled ? collection.state(input) : collection.addFiles(input, selection.filePaths, input.kind);
     }
-    case 'stage': return stage(input);
+    case 'add-conversation': return collection.addConversation(input);
+    case 'capture-sources': {
+      const sources = await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 0, height: 0 } });
+      return sources.map(item => ({ id: item.id, name: item.name }));
+    }
+    case 'capture-screen': return collection.startCapture(input, input.continuous === true);
+    case 'stop-capture': collection.stopCapture(); return collection.state(input);
+    case 'configure-auto': {
+      const selection = await dialog.showOpenDialog(window, { properties: ['openDirectory'] });
+      return selection.canceled ? collection.state(input) : collection.configureAuto(input, selection.filePaths[0]);
+    }
+    case 'disable-auto': return collection.disableAuto(input);
+    case 'discard-draft': return collection.discard(input);
+    case 'stage': return collection.submit(input);
     case 'retry': await flush(); return visibleQueue(config);
     default: throw Error('未知操作。');
   }
@@ -392,7 +423,9 @@ else {
     void window.loadFile(path.join(__dirname, '..', 'dist-teacher', 'teacher.html'));
     const retry = setInterval(() => { void flush().catch(() => {}); }, 20000);
     retry.unref();
-    app.once('will-quit', () => { clearInterval(retry); void stopMcp(); });
+    const automatic = setInterval(() => { void collection.tickAuto().catch(() => {}); }, 12000);
+    automatic.unref();
+    app.once('will-quit', () => { clearInterval(retry); clearInterval(automatic); collection.stopCapture(); void stopMcp(); });
   });
   app.on('window-all-closed', () => app.quit());
 }

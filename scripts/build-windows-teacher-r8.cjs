@@ -13,7 +13,7 @@ const teacherVersion = require('../windows-teacher-version.json');
 const source = path.resolve(process.env.EDU_R8_STAGE || path.join(process.env.LOCALAPPDATA || os.tmpdir(),
   'AI-Education-Manager', 'release-stage', '0.24.6-local-routing-r8-recovery'));
 const r8Exe = process.env.EDU_R8_EXE || 'D:/AI-Education-Manager/src/smart-inbox-automation/release/windows/candidates/local-routing-r8-recovery/AI-edu-manager-console-Windows-0.24.6-local-routing-r8-recovery.exe';
-const output = path.resolve(process.env.EDU_TEACHER_OUT || path.join(root, 'release/windows-teacher/candidates/r8-teacher-r2'));
+const output = path.resolve(process.env.EDU_TEACHER_OUT || path.join(root, 'release/windows-teacher/candidates/r8-teacher-r3'));
 const builder = createRequire(require.resolve('electron-builder'));
 const asar = createRequire(builder.resolve('app-builder-lib'))('@electron/asar');
 const electronVersion = require('electron/package.json').version;
@@ -26,7 +26,7 @@ const hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).d
 const write = (file, value) => fs.writeFileSync(file, JSON.stringify(value, null, 2) + '\n');
 const info = {
   schema: 'edu-manager.windows-teacher-candidate.v1',
-  teacherTag: 'r8-teacher-r2',
+  teacherTag: 'r8-teacher-r3',
   sourceCommit: 'da1c4bbdb5319d69e5982eaa91eadfe28939de7c',
   r8SourceAudit: '164F9783408961D5662B8543FCBFD21AA3697B3E22C24103A3850F3032D7DA72',
   r8ExeSha256: '3EAC28065A700C70A62843ACED05FC653C57A70DF73BB3D9C4C53C38AD7DADEF',
@@ -41,6 +41,30 @@ function copy(file, to) {
   fs.mkdirSync(path.dirname(to), { recursive: true });
   fs.copyFileSync(file, to);
 }
+function stageHostConnection(stage) {
+  const dist = path.join(stage, 'dist');
+  const markup = fs.readFileSync(path.join(root, 'electron/windows-teacher-host.html'), 'utf8');
+  const styles = markup.match(/<style>([\s\S]*?)<\/style>/)?.[1];
+  const body = markup.match(/<body>([\s\S]*?)<script src="windows-teacher-host-ui\.js"/)?.[1];
+  if (!styles || !body) throw Error('教师设备管理模板缺失。');
+  const html = '<style>' + styles + '.teacher-embedded{color:#2c1634;font:inherit}.teacher-embedded>h1{display:none}</style>' +
+    '<div class="teacher-embedded">' + body + '</div>';
+  const adapter = fs.readFileSync(path.join(root, 'electron/windows-teacher-connection.js'), 'utf8');
+  const placeholder = "/* teacher-admin-template */ ''";
+  if (adapter.split(placeholder).length !== 2) throw Error('主机连接页嵌入入口不唯一。');
+  fs.writeFileSync(path.join(dist, 'windows-teacher-connection.js'), adapter.replace(placeholder, () => JSON.stringify(html)));
+  copy(path.join(root, 'electron/windows-teacher-connection.css'), path.join(dist, 'windows-teacher-connection.css'));
+  copy(path.join(root, 'electron/windows-teacher-host-ui.js'), path.join(dist, 'windows-teacher-host-ui.js'));
+  const index = path.join(dist, 'index.html');
+  const original = fs.readFileSync(index, 'utf8');
+  if (original.split('</head>').length !== 2) throw Error('r8 主界面 HTML 入口不唯一。');
+  const includes = '<link rel="stylesheet" href="./windows-teacher-connection.css">' +
+    '<script defer src="./windows-teacher-host-ui.js"></script><script defer src="./windows-teacher-connection.js"></script>';
+  fs.writeFileSync(index, original.replace('</head>', includes + '</head>'));
+  const connectionPreload = fs.readFileSync(path.join(root, 'electron/windows-teacher-connection-preload.cjs'), 'utf8');
+  fs.appendFileSync(path.join(stage, 'electron/preload.cjs'), '\n;' + connectionPreload);
+}
+
 function stagePairingRuntime(stage) {
   esbuild.buildSync({
     entryPoints: [path.join(root, 'electron/windows-teacher-pair-code.cjs')],
@@ -86,11 +110,12 @@ function build() {
       copy(path.join(root, 'electron', name), path.join(hostStage, 'electron', name));
     }
     stagePairingRuntime(hostStage);
+    stageHostConnection(hostStage);
     for (const directory of ['material-pdf-runtime', 'inbox-model-runtime']) {
       fs.cpSync(path.join(source, 'out/win-unpacked/resources', directory), path.join(hostStage, directory), { recursive: true });
     }
     copy(path.join(source, 'public/brand/robogala.ico'), path.join(hostStage, 'public/brand/robogala.ico'));
-    const hostName = 'AI-edu-manager-console-Windows-0.24.6-r8-teacher-r2.exe';
+    const hostName = 'AI-edu-manager-console-Windows-0.24.6-r8-teacher-r3.exe';
     stagePackage.build.win.artifactName = hostName;
     write(path.join(hostStage, 'package.json'), stagePackage);
     run(['--check', hostEntry]);
@@ -104,7 +129,7 @@ function build() {
     fs.mkdirSync(teacherStage, { recursive: true });
     const vite = path.join(path.dirname(require.resolve('vite/package.json')), 'bin/vite.js');
     run([vite, 'build', '--config', 'vite.teacher.config.ts', '--outDir', path.join(teacherStage, 'dist-teacher'), '--emptyOutDir']);
-    for (const name of ['main', 'preload', 'mcp', 'tls', 'service']) copy(path.join(root, 'electron', 'windows-teacher-' + name + '.cjs'),
+    for (const name of ['main', 'preload', 'mcp', 'tls', 'service', 'collection']) copy(path.join(root, 'electron', 'windows-teacher-' + name + '.cjs'),
       path.join(teacherStage, 'electron', 'windows-teacher-' + name + '.cjs'));
     for (const name of ['lan-discovery.cjs', 'terminal-upload.cjs', 'student-upload-receipt.cjs']) {
       copy(path.join(root, 'electron', name), path.join(teacherStage, 'electron', name));
@@ -113,7 +138,7 @@ function build() {
     esbuild.buildSync({ entryPoints: [path.join(root, 'electron/windows-teacher-agent-install.cjs')],
       outfile: path.join(teacherStage, 'electron/windows-teacher-agent-install.cjs'), bundle: true, platform: 'node', target: 'node22', format: 'cjs' });
     copy(path.join(source, 'public/brand/robogala.ico'), path.join(teacherStage, 'robogala.ico'));
-    const teacherName = 'AI-edu-manager-teacher-terminal-Windows-' + teacherVersion.versionName + '-r8-r2-Setup.exe';
+    const teacherName = 'AI-edu-manager-teacher-terminal-Windows-' + teacherVersion.versionName + '-r8-r3-Setup.exe';
     write(path.join(teacherStage, 'package.json'), {
       name: 'edu-manager-windows-teacher-terminal', private: true, description: 'AI Education Manager Windows Teacher Terminal',
       author: 'Robogala', version: teacherVersion.versionName, main: 'electron/windows-teacher-main.cjs', build: {

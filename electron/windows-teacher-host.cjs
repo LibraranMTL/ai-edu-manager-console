@@ -3,6 +3,8 @@
 const path = require('node:path');
 const fs = require('node:fs');
 const os = require('node:os');
+const { pathToFileURL } = require('node:url');
+const { createHash } = require('node:crypto');
 const { BrowserWindow, ipcMain, safeStorage } = require('electron');
 const { createTeacherService, atomicJson } = require('./windows-teacher-service.cjs');
 const { CAPABILITIES } = require('./agent-capability-contract.cjs');
@@ -42,19 +44,38 @@ function attachWindowsTeacherHost(options) {
           setHeader() {},
           end(body) { response = JSON.parse(body); },
         };
-        if (section === 'archives') {
-          if (item) await options.archiveFile(req, captured, studentId, query);
-          else await options.archives(req, captured, studentId);
+        if (section === 'archive-file' || section === 'archives' && item) await options.archiveFile(req, captured, studentId, query);
+        else if (section === 'archives') await options.archives(req, captured, studentId);
+        else if (section === 'growth') await options.growth(req, captured, studentId);
+        else if (section === 'project-files') await options.projectFiles(req, captured, projectId);
+        else if (section === 'project-file') await options.projectFile(req, captured, projectId, query);
+        else if (section === 'project-report') await options.projectReport(req, captured, projectId, studentId);
+        else if (section === 'growth-weeks' || section === 'growth-image') await options.weeklyGrowth(req, captured, item || '', studentId);
+        else if (['guidance', 'topics', 'competitions'].includes(section)) await options.planning(req, captured, section, studentId);
+
+        const fallback = section === 'growth-image' && status === 409 ? '周图已更新，请刷新后重试。' : '所选资料暂不可读取。';
+        if (status >= 400 || !response || response.ok === false) throw Object.assign(Error(fallback), {
+          status: status >= 400 ? status : 500, code: response?.code || 'READ_FAILED',
+        });
+        if (section === 'archives' && !item || section === 'project-files') {
+          return { ok: true, files: (response.files || []).filter(file => typeof file.path === 'string' && file.path)
+            .map(({ name, title, path }) => ({ name: name || title || path, path })) };
         }
-        if (section === 'growth') await options.growth(req, captured, studentId);
-        if (section === 'project-files') await options.projectFiles(req, captured, projectId);
-        if (section === 'project-file') await options.projectFile(req, captured, projectId, query);
-        if (status >= 400 || !response) throw Object.assign(Error('所选资料暂不可读取。'), { status: status >= 400 ? status : 500, code: 'READ_FAILED' });
-        if (section === 'archives' || section === 'project-files') {
-          return { ok: true, files: (response.files || []).map(({ name, title, path }) => ({ name: name || title || path, path })) };
+        if (section === 'growth') return { ok: true, growth: response };
+        if (section === 'growth-image') {
+          const imageBase64 = String(response.imageBase64 || '');
+          const bytes = Buffer.from(imageBase64, 'base64');
+          if (response.mimeType !== 'image/png' || bytes.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a' ||
+              response.sha256 && createHash('sha256').update(bytes).digest('hex') !== response.sha256.toLowerCase()) {
+            throw Object.assign(Error('主机暂未生成可查看的周增长图。'), { status: 409, code: 'WEEKLY_IMAGE_UNAVAILABLE' });
+          }
+          return { ok: true, imageBase64, week: response.week, generatedAt: response.generatedAt, mimeType: 'image/png' };
         }
-        if (section === 'growth') return { ok: true, summary: response.summary || response.markdown || response };
-        return { ok: true, content: response.content || '' };
+        if (section === 'growth-weeks') return { ok: true, weeks: response.weeks, currentWeek: response.currentWeek };
+        if (['guidance', 'topics', 'competitions'].includes(section)) return { ok: true, current: response.current,
+          needsRefresh: response.needsRefresh, configurationWarning: response.configurationWarning };
+        return { ok: true, content: response.content || '', ...(section === 'project-report' ?
+          { status: response.status, updatedAt: response.updatedAt } : {}) };
       } finally { contexts.delete(req); }
     },
     async upload(req, res, url, target) {
@@ -66,7 +87,7 @@ function attachWindowsTeacherHost(options) {
       query.searchParams.set('studentId', target.studentId);
       query.searchParams.set('targetType', target.projectId ? 'project' : 'student');
       query.searchParams.set('targetId', target.projectId || target.studentId);
-      query.searchParams.set('sourceType', 'windows_teacher_terminal');
+      query.searchParams.set('sourceType', target.sourceType);
       try {
         if (req.method === 'GET') return await options.receipt(req, res, query);
         if (target.projectId) return await options.uploadProject(req, res, target.projectId, query);
@@ -76,14 +97,18 @@ function attachWindowsTeacherHost(options) {
   });
 
   function interfaces() {
-    return Object.values(os.networkInterfaces()).flat().filter(i => i?.family === 'IPv4' && !i.internal)
+    return Object.values(os.networkInterfaces()).flat().filter(i => i?.family === 'IPv4' && !i.internal && !i.address.startsWith('169.254.'))
       .map(i => 'https://' + i.address + ':' + service.snapshot().port);
   }
 
   function status() { return { ...service.snapshot(), addresses: [...new Set(interfaces())] }; }
 
   ipcMain.handle('windows-teacher-host:action', async (event, input) => {
-    if (!window || event.sender !== window.webContents || event.senderFrame !== window.webContents.mainFrame) throw Error('无权操作。');
+    const owners = [window, options.mainWindow?.()].filter(item => item && !item.isDestroyed());
+    const trusted = [pathToFileURL(path.join(__dirname, 'windows-teacher-host.html')).href,
+      pathToFileURL(path.join(__dirname, '..', 'dist', 'index.html')).href];
+    if (!owners.some(item => event.sender === item.webContents && event.senderFrame === item.webContents.mainFrame)
+        || !trusted.includes(event.senderFrame?.url)) throw Error('无权操作。');
     switch (input.action) {
       case 'start':
         await service.start();

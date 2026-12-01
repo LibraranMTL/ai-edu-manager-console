@@ -13,6 +13,11 @@ const DISCOVER = 'AI_EDU_WINDOWS_TEACHER_V1';
 const DEVICE = /^win-teacher-[a-f0-9-]{36}$/;
 const SECRET = /^[a-f0-9]{64}$/;
 const AGENT_READ = new Set(['student.overview', 'knowledge.query', 'archive.list', 'report.list', 'report.read']);
+const WORKSPACE_READS = new Set(['archives', 'archive-file', 'reports', 'growth', 'projects', 'project-files',
+  'project-file', 'project-report', 'guidance', 'topics', 'competitions', 'growth-weeks', 'growth-image']);
+const UPLOAD_SOURCES = new Set(['windows_teacher_terminal', 'windows_teacher_image', 'windows_teacher_screen_capture',
+  'windows_teacher_agent_conversation', 'windows_teacher_auto_delivery']);
+const PROJECT_READS = new Set(['project-files', 'project-file', 'project-report']);
 const MANY_READ = new Set(['student.overview', 'knowledge.query', 'archive.list', 'report.list']);
 const hash = value => crypto.createHash('sha256').update(value).digest('hex');
 const secret = () => crypto.randomBytes(32).toString('hex');
@@ -226,15 +231,15 @@ function createTeacherService(options) {
     }
     if (op === 'students' && parts.length === 1 && req.method === 'GET') return { ok: true, students: scope(device) };
     if (op === 'agent' && parts.length === 1 && req.method === 'POST') return agent(req, device);
-    if (op === 'student' && id && req.method === 'GET' && parts.length <= 4 &&
-      ['', 'archives', 'reports', 'growth', 'projects', 'project-files', 'project-file'].includes(section || '')) {
-      const projectSections = ['project-files', 'project-file'];
-      if (projectSections.includes(section) && !item) throw error(400, 'INVALID_PROJECT');
-      const projectId = projectSections.includes(section) ? item : '';
+    if (op === 'student' && id && req.method === 'GET' && parts.length <= 4 && WORKSPACE_READS.has(section)) {
+      const projectId = PROJECT_READS.has(section) ? item : '';
+      if (PROJECT_READS.has(section) && !projectId) throw error(400, 'INVALID_PROJECT');
       const allowed = access(device, id, projectId);
       if (section === 'projects') return { ok: true, projects: allowed.allowedProjects.map(p => ({ id: String(p.id), name: p.name, status: p.status })) };
-      if (!section) throw error(404, 'NOT_FOUND');
-      const value = await options.read(req, id, section, projectId ? url.searchParams.get('file') || '' : item, projectId, allowed.allowedStudentIds, device.id);
+      const file = url.searchParams.get('file') || '';
+      if (['archive-file', 'project-file'].includes(section) && !file) throw error(400, 'INVALID_DOCUMENT');
+      if (section === 'growth-image' && !/^\d{4}-W\d{2}$/.test(item || '')) throw error(400, 'INVALID_WEEK');
+      const value = await options.read(req, id, section, file || (projectId ? '' : item), projectId, allowed.allowedStudentIds, device.id);
       const refreshed = authenticate(req);
       if (refreshed.revision !== device.revision) throw error(403, 'DEVICE_SCOPE_CHANGED');
       access(refreshed, id, projectId);
@@ -245,6 +250,8 @@ function createTeacherService(options) {
       const projectId = url.searchParams.get('projectId') || '';
       const uploadId = url.searchParams.get('uploadId') || '';
       const filename = url.searchParams.get('filename') || '';
+      const requestedSource = url.searchParams.get('sourceType');
+      const sourceType = UPLOAD_SOURCES.has(requestedSource) ? requestedSource : 'windows_teacher_terminal';
       if (!studentId || !/^[a-f0-9-]{36}$/.test(uploadId)) throw error(400, 'INVALID_UPLOAD');
       if (req.method === 'POST' && (!filename || filename !== path.win32.basename(filename) ||
         !/^[a-f0-9]{64}$/i.test(String(req.headers['x-edu-content-sha256'] || '')) ||
@@ -254,7 +261,7 @@ function createTeacherService(options) {
       if (req.method === 'POST') lanes.set(lane, true);
       try {
         const allowed = access(device, studentId, projectId);
-        await options.upload(req, res, url, { uploadId, filename, studentId, projectId, deviceId: device.id, allowedStudentIds: allowed.allowedStudentIds });
+        await options.upload(req, res, url, { uploadId, filename, studentId, projectId, sourceType, deviceId: device.id, allowedStudentIds: allowed.allowedStudentIds });
       } finally { if (req.method === 'POST') lanes.delete(lane); }
       return;
     }
@@ -307,4 +314,4 @@ function createTeacherService(options) {
     students: currentStudents(), devices: devices().filter(item => item.status !== 'pending' || item.expiresAt > Date.now()).map(visibleDevice) }) };
 }
 
-module.exports = { createTeacherService, atomicJson, PREFIX, DISCOVER };
+module.exports = { createTeacherService, atomicJson, PREFIX, DISCOVER, WORKSPACE_READS };

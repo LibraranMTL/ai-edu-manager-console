@@ -1,5 +1,6 @@
 var windowsTeacherHost = require('./windows-teacher-host.cjs').attachWindowsTeacherHost({
   app,
+  mainWindow: () => mainWindow,
   openAtStartup: hasSingleInstanceLock && app.commandLine.hasSwitch('windows-teacher-settings'),
   root: path.join(app.getPath('userData'), 'windows-teacher'),
   autoStart: !qaIsolated && !localReviewSwitch && !practicePrintHelperMode && hasSingleInstanceLock,
@@ -22,6 +23,9 @@ var windowsTeacherHost = require('./windows-teacher-host.cjs').attachWindowsTeac
   projectFiles: handleProjectArchiveFiles,
   projectFile: handleProjectArchiveFile,
   growth: handleStudentGrowthSummary,
+  projectReport: handleTerminalProjectComprehensiveReport,
+  weeklyGrowth: handleTerminalKnowledgeGrowth,
+  planning: handleTerminalPlanning,
   uploadStudent: handleMaterialUpload,
   uploadProject: handleProjectMaterialUpload,
   receipt: handleUploadReceiptQuery,

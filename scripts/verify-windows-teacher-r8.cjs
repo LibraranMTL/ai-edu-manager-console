@@ -14,6 +14,10 @@ if (![hostExe, teacherExe, reportFile].every(value => value && path.isAbsolute(v
 const hostPort = Number(process.env.EDU_TEACHER_TEST_HOST_PORT || 18779);
 const testRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'edu-teacher-packaged-'));
 const testHome = path.join(testRoot, 'operator-home');
+const preview = process.env.EDU_TEACHER_SCREENSHOTS;
+if (preview) fs.mkdirSync(preview, { recursive: true });
+const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jL2gAAAAASUVORK5CYII=';
+const reportText = '# 合成学情报告\n\n## 学习优势\n\n| 维度 | 依据 |\n| --- | --- |\n| 表达 | **合成示例** |\n\n- 课后整理\n- 每周复盘';
 const output = { scope: '同机隔离 Windows 运行时与合成资料', checks: [], vendors: {}, environment: { physicalSecondPc: false, tailscale: false } };
 const code = 'QA-TEACHER-' + crypto.randomUUID();
 const fixtures = [{ id: 'test-a', name: '合成学生甲' }, { id: 'test-b', name: '合成学生乙' }, { id: 'test-c', name: '未授权学生丙' }];
@@ -141,6 +145,23 @@ async function main() {
     }, hostPort);
   }
   const admin = await adminWindow();
+  const hostPage = host.windows().find(item => item.url().includes('/dist/index.html'));
+  assert.ok(hostPage);
+  const entry = hostPage.getByRole('button', { name: '主机连接', exact: true });
+  if (!await entry.count()) await hostPage.getByRole('button', { name: /系统设置/ }).first().click();
+  await entry.first().click();
+  await hostPage.getByRole('tab', { name: '学生端连接', exact: true }).waitFor();
+  await hostPage.getByRole('heading', { name: '主机连接', level: 1, exact: true }).waitFor();
+  await hostPage.getByText('主机服务', { exact: true }).waitFor();
+  const teacherTab = hostPage.getByRole('tab', { name: '教师端连接', exact: true });
+  await teacherTab.click();
+  await hostPage.getByRole('button', { name: '生成配对码', exact: true }).waitFor();
+  await hostPage.getByText('教师服务已停止').waitFor();
+  assert.equal(await hostPage.getByText('主机服务', { exact: true }).isVisible(), false);
+  if (preview) await hostPage.screenshot({ path: path.join(preview, '主机-教师端连接.png') });
+  await hostPage.getByRole('tab', { name: '学生端连接', exact: true }).click();
+  await hostPage.getByText('主机服务', { exact: true }).waitFor();
+  output.checks.push('实际主机菜单「主机连接」下切换学生端和教师端；教师配对管理在同一页面。');
   await admin.getByText('暂无教师设备或待审批申请。').waitFor();
   await admin.getByRole('button', { name: '启动服务' }).click();
   await admin.getByText('教师服务在线').waitFor();
@@ -182,9 +203,28 @@ async function main() {
     students: () => fixtures, projects: () => [{ id: 'test-project', name: '合成项目', status: 'active', studentIds: ['test-a'] }],
     audit(event, detail) { if (event === 'teacher_agent_read') observed.push(detail); },
     read(req, student, section, item) {
-      if (section === 'archives') return item ? { ok: true, content: student + ' Markdown' } : { ok: true, files: [{ path: '合成资料.md', name: '合成资料' }] };
-      if (section === 'reports') return { ok: true, result: { reports: [{ id: 'profile', title: '整体画像', available: true }] } };
-      return { ok: true, summary: '合成成长模型' };
+      if (section === 'archives') return { ok: true, files: [{ path: '合成目录/合成资料 #1.md', name: '合成资料' }] };
+      if (section === 'archive-file') {
+        assert.equal(item, '合成目录/合成资料 #1.md');
+        return { ok: true, content: '## ' + student + ' Markdown\n\n**档案正文**' };
+      }
+      if (section === 'reports') return item ? { ok: true, result: { content: reportText } }
+        : { ok: true, result: { reports: [{ id: 'profile', title: '整体画像', available: true }] } };
+      if (section === 'growth') return { ok: true, growth: { summary: { evidenceCount: 4 },
+        abilities: [{ name: '能力示例', maturityLabel: '正在形成', trendLabel: '保持稳定', evidenceCount: 4 }],
+        projects: [{ projectName: '合成项目贡献', reviewStatusLabel: '已发布', confirmedEvidenceCount: 1 }],
+        recentEvidence: [{ title: '合成证据', ability: '能力示例', statusLabel: '已确认' }] } };
+      if (section === 'guidance') return { ok: true, current: { findings: ['规划依据示例'], nearTermActions: ['每日练习'],
+        sections: { pathways: { routeOptions: ['升学路线示例'] } } } };
+      if (section === 'topics') return { ok: true, current: { candidates: [{ title: '合成选题', fitReason: '选题理由示例' }] } };
+      if (section === 'competitions') return { ok: true, current: { candidates: [{ name: '合成比赛', matchReasons: ['赛事匹配示例'],
+        officialUrl: 'https://example.test/competition' }] } };
+      if (section === 'project-files') return { ok: true, files: [{ name: '合成项目知识', path: '专题/知识.md' }] };
+      if (section === 'project-file') return { ok: true, content: '## 项目知识正文\n\n- 项目方法示例' };
+      if (section === 'project-report') return { ok: true, content: '## 项目综合报告正文\n\n节选内容', status: 'published' };
+      if (section === 'growth-weeks') return { ok: true, weeks: ['2026-W49'] };
+      if (section === 'growth-image') return { ok: true, imageBase64: png, mimeType: 'image/png' };
+      throw Error('Unexpected fixture section ' + section);
     },
     async upload(req, res, url, target) {
       uploadTrace.push({ method: req.method, studentId: target.studentId, uploadId: target.uploadId });
@@ -243,9 +283,51 @@ async function main() {
   output.checks.push('六位码通过 UDP 发现单一主机并直接连接，重新配对同一主机保留原设备身份。');
   await page.getByRole('heading', { name: '合成学生甲', exact: true }).waitFor();
   assert.equal(await page.getByText('未授权学生丙').count(), 0);
+  const document = page.getByRole('dialog');
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  const button = name => page.getByRole('button', { name, exact: true });
+  const open = async (name, heading) => {
+    await button(name).click();
+    await document.getByRole('heading', { name: heading, exact: true }).waitFor();
+  };
+  const close = () => document.getByRole('button', { name: '关闭详情' }).click();
+  await button('学情报告').click();
+  await open('整体画像', '学习优势');
+  await document.getByRole('table').waitFor();
+  assert.equal(await document.getByRole('columnheader', { name: '维度' }).count(), 1);
+  if (preview) await page.screenshot({ path: path.join(preview, '教师端-学情报告.png') });
+  await page.keyboard.press('Escape');
+  assert.equal(await document.count(), 0);
+  await button('成长档案').click();
+  await page.getByRole('heading', { name: '能力画像' }).waitFor();
+  await page.getByText('合成项目贡献').waitFor();
+  await page.getByText('合成证据', { exact: true }).waitFor();
+  await button('规划与推荐').click();
+  for (const [label, text] of [['成长规划', '升学路线示例'], ['推荐选题', '选题理由示例'], ['推荐比赛', '赛事匹配示例']]) {
+    await page.getByRole('button', { name: new RegExp(label) }).click();
+    await document.getByText(text, { exact: true }).waitFor();
+    await close();
+  }
+  await button('关联项目').click();
+  await button('合成项目').click();
+  await open('合成项目知识', '项目知识正文');
+  await close();
+  await open('查看项目综合报告', '项目综合报告正文');
+  await close();
+  await button('每周知识增长图').click();
+  await button('查看 2026-W49').click();
+  const image = document.getByRole('img', { name: '每周知识增长图 · 2026-W49' });
+  await image.waitFor();
+  await image.evaluate(img => img.decode());
+  await close();
+  await button('教育档案').click();
   await page.getByRole('button', { name: '合成学生乙' }).click();
-  await page.getByRole('button', { name: '合成资料', exact: true }).click();
-  await page.getByText('test-b Markdown').waitFor();
+  await open('合成资料', 'test-b Markdown');
+  await document.getByText('档案正文', { exact: true }).waitFor();
+  await close();
+  assert.deepEqual(pageErrors, []);
+  output.checks.push('打包教师端打开教育档案与学情报告弹窗，渲染标题、表格和列表；成长档案、规划、推荐选题、推荐比赛、项目知识、项目报告与周增长 PNG 全部通过。');
   const file = path.join(testRoot, 'upload-qateacher.txt');
   fs.writeFileSync(file, 'Synthetic Windows Teacher upload');
   await teacher.evaluate(({ dialog }, filePath) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [filePath] }); }, file);
@@ -260,6 +342,42 @@ async function main() {
   assert.ok(uploadTrace.every(item => item.studentId === 'test-b'));
   assert.ok(uploadTrace.filter(item => item.method === 'GET').length >= 2);
   output.checks.push('教师端真实上传流程在服务已接收但响应丢失后核对回执，只投递一次到原学生。');
+  const picture = path.join(testRoot, 'upload-qa.png');
+  fs.writeFileSync(picture, Buffer.from(png, 'base64'));
+  await teacher.evaluate(({ dialog, desktopCapturer, nativeImage }, setup) => {
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [setup.file] });
+    const capture = nativeImage.createFromBitmap(Buffer.from([150, 80, 150, 255]), { width: 1, height: 1 });
+    desktopCapturer.getSources = async () => [{ id: 'screen:qa:0', name: '合成显示器', thumbnail: capture }];
+  }, { file: picture });
+  await button('选择图片').click();
+  await page.getByText('upload-qa.png', { exact: true }).waitFor();
+  await button('屏幕采集 / 截屏').click();
+  await button('截取一张').click();
+  await page.getByText(/^屏幕截屏.*\.png$/).waitFor();
+  await button('导入智能体对话').click();
+  await page.getByLabel('对话标题').fill('合成试验');
+  await page.getByLabel('对话正文').fill('# 合成对话\n\n教师：请比较本周进展。');
+  await button('加入待上传').click();
+  await page.getByText('智能体对话-合成试验.md', { exact: true }).waitFor();
+  if (preview) await page.screenshot({ path: path.join(preview, '教师端-资料上传.png') });
+  await page.getByRole('button', { name: '合成学生甲' }).click();
+  await page.getByRole('heading', { name: '上传到 合成学生甲' }).waitFor();
+  assert.equal(await page.getByText('智能体对话-合成试验.md', { exact: true }).count(), 0);
+  await page.getByRole('button', { name: '合成学生乙' }).click();
+  await page.getByText('智能体对话-合成试验.md', { exact: true }).waitFor();
+  const watched = path.join(testRoot, 'watched-folder');
+  fs.mkdirSync(watched);
+  await teacher.evaluate(({ dialog }, folder) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [folder] }); }, watched);
+  await button('自动投递文件夹').click();
+  page.once('dialog', dialog => void dialog.accept());
+  await button('选择文件夹并启用').click();
+  await page.getByText('正在投递到 合成学生乙 · 学生原始资料库').waitFor();
+  fs.writeFileSync(path.join(watched, 'qa-自动投递.txt'), 'watch acceptance');
+  await page.getByText('qa-自动投递.txt', { exact: true }).waitFor({ timeout: 43000 });
+  assert.equal(uploadTrace.filter(item => item.method === 'POST').length, 2);
+  assert.ok(uploadTrace.every(item => item.studentId === 'test-b'));
+  await button('停止自动投递').click();
+  output.checks.push('打包教师端选择图片、截屏和导入对话生成草稿，切换学生后正确隔离；自动投递文件夹使用固定学生并提交新文件。');
   await page.getByRole('button', { name: '外部 Agent', exact: true }).click();
   await page.getByRole('button', { name: '开启查询' }).click();
   await page.getByText('本机桥接已开启').waitFor();

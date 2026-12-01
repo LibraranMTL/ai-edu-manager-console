@@ -3,9 +3,8 @@
 const path = require('node:path');
 const fs = require('node:fs');
 const os = require('node:os');
-const { BrowserWindow, clipboard, ipcMain, safeStorage } = require('electron');
+const { BrowserWindow, ipcMain, safeStorage } = require('electron');
 const { createTeacherService, atomicJson } = require('./windows-teacher-service.cjs');
-const { endpoint } = require('./windows-teacher-tls.cjs');
 const { CAPABILITIES } = require('./agent-capability-contract.cjs');
 
 function attachWindowsTeacherHost(options) {
@@ -94,16 +93,15 @@ function attachWindowsTeacherHost(options) {
         atomicJson(prefs, { enabled: false });
         await service.stop();
         break;
-      case 'invite': {
-        const address = endpoint(input.address);
-        if (!interfaces().includes(address)) throw Error('请选择主机当前的网络地址。');
-        const invite = service.makeInvite(address);
-        clipboard.writeText(JSON.stringify(invite));
-        return { copied: true, ...status() };
-      }
+      case 'issue-code':
+        await service.start();
+        atomicJson(prefs, { enabled: true });
+        service.issueCode(input);
+        break;
+      case 'cancel-code':
+        service.cancelCode();
+        break;
       case 'update':
-        if (input.revoke !== true && !options.canApprove(service.snapshot().devices.filter(item => item.status === 'active').length,
-          service.snapshot().devices.find(item => item.id === input.id)?.status === 'active')) throw Error('当前许可证无法授权更多设备。');
         service.update(input.id, input);
         break;
       case 'get': break;

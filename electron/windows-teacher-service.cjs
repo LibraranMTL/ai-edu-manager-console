@@ -5,6 +5,7 @@ const https = require('node:https');
 const dgram = require('node:dgram');
 const fs = require('node:fs');
 const path = require('node:path');
+const { createPairingCodes } = require('./windows-teacher-pair-code.cjs');
 const { createIdentity, PORT } = require('./windows-teacher-tls.cjs');
 
 const PREFIX = '/api/windows-teacher/v1';
@@ -51,16 +52,31 @@ function createTeacherService(options) {
   const read = (name, fallback) => fs.existsSync(file(name)) ? JSON.parse(fs.readFileSync(file(name), 'utf8')) : fallback;
   const write = (name, value) => atomicJson(file(name), value);
   const devices = () => read('devices', []);
-  const invitations = new Map();
   const lanes = new Map();
   const sessions = new Map();
-  let server, discovery;
+  let server, discovery, serverCertificate;
   let state = 'stopped';
   const trace = (event, detail) => { try { options.audit?.(event, detail); } catch (cause) { console.warn('教师端审计记录失败：', cause.code || cause.message); } };
   const publicStudent = student => ({ studentId: String(student.id), name: String(student.name), grade: String(student.grade || '') });
   const currentStudents = () => options.students().map(publicStudent);
   const scope = device => currentStudents().filter(item => device.scope === 'all' || device.studentIds.includes(item.studentId));
   const visibleDevice = ({ tokenHash, ...item }) => item;
+
+  function grant(input) {
+    if (!['all', 'selected'].includes(input.scope)) throw error(400, 'INVALID_SCOPE', '请选择学生范围。');
+    const selected = Array.isArray(input.studentIds) ? [...new Set(input.studentIds)] : [];
+    const available = new Set(currentStudents().map(item => item.studentId));
+    if (input.scope === 'selected' && (!selected.length || selected.some(id => !available.has(id)))) {
+      throw error(400, 'INVALID_STUDENT_SELECTION', '请选择有效学生。');
+    }
+    return { scope: input.scope, studentIds: input.scope === 'selected' ? selected : [], agent: input.agent === true };
+  }
+
+  function requireCapacity(stored, existing) {
+    if (options.canApprove && !options.canApprove(stored.filter(item => item.status === 'active').length, existing)) {
+      throw error(403, 'DEVICE_LIMIT_REACHED', '当前许可证无法授权更多设备。');
+    }
+  }
 
   function update(id, input) {
     const stored = devices();
@@ -71,16 +87,8 @@ function createTeacherService(options) {
     const next = { ...previous, revision: previous.revision + 1 };
     if (input.revoke) next.status = 'revoked';
     else {
-      if (!['all', 'selected'].includes(input.scope)) throw error(400, 'INVALID_SCOPE');
-      const selected = Array.isArray(input.studentIds) ? [...new Set(input.studentIds)] : [];
-      const available = new Set(currentStudents().map(item => item.studentId));
-      if (input.scope === 'selected' && (!selected.length || selected.some(id => !available.has(id)))) {
-        throw error(400, 'INVALID_STUDENT_SELECTION', '请选择有效学生。');
-      }
-      next.scope = input.scope;
-      next.studentIds = input.scope === 'selected' ? selected : [];
-      next.agent = input.agent === true;
-      next.status = 'active';
+      requireCapacity(stored, previous.status === 'active');
+      Object.assign(next, grant(input), { status: 'active' });
     }
     write('devices', stored.map(item => item.id === id ? next : item));
     for (const [key, session] of sessions) if (session.deviceId === id) sessions.delete(key);
@@ -96,12 +104,32 @@ function createTeacherService(options) {
     return generated;
   }
 
-  function makeInvite(address) {
+  const pairing = createPairingCodes({
+    saveDevice(input, initialGrant) {
+      if (typeof input.deviceId !== 'string' || !DEVICE.test(input.deviceId) || typeof input.token !== 'string' ||
+        !SECRET.test(input.token) || typeof input.name !== 'string' || !input.name.trim()) {
+        throw error(400, 'INVALID_PAIRING', '设备信息无效。');
+      }
+      const stored = devices();
+      const existing = stored.find(item => item.id === input.deviceId);
+      const tokenHash = hash(input.token);
+      if (existing && (existing.status === 'revoked' || tokenHash !== existing.tokenHash)) {
+        throw error(409, 'PAIR_NEW_DEVICE_REQUIRED', '该设备需要重新登记。');
+      }
+      requireCapacity(stored, existing?.status === 'active');
+      const device = { ...grant(initialGrant), id: input.deviceId, name: input.name.trim().slice(0, 80), tokenHash,
+        revision: (existing?.revision || 0) + 1, status: 'active' };
+      write('devices', stored.filter(item => item.id !== device.id).concat(device));
+      for (const [key, session] of sessions) if (session.deviceId === device.id) sessions.delete(key);
+      trace('teacher_device_active', device.id);
+      return { ok: true, status: device.status };
+    },
+  });
+
+  function issueCode(input) {
     if (state !== 'online') throw Error('请先启动教师连接服务。');
-    const invitation = secret();
-    for (const [key, expires] of invitations) if (expires <= Date.now()) invitations.delete(key);
-    invitations.set(hash(invitation), Date.now() + 5 * 60000);
-    return { schema: 'edu-manager.windows-teacher-invite.v1', address, hostId: options.identity().hostId, cert: identity().cert, invitation };
+    if (!options.ready()) throw Error('主机服务正在初始化或尚未获得授权。');
+    return pairing.issue(grant(input));
   }
 
   function authenticate(req, pending = false) {
@@ -183,26 +211,15 @@ function createTeacherService(options) {
     const parts = url.pathname.slice(PREFIX.length + 1).split('/').map(decodeURIComponent);
     const [op, id, section, item] = parts;
     const identityInfo = options.identity();
-    if (op === 'health' && parts.length === 1 && req.method === 'GET') return { ok: true, protocol: 1, ...identityInfo };
+    if (op === 'health' && parts.length === 1 && req.method === 'GET') return { ok: true, protocol: 1, pairCode: true, ...identityInfo };
     if (!options.ready()) throw error(503, 'HOST_NOT_READY', '主机服务正在初始化或尚未获得授权。');
-    if (op === 'pair' && parts.length === 1 && req.method === 'POST') {
+    if (op === 'pair-code' && parts.length === 2 && req.method === 'POST') {
       const body = await jsonBody(req);
-      if (body.hostId !== identityInfo.hostId || !DEVICE.test(body.deviceId) || !SECRET.test(body.invitation) ||
-        !SECRET.test(body.proof) || typeof body.name !== 'string' || !body.name.trim()) throw error(400, 'INVALID_PAIRING');
-      const tokenHash = hash(body.proof);
-      const existing = devices().find(item => item.id === body.deviceId && item.status !== 'revoked');
-      if (existing && existing.tokenHash === tokenHash && (existing.status === 'active' || existing.expiresAt > Date.now())) return { ok: true, status: existing.status };
-      const key = hash(body.invitation);
-      if (!(invitations.get(key) > Date.now())) throw error(403, 'INVITATION_EXPIRED', '连接邀请已使用或过期，请在主机重新生成。');
-      invitations.delete(key);
-      const stored = devices();
-      if (stored.filter(item => item.status === 'pending' && item.expiresAt > Date.now()).length >= 50) throw error(429, 'TOO_MANY_REQUESTS');
-      const device = { id: body.deviceId, name: body.name.trim().slice(0, 80), status: 'pending', tokenHash,
-        scope: 'selected', studentIds: [], revision: 1, agent: false, expiresAt: Date.now() + 15 * 60000 };
-      write('devices', stored.filter(item => item.id !== device.id && (item.status !== 'pending' || item.expiresAt > Date.now())).concat(device));
-      trace('teacher_device_pending', device.id);
-      return { ok: true, status: 'pending' };
+      if (id === 'start') return pairing.begin({ hostId: identityInfo.hostId, cert: serverCertificate });
+      if (id === 'prove') return pairing.prove(body);
+      if (id === 'finish') return pairing.finish(body);
     }
+    if (op === 'pair' && req.method === 'POST') throw error(410, 'PAIR_USE_CODE', '请升级教师端并使用六位配对码。');
     const device = authenticate(req, op === 'status');
     if (op === 'status' && parts.length === 1 && req.method === 'GET') {
       return { ok: true, protocol: 1, ...identityInfo, status: device.status, scope: device.scope, agent: device.agent, revision: device.revision };
@@ -247,6 +264,7 @@ function createTeacherService(options) {
   async function start() {
     if (server) return;
     const tls = identity();
+    serverCertificate = tls.cert;
     state = 'starting';
     const listener = https.createServer({ ...tls, minVersion: 'TLSv1.2' }, (req, res) => {
       route(req, res).then(value => {
@@ -273,7 +291,7 @@ function createTeacherService(options) {
   }
 
   async function stop() {
-    invitations.clear();
+    pairing.clear();
     sessions.clear();
     if (discovery) { discovery.close(); discovery = undefined; }
     if (server) {
@@ -285,7 +303,7 @@ function createTeacherService(options) {
     state = 'stopped';
   }
 
-  return { start, stop, update, makeInvite, snapshot: () => ({ state, port: server?.address()?.port || options.port || PORT,
+  return { start, stop, update, issueCode, cancelCode: pairing.clear, snapshot: () => ({ state, pairCode: pairing.current(), port: server?.address()?.port || options.port || PORT,
     students: currentStudents(), devices: devices().filter(item => item.status !== 'pending' || item.expiresAt > Date.now()).map(visibleDevice) }) };
 }
 

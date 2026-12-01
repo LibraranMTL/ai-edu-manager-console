@@ -13,9 +13,19 @@ button{cursor:pointer}button:disabled{opacity:.45;cursor:default}label{display:i
 </head>
 <body>
 <h1>Windows 教师设备管理</h1>
-<div class="line"><strong id="state"></strong><button id="toggle"></button><button id="refresh">刷新申请</button></div>
-<p>在教师电脑粘贴本机生成的邀请。收到申请后，核对设备名称并选择它可以访问的学生。</p>
-<div class="line"><select id="address" aria-label="主机地址"></select><button id="invite">复制配对邀请</button></div>
+<div class="line"><strong id="state"></strong><button id="toggle"></button><button id="refresh">刷新设备</button></div>
+<article>
+  <h2>连接一台教师电脑</h2>
+  <p>选好这台设备可访问的学生，生成六位配对码。教师端输入配对码后即可连接。</p>
+  <div class="line">
+    <select id="pair-scope" aria-label="新设备学生范围"><option value="all">全部学生</option><option value="selected">指定学生名单</option></select>
+    <label><input type="checkbox" id="pair-agent"> 允许外部 Agent 只读查询</label>
+  </div>
+  <div id="pair-students" class="roster" hidden></div>
+  <div class="line"><button id="issue">生成配对码</button><button id="cancel" hidden>作废配对码</button></div>
+  <p id="pair-result" role="status" hidden><strong id="pair-code" style="font-size: 28px; letter-spacing: .16em"></strong> <span id="pair-time"></span></p>
+  <label>主机地址（跨网或未发现主机时使用）<select id="address" aria-label="主机地址"></select></label>
+</article>
 <div id="message" role="status"></div>
 <div id="devices"></div>
 <script src="windows-teacher-host-ui.js"></script>

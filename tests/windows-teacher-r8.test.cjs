@@ -7,7 +7,8 @@ const os = require('node:os');
 const path = require('node:path');
 const { randomBytes, randomUUID } = require('node:crypto');
 const { createTeacherService, PREFIX } = require('../electron/windows-teacher-service.cjs');
-const { callHost, createIdentity } = require('../electron/windows-teacher-tls.cjs');
+const { pairingClient, createPairingCodes } = require('../electron/windows-teacher-pair-code.cjs');
+const { callHost, callPairHandshake, createIdentity } = require('../electron/windows-teacher-tls.cjs');
 const { manage } = require('../electron/windows-teacher-agent-install.cjs');
 const { tools } = require('../electron/windows-teacher-mcp.cjs');
 
@@ -37,20 +38,27 @@ test('HTTPS teacher device can only query current scoped students, with immediat
   t.after(async () => { await host.stop(); fs.rmSync(root, { recursive: true, force: true }); });
   await host.start();
   const address = 'https://127.0.0.1:' + host.snapshot().port;
-  const invite = host.makeInvite(address);
-  const connection = { address, cert: invite.cert, token: secret() };
+  const code = host.issueCode({ scope: 'selected', studentIds: ['a', 'b'], agent: true }).code;
+  const challenge = await callPairHandshake(address, 'start', {});
+  const connection = { address, cert: challenge.cert, token: secret() };
   const id = 'win-teacher-' + randomUUID();
   const get = (suffix, opts) => callHost(connection, PREFIX + suffix, opts);
   const query = (action, data = {}) => get('/agent', { body: { action, ...data } });
   assert.equal((await get('/health')).hostId, 'test-r8');
   await assert.rejects(callHost({ ...connection, cert: createIdentity().cert }, PREFIX + '/health'));
   await assert.rejects(get('/students'), { code: 'DEVICE_UNAUTHORIZED' });
-  const pair = { proof: connection.token, hostId: invite.hostId, deviceId: id, name: 'QA teacher', invitation: invite.invitation };
-  assert.equal((await get('/pair', { body: pair })).status, 'pending');
-  await assert.rejects(get('/pair', { body: { ...pair, deviceId: 'win-teacher-' + randomUUID(), proof: secret() } }), { code: 'INVITATION_EXPIRED' });
-  await assert.rejects(get('/students'), { code: 'DEVICE_PENDING' });
-  assert.deepEqual([ (await get('/status')).protocol, (await get('/status')).status ], [1, 'pending']);
-  host.update(id, { scope: 'selected', studentIds: ['a', 'b'], agent: true });
+  const wrong = pairingClient(code === '111111' ? '222222' : '111111', challenge);
+  await assert.rejects(callPairHandshake(address, 'prove', wrong.proof), { code: 'PAIR_CODE_INVALID' });
+  const next = await callPairHandshake(address, 'start', {});
+  const exchange = pairingClient(code, next);
+  const reply = await callPairHandshake(address, 'prove', exchange.proof);
+  const claim = exchange.confirm(reply);
+  const enroll = { sessionId: next.sessionId, claim, token: connection.token, deviceId: id, name: 'QA teacher' };
+  assert.equal((await get('/pair-code/finish', { body: enroll })).status, 'active');
+  assert.equal((await get('/pair-code/finish', { body: enroll })).status, 'active');
+  await assert.rejects(get('/pair-code/finish', { body: { ...enroll, token: secret(), deviceId: 'win-teacher-' + randomUUID() } }), { code: 'PAIR_CODE_UNAVAILABLE' });
+  await assert.rejects(callPairHandshake(address, 'start', {}), { code: 'PAIR_CODE_UNAVAILABLE' });
+  assert.equal((await get('/status')).protocol, 1);
   assert.deepEqual((await get('/students')).students.map(s => s.studentId), ['a', 'b']);
   assert.deepEqual((await get('/student/a/projects')).projects.map(p => p.id), ['pa']);
   await assert.rejects(get('/student/a/project-files/shared'), { code: 'PROJECT_SCOPE_DENIED' });
@@ -112,4 +120,36 @@ test('teacher MCP installs, repairs and removes only its entry in Codex and Work
   fs.writeFileSync(codex, originalToml + '[mcp_servers.ai-education-teacher]\ncommand = "manual.exe"\n');
   assert.throws(() => manage({ home, provider: 'codex', root, command: 'Teacher.exe' }, 'install'), /同名/);
   assert.ok(tools.every(item => item.annotations.readOnlyHint));
+});
+
+test('six-digit code expires, cannot be reused after replacement, and binds the authenticated host certificate', () => {
+  let now = 1700000000000;
+  const hostIdentity = { hostId: 'teacher-qa', cert: createIdentity().cert };
+  const replacementCert = createIdentity().cert;
+  const pairing = createPairingCodes({ now: () => now, saveDevice: () => { throw Error('unexpected enrollment'); } });
+  const permission = { scope: 'selected', studentIds: ['test-a'], agent: false };
+  const first = pairing.issue(permission);
+  assert.match(first.code, /^\d{6}$/);
+  const invalidated = pairing.begin(hostIdentity);
+  assert.notEqual(pairing.issue(permission).code, first.code);
+  assert.throws(() => pairing.prove(pairingClient(first.code, invalidated).proof), { code: 'PAIR_SESSION_EXPIRED' });
+
+  const challenge = pairing.begin(hostIdentity);
+  const trueCode = pairing.current().code;
+  const substituted = pairingClient(trueCode, { ...challenge, cert: replacementCert });
+  const proof = pairing.prove(substituted.proof);
+  assert.throws(() => substituted.confirm(proof), /无法核实主机身份/);
+
+  const bad = trueCode === '573219' ? '573218' : '573219';
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const exchange = pairingClient(bad, pairing.begin(hostIdentity));
+    assert.throws(() => pairing.prove(exchange.proof), { code: attempt < 4 ? 'PAIR_CODE_INVALID' : 'PAIR_CODE_UNAVAILABLE' });
+  }
+  assert.equal(pairing.current(), null);
+  pairing.issue(permission);
+  now += 5 * 60000;
+  assert.throws(() => pairing.begin(hostIdentity), { code: 'PAIR_CODE_UNAVAILABLE' });
+  pairing.issue(permission);
+  pairing.clear();
+  assert.equal(pairing.current(), null);
 });

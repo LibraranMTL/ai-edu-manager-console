@@ -9,7 +9,8 @@ const dgram = require('node:dgram');
 const crypto = require('node:crypto');
 const { spawn } = require('node:child_process');
 const readline = require('node:readline');
-const { callHost, endpoint, PORT } = require('./windows-teacher-tls.cjs');
+const { pairingClient, CODE } = require('./windows-teacher-pair-code.cjs');
+const { callHost, callPairHandshake, endpoint, PORT } = require('./windows-teacher-tls.cjs');
 const { atomicJson, PREFIX, DISCOVER } = require('./windows-teacher-service.cjs');
 const { lanDiscoveryBroadcastTargets } = require('./lan-discovery.cjs');
 const { manage } = require('./windows-teacher-agent-install.cjs');
@@ -46,7 +47,7 @@ function assertIdentity(config, status) {
   return status;
 }
 function statusFor(config) {
-  return callHost(host(config), PREFIX + '/status').then(result => assertIdentity(config, result));
+  return callHost(host(config), PREFIX + '/status', { timeoutMs: 5000 }).then(result => assertIdentity(config, result));
 }
 function localOptions(provider) {
   if (!providers.includes(provider)) throw Error('未知 Agent。');
@@ -73,7 +74,7 @@ async function discover() {
         const item = JSON.parse(chunk);
         if (item.type !== DISCOVER || !Number.isInteger(item.port) || item.port < 1 || item.port > 65535 || typeof item.hostId !== 'string') return;
         const url = 'https://' + peer.address + ':' + item.port;
-        hosts.set(item.hostId + url, { name: String(item.hostName || '').slice(0, 80), address: url, hostId: item.hostId });
+        if (!hosts.has(item.hostId)) hosts.set(item.hostId, { name: String(item.hostName || '').slice(0, 80), address: url, hostId: item.hostId });
       } catch {}
     });
     socket.bind(0, '0.0.0.0', () => {
@@ -96,35 +97,53 @@ async function probeLegacy(address) {
 }
 
 async function connect(input) {
-  let invite;
-  try { invite = JSON.parse(input.invitation); }
-  catch { throw Error(await probeLegacy(input.address).catch(() => false)
-      ? '主机在线。请升级支持 Windows 教师端的配套主机，启动教师服务并复制邀请。'
-      : '请粘贴主机生成的教师配对邀请。'); }
-  if (invite.schema !== 'edu-manager.windows-teacher-invite.v1' ||
-      !/^[a-f0-9]{64}$/.test(invite.invitation) || typeof invite.hostId !== 'string' || typeof invite.cert !== 'string') throw Error('连接邀请格式无效。');
-  const address = endpoint(input.address || invite.address);
-  const connection = { address, cert: invite.cert, hostId: invite.hostId };
-  try { assertIdentity(connection, await callHost(connection, PREFIX + '/health')); }
+  const code = String(input.code || '').trim();
+  if (!CODE.test(code)) throw Error('请输入主机显示的六位配对码。');
+  if (draining) throw Error('请等当前上传结束后重新配对。');
+  let address = String(input.address || '').trim();
+  if (!address) {
+    const candidates = await discover();
+    if (candidates.length !== 1) throw Error(candidates.length ? '发现多台主机，请选择要连接的主机。' : '未发现附近主机，请输入主机地址。');
+    address = candidates[0].address;
+  }
+  address = endpoint(address);
+  let challenge;
+  try { challenge = await callPairHandshake(address, 'start', {}); }
   catch (error) {
-    if (await probeLegacy(address)) throw Error('教育管家主机在线，但教师服务不可达。请核对配套版本、教师服务状态和配对邀请。');
+    if (error.status === 401 || error.status === 410) throw Error('此主机还不支持六位配对码，请升级配套主机。');
+    if ((!error.status || error.status === 404) && await probeLegacy(address)) {
+      throw Error('请在配套主机启动教师服务并生成配对码。若主机只支持旧邀请，请升级配套主机。');
+    }
     throw error;
   }
-  if (draining) throw Error('请等当前上传结束后重新配对。');
+
+  const exchange = pairingClient(code, challenge);
+  const confirmation = await callPairHandshake(address, 'prove', exchange.proof);
+  const claim = exchange.confirm(confirmation);
+  const connection = { address, cert: challenge.cert, hostId: challenge.hostId };
+  assertIdentity(connection, await callHost(connection, PREFIX + '/health', { timeoutMs: 6000 }));
   await stopMcp();
   const old = readConfig();
-  if (old?.hostId === invite.hostId && old.cert === invite.cert) {
-    try {
-      const prior = await statusFor({ ...old, address });
-      save({ ...old, address });
-      return prior;
-    } catch (error) { if (error.status !== 401 && error.code !== 'DEVICE_PENDING') throw error; }
+  const sameHost = old?.hostId === connection.hostId && old.cert === connection.cert;
+  let token = sameHost ? host(old).token : crypto.randomBytes(32).toString('hex');
+  let deviceId = sameHost ? old.deviceId : 'win-teacher-' + crypto.randomUUID();
+  const register = async () => {
+    const request = { timeoutMs: 7000, body: { sessionId: challenge.sessionId, claim, token, deviceId, name: os.hostname() + ' · Windows 教师端' } };
+    try { return await callHost(connection, PREFIX + '/pair-code/finish', request); }
+    catch (error) {
+      if (error.status) throw error;
+      return callHost(connection, PREFIX + '/pair-code/finish', request);
+    }
+  };
+  let result;
+  try { result = await register(); }
+  catch (error) {
+    if (!sameHost || error.code !== 'PAIR_NEW_DEVICE_REQUIRED') throw error;
+    token = crypto.randomBytes(32).toString('hex');
+    deviceId = 'win-teacher-' + crypto.randomUUID();
+    result = await register();
   }
-  const proof = crypto.randomBytes(32).toString('hex');
-  const deviceId = 'win-teacher-' + crypto.randomUUID();
-  const result = await callHost(connection, PREFIX + '/pair', { body: { proof, deviceId,
-    invitation: invite.invitation, hostId: invite.hostId, name: os.hostname() + ' · Windows 教师端' } });
-  save({ ...connection, deviceId, credential: encrypted(proof) });
+  save({ ...connection, deviceId, credential: encrypted(token) });
   draft = [];
   return result;
 }

@@ -11,6 +11,7 @@ const { createTeacherService } = require('../electron/windows-teacher-service.cj
 const { _electron } = require(process.env.EDU_TEACHER_PLAYWRIGHT || 'playwright');
 const [hostExe, teacherExe, reportFile, originalExe] = process.argv.slice(2);
 if (![hostExe, teacherExe, reportFile].every(value => value && path.isAbsolute(value))) throw Error('请提供主机、教师端和验收报告绝对路径。');
+const hostPort = Number(process.env.EDU_TEACHER_TEST_HOST_PORT || 18779);
 const testRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'edu-teacher-packaged-'));
 const testHome = path.join(testRoot, 'operator-home');
 const output = { scope: '同机隔离 Windows 运行时与合成资料', checks: [], vendors: {}, environment: { physicalSecondPc: false, tailscale: false } };
@@ -128,18 +129,29 @@ async function main() {
     for (const page of host.windows()) if ((await page.title()).includes('教师设备管理')) return page;
     return host.waitForEvent('window', { predicate: async page => { await page.waitForLoadState('domcontentloaded'); return (await page.title()).includes('教师设备管理'); }, timeout: 15000 });
   };
+  if (hostPort !== 18779) {
+    // Redirect only in this isolated Electron test process. Leave the live
+    // application port untouched while exercising the packaged admin window.
+    await host.evaluate((_electronApi, port) => {
+      const { Server } = process.getBuiltinModule('node:net');
+      const listen = Server.prototype.listen;
+      Server.prototype.listen = function (first, ...args) {
+        return listen.call(this, first === 18779 ? port : first, ...args);
+      };
+    }, hostPort);
+  }
   const admin = await adminWindow();
   await admin.getByText('暂无教师设备或待审批申请。').waitFor();
   await admin.getByRole('button', { name: '启动服务' }).click();
   await admin.getByText('教师服务在线').waitFor();
   const cert = JSON.parse(fs.readFileSync(path.join(testRoot, 'host/windows-teacher/https-identity.json'))).cert;
   const { callHost } = require('../electron/windows-teacher-tls.cjs');
-  const health = await callHost({ address: 'https://127.0.0.1:18779', cert }, '/api/windows-teacher/v1/health');
+  const health = await callHost({ address: 'https://127.0.0.1:' + hostPort, cert }, '/api/windows-teacher/v1/health');
   assert.deepEqual([health.protocol, health.version], [1, '0.24.6']);
   await admin.getByRole('button', { name: '停止服务' }).click();
   await admin.getByText('教师服务已停止').waitFor();
   output.checks.push('配套 r8 实际窗口打开、HTTPS 教师服务启动、固定证书握手和关闭。');
-  if (process.env.EDU_TEACHER_TEST_RESTART === '1') {
+  if (hostPort === 18779 && process.env.EDU_TEACHER_TEST_RESTART === '1') {
     await admin.getByRole('button', { name: '启动服务' }).click();
     await admin.getByText('教师服务在线').waitFor();
     await host.close();
@@ -154,7 +166,7 @@ async function main() {
       env: { ...baseEnv, USERPROFILE: testHome, HOME: testHome }, timeout: 30000 });
     const restarted = await adminWindow();
     await restarted.getByText('教师服务在线').waitFor();
-    const resumed = await callHost({ address: 'https://127.0.0.1:18779', cert }, '/api/windows-teacher/v1/health');
+    const resumed = await callHost({ address: 'https://127.0.0.1:' + hostPort, cert }, '/api/windows-teacher/v1/health');
     assert.equal(resumed.hostId, health.hostId);
     await restarted.getByRole('button', { name: '停止服务' }).click();
     await restarted.getByText('教师服务已停止').waitFor();
@@ -164,7 +176,7 @@ async function main() {
   host = undefined;
 
   service = createTeacherService({
-    root: path.join(testRoot, 'fixture'), address: '127.0.0.1', port: 0, discovery: false, ready: () => true,
+    root: path.join(testRoot, 'fixture'), address: '127.0.0.1', port: 0, ready: () => true,
     protect: value => value, unprotect: value => value,
     identity: () => ({ hostId: 'test-fixture', hostName: '合成测试主机', dataGeneration: 'fixture-g1' }),
     students: () => fixtures, projects: () => [{ id: 'test-project', name: '合成项目', status: 'active', studentIds: ['test-a'] }],
@@ -201,14 +213,34 @@ async function main() {
   const address = 'https://127.0.0.1:' + service.snapshot().port;
   teacher = await _electron.launch({ executablePath: teacherExe, args: ['--user-data-dir=' + path.join(testRoot, 'teacher')],
     env: { ...baseEnv, USERPROFILE: testHome, HOME: testHome, CODEX_HOME: path.join(testHome, '.codex') }, timeout: 30000 });
+  await teacher.evaluate((_electronApi, fixturePort) => {
+    const { Socket } = process.getBuiltinModule('node:dgram');
+    const send = Socket.prototype.send;
+    Socket.prototype.send = function (message, port, address, callback) {
+      if (port === 18779 && message === 'AI_EDU_WINDOWS_TEACHER_V1') {
+        return send.call(this, message, fixturePort, '127.0.0.1', callback);
+      }
+      return send.apply(this, arguments);
+    };
+  }, service.snapshot().port);
   const page = await teacher.firstWindow();
   await page.getByRole('heading', { name: '主机连接' }).waitFor();
-  await page.getByLabel('教师配对邀请').fill(JSON.stringify(service.makeInvite(address)));
-  await page.getByRole('button', { name: '申请配对' }).click();
-  await page.getByText('待主机审批', { exact: true }).waitFor();
+  const { code: pairCode } = service.issueCode({ scope: 'selected', studentIds: ['test-a', 'test-b'], agent: true });
+  await page.getByLabel('六位配对码').fill(pairCode);
+  await page.getByRole('button', { name: '连接主机', exact: true }).click();
+  await page.getByRole('heading', { name: '合成学生甲', exact: true }).waitFor();
   const device = service.snapshot().devices[0];
-  service.update(device.id, { scope: 'selected', studentIds: ['test-a', 'test-b'], agent: true });
-  await page.getByRole('button', { name: '检查连接或审批结果' }).click();
+  assert.equal(device.status, 'active');
+  assert.equal(service.snapshot().pairCode, null);
+  assert.equal(await page.getByText('合成测试主机 · 在线').count(), 1);
+  await page.getByRole('button', { name: '主机连接' }).click();
+  await page.getByLabel('主机地址', { exact: true }).fill(address);
+  const replacement = service.issueCode({ scope: 'selected', studentIds: ['test-a', 'test-b'], agent: true });
+  await page.getByLabel('六位配对码').fill(replacement.code);
+  await page.getByRole('button', { name: '重新配对' }).click();
+  await page.getByRole('heading', { name: '合成学生甲', exact: true }).waitFor();
+  assert.deepEqual(service.snapshot().devices.map(item => item.id), [device.id]);
+  output.checks.push('六位码通过 UDP 发现单一主机并直接连接，重新配对同一主机保留原设备身份。');
   await page.getByRole('heading', { name: '合成学生甲', exact: true }).waitFor();
   assert.equal(await page.getByText('未授权学生丙').count(), 0);
   await page.getByRole('button', { name: '合成学生乙' }).click();
@@ -237,7 +269,7 @@ async function main() {
     await card.getByRole('button', { name: '验证连接' }).click();
     await page.getByText('本机 MCP 与主机授权均已通过检查。', { exact: false }).waitFor();
   }
-  output.checks.push('教师客户端实际界面配对、等待审批、命中授权学生列表、切换档案、两款 Agent 配置写入及打包 stdio MCP 握手。');
+  output.checks.push('教师端实际界面输入六位配对码后直接连接、命中授权学生列表、切换档案、两款 Agent 配置写入及打包 stdio MCP 握手。');
   const session = (await stdio('education_open_session', {})).value;
   const context = { sessionId: session.sessionId, contextRevision: session.contextRevision };
   assert.deepEqual((await stdio('list_authorized_students', context)).value.students.map(student => student.studentId), ['test-a', 'test-b']);
@@ -250,7 +282,7 @@ async function main() {
   service.update(device.id, { revoke: true });
   assert.equal((await stdio('list_authorized_students', context)).isError, true);
   await page.getByRole('button', { name: '主机连接' }).click();
-  await page.getByRole('button', { name: '检查连接或审批结果' }).click();
+  await page.getByRole('button', { name: '检查连接' }).click();
   await page.getByText('教师设备尚未配对或授权已撤销。', { exact: false }).waitFor();
   output.checks.push('主机撤销设备后，教师端界面拒绝访问。');
 }

@@ -45,23 +45,23 @@ function endpoint(value) {
   return url.origin;
 }
 
-async function callHost(connection, route, options = {}) {
+async function requestHost(connection, route, options, unpinned = false) {
   const host = endpoint(connection.address);
   const target = new URL(host + route);
   const body = options.body === undefined ? undefined : Buffer.from(JSON.stringify(options.body));
   const length = options.file ? (await fs.stat(options.file)).size : body?.length;
-  const cert = new X509Certificate(connection.cert);
+  const cert = unpinned ? null : new X509Certificate(connection.cert);
   return new Promise((resolve, reject) => {
     const request = https.request(target, {
       method: options.method || (body || options.file ? 'POST' : 'GET'),
-      ca: cert.toString(),
+      ...(unpinned ? { rejectUnauthorized: false, agent: false } : { ca: cert.toString() }),
       servername: SERVER_NAME,
       minVersion: 'TLSv1.2',
       checkServerIdentity: (name, peer) => {
-        if (peer.fingerprint256 !== cert.fingerprint256) return Error('主机证书已改变。');
+        if (cert && peer.fingerprint256 !== cert.fingerprint256) return Error('主机证书已改变。');
         return require('node:tls').checkServerIdentity(name, peer);
       },
-      signal: AbortSignal.timeout(options.file ? 180000 : 75000),
+      signal: AbortSignal.timeout(options.timeoutMs || (options.file ? 180000 : 75000)),
       headers: {
         ...(connection.token ? { Authorization: 'Bearer ' + connection.token } : {}),
         ...(length === undefined ? {} : { 'Content-Length': length }),
@@ -90,4 +90,15 @@ async function callHost(connection, route, options = {}) {
   });
 }
 
-module.exports = { PORT, createIdentity, endpoint, callHost };
+function callHost(connection, route, options = {}) {
+  return requestHost(connection, route, options);
+}
+
+// These two requests carry only SRP public values. Validate the server proof
+// and the certificate binding before using pinned HTTPS for enrollment.
+function callPairHandshake(address, step, body) {
+  if (!['start', 'prove'].includes(step)) throw Error('Invalid pairing step');
+  return requestHost({ address }, '/api/windows-teacher/v1/pair-code/' + step, { body, timeoutMs: 7000 }, true);
+}
+
+module.exports = { PORT, createIdentity, endpoint, callHost, callPairHandshake };

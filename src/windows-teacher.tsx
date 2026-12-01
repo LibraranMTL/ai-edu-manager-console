@@ -34,7 +34,7 @@ function TeacherApp() {
   const [students, setStudents] = useState<Student[]>([]);
   const [view, setView] = useState<'work' | 'connection' | 'agents'>('work');
   const [address, setAddress] = useState('');
-  const [invitation, setInvitation] = useState('');
+  const [pairCode, setPairCode] = useState('');
   const [found, setFound] = useState<Host[]>([]);
   const [filter, setFilter] = useState('');
   const [selected, setSelected] = useState('');
@@ -92,6 +92,14 @@ function TeacherApp() {
     finally { setBusy(false); }
   }
 
+  const pair = () => perform(async () => {
+    await invoke('pair', { address, code: pairCode });
+    setPairCode('');
+    setView('work');
+    await load();
+    return '已连接。';
+  });
+
   const current = students.find(student => student.studentId === selected);
   const query = filter.trim().toLocaleLowerCase();
   const visible = students.filter(student => !query || [student.name, student.studentId, student.grade].some(value => value.toLocaleLowerCase().includes(query)));
@@ -112,17 +120,28 @@ function TeacherApp() {
       <h1>主机连接</h1>
       <section className="card">
         <h2>{connectionId ? '当前主机' : '添加主机'}</h2>
-        <p>在 Windows 主机托盘打开「Windows 教师设备」，启动服务并复制邀请。使用局域网或双方都可以访问的 Tailscale 地址。</p>
+        <p>输入主机「Windows 教师设备」中生成的六位配对码。同一局域网内只有一台主机时，教师端会自动连接。</p>
         {connectionAddress && <p className="meta">已保存地址 {connectionAddress}</p>}
-        <label>主机地址<input value={address} placeholder="例如 https://192.168.3.55:18779" onChange={event => setAddress(event.target.value)} /></label>
-        <div className="actions">
-          <button disabled={busy} onClick={() => void perform(async () => { const items = await invoke<Host[]>('discover'); setFound(items); return items.length ? '请选择主机。' : '未发现附近主机，可输入主机地址。'; })}>发现局域网主机</button>
-          {connectionId && <button disabled={busy || !address.trim()} onClick={() => void perform(async () => { await invoke('relocate', { address }); await load(); return '已核验原主机并更新地址。'; })}>更新主机地址</button>}
-          {connectionId && <button disabled={busy} onClick={() => void perform(load)}>检查连接或审批结果</button>}
-        </div>
-        {found.length > 0 && <ul className="plain">{found.map(host => <li key={host.hostId + host.address}><button onClick={() => setAddress(host.address)}>{host.name || '附近主机'} · {host.address}</button></li>)}</ul>}
-        <label>教师配对邀请<textarea rows={4} value={invitation} onChange={event => setInvitation(event.target.value)} placeholder="粘贴从主机复制的邀请" /></label>
-        <button className="primary" disabled={busy || !invitation.trim() && !address.trim()} onClick={() => void perform(async () => { const result = await invoke<Status>('pair', { address, invitation }); setInvitation(''); await load(); return result.status === 'active' ? '已连接。' : '申请已发送，请在主机批准此教师设备。'; })}>{connectionId ? '重新配对' : '申请配对'}</button>
+        <form onSubmit={event => { event.preventDefault(); if (!busy && pairCode.length === 6) void pair(); }}>
+          <label>六位配对码<input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={pairCode} placeholder="输入六位数字"
+            onChange={event => setPairCode(event.target.value.replace(/\D/g, '').slice(0, 6))} /></label>
+          <button className="primary" type="submit" disabled={busy || pairCode.length !== 6}>{connectionId ? '重新配对' : '连接主机'}</button>
+        </form>
+        <details open={connectionId ? true : undefined}>
+          <summary>手动选择主机或连接远程主机</summary>
+          <label>主机地址<input value={address} placeholder="例如 192.168.3.55:18779" onChange={event => setAddress(event.target.value)} /></label>
+          <div className="actions">
+            <button disabled={busy} onClick={() => void perform(async () => {
+              const items = await invoke<Host[]>('discover');
+              setFound(items);
+              if (items.length === 1) setAddress(items[0].address);
+              return items.length > 1 ? '请选择要连接的主机。' : items.length === 1 ? '已选择附近的主机。' : '未发现附近主机，可手工输入主机地址。';
+            })}>发现局域网主机</button>
+            {connectionId && <button disabled={busy || !address.trim()} onClick={() => void perform(async () => { await invoke('relocate', { address }); await load(); return '已核验原主机并更新地址。'; })}>更新主机地址</button>}
+            {connectionId && <button disabled={busy} onClick={() => void perform(load)}>检查连接</button>}
+          </div>
+          {found.length > 1 && <ul className="plain">{found.map(host => <li key={host.hostId + host.address}><button onClick={() => setAddress(host.address)}>{host.name || '附近主机'} · {host.address}</button></li>)}</ul>}
+        </details>
       </section>
     </main>}
     {view === 'agents' && <main className="settings">

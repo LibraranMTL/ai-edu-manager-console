@@ -1,0 +1,313 @@
+:root {
+  font-family: "Microsoft YaHei UI","Segoe UI",sans-serif;
+  color: #251a2c;
+  background: #f8f5f8;
+  font-size: 14px;
+  --ink: #251a2c;
+  --muted: #675969;
+  --line: #e7dce6;
+  --accent: #743d70;
+  --soft: #f1e5ef;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+button,input,select,textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  border: 1px solid #d8cad8;
+  background: #fff;
+  border-radius: 8px;
+  padding: 8px 13px;
+  cursor: pointer;
+  line-height: 1.4;
+}
+button:hover:not(:disabled) {
+  border-color: #a982a6;
+  background: #f8f0f7;
+}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible {
+  outline: 2px solid #91538e;
+  outline-offset: 2px;
+}
+button:disabled {
+  opacity: .45;
+  cursor: default;
+}
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+button.primary:hover:not(:disabled) {
+  background: #653361;
+}
+.top {
+  height: 68px;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  padding: 0 24px;
+}
+.brand {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-width: 172px;
+}
+.brand strong,.brand small {
+  display: block;
+}
+.brand small {
+  margin-top: 3px;
+  color: var(--muted);
+}
+.mark,.avatar {
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: #f0e1ef;
+  color: #743d70;
+}
+.mark {
+  width: 39px;
+  height: 39px;
+  font-weight: 700;
+  font-size: 21px;
+  background: #733d70;
+  color: #fff;
+}
+.top nav {
+  display: flex;
+  gap: 6px;
+}
+.top nav button,.tabs button {
+  border-color: transparent;
+  background: transparent;
+}
+.top nav .active,.tabs .active {
+  background: var(--soft);
+  color: #663161;
+  font-weight: 700;
+}
+.connection {
+  margin-left: auto;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.connection:before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: #9c8799;
+}
+.connection.online:before {
+  background: #33825d;
+}
+.notice {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 24px;
+  background: #f0e3ef;
+  border-bottom: 1px solid #dacae0;
+}
+.notice button {
+  padding: 2px 9px;
+}
+.settings {
+  max-width: 780px;
+  margin: 34px auto;
+  padding: 0 24px 44px;
+}
+.settings h1,.student-heading h1 {
+  font-size: 31px;
+  line-height: 1.2;
+  margin: 0 0 18px;
+}
+.card {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 21px;
+  margin: 14px 0;
+}
+.card h2,.article h2,.roster h2 {
+  font-size: 17px;
+  margin: 0 0 8px;
+}
+.card p {
+  line-height: 1.65;
+}
+.meta {
+  color: var(--muted);
+  line-height: 1.55;
+}
+.actions {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.work {
+  display: grid;
+  grid-template-columns: 276px 1fr;
+  min-height: calc(100vh - 68px);
+}
+.roster {
+  background: #fff;
+  border-right: 1px solid var(--line);
+  padding: 23px 17px;
+  min-width: 0;
+}
+.roster-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.roster-header span {
+  color: var(--muted);
+}
+input,select,textarea {
+  background: #fff;
+  border: 1px solid #d8cad8;
+  border-radius: 8px;
+  padding: 9px 11px;
+  width: 100%;
+}
+.settings label,.upload label {
+  display: block;
+  margin: 14px 0;
+}
+.settings label input,.settings label textarea,.upload label select {
+  margin-top: 6px;
+}
+.roster-list {
+  display: grid;
+  gap: 5px;
+  margin-top: 14px;
+  max-height: calc(100vh - 205px);
+  overflow: auto;
+}
+.roster-list button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 10px;
+  background: transparent;
+  border-color: transparent;
+  width: 100%;
+}
+.roster-list .selected {
+  background: var(--soft);
+  border-color: #ebd8e9;
+}
+.roster-list strong,.roster-list small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.roster-list small {
+  color: var(--muted);
+  margin-top: 3px;
+}
+.avatar {
+  width: 36px;
+  height: 36px;
+  flex: none;
+}
+.detail {
+  padding: 31px clamp(20px,4vw,58px);
+  min-width: 0;
+}
+.student-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 15px;
+}
+.student-heading h1 {
+  margin: 6px 0 0;
+}
+.eyebrow {
+  color: #71406e;
+  font-weight: 700;
+  letter-spacing: .08em;
+}
+.tabs {
+  display: flex;
+  gap: 6px;
+  margin: 14px 0;
+  flex-wrap: wrap;
+}
+.documents,.plain,.upload-list {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0;
+}
+.documents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.documents button[aria-pressed=true] {
+  background: var(--soft);
+  border-color: #a982a6;
+}
+.inline-message {
+  margin: 10px 0;
+  color: var(--muted);
+}
+.article {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 22px;
+  margin-top: 20px;
+}
+.article pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  line-height: 1.75;
+  margin: 0;
+}
+.article h2 {
+  overflow-wrap: anywhere;
+}
+.upload {
+  max-width: 640px;
+}
+.upload-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+.upload-list small {
+  color: var(--muted);
+}
+@media(max-width:850px) {
+  .top {
+    gap: 9px;
+    padding: 0 13px;
+  }
+  .work {
+    grid-template-columns: 211px 1fr;
+  }
+  .detail {
+    padding: 23px 20px;
+  }
+}

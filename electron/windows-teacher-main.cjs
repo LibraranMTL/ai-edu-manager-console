@@ -1,0 +1,379 @@
+'use strict';
+
+const { app, BrowserWindow, ipcMain, safeStorage, dialog } = require('electron');
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+const http = require('node:http');
+const dgram = require('node:dgram');
+const crypto = require('node:crypto');
+const { spawn } = require('node:child_process');
+const readline = require('node:readline');
+const { callHost, endpoint, PORT } = require('./windows-teacher-tls.cjs');
+const { atomicJson, PREFIX, DISCOVER } = require('./windows-teacher-service.cjs');
+const { lanDiscoveryBroadcastTargets } = require('./lan-discovery.cjs');
+const { manage } = require('./windows-teacher-agent-install.cjs');
+const { stageTerminalUpload, readTerminalUploadQueue, writeTerminalUploadQueue, verifyTerminalStagedCopy,
+  terminalUploadAcknowledgement, publicTerminalUploadQueue } = require('./terminal-upload.cjs');
+
+app.setName('AI Education Teacher Terminal');
+const isolated = app.commandLine.getSwitchValue('user-data-dir');
+if (isolated) {
+  if (!path.isAbsolute(isolated) || isolated === path.parse(isolated).root) throw Error('隔离目录无效。');
+  app.setPath('userData', isolated);
+}
+const providers = ['codex', 'workbuddy'];
+let window, localServer, localToken, draining, draft = [];
+const root = () => app.getPath('userData');
+const configFile = () => path.join(root(), 'connection.json');
+const queueFile = () => path.join(root(), 'uploads.json');
+const mcpRoot = () => path.join(root(), 'mcp');
+const providerFile = provider => path.join(mcpRoot(), provider + '.json');
+const readConfig = () => fs.existsSync(configFile()) ? JSON.parse(fs.readFileSync(configFile(), 'utf8')) : null;
+const save = value => atomicJson(configFile(), value);
+const publicConfig = value => value ? { address: value.address, hostId: value.hostId, deviceId: value.deviceId } : null;
+
+function encrypted(value) {
+  if (!safeStorage.isEncryptionAvailable()) throw Error('Windows 安全存储不可用。');
+  return safeStorage.encryptString(value).toString('base64');
+}
+function host(value = readConfig()) {
+  if (!value) throw Error('请先配对主机。');
+  return { address: value.address, cert: value.cert, token: safeStorage.decryptString(Buffer.from(value.credential, 'base64')) };
+}
+function assertIdentity(config, status) {
+  if (status.protocol !== 1 || status.hostId !== config.hostId) throw Error('地址指向另一台主机，请重新配对。');
+  return status;
+}
+function statusFor(config) {
+  return callHost(host(config), PREFIX + '/status').then(result => assertIdentity(config, result));
+}
+function localOptions(provider) {
+  if (!providers.includes(provider)) throw Error('未知 Agent。');
+  return { home: os.homedir(), provider, root: mcpRoot(), command: process.execPath, codexHome: process.env.CODEX_HOME };
+}
+function installers() {
+  return Object.fromEntries(providers.map(provider => {
+    try { return [provider, manage(localOptions(provider), 'inspect')]; }
+    catch (error) { return [provider, { error: error.message }]; }
+  }));
+}
+
+async function discover() {
+  const socket = dgram.createSocket('udp4');
+  const hosts = new Map();
+  return new Promise((resolve, reject) => {
+    const end = setTimeout(() => {
+      socket.close();
+      resolve([...hosts.values()]);
+    }, 1400);
+    socket.on('error', error => { clearTimeout(end); socket.close(); reject(error); });
+    socket.on('message', (chunk, peer) => {
+      try {
+        const item = JSON.parse(chunk);
+        if (item.type !== DISCOVER || !Number.isInteger(item.port) || item.port < 1 || item.port > 65535 || typeof item.hostId !== 'string') return;
+        const url = 'https://' + peer.address + ':' + item.port;
+        hosts.set(item.hostId + url, { name: String(item.hostName || '').slice(0, 80), address: url, hostId: item.hostId });
+      } catch {}
+    });
+    socket.bind(0, '0.0.0.0', () => {
+      socket.setBroadcast(true);
+      for (const target of lanDiscoveryBroadcastTargets()) socket.send(DISCOVER, PORT, target, () => {});
+    });
+  });
+}
+
+async function probeLegacy(address) {
+  const url = new URL(endpoint(address));
+  url.protocol = 'http:';
+  url.port = '18777';
+  url.pathname = '/api/health';
+  try {
+    const res = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(2400) });
+    const data = await res.json();
+    return data.ok === true && typeof data.hostId === 'string' && typeof data.version === 'string';
+  } catch { return false; }
+}
+
+async function connect(input) {
+  let invite;
+  try { invite = JSON.parse(input.invitation); }
+  catch { throw Error(await probeLegacy(input.address).catch(() => false)
+      ? '主机在线。请升级支持 Windows 教师端的配套主机，启动教师服务并复制邀请。'
+      : '请粘贴主机生成的教师配对邀请。'); }
+  if (invite.schema !== 'edu-manager.windows-teacher-invite.v1' ||
+      !/^[a-f0-9]{64}$/.test(invite.invitation) || typeof invite.hostId !== 'string' || typeof invite.cert !== 'string') throw Error('连接邀请格式无效。');
+  const address = endpoint(input.address || invite.address);
+  const connection = { address, cert: invite.cert, hostId: invite.hostId };
+  try { assertIdentity(connection, await callHost(connection, PREFIX + '/health')); }
+  catch (error) {
+    if (await probeLegacy(address)) throw Error('教育管家主机在线，但教师服务不可达。请核对配套版本、教师服务状态和配对邀请。');
+    throw error;
+  }
+  if (draining) throw Error('请等当前上传结束后重新配对。');
+  await stopMcp();
+  const old = readConfig();
+  if (old?.hostId === invite.hostId && old.cert === invite.cert) {
+    try {
+      const prior = await statusFor({ ...old, address });
+      save({ ...old, address });
+      return prior;
+    } catch (error) { if (error.status !== 401 && error.code !== 'DEVICE_PENDING') throw error; }
+  }
+  const proof = crypto.randomBytes(32).toString('hex');
+  const deviceId = 'win-teacher-' + crypto.randomUUID();
+  const result = await callHost(connection, PREFIX + '/pair', { body: { proof, deviceId,
+    invitation: invite.invitation, hostId: invite.hostId, name: os.hostname() + ' · Windows 教师端' } });
+  save({ ...connection, deviceId, credential: encrypted(proof) });
+  draft = [];
+  return result;
+}
+
+async function relocate(value) {
+  const config = readConfig();
+  if (!config) throw Error('请先配对。');
+  if (draining) throw Error('请等当前上传结束后更新地址。');
+  const next = { ...config, address: endpoint(value) };
+  assertIdentity(config, await callHost({ address: next.address, cert: next.cert }, PREFIX + '/health'));
+  const status = await statusFor(next);
+  save(next);
+  return status;
+}
+
+function removeMcpDescriptor(provider) {
+  const file = providerFile(provider);
+  if (fs.existsSync(file)) fs.unlinkSync(file);
+}
+
+async function stopMcp() {
+  localToken = undefined;
+  providers.forEach(removeMcpDescriptor);
+  if (!localServer) return;
+  const closing = localServer;
+  localServer = undefined;
+  closing.closeAllConnections();
+  await new Promise(resolve => closing.close(resolve));
+}
+
+async function startMcp() {
+  const config = readConfig();
+  const status = await statusFor(config);
+  if (status.status !== 'active' || !status.agent) throw Error('请在主机授权此设备的 Agent 查询。');
+  if (localServer) return;
+  const token = crypto.randomBytes(32).toString('hex');
+  const server = http.createServer(async (req, res) => {
+    const reply = (statusCode, value) => {
+      if (res.destroyed) return;
+      res.writeHead(statusCode, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify(value));
+    };
+    try {
+      if (localToken !== token || req.headers.authorization !== 'Bearer ' + token || req.method !== 'POST' || req.url !== '/invoke') {
+        return reply(401, { ok: false, code: 'LOCAL_AUTH_REQUIRED' });
+      }
+      const chunks = [];
+      let size = 0;
+      for await (const chunk of req) {
+        if ((size += chunk.length) > 65536) return reply(413, { ok: false, code: 'BODY_TOO_LARGE' });
+        chunks.push(chunk);
+      }
+      const body = JSON.parse(Buffer.concat(chunks));
+      const current = readConfig();
+      const value = body.action === 'health' ? await statusFor(current) : await callHost(host(current), PREFIX + '/agent', { body });
+      if (localToken !== token || readConfig()?.deviceId !== current?.deviceId) return reply(403, { ok: false, code: 'LOCAL_AUTH_CHANGED' });
+      if (body.action === 'health') {
+        if (value.status !== 'active' || !value.agent) return reply(403, { ok: false, code: 'AGENT_DISABLED' });
+        return reply(200, { ok: true, online: true, authorized: true });
+      }
+      return reply(200, value);
+    } catch (error) { reply(error.status || 503, { ok: false, code: error.code || 'HOST_UNAVAILABLE', message: error.message }); }
+  });
+  await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
+  localServer = server;
+  localToken = token;
+  for (const provider of providers) atomicJson(providerFile(provider), { endpoint: 'http://127.0.0.1:' + server.address().port + '/invoke', token });
+}
+
+function mcpProbe(provider) {
+  const settings = localOptions(provider);
+  const child = spawn(process.execPath, [path.join(settings.root, 'windows-teacher-mcp.cjs'), providerFile(provider)], {
+    env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'],
+  });
+  child.stderr.resume();
+  child.stdin.on('error', () => {});
+  return new Promise((resolve, reject) => {
+    const responses = [];
+    const lines = readline.createInterface({ input: child.stdout });
+    function finish(error) {
+      clearTimeout(timer);
+      lines.close();
+      child.kill();
+      if (error) reject(error);
+      else resolve({ verified: true, authorized: Boolean(localToken) });
+    }
+    const timer = setTimeout(() => finish(Error('本机 MCP 验证超时。')), 14000);
+    child.once('error', finish);
+    child.once('exit', () => finish(Error('本机 MCP 提前退出。')));
+    lines.on('line', line => {
+      try {
+        const value = JSON.parse(line);
+        if (value.error || value.result?.isError) throw Error('Agent 查询桥接尚未通过授权验证。');
+        responses[value.id] = value.result;
+        if (responses[1] && responses[2] && (!localToken || responses[3])) {
+          if (responses[1].serverInfo?.name !== 'ai-education-teacher' || !responses[2].tools.some(item => item.name === 'education_query_students')) throw Error('MCP 工具列表不匹配。');
+          finish();
+        }
+      } catch (error) { finish(error); }
+    });
+    const send = (id, method, params) => child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
+    send(1, 'initialize', {});
+    send(2, 'tools/list', {});
+    if (localToken) send(3, 'tools/call', { name: 'education_connector_health', arguments: {} });
+  });
+}
+
+function queue() { return readTerminalUploadQueue(queueFile()); }
+function visibleQueue(config = readConfig()) {
+  const ledger = queue();
+  return publicTerminalUploadQueue({ ...ledger, items: ledger.items.filter(item => item.deviceId === config?.deviceId) });
+}
+function setQueueItem(item, changes) {
+  const current = queue();
+  const index = current.items.findIndex(record => record.queueId === item.queueId);
+  current.items[index] = { ...current.items[index], ...changes, updatedAt: new Date().toISOString() };
+  writeTerminalUploadQueue(queueFile(), current);
+}
+function uploadRoute(item) {
+  return PREFIX + '/upload?' + new URLSearchParams({ studentId: item.studentId,
+    projectId: item.target.type === 'project' ? item.target.id : '', uploadId: item.uploadId, filename: item.filename });
+}
+async function flush() {
+  if (draining) return draining;
+  draining = (async () => {
+    const config = readConfig();
+    if (!config || !queue().items.some(item => item.state !== 'received' && item.deviceId === config.deviceId)) return;
+    const status = await statusFor(config);
+    if (status.status !== 'active') return;
+    const connection = host(config);
+    for (const item of queue().items) {
+      if (item.state === 'received' || item.deviceId !== config.deviceId || item.hostId !== status.hostId) continue;
+      if (item.dataGeneration !== status.dataGeneration) {
+        if (item.pauseCode !== 'host_data_generation_changed') setQueueItem(item, { state: 'receipt_unknown', pauseCode: 'host_data_generation_changed', lastError: '主机资料代次已变化，请人工核对原上传记录。' });
+        continue;
+      }
+      try {
+        const route = uploadRoute(item);
+        const headers = { 'x-edu-data-generation': item.dataGeneration };
+        const response = await callHost(connection, route, { headers });
+        let accepted = terminalUploadAcknowledgement(item, response, { source: 'query' });
+        if (!accepted.ok) {
+          if (response.status !== 'not_found') throw Error('原接收回执暂不能核对。');
+          const staged = verifyTerminalStagedCopy(item);
+          if (!staged.ok) throw Error('本机暂存资料无法核对。');
+          setQueueItem(item, { state: 'uploading' });
+          const result = await callHost(connection, route, { file: item.stagingPath,
+            headers: { ...headers, 'Content-Type': 'application/octet-stream', 'x-edu-content-sha256': item.sha256 } });
+          accepted = terminalUploadAcknowledgement(item, result, { source: 'upload' });
+          if (!accepted.ok) throw Error('已发送，等待可核对的主机回执。');
+        }
+        setQueueItem(item, { state: 'received', receipt: accepted.receipt, lastError: '' });
+      } catch (error) { setQueueItem(item, { state: 'receipt_unknown', lastError: error.message }); }
+    }
+  })().finally(() => { draining = undefined; });
+  return draining;
+}
+
+async function stage(input) {
+  const config = readConfig();
+  const status = await statusFor(config);
+  const connection = host(config);
+  const student = encodeURIComponent(input.studentId);
+  if (input.projectId) {
+    const projects = await callHost(connection, PREFIX + '/student/' + student + '/projects');
+    if (!projects.projects.some(project => project.id === input.projectId && project.status !== 'sealed')) throw Error('项目不可写。');
+  } else {
+    const students = await callHost(connection, PREFIX + '/students');
+    if (!students.students.some(item => item.studentId === input.studentId)) throw Error('学生未获授权。');
+  }
+  if (!draft.length || draft.some(item => item.studentId !== input.studentId || item.projectId !== input.projectId ||
+      item.deviceId !== config.deviceId || item.dataGeneration !== status.dataGeneration)) throw Error('上传目标已变化，请重新选择资料。');
+  for (const item of draft) {
+    stageTerminalUpload({
+      sourcePath: item.file, queuePath: queueFile(), stagingDir: path.join(root(), 'upload-staging'), uploadId: item.uploadId,
+      hostId: status.hostId, dataGeneration: status.dataGeneration, hostUrl: config.address, deviceId: config.deviceId,
+      studentId: input.studentId, target: { type: input.projectId ? 'project' : 'student', id: input.projectId || input.studentId, studentId: input.studentId },
+      sourceType: 'windows_teacher_terminal',
+    });
+  }
+  draft = [];
+  void flush().catch(() => {});
+  return visibleQueue(config);
+}
+
+async function action(input) {
+  const config = readConfig();
+  switch (input.action) {
+    case 'snapshot': return { connection: publicConfig(config), enabled: Boolean(localServer), agents: installers(), uploads: visibleQueue(config) };
+    case 'discover': return discover();
+    case 'pair': return connect(input);
+    case 'relocate': return relocate(input.address);
+    case 'status': return statusFor(config);
+    case 'students': return callHost(host(config), PREFIX + '/students');
+    case 'read': {
+      if (!['archives', 'growth', 'projects', 'project-files', 'project-file', 'reports'].includes(input.section)) throw Error('资料类别无效。');
+      const encoded = [input.studentId, input.section, input.item].filter(Boolean).map(encodeURIComponent).join('/');
+      return callHost(host(config), PREFIX + '/student/' + encoded + '?' + new URLSearchParams({ file: input.file || '', ...(input.offset === undefined ? {} : { offset: input.offset, contentHash: input.contentHash || '' }) }));
+    }
+    case 'enable-agent': await startMcp(); return true;
+    case 'disable-agent': await stopMcp(); return false;
+    case 'manage-agent': {
+      const options = localOptions(input.provider);
+      if (input.mode === 'verify') {
+        if (!manage(options, 'inspect').configured) throw Error('请先安装或修复该连接器。');
+        return mcpProbe(input.provider);
+      }
+      if (input.mode === 'remove') return manage(options, 'remove');
+      if (input.mode !== 'install') throw Error('未知操作。');
+      if (!app.isPackaged) throw Error('请使用教师端安装版配置 Agent。');
+      fs.mkdirSync(mcpRoot(), { recursive: true });
+      const script = path.join(mcpRoot(), 'windows-teacher-mcp.cjs');
+      const temporary = script + '.' + crypto.randomUUID() + '.tmp';
+      fs.copyFileSync(path.join(__dirname, 'windows-teacher-mcp.cjs'), temporary);
+      fs.renameSync(temporary, script);
+      return manage(options, 'install');
+    }
+    case 'pick-files': {
+      const status = await statusFor(config);
+      if (status.status !== 'active') throw Error('设备待审批。');
+      const selected = await dialog.showOpenDialog(window, { properties: ['openFile', 'multiSelections'] });
+      draft = selected.filePaths.map(file => ({ file, deviceId: config.deviceId, dataGeneration: status.dataGeneration,
+        studentId: input.studentId, projectId: input.projectId, uploadId: crypto.randomUUID() }));
+      return draft.map(item => path.basename(item.file));
+    }
+    case 'stage': return stage(input);
+    case 'retry': await flush(); return visibleQueue(config);
+    default: throw Error('未知操作。');
+  }
+}
+
+if (!app.requestSingleInstanceLock()) app.quit();
+else {
+  app.on('second-instance', () => { if (window?.isMinimized()) window.restore(); window?.focus(); });
+  app.whenReady().then(() => {
+    providers.forEach(removeMcpDescriptor);
+    ipcMain.handle('windows-teacher:action', (event, input) => {
+      if (!window || event.sender !== window.webContents || event.senderFrame !== window.webContents.mainFrame) throw Error('无权操作。');
+      return action(input);
+    });
+    window = new BrowserWindow({ width: 1240, height: 820, minWidth: 790, minHeight: 560, autoHideMenuBar: true,
+      title: 'AI教育管家 · Windows 教师端', webPreferences: { preload: path.join(__dirname, 'windows-teacher-preload.cjs'),
+        contextIsolation: true, sandbox: true, nodeIntegration: false } });
+    window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    window.webContents.on('will-navigate', event => event.preventDefault());
+    void window.loadFile(path.join(__dirname, '..', 'dist-teacher', 'teacher.html'));
+    const retry = setInterval(() => { void flush().catch(() => {}); }, 20000);
+    retry.unref();
+    app.once('will-quit', () => { clearInterval(retry); void stopMcp(); });
+  });
+  app.on('window-all-closed', () => app.quit());
+}

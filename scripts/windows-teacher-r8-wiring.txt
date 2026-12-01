@@ -1,0 +1,29 @@
+var windowsTeacherHost = require('./windows-teacher-host.cjs').attachWindowsTeacherHost({
+  app,
+  openAtStartup: hasSingleInstanceLock && app.commandLine.hasSwitch('windows-teacher-settings'),
+  root: path.join(app.getPath('userData'), 'windows-teacher'),
+  autoStart: !qaIsolated && !localReviewSwitch && !practicePrintHelperMode && hasSingleInstanceLock,
+  ready: () => businessStartupReady && projectArchiveStartupReady && Boolean(publicLicenseStatus().active),
+  identity: () => {
+    const identity = getHostIdentity();
+    return { hostId: identity.hostId, hostName: identity.displayName || os.hostname(), dataGeneration: hostDataGenerationId(), version: APP_VERSION };
+  },
+  canApprove: (teachers, existing) => {
+    const license = publicLicenseStatus();
+    if (!license.active) return false;
+    const active = readDevices().filter(item => !item.revoked).length;
+    return existing || !license.deviceLimit || active + teachers < Number(license.deviceLimit);
+  },
+  students: readStudentsIndex,
+  projects: () => readProjectMetadata().map(normalizeProjectMetadata),
+  invoke: invokeAgentCapability,
+  archives: handleArchiveFiles,
+  archiveFile: handleArchiveFile,
+  projectFiles: handleProjectArchiveFiles,
+  projectFile: handleProjectArchiveFile,
+  growth: handleStudentGrowthSummary,
+  uploadStudent: handleMaterialUpload,
+  uploadProject: handleProjectMaterialUpload,
+  receipt: handleUploadReceiptQuery,
+  audit: (event, detail) => appendHostTimeline({ type: event, title: 'Windows 教师端', detail: JSON.stringify(detail) }),
+});

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'">
+<title>Windows 教师设备管理</title>
+<style>
+body{margin:0;padding:32px;font:15px/1.6 "Microsoft YaHei UI",sans-serif;background:#f8f4f7;color:#2c1634}
+h1{line-height:1.15;margin:0 0 16px}h2{font-size:18px}article{padding:16px;border:1px solid #dfcfdf;border-radius:12px;background:white;margin:16px 0}
+button,select{padding:8px 12px;border:1px solid #bd99bc;border-radius:8px;background:white;color:inherit;font:inherit;margin:3px}
+button{cursor:pointer}button:disabled{opacity:.45;cursor:default}label{display:inline-block;margin:3px 12px 3px 0}.roster{max-height:160px;overflow:auto}.line{display:flex;flex-wrap:wrap;align-items:center}#message{min-height:1.6em}
+</style>
+</head>
+<body>
+<h1>Windows 教师设备管理</h1>
+<div class="line"><strong id="state"></strong><button id="toggle"></button><button id="refresh">刷新申请</button></div>
+<p>在教师电脑粘贴本机生成的邀请。收到申请后，核对设备名称并选择它可以访问的学生。</p>
+<div class="line"><select id="address" aria-label="主机地址"></select><button id="invite">复制配对邀请</button></div>
+<div id="message" role="status"></div>
+<div id="devices"></div>
+<script src="windows-teacher-host-ui.js"></script>
+</body></html>

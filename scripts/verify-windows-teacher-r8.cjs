@@ -1,0 +1,245 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
+const { spawn } = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { createTeacherService } = require('../electron/windows-teacher-service.cjs');
+
+const { _electron } = require(process.env.EDU_TEACHER_PLAYWRIGHT || 'playwright');
+const [hostExe, teacherExe, reportFile, originalExe] = process.argv.slice(2);
+if (![hostExe, teacherExe, reportFile].every(value => value && path.isAbsolute(value))) throw Error('请提供主机、教师端和验收报告绝对路径。');
+const testRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'edu-teacher-packaged-'));
+const testHome = path.join(testRoot, 'operator-home');
+const output = { scope: '同机隔离 Windows 运行时与合成资料', checks: [], vendors: {}, environment: { physicalSecondPc: false, tailscale: false } };
+const code = 'QA-TEACHER-' + crypto.randomUUID();
+const fixtures = [{ id: 'test-a', name: '合成学生甲' }, { id: 'test-b', name: '合成学生乙' }, { id: 'test-c', name: '未授权学生丙' }];
+const observed = [];
+const uploaded = new Map();
+const uploadTrace = [];
+let teacher, host, original, service;
+
+function call(command, args, env, timeout = 130000) {
+  return new Promise(resolve => {
+    const child = /\.js$/i.test(command)
+      ? spawn(process.execPath, [command, ...args], { cwd: testRoot, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], env })
+      : spawn(command, args, { cwd: testRoot, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], env });
+    const chunks = [];
+    const timer = setTimeout(() => { child.kill(); resolve({ code: -1, output: Buffer.concat(chunks).toString() }); }, timeout);
+    const append = chunk => { if (chunks.length < 500) chunks.push(chunk); };
+    child.stdout.on('data', append);
+    child.stderr.on('data', append);
+    child.once('error', () => { clearTimeout(timer); resolve({ code: -2 }); });
+    child.once('close', code => { clearTimeout(timer); resolve({ code, output: Buffer.concat(chunks).toString() }); });
+  });
+}
+
+function vendorResult(result, start) {
+  const events = observed.slice(start);
+  return { exitCode: result.code, stdoutHasProof: Boolean(result.output?.includes(code)),
+    authenticationRequired: /authentication required|not logged in|unauthorized|登录/i.test(result.output || ''),
+    ...(result.code !== 0 && result.output ? { diagnostic: result.output.split(/\r?\n/).filter(line => /error|permission|missing|auth|timed out|unexpected/i.test(line)).slice(0, 2).map(line => line.replace(/Bearer\s+\S+/gi, 'Bearer [redacted]').slice(0, 220)) } : {}),
+    observed: events.map(event => ({ operation: event.operation, studentIds: event.studentIds })),
+    passed: result.code === 0 && Boolean(result.output?.includes(code)) && events.some(event => event.operation === 'student.overview' && event.studentIds?.length === 2) &&
+      events.some(event => event.operation === 'report.list') && events.some(event => event.operation === 'report.read') };
+}
+
+async function stdio(name, args) {
+  const config = path.join(testRoot, 'teacher', 'mcp', 'codex.json');
+  const cmd = path.join(path.dirname(config), 'windows-teacher-mcp.cjs');
+  const request = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } });
+  const text = await new Promise((resolve, reject) => {
+    const child = spawn(teacherExe, [cmd, config], { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'],
+      env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } });
+    let stdout = '';
+    const timer = setTimeout(() => { child.kill(); reject(Error('MCP 实际工具调用超时')); }, 20000);
+    child.stdout.on('data', part => { stdout += part; });
+    child.stderr.resume();
+    child.on('error', cause => { clearTimeout(timer); reject(cause); });
+    child.stdin.on('error', reject);
+    child.on('close', code => {
+      clearTimeout(timer);
+      if (code !== 0) reject(Error('MCP 进程退出 ' + code));
+      else resolve(stdout);
+    });
+    child.stdin.end(request + '\n');
+  });
+  const result = JSON.parse(text.trim()).result;
+  return { ...result, value: JSON.parse(result.content[0].text) };
+}
+
+async function runVendors() {
+  const allow = ['education_open_session', 'list_authorized_students', 'education_query_students', 'education_report_list', 'education_report_read'];
+  const prompt = '只使用 ai-education-teacher 的只读 MCP 工具。先打开会话，再列出授权学生。实际调用 education_query_students，设置 name="student.overview"、studentIds=["test-a","test-b"]，不要传 input。然后给 test-a 调用 education_report_list 和 education_report_read 读取 profile。回复两名合成学生及报告的校验码。';
+  const settings = provider => ({ command: teacherExe, args: [path.join(testRoot, 'teacher', 'mcp', 'windows-teacher-mcp.cjs'),
+    path.join(testRoot, 'teacher', 'mcp', provider + '.json')], env: { ELECTRON_RUN_AS_NODE: '1' } });
+  if (process.env.EDU_TEACHER_CODEX) {
+    const config = settings('codex');
+    const approvals = allow.map(name => name + ' = {approval_mode="approve"}').join(',');
+    const override = 'mcp_servers = {"ai-education-teacher" = {command=' + JSON.stringify(config.command) + ',args=' + JSON.stringify(config.args)
+      + ',env={ELECTRON_RUN_AS_NODE="1"},enabled_tools=' + JSON.stringify(allow) + ',tools={' + approvals + '}}}';
+    const start = observed.length;
+    output.vendors.codex = vendorResult(await call(process.env.EDU_TEACHER_CODEX, ['exec', '--ignore-user-config', '--ignore-rules', '--ephemeral',
+      '--skip-git-repo-check', '--json', '-s', 'read-only', '-c', 'features.shell_tool=false', '-c', 'web_search="disabled"', '-c', override, prompt], process.env), start);
+  }
+  if (process.env.EDU_TEACHER_WORKBUDDY) {
+    const { discoverWorkBuddyRuntime, buildControlledWorkBuddyInvocation } = require('../electron/workbuddy-runtime.cjs');
+    let runtime = discoverWorkBuddyRuntime(process.env.EDU_TEACHER_WORKBUDDY, {
+      findExecutable: names => names.includes('node.exe') ? process.execPath : '',
+    });
+    if (process.env.EDU_TEACHER_WORKBUDDY_AUTH) {
+      const { createClassificationAuth } = require('../electron/classification-auth.cjs');
+      const auth = createClassificationAuth({ directory: process.env.EDU_TEACHER_WORKBUDDY_AUTH });
+      runtime = auth.apply(runtime, await auth.read('workbuddy'));
+    }
+    const invocation = buildControlledWorkBuddyInvocation(runtime, { cwd: testRoot, command: prompt });
+    if (!invocation) { output.vendors.workbuddy = { status: 'cli_not_detected' }; return; }
+    const configFile = path.join(testRoot, 'isolated-workbuddy-mcp.json');
+    fs.writeFileSync(configFile, JSON.stringify({ mcpServers: { 'ai-education-teacher': settings('workbuddy') } }));
+    const allowed = ['ToolSearch', 'DeferExecuteTool', ...allow.map(name => 'mcp__ai-education-teacher__' + name)];
+    const denied = ['Read', 'Write', 'Edit', 'Bash', 'PowerShell', 'Glob', 'Grep', 'WebFetch', 'WebSearch', 'Agent'];
+    for (const [flag, value] of [['--mcp-config', configFile], ['--max-turns', '14'], ['--tools', 'ToolSearch,DeferExecuteTool'],
+      ['--output-format', 'stream-json']]) invocation.args[invocation.args.indexOf(flag) + 1] = value;
+    const i = invocation.args.indexOf('--settings') + 1;
+    invocation.args[i] = JSON.stringify({ ...JSON.parse(invocation.args[i]), permissions: { allow: allowed, deny: denied } });
+    invocation.args.push('--verbose', '--allowedTools', allowed.join(','), '--disallowedTools', denied.join(','), '--', prompt);
+    const start = observed.length;
+    output.vendors.workbuddy = vendorResult(await call(invocation.executable, invocation.args, invocation.env), start);
+  }
+}
+
+async function main() {
+  const baseEnv = { ...process.env, EDU_DISABLE_TASK_SCHEDULER: '1' };
+  delete baseEnv.ELECTRON_RUN_AS_NODE;
+  fs.mkdirSync(testHome, { recursive: true });
+  if (originalExe) {
+    original = await _electron.launch({ executablePath: originalExe, args: ['--user-data-dir=' + path.join(testRoot, 'original'), '--qa-isolated'], env: baseEnv, timeout: 30000 });
+    const initial = await original.firstWindow({ timeout: 20000 });
+    await initial.waitForLoadState('domcontentloaded');
+    assert.ok((await initial.title()).length);
+    await original.close();
+    original = undefined;
+    output.checks.push('原始 r8 打包窗口在独立配置目录启动。');
+  }
+  host = await _electron.launch({ executablePath: hostExe, args: ['--user-data-dir=' + path.join(testRoot, 'host'), '--qa-isolated', '--windows-teacher-settings'], env: baseEnv, timeout: 30000 });
+  const adminWindow = async () => {
+    for (const page of host.windows()) if ((await page.title()).includes('教师设备管理')) return page;
+    return host.waitForEvent('window', { predicate: async page => { await page.waitForLoadState('domcontentloaded'); return (await page.title()).includes('教师设备管理'); }, timeout: 15000 });
+  };
+  const admin = await adminWindow();
+  await admin.getByText('暂无教师设备或待审批申请。').waitFor();
+  await admin.getByRole('button', { name: '启动服务' }).click();
+  await admin.getByText('教师服务在线').waitFor();
+  const cert = JSON.parse(fs.readFileSync(path.join(testRoot, 'host/windows-teacher/https-identity.json'))).cert;
+  const { callHost } = require('../electron/windows-teacher-tls.cjs');
+  const health = await callHost({ address: 'https://127.0.0.1:18779', cert }, '/api/windows-teacher/v1/health');
+  assert.deepEqual([health.protocol, health.version], [1, '0.24.6']);
+  await admin.getByRole('button', { name: '停止服务' }).click();
+  await admin.getByText('教师服务已停止').waitFor();
+  output.checks.push('配套 r8 实际窗口打开、HTTPS 教师服务启动、固定证书握手和关闭。');
+  await host.close();
+  host = undefined;
+
+  service = createTeacherService({
+    root: path.join(testRoot, 'fixture'), address: '127.0.0.1', port: 0, discovery: false, ready: () => true,
+    protect: value => value, unprotect: value => value,
+    identity: () => ({ hostId: 'test-fixture', hostName: '合成测试主机', dataGeneration: 'fixture-g1' }),
+    students: () => fixtures, projects: () => [{ id: 'test-project', name: '合成项目', status: 'active', studentIds: ['test-a'] }],
+    audit(event, detail) { if (event === 'teacher_agent_read') observed.push(detail); },
+    read(req, student, section, item) {
+      if (section === 'archives') return item ? { ok: true, content: student + ' Markdown' } : { ok: true, files: [{ path: '合成资料.md', name: '合成资料' }] };
+      if (section === 'reports') return { ok: true, result: { reports: [{ id: 'profile', title: '整体画像', available: true }] } };
+      return { ok: true, summary: '合成成长模型' };
+    },
+    async upload(req, res, url, target) {
+      uploadTrace.push({ method: req.method, studentId: target.studentId, uploadId: target.uploadId });
+      if (req.method === 'GET') {
+        res.end(JSON.stringify(uploaded.has(target.uploadId) ? uploaded.get(target.uploadId) : { ok: true, status: 'not_found' }));
+        return;
+      }
+      const chunks = [];
+      for await (const chunk of req) chunks.push(chunk);
+      const payload = Buffer.concat(chunks);
+      assert.equal(req.headers['x-edu-content-sha256'], crypto.createHash('sha256').update(payload).digest('hex'));
+      const receipt = { ok: true, hostId: 'test-fixture', dataGeneration: 'fixture-g1', targetType: 'student',
+        targetId: target.studentId, studentId: target.studentId, uploadId: target.uploadId, receiptId: target.uploadId,
+        filename: target.filename, size: payload.length, sha256: req.headers['x-edu-content-sha256'], assetId: 'qa-asset',
+        status: 'received_verified', receiptStatus: 'received_verified' };
+      uploaded.set(target.uploadId, receipt);
+      req.socket.destroy();
+    },
+    query(id, name) {
+      if (name === 'report.list') return { ok: true, result: { reports: [{ id: 'profile', title: '整体画像', available: true }] } };
+      if (name === 'report.read') return { ok: true, result: { content: code, uri: 'edu://student/' + id + '/report/profile' } };
+      return { ok: true, result: { name: fixtures.find(item => item.id === id).name, uri: 'edu://student/' + id } };
+    },
+  });
+  await service.start();
+  const address = 'https://127.0.0.1:' + service.snapshot().port;
+  teacher = await _electron.launch({ executablePath: teacherExe, args: ['--user-data-dir=' + path.join(testRoot, 'teacher')],
+    env: { ...baseEnv, USERPROFILE: testHome, HOME: testHome, CODEX_HOME: path.join(testHome, '.codex') }, timeout: 30000 });
+  const page = await teacher.firstWindow();
+  await page.getByRole('heading', { name: '主机连接' }).waitFor();
+  await page.getByLabel('教师配对邀请').fill(JSON.stringify(service.makeInvite(address)));
+  await page.getByRole('button', { name: '申请配对' }).click();
+  await page.getByText('待主机审批', { exact: true }).waitFor();
+  const device = service.snapshot().devices[0];
+  service.update(device.id, { scope: 'selected', studentIds: ['test-a', 'test-b'], agent: true });
+  await page.getByRole('button', { name: '检查连接或审批结果' }).click();
+  await page.getByRole('heading', { name: '合成学生甲', exact: true }).waitFor();
+  assert.equal(await page.getByText('未授权学生丙').count(), 0);
+  await page.getByRole('button', { name: '合成学生乙' }).click();
+  await page.getByRole('button', { name: '合成资料', exact: true }).click();
+  await page.getByText('test-b Markdown').waitFor();
+  const file = path.join(testRoot, 'upload-qateacher.txt');
+  fs.writeFileSync(file, 'Synthetic Windows Teacher upload');
+  await teacher.evaluate(({ dialog }, filePath) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [filePath] }); }, file);
+  await page.getByRole('button', { name: '上传资料', exact: true }).click();
+  await page.getByRole('button', { name: '选择文件' }).click();
+  await page.getByText('upload-qateacher.txt', { exact: true }).waitFor();
+  page.once('dialog', dialog => void dialog.accept());
+  await page.getByRole('button', { name: '确认上传' }).click();
+  await page.getByRole('button', { name: '核对回执并重试' }).click();
+  await page.getByText('已收到', { exact: true }).waitFor({ timeout: 30000 });
+  assert.equal(uploadTrace.filter(item => item.method === 'POST').length, 1);
+  assert.ok(uploadTrace.every(item => item.studentId === 'test-b'));
+  assert.ok(uploadTrace.filter(item => item.method === 'GET').length >= 2);
+  output.checks.push('教师端真实上传流程在服务已接收但响应丢失后核对回执，只投递一次到原学生。');
+  await page.getByRole('button', { name: '外部 Agent', exact: true }).click();
+  await page.getByRole('button', { name: '开启查询' }).click();
+  await page.getByText('本机桥接已开启').waitFor();
+  for (const name of ['Codex', 'WorkBuddy']) {
+    const card = page.locator('section').filter({ has: page.getByRole('heading', { name, exact: true }) });
+    await card.getByRole('button', { name: '一键安装' }).click();
+    await card.getByRole('button', { name: '验证连接' }).click();
+    await page.getByText('本机 MCP 与主机授权均已通过检查。', { exact: false }).waitFor();
+  }
+  output.checks.push('教师客户端实际界面配对、等待审批、命中授权学生列表、切换档案、两款 Agent 配置写入及打包 stdio MCP 握手。');
+  const session = (await stdio('education_open_session', {})).value;
+  const context = { sessionId: session.sessionId, contextRevision: session.contextRevision };
+  assert.deepEqual((await stdio('list_authorized_students', context)).value.students.map(student => student.studentId), ['test-a', 'test-b']);
+  const cross = await stdio('education_query_students', { ...context, studentIds: 'all', name: 'student.overview' });
+  assert.deepEqual(cross.value.results.map(row => row.result.result.uri), ['edu://student/test-a', 'edu://student/test-b']);
+  const report = await stdio('education_report_read', { ...context, studentId: 'test-a', reportId: 'profile' });
+  assert.equal(report.value.results[0].result.result.content, code);
+  output.checks.push('最终教师端 EXE 启动实际 stdio MCP，跨两名学生返回来源并读取报告校验码。');
+  await runVendors();
+  service.update(device.id, { revoke: true });
+  assert.equal((await stdio('list_authorized_students', context)).isError, true);
+  await page.getByRole('button', { name: '主机连接' }).click();
+  await page.getByRole('button', { name: '检查连接或审批结果' }).click();
+  await page.getByText('教师设备尚未配对或授权已撤销。', { exact: false }).waitFor();
+  output.checks.push('主机撤销设备后，教师端界面拒绝访问。');
+}
+
+main().catch(error => {
+  output.error = String(error.message || error).slice(0, 500);
+  process.exitCode = 1;
+}).finally(async () => {
+  await Promise.allSettled([teacher?.close(), host?.close(), original?.close(), service?.stop()]);
+  fs.mkdirSync(path.dirname(reportFile), { recursive: true });
+  fs.writeFileSync(reportFile, JSON.stringify(output, null, 2) + '\n');
+  console.log(JSON.stringify(output));
+});

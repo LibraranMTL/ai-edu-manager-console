@@ -218,6 +218,10 @@ button:focus-visible { outline: 4px solid rgba(23, 111, 206, .24); outline-offse
 .student-agent-capture-card p { margin: 0; color: #607a74; line-height: 1.5; }
 .student-agent-capture-card small { display: block; margin-top: 7px; color: #3f6e64; }
 .student-agent-capture-card .student-agent-capture-warning { color: #a35e18; }
+.student-agent-query-providers { grid-column: 1 / -1; display: grid; gap: 8px; }
+.student-agent-query-provider { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 10px 12px; border: 1px solid #d8e7e2; border-radius: 10px; background: #fff; }
+.student-agent-query-provider .document-actions { flex-wrap: wrap; }
+.student-agent-query-provider small { margin-top: 2px; overflow-wrap: anywhere; }
 .student-conversation-capture { gap: 18px; }
 .student-conversation-import { display: grid; gap: 12px; padding: 18px; border: 1px solid #cdded9; border-radius: 18px; background: #fbfdfc; }
 .student-conversation-import h3, .student-conversation-import p { margin: 0; }

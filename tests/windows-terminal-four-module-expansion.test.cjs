@@ -5,7 +5,11 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
-const { createTerminalAgentBridge } = require('../electron/terminal-agent-bridge.cjs');
+const { spawn } = require('node:child_process');
+const readline = require('node:readline');
+const { once } = require('node:events');
+const { createTerminalAgentBridge, sharedStudentKnowledge } = require('../electron/terminal-agent-bridge.cjs');
+const { manage } = require('../electron/terminal-agent-install.cjs');
 
 const root = path.resolve(__dirname, '..');
 const read = (...parts) => fs.readFileSync(path.join(root, ...parts), 'utf8');
@@ -35,16 +39,17 @@ test('knowledge tracking and weekly growth sharing stay inside the student sessi
   assert.match(ui, /exportGrowthImage\('share'\)/);
 });
 
-test('external Agent bridge is personal-terminal-only and never copies host credentials into MCP config', () => {
+test('external Agent bridge always uses a fixed student session and isolates shared knowledge', () => {
   const main = read('electron', 'terminal-main.cjs');
-  assert.match(main, /只有个人终端可以授权外部 Agent 查询/);
   assert.match(main, /scopePolicy: 'fixed_student'/);
-  assert.match(main, /SCOPE_CHANGED/);
-  const copy = main.slice(main.indexOf('function copyTerminalAgentBridgeConfig'), main.indexOf('function loadTerminalLearningCapabilities'));
-  assert.doesNotMatch(copy, /sessionToken|hostUrl|config\.token/);
-  assert.match(copy, /ELECTRON_RUN_AS_NODE/);
-  assert.match(copy, /PORTABLE_EXECUTABLE_FILE/);
-  assert.match(copy, /durableMcpScript/);
+  const own = { scopeType: 'student', scopeId: 'a', uri: 'edu://student/a/knowledge/notes', title: '本人的资料' };
+  const result = sharedStudentKnowledge({
+    prompt: 'unscoped host text', learningContext: 'unscoped context',
+    resources: [own, { ...own, studentIds: ['a', 'b'] }, { ...own, uri: 'edu://student/b/knowledge/file' },
+      { ...own, scopeType: 'project', uri: 'edu://project/p/knowledge/mixed' }, { ...own, studentId: 'b' }],
+  }, 'a');
+  assert.deepEqual(result.resources.map(item => item.title), ['本人的资料']);
+  assert.doesNotMatch(JSON.stringify(result), /unscoped|mixed|student\/b/);
 });
 
 test('local Agent bridge binds loopback, uses a private credential file and revokes it on stop', async t => {
@@ -64,6 +69,90 @@ test('local Agent bridge binds loopback, uses a private credential file and revo
   assert.deepEqual(await response.json(), { ok: true, echo: 'query' });
   await bridge.stop();
   assert.equal(fs.existsSync(state.credentialFile), false);
+});
+
+test('an open MCP process cannot follow another student or resume after the same student logs in again', async t => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'student-mcp-session-'));
+  const script = path.join(root, 'electron', 'terminal-agent-mcp.cjs');
+  const scope = { studentId: 'a', deviceId: 'device', hostId: 'host', hostUrl: 'http://host',
+    dataGeneration: 'data', terminalMode: 'shared', sessionToken: 'first-session' };
+  let current = scope;
+  let finish, began;
+  const started = new Promise(resolve => { began = resolve; });
+  const bridge = createTerminalAgentBridge({ root: folder, currentScope: () => current, invoke: async (input, grant) => {
+    if (input.question === 'in-flight') { began(); await new Promise(resolve => { finish = resolve; }); }
+    return { ok: true, studentId: grant.studentId };
+  } });
+  const children = [];
+  t.after(async () => {
+    bridge.stop();
+    for (const child of children) { child.stdin.end(); if (child.exitCode === null) await once(child, 'exit'); }
+    fs.rmSync(folder, { recursive: true, force: true });
+  });
+  const config = path.join(folder, 'consumer.json');
+  const state = await bridge.start(current);
+  fs.writeFileSync(config, JSON.stringify({ knowledgeConfigPath: state.descriptorFile }));
+  const open = () => {
+    const child = spawn(process.execPath, [script, config], { stdio: ['pipe', 'pipe', 'inherit'] });
+    children.push(child);
+    const lines = readline.createInterface({ input: child.stdout });
+    let id = 0;
+    return async question => {
+      const line = once(lines, 'line', { signal: AbortSignal.timeout(5000) });
+      child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: ++id, method: 'tools/call',
+        params: { name: 'query_current_student_education', arguments: { question } } }) + '\n');
+      return JSON.parse(JSON.parse((await line)[0]).result.content[0].text);
+    };
+  };
+  const first = open();
+  assert.equal((await first('current')).studentId, 'a');
+  const inflight = first('in-flight');
+  await started;
+  current = null;
+  bridge.stop();
+  finish();
+  assert.equal((await inflight).code, 'SESSION_EXPIRED');
+  current = { ...scope, studentId: 'b', sessionToken: 'second-session' };
+  await bridge.start(current);
+  const second = open();
+  assert.equal((await first('other student')).code, 'SESSION_EXPIRED');
+  assert.equal((await second('current')).studentId, 'b');
+  current = { ...scope, sessionToken: 'third-session' };
+  await bridge.start(current);
+  assert.equal((await first('previous grant')).code, 'SESSION_EXPIRED');
+  assert.equal((await second('previous grant')).code, 'SESSION_EXPIRED');
+  assert.equal((await open()('current')).studentId, 'a');
+});
+
+test('student installation migrates the owned connector and preserves unrelated MCP servers', t => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'student-agent-install-'));
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  const bridgeRoot = path.join(home, 'bridge');
+  const script = path.join(bridgeRoot, 'terminal-agent-mcp.cjs');
+  const options = { home, root: bridgeRoot, command: process.execPath };
+  const codec = path.join(home, '.codex', 'config.toml');
+  fs.mkdirSync(path.dirname(codec));
+  const unrelated = '# keep this comment\n[mcp_servers.ai-education-teacher]\ncommand="teacher"\n';
+  fs.writeFileSync(codec, '[mcp_servers.ai-education-student]\ncommand="old"\nargs=' +
+    JSON.stringify([script, path.join(bridgeRoot, 'focus-codex.json')]) + '\n' + unrelated);
+  const codex = { ...options, provider: 'codex' };
+  assert.equal(manage(codex, 'inspect').present, true);
+  assert.equal(manage(codex, 'install').restartRequired, true);
+  assert.equal(manage(codex, 'inspect').configured, true);
+  assert.ok(fs.readFileSync(codec, 'utf8').endsWith(unrelated));
+  manage(codex, 'remove');
+  assert.equal(fs.readFileSync(codec, 'utf8'), unrelated);
+  const workbuddy = { ...options, provider: 'workbuddy' };
+  const workConfig = path.join(home, '.workbuddy', 'mcp.json');
+  fs.mkdirSync(path.dirname(workConfig));
+  const original = { mcpServers: { other: { command: 'keep' } }, extra: true };
+  fs.writeFileSync(workConfig, JSON.stringify(original));
+  manage(workbuddy, 'install');
+  assert.equal(manage(workbuddy, 'inspect').configured, true);
+  manage(workbuddy, 'remove');
+  assert.deepEqual(JSON.parse(fs.readFileSync(workConfig, 'utf8')), original);
+  fs.writeFileSync(codec, '[mcp_servers.ai-education-student]\ncommand="foreign"\n');
+  assert.throws(() => manage(codex, 'install'), /同名/);
 });
 
 test('student installer includes companion and local Agent bridge runtime files', () => {

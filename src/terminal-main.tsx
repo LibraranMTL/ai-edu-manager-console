@@ -113,6 +113,15 @@ type PlanningCandidate = { id: string; title?: string; name?: string; fitReason?
 type PlanningView = { studentId: string; current?: { id: string; version?: number; verifiedAt?: string; createdAt?: string; findings?: string[]; nearTermActions?: string[]; candidates?: PlanningCandidate[] } | null; needsRefresh?: boolean; configurationWarning?: string };
 type PlanningFavorite = { candidateId: string; candidate: PlanningCandidate; savedAt: string; versionId: string };
 type AgentCaptureRegistration = { installed?: boolean; connected?: boolean; warning?: string };
+const studentAgentProviders = [['codex', 'Codex'], ['workbuddy', 'WorkBuddy']] as const;
+type StudentAgentProvider = typeof studentAgentProviders[number][0];
+type StudentAgentState = {
+  enabled: boolean;
+  lastError?: string;
+  message?: string;
+  providers?: Partial<Record<StudentAgentProvider, { configured?: boolean; present?: boolean; error?: string }>>;
+};
+
 type AgentCaptureState = {
   enabled: boolean;
   active: boolean;
@@ -164,9 +173,9 @@ type TerminalBridge = {
   getAgentCapture: () => Promise<AgentCaptureState>;
   setAgentCapture: (enabled: boolean) => Promise<AgentCaptureState>;
   runAgentCapture: () => Promise<AgentCaptureState>;
-  getAgentBridge: () => Promise<{ enabled: boolean; port: number; startedAt?: string; queryCount?: number; lastQueryAt?: string; lastError?: string; descriptorFile?: string; studentId?: string }>;
-  setAgentBridge: (enabled: boolean) => Promise<{ enabled: boolean; port: number; startedAt?: string; queryCount?: number; lastQueryAt?: string; lastError?: string; descriptorFile?: string; studentId?: string }>;
-  copyAgentBridgeConfig: () => Promise<{ ok: boolean; message?: string; config?: string }>;
+  getAgentBridge: () => Promise<StudentAgentState>;
+  revokeAgentBridge: () => Promise<StudentAgentState>;
+  manageAgentBridge: (provider: StudentAgentProvider, action: 'install' | 'verify' | 'remove') => Promise<StudentAgentState>;
   getUploadQueue: () => Promise<UploadQueueState>;
   retryUploadQueue: () => Promise<{ ok?: boolean; queue: UploadQueueState }>;
   acknowledgeUploadGeneration: () => Promise<{ ok: boolean; message?: string; queue: UploadQueueState }>;
@@ -461,7 +470,7 @@ function TerminalApp() {
   const [activePrimaryModule, setActivePrimaryModule] = useState<StudentPrimaryView>('home');
   const [agentCapture, setAgentCapture] = useState<AgentCaptureState>({ enabled: false, active: false, registrations: {}, warnings: [], installedCount: 0, connectedCount: 0, pending: 0 });
   const [agentCaptureBusy, setAgentCaptureBusy] = useState(false);
-  const [agentBridge, setAgentBridge] = useState<{ enabled: boolean; port: number; startedAt?: string; queryCount?: number; lastQueryAt?: string; lastError?: string; descriptorFile?: string; studentId?: string }>({ enabled: false, port: 0 });
+  const [agentBridge, setAgentBridge] = useState<StudentAgentState>({ enabled: false });
   const [agentBridgeBusy, setAgentBridgeBusy] = useState(false);
   const [learningCapabilities, setLearningCapabilities] = useState<{ practice?: boolean; publications?: boolean; planningRead?: boolean; planningFavorites?: boolean; remoteInbox?: boolean; learningStatus?: boolean; learningTrajectory?: boolean; projectComprehensiveReport?: boolean; weeklyKnowledgeGrowthImage?: boolean; conversationImport?: boolean }>({});
   const [practiceDashboard, setPracticeDashboard] = useState<PracticeDashboard | null>(null);
@@ -545,8 +554,11 @@ function TerminalApp() {
   }, [api, selectedStudentId, learningCapabilities.weeklyKnowledgeGrowthImage]);
 
   useEffect(() => {
-    if (!api?.getAgentBridge || !selectedStudentId) { setAgentBridge({ enabled: false, port: 0 }); return; }
-    void api.getAgentBridge().then(setAgentBridge).catch(() => setAgentBridge({ enabled: false, port: 0 }));
+    if (!api?.getAgentBridge || !selectedStudentId) { setAgentBridge({ enabled: false }); return; }
+    let current = true;
+    void api.getAgentBridge().then(result => { if (current) setAgentBridge(result); })
+      .catch(() => { if (current) setAgentBridge({ enabled: false }); });
+    return () => { current = false; };
   }, [api, selectedStudentId, config?.terminalMode]);
 
   useEffect(() => {
@@ -1317,21 +1329,19 @@ function TerminalApp() {
     }
   };
 
-  const toggleAgentBridge = async () => {
-    if (!api || config?.terminalMode !== 'personal') return;
+  const updateAgentBridge = async (provider?: StudentAgentProvider, action: 'install' | 'verify' | 'remove' = 'install') => {
+    if (!api || !selectedStudentId) return;
     setAgentBridgeBusy(true);
     try {
-      const result = await api.setAgentBridge(!agentBridge.enabled);
+      const result = provider ? await api.manageAgentBridge(provider, action) : await api.revokeAgentBridge();
       setAgentBridge(result);
-      setMessage(result.enabled ? '当前学生的外部 Agent 只读查询已启用。' : '外部 Agent 查询授权已关闭。');
-    } catch (error) { setMessage(`外部 Agent 查询设置失败：${(error as Error).message}`); }
+      setMessage(result.message || '本次查询授权已撤销。');
+    } catch (error) {
+      const refreshed = await api.getAgentBridge().catch(() => null);
+      if (refreshed) setAgentBridge(refreshed);
+      setMessage(`外部 Agent 设置失败：${(error as Error).message}`);
+    }
     finally { setAgentBridgeBusy(false); }
-  };
-
-  const copyAgentBridgeConfig = async () => {
-    if (!api) return;
-    try { const result = await api.copyAgentBridgeConfig(); setMessage(result.message || 'MCP 配置已复制。'); }
-    catch (error) { setMessage(`复制 Agent 连接配置失败：${(error as Error).message}`); }
   };
 
   const uploadFiles = async () => {
@@ -1876,17 +1886,32 @@ function TerminalApp() {
             <button className={config.terminalMode === 'personal' ? 'mode-card active' : 'mode-card'} onClick={() => changeMode('personal')} disabled={busy}><strong>个人终端</strong><span>固定绑定当前学生，可使用自动投递。</span></button>
             <button className={config.terminalMode === 'shared' ? 'mode-card active' : 'mode-card'} onClick={() => changeMode('shared')} disabled={busy}><strong>共享终端</strong><span>退出后由下一位学生输入个人 ID。</span></button>
           </div>
-          <section className={`student-agent-capture-card${agentBridge.enabled ? ' enabled' : ''}`} aria-labelledby="agent-bridge-title">
+          <section className={`student-agent-capture-card student-agent-query${agentBridge.enabled ? ' enabled' : ''}`} aria-labelledby="agent-bridge-title">
             <span className="student-agent-capture-icon" aria-hidden="true"><Bot size={24} /></span>
             <div>
               <h3 id="agent-bridge-title">外部 Agent 查询</h3>
-              <p>{config.terminalMode === 'personal' ? '让本机 Codex、WorkBuddy 或其他 MCP Agent 只读查询当前绑定学生的教育档案和关联项目资料。不会提供其他学生名单、主机路径或管理权限。' : '共享终端不开放长期 Agent 查询，避免切换学生后跨空间读取。'}</p>
-              <small>{agentBridge.enabled ? `本地桥接已启用 · 查询 ${agentBridge.queryCount || 0} 次${agentBridge.lastQueryAt ? ` · 最近 ${agentBridge.lastQueryAt.slice(0, 16).replace('T', ' ')}` : ''}` : '授权仅在本学生端运行期间有效'}</small>
+              <p>{config.terminalMode === 'personal' ? '本机 Agent 可只读查询当前绑定学生的教育档案、学习轨迹及关联项目。' : '本机 Agent 可只读查询当前登录学生的教育档案和学习轨迹。退出或切换学生会立即撤销授权。'}</p>
+              <small role="status">{agentBridge.enabled ? '本次学生查询已授权' : '本次学生查询未授权'}</small>
               {agentBridge.lastError ? <small className="student-agent-capture-warning">{agentBridge.lastError}</small> : null}
             </div>
             <div className="document-actions">
-              {agentBridge.enabled ? <button className="terminal-secondary" type="button" onClick={() => void copyAgentBridgeConfig()}>复制 MCP 配置</button> : null}
-              <button className={agentBridge.enabled ? 'terminal-danger' : 'terminal-primary'} type="button" onClick={() => void toggleAgentBridge()} disabled={agentBridgeBusy || config.terminalMode !== 'personal'}>{agentBridgeBusy ? '正在设置…' : agentBridge.enabled ? '撤销查询' : '启用只读查询'}</button>
+              {agentBridge.enabled && <button className="terminal-danger" type="button" onClick={() => void updateAgentBridge()} disabled={agentBridgeBusy}>撤销本次授权</button>}
+            </div>
+            <div className="student-agent-query-providers" aria-busy={agentBridgeBusy}>
+              {studentAgentProviders.map(([provider, label]) => {
+                const status = agentBridge.providers?.[provider];
+                return <div className="student-agent-query-provider" key={provider}>
+                  <div><strong>{label}</strong><small>{status?.error || (status?.configured ? '已配置连接器' : status?.present ? '可更新旧连接器' : '未配置连接器')}</small></div>
+                  <div className="document-actions">
+                    <button type="button" className="terminal-primary" disabled={agentBridgeBusy || Boolean(status?.error)}
+                      onClick={() => void updateAgentBridge(provider)}>{status?.configured ? agentBridge.enabled ? '修复连接' : '授权本次查询' : '一键接入'}</button>
+                    {status?.configured && <button type="button" className="terminal-secondary" disabled={agentBridgeBusy || !agentBridge.enabled}
+                      onClick={() => void updateAgentBridge(provider, 'verify')}>验证</button>}
+                    {status?.present && <button type="button" className="terminal-secondary" disabled={agentBridgeBusy}
+                      onClick={() => void updateAgentBridge(provider, 'remove')}>卸载</button>}
+                  </div>
+                </div>;
+              })}
             </div>
           </section>
           <section className={`student-agent-capture-card${unknownUploadCount ? ' enabled' : ''}`} aria-labelledby="upload-queue-title">

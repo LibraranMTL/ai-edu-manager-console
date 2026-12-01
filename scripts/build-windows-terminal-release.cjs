@@ -46,10 +46,10 @@ const defaultReleaseDir = candidateTag
   : path.join(repoRoot, 'release', 'windows-terminal');
 const releaseDir = candidateOutputDirectory ? path.resolve(candidateOutputDirectory) : defaultReleaseDir;
 const electronLanguages = ['zh-CN', 'en-US'];
-// Keep the student terminal bounded and dependency-free. The original 5 MiB
-// ceiling was reached by the published-course reader baseline (83 bytes left);
-// this fixed 64 KiB allowance covers the rendered learning workbench only.
-const terminalAsarBudgetBytes = 5 * 1024 * 1024 + 64 * 1024;
+// Keep the student terminal bounded and without runtime node_modules.
+// The learning workbench uses a 64 KiB allowance and the local MCP installer
+// with its bundled TOML parser uses a further 32 KiB.
+const terminalAsarBudgetBytes = 5 * 1024 * 1024 + 96 * 1024;
 
 function assertInside(target, parent) {
   const resolvedTarget = path.resolve(target);
@@ -273,8 +273,14 @@ function build() {
     ...learningModeFiles,
   ]) copyFile(relative);
   minifyStagedMainProcess();
+  const esbuild = require('node:module').createRequire(require.resolve('vite/package.json'))('esbuild');
+  esbuild.buildSync({
+    entryPoints: [path.join(repoRoot, 'electron', 'terminal-agent-install.cjs')],
+    outfile: path.join(stageRoot, 'electron', 'terminal-agent-install.cjs'),
+    bundle: true, minify: true, platform: 'node', format: 'cjs', target: 'node20', legalComments: 'inline',
+  });
   compileLifecycleHook(path.join(stageRoot, 'electron', 'agent-lifecycle-hook.cs'), path.join(stageRoot, 'electron', 'agent-lifecycle-hook.exe'));
-  require('./build-practice-runtime.cjs').bundlePracticeRuntime(stageRoot, require('node:module').createRequire(require.resolve('vite/package.json'))('esbuild'), {minify:true});
+  require('./build-practice-runtime.cjs').bundlePracticeRuntime(stageRoot, esbuild, {minify:true});
   const runtimeDependencyAudit = auditStagedRelativeDependencies(stageRoot);
   writeRuntimePackage();
 
@@ -314,6 +320,7 @@ function build() {
     '\\electron\\project-mentor-actions.cjs',
     '\\electron\\terminal-agent-bridge.cjs',
     '\\electron\\terminal-agent-mcp.cjs',
+    '\\electron\\terminal-agent-install.cjs',
     '\\electron\\terminal-practice-drafts.cjs',
     '\\electron\\practice-card-export.cjs',
     '\\electron\\practice-print-window.cjs',

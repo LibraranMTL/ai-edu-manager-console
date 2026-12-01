@@ -1,5 +1,6 @@
 const { app, BrowserWindow, clipboard, desktopCapturer, dialog, ipcMain, nativeImage, screen, shell } = require('electron');
 const crypto = require('crypto');
+const { execFile } = require('node:child_process');
 const { captureControlBounds, loadVisibleCaptureControlWindow } = require('./capture-control-window.cjs');
 const dgram = require('dgram');
 const fs = require('fs');
@@ -79,7 +80,8 @@ const {
 } = require('./student-agent-lifecycle.cjs');
 const { AUTO_CAPTURE_AGENT_IDS } = require('./agent-adapter-registry.cjs');
 const { captureSaveDecision, normalizeCaptureOptions } = require('./capture-protocol.cjs');
-const { createTerminalAgentBridge } = require('./terminal-agent-bridge.cjs');
+const { createTerminalAgentBridge, sameScope, sharedStudentKnowledge, writePrivate } = require('./terminal-agent-bridge.cjs');
+const { manage: manageStudentAgentConfig } = require('./terminal-agent-install.cjs');
 const {
   ACTIONS: COMPANION_ACTIONS,
   MODE_GROUPS: COMPANION_MODE_GROUPS,
@@ -351,7 +353,9 @@ function readConfig() {
 }
 
 function writeConfig(value) {
-  const next = { ...readConfig(), ...value, updatedAt: new Date().toISOString() };
+  const previous = readConfig();
+  const next = { ...previous, ...value, updatedAt: new Date().toISOString() };
+  if (terminalAgentBridge && !sameScope(currentTerminalAgentScope(previous), currentTerminalAgentScope(next))) terminalAgentBridge.stop();
   writeJson(configPath(), next);
   try { sendTerminalCompanionState(); } catch {}
   return next;
@@ -478,7 +482,7 @@ async function requestJson(route, options = {}) {
       ...(options.headers || {}),
     },
     body: options.body ? JSON.stringify(options.body) : undefined,
-    ...(options.timeoutMs ? { signal: AbortSignal.timeout(Number(options.timeoutMs)) } : {}),
+    signal: options.signal || (options.timeoutMs ? AbortSignal.timeout(Number(options.timeoutMs)) : undefined),
   });
   const text = await response.text();
   let payload = {};
@@ -1267,17 +1271,16 @@ async function autoLoginStudent() {
 }
 
 async function logoutStudent() {
-  if (terminalAgentBridge) await terminalAgentBridge.stop();
   closeTerminalCourse('student_logout');
   effectiveCourseCache = [];
   effectiveProjectCache = [];
   const config = readConfig();
+  writeConfig({ sessionToken: '', currentStudent: null });
+  setTerminalLifecycleDescriptorEnabled(terminalUserData(), false);
   if (config.sessionToken) {
-    try { await requestJson('/api/student-session/logout', { method: 'POST', body: {}, token: config.sessionToken }); }
+    try { await requestJson('/api/student-session/logout', { method: 'POST', body: {}, hostUrl: config.hostUrl, token: config.sessionToken, timeoutMs: 5000 }); }
     catch {}
   }
-  setTerminalLifecycleDescriptorEnabled(terminalUserData(), false);
-  writeConfig({ sessionToken: '', currentStudent: null });
   return { ok: true, config: publicConfig() };
 }
 
@@ -1309,6 +1312,7 @@ async function loadRemoteState() {
   }
   try {
     const payload = await requestJson('/api/student-session/me', { token: config.sessionToken });
+    if (!sameScope(currentTerminalAgentScope(config), currentTerminalAgentScope())) return { ok: true, requiresLogin: true, students: [], projects: [], config: publicConfig() };
     if (payload.student) {
       const next = writeConfig({ currentStudent: payload.student });
       if (next.terminalMode === 'personal' && next.agentCapture?.enabled) void refreshPersonalAgentCapture();
@@ -1320,6 +1324,7 @@ async function loadRemoteState() {
     saveRemoteStateCache(result, readConfig());
     return { ...result, config: publicConfig() };
   } catch (error) {
+    if (!sameScope(currentTerminalAgentScope(config), currentTerminalAgentScope())) return { ok: true, requiresLogin: true, students: [], projects: [], config: publicConfig() };
     const cached = cacheFallbackAllowed(error) ? loadRemoteStateCache(config) : null;
     if (cached) {
       effectiveProjectCache = cached.payload.projects || [];
@@ -1339,14 +1344,20 @@ function currentStudentSession() {
   return { config, studentId };
 }
 
-function currentTerminalAgentScope() {
-  const config = readConfig();
+function currentTerminalAgentScope(config = readConfig()) {
+  const hostUrl = normalizeHostUrl(config.hostUrl);
+  const bound = normalizedHostScope(config.hostScope || {}, hostUrl);
+  const observed = normalizedHostScope(config.observedHostScope || {});
+  const hostChanged = observed.hostUrl === hostUrl && observed.hostId &&
+    (observed.hostId !== bound.hostId || observed.dataGeneration !== bound.dataGeneration);
   return {
     studentId: String(config.currentStudent?.id || ''),
     deviceId: String(config.deviceId || ''),
-    hostId: String(config.hostScope?.hostId || ''),
-    dataGeneration: String(config.hostScope?.dataGeneration || ''),
+    hostId: hostChanged ? '' : bound.hostId,
+    dataGeneration: hostChanged ? '' : bound.dataGeneration,
     terminalMode: String(config.terminalMode || 'shared'),
+    sessionToken: String(config.sessionToken || ''),
+    hostUrl,
   };
 }
 
@@ -1354,28 +1365,72 @@ function getTerminalAgentBridge() {
   if (!terminalAgentBridge) terminalAgentBridge = createTerminalAgentBridge({
     root: path.join(terminalUserData(), 'student-agent-bridge'),
     currentScope: currentTerminalAgentScope,
-    invoke: async (input, grantedScope) => {
-      const current = currentTerminalAgentScope();
-      for (const key of ['studentId', 'deviceId', 'hostId', 'dataGeneration']) {
-        if (!current[key] || current[key] !== grantedScope[key]) throw Object.assign(new Error('学生、设备或主机范围已经变化，请重新授权。'), { code: 'SCOPE_CHANGED' });
+    invoke: async (input, scope, signal) => {
+      const connection = { token: scope.sessionToken, hostUrl: scope.hostUrl, signal };
+      if (input.action === 'verify') {
+        const session = await requestJson('/api/student-session/me', { ...connection, signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]) });
+        if (String(session.student?.id || '') !== scope.studentId) throw Error('主机返回的学生会话与当前授权不一致。');
+        return { ok: true };
       }
-      if (current.terminalMode !== 'personal') throw Object.assign(new Error('只有个人终端可以连接外部 Agent。'), { code: 'PERSONAL_TERMINAL_REQUIRED' });
-      if (input.action === 'trajectory') return { ok: true, studentId: current.studentId, ...await loadLearningTrajectory() };
+      if (input.action === 'trajectory') return { ok: true, ...await requestJson('/api/student-session/learning-trajectory', connection), studentId: scope.studentId };
       if (input.action !== 'query' || !String(input.question || '').trim()) throw Object.assign(new Error('请输入要查询的教育问题。'), { code: 'INVALID_QUERY' });
-      const { config } = currentStudentSession();
-      return requestJson('/api/agent/knowledge/query', { method: 'POST', token: config.sessionToken, body: { scopeType: 'student', scopeId: current.studentId, scopePolicy: 'fixed_student', question: String(input.question).trim().slice(0, 2000), limit: 8 } });
+      const result = await requestJson('/api/agent/knowledge/query', { ...connection, method: 'POST',
+        body: { scopeType: 'student', scopeId: scope.studentId, scopePolicy: 'fixed_student', question: String(input.question).trim().slice(0, 2000), limit: 8 } })
+        .catch(error => {
+          if (scope.terminalMode !== 'shared') throw error;
+          if (error.payload?.lookupCompleted === true) return error.payload;
+          throw Error('主机暂时无法查询当前学生档案。');
+        });
+      return scope.terminalMode === 'shared' ? sharedStudentKnowledge(result, scope.studentId) : result;
     },
   });
   return terminalAgentBridge;
 }
 
-async function setTerminalAgentBridge(enabled) {
+function studentAgentConfig(provider) {
+  return { provider, home: os.homedir(), codexHome: process.env.CODEX_HOME,
+    root: path.join(terminalUserData(), 'student-agent-bridge'),
+    command: path.resolve(process.env.PORTABLE_EXECUTABLE_FILE || process.execPath) };
+}
+
+function terminalAgentState() {
+  const providers = Object.fromEntries(['codex', 'workbuddy'].map(provider => {
+    try { return [provider, manageStudentAgentConfig(studentAgentConfig(provider), 'inspect')]; }
+    catch (error) { return [provider, { error: error.message }]; }
+  }));
+  const { enabled, queryCount, lastQueryAt, lastError } = getTerminalAgentBridge().snapshot();
+  return { enabled, queryCount, lastQueryAt, lastError, providers };
+}
+
+async function manageTerminalAgent(provider, action) {
+  if (!['codex', 'workbuddy'].includes(provider)) throw Error('不支持的 Agent。');
+  const options = studentAgentConfig(provider);
   const bridge = getTerminalAgentBridge();
-  if (!enabled) return bridge.stop();
-  const scope = currentTerminalAgentScope();
-  if (scope.terminalMode !== 'personal') throw new Error('只有个人终端可以授权外部 Agent 查询。');
-  if (!scope.studentId || !scope.deviceId || !scope.hostId || !scope.dataGeneration) throw new Error('主机身份和当前学生尚未核实。');
-  return bridge.start(scope);
+  let message;
+  if (action === 'remove') {
+    bridge.stop();
+    manageStudentAgentConfig(options, 'remove');
+    message = '已移除连接器并撤销本次查询授权。';
+  } else if (action === 'install') {
+    const scope = currentTerminalAgentScope();
+    if (!scope.studentId || !scope.deviceId || !scope.hostId || !scope.dataGeneration || !scope.sessionToken || !scope.hostUrl) throw Error('请先连接主机并登录学生。');
+    terminalAgentMcpScript();
+    writePrivate(path.join(options.root, provider + '.json'), JSON.stringify({
+      knowledgeConfigPath: bridge.snapshot().descriptorFile, focusProfile: provider,
+    }));
+    manageStudentAgentConfig(options, 'install');
+    await bridge.start(scope);
+    message = '连接器已配置。本次学生查询已授权，请重启该 Agent 并开启新对话。';
+  } else if (action === 'verify') {
+    if (!manageStudentAgentConfig(options, 'inspect').configured || !bridge.snapshot().enabled) throw Error('请先安装连接器并授权本次查询。');
+    const args = [path.join(options.root, 'terminal-agent-mcp.cjs'), path.join(options.root, provider + '.json'), '--verify-connection'];
+    const proof = await new Promise((resolve, reject) => execFile(options.command, args, {
+      env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, windowsHide: true, timeout: 15000,
+    }, (error, stdout) => error ? reject(Error('连接验证失败，请确认学生端运行且主机在线。')) : resolve(stdout)));
+    if (!JSON.parse(proof).ok || !bridge.snapshot().enabled) throw Error('查询授权或主机连接验证失败。');
+    message = '本机连接器与当前学生的主机授权验证通过。';
+  } else throw Error('未知的连接器操作。');
+  return { ...terminalAgentState(), message };
 }
 
 function terminalAgentMcpScript() {
@@ -1407,17 +1462,6 @@ function copyTerminalFocusConfig(provider, focus) {
     'tool_timeout_sec = 90',
   ].join('\n');
   return JSON.stringify({ mcpServers: { 'ai-education-student': { command, args, env, type: 'stdio' } } }, null, 2);
-}
-
-function copyTerminalAgentBridgeConfig() {
-  const state = getTerminalAgentBridge().snapshot();
-  if (!state.enabled) throw new Error('请先启用外部 Agent 查询。');
-  const durableMcpScript = terminalAgentMcpScript();
-  const stableExecutable = path.resolve(process.env.PORTABLE_EXECUTABLE_FILE || process.execPath);
-  const config = { mcpServers: { 'ai-education-student': { command: stableExecutable, args: [durableMcpScript, state.descriptorFile], env: { ELECTRON_RUN_AS_NODE: '1' } } } };
-  const value = JSON.stringify(config, null, 2);
-  clipboard.writeText(value);
-  return { ok: true, message: '当前学生的 MCP 配置已复制。该授权只在本学生端运行期间有效。', config: value };
 }
 
 async function loadTerminalLearningCapabilities() {
@@ -3089,9 +3133,16 @@ function registerIpc() {
   ipcMain.handle('terminal:get-agent-capture', () => refreshPersonalAgentCapture());
   ipcMain.handle('terminal:set-agent-capture', (_event, enabled) => authorizePersonalAgentCapture(Boolean(enabled)));
   ipcMain.handle('terminal:run-agent-capture', () => runAgentCaptureDrain());
-  ipcMain.handle('terminal:get-agent-bridge', () => getTerminalAgentBridge().snapshot());
-  ipcMain.handle('terminal:set-agent-bridge', (_event, enabled) => setTerminalAgentBridge(Boolean(enabled)));
-  ipcMain.handle('terminal:copy-agent-bridge-config', () => copyTerminalAgentBridgeConfig());
+  ipcMain.handle('terminal:get-agent-bridge', event => event.sender === mainWindow?.webContents && terminalAgentState());
+  ipcMain.handle('terminal:revoke-agent-bridge', event => {
+    if (event.sender !== mainWindow?.webContents) return;
+    getTerminalAgentBridge().stop();
+    return terminalAgentState();
+  });
+  ipcMain.handle('terminal:manage-agent-bridge', (event, provider, action) => {
+    if (event.sender !== mainWindow?.webContents) return;
+    return manageTerminalAgent(provider, action);
+  });
   ipcMain.handle('terminal:show-companion', async () => showTerminalCompanion());
   ipcMain.handle('terminal:show-companion-panel', async (_event, mode) => showTerminalCompanionPanel(String(mode || '')));
   ipcMain.handle('terminal:companion-action', (event, action) => {
@@ -3412,11 +3463,16 @@ if (!hasSingleInstanceLock) {
 
 app.whenReady().then(() => {
   if (!hasSingleInstanceLock) return;
+  getTerminalAgentBridge();
+  const startingConfig = readConfig();
+  if (startingConfig.terminalMode === 'shared' && startingConfig.sessionToken) writeConfig({ sessionToken: '', currentStudent: null });
   learningMode.init();
   const portableExecutable = String(process.env.PORTABLE_EXECUTABLE_FILE || '').trim();
-  if (portableExecutable) app.setAsDefaultProtocolClient('ai-education-student', path.resolve(portableExecutable));
-  else if (!app.isPackaged && process.argv[1]) app.setAsDefaultProtocolClient('ai-education-student', process.execPath, [path.resolve(process.argv[1])]);
-  else app.setAsDefaultProtocolClient('ai-education-student');
+  if (!isolatedUserData) {
+    if (portableExecutable) app.setAsDefaultProtocolClient('ai-education-student', path.resolve(portableExecutable));
+    else if (!app.isPackaged && process.argv[1]) app.setAsDefaultProtocolClient('ai-education-student', process.execPath, [path.resolve(process.argv[1])]);
+    else app.setAsDefaultProtocolClient('ai-education-student');
+  }
   const savedDrafts = readJson(conversationImportQueuePath(), { drafts: [] });
   pendingConversationImports.splice(0, pendingConversationImports.length,
     ...(Array.isArray(savedDrafts.drafts) ? savedDrafts.drafts.slice(-20) : []));

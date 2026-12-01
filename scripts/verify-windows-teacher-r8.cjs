@@ -139,6 +139,27 @@ async function main() {
   await admin.getByRole('button', { name: '停止服务' }).click();
   await admin.getByText('教师服务已停止').waitFor();
   output.checks.push('配套 r8 实际窗口打开、HTTPS 教师服务启动、固定证书握手和关闭。');
+  if (process.env.EDU_TEACHER_TEST_RESTART === '1') {
+    await admin.getByRole('button', { name: '启动服务' }).click();
+    await admin.getByText('教师服务在线').waitFor();
+    await host.close();
+    host = undefined;
+    const persistent = path.join(testRoot, 'host');
+    const isolatedFiles = path.join(testRoot, 'host-archive');
+    fs.mkdirSync(isolatedFiles, { recursive: true });
+    const settings = path.join(persistent, 'settings.json');
+    const existing = fs.existsSync(settings) ? JSON.parse(fs.readFileSync(settings, 'utf8')) : {};
+    fs.writeFileSync(settings, JSON.stringify({ ...existing, studentBaseDir: isolatedFiles, archiveRoot: isolatedFiles }));
+    host = await _electron.launch({ executablePath: hostExe, args: ['--user-data-dir=' + persistent, '--windows-teacher-settings'],
+      env: { ...baseEnv, USERPROFILE: testHome, HOME: testHome }, timeout: 30000 });
+    const restarted = await adminWindow();
+    await restarted.getByText('教师服务在线').waitFor();
+    const resumed = await callHost({ address: 'https://127.0.0.1:18779', cert }, '/api/windows-teacher/v1/health');
+    assert.equal(resumed.hostId, health.hostId);
+    await restarted.getByRole('button', { name: '停止服务' }).click();
+    await restarted.getByText('教师服务已停止').waitFor();
+    output.checks.push('同一隔离主机重启后自动恢复教师服务，并使用原证书与主机身份。');
+  }
   await host.close();
   host = undefined;
 

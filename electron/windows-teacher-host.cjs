@@ -112,8 +112,10 @@ function attachWindowsTeacherHost(options) {
     return status();
   });
 
-  if (options.autoStart && fs.existsSync(prefs) && JSON.parse(fs.readFileSync(prefs, 'utf8')).enabled) {
-    void service.start().catch(error => console.warn('Windows 教师服务未启动：', error.code || error.message));
+  if (options.autoStart) {
+    void options.app.whenReady().then(async () => {
+      if (fs.existsSync(prefs) && JSON.parse(fs.readFileSync(prefs, 'utf8')).enabled) await service.start();
+    }).catch(error => console.warn('Windows 教师服务未启动：', error.code || error.message));
   }
   options.app.on('will-quit', () => { void service.stop(); });
   function open() {

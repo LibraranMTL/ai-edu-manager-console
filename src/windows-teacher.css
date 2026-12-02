@@ -1,5 +1,12 @@
+@font-face {
+  font-family: "Noto Sans SC";
+  src: url("./assets/windows-teacher/NotoSansSC-VF.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
 :root {
-  font-family: "Microsoft YaHei UI","Segoe UI",sans-serif;
+  font-family: "Noto Sans SC", sans-serif;
   color: #251a2c;
   background: #f8f5f8;
   font-size: 14px;
@@ -14,6 +21,18 @@
 }
 body {
   margin: 0;
+}
+pre, code, kbd, samp { font-family: inherit; }
+.app-legal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 18px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  background: #fff;
+  font-size: 12px;
 }
 button,input,select,textarea {
   font: inherit;

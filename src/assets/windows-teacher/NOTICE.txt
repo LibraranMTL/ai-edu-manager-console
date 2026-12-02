@@ -1,0 +1,8 @@
+Noto Sans SC 2.004
+© 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
+
+The bundled TrueType variable font is the unmodified upstream release.
+License: SIL Open Font License 1.1 (NotoSansSC-OFL.txt in the installation).
+Source: https://github.com/notofonts/noto-cjk/tree/Sans2.004
+Font: Sans/Variable/TTF/Subset/NotoSansSC-VF.ttf
+SHA-256: D68BAFCB48A2707749396AA12BBBD833CB70401F3A9A689FD2902C7E0D295964

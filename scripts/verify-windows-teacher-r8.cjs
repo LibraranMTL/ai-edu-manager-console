@@ -265,6 +265,21 @@ async function main() {
   }, service.snapshot().port);
   const page = await teacher.firstWindow();
   await page.getByRole('heading', { name: '主机连接' }).waitFor();
+  if (process.env.EDU_TEACHER_EXPECT_RELEASE === '1') {
+    const footer = page.locator('.app-legal');
+    await footer.getByText('版权所有 © 嘉玛蓝(北京)科技有限公司', { exact: true }).waitFor();
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('DOM.enable');
+    await cdp.send('CSS.enable');
+    await page.evaluate(() => document.fonts.ready.then(() => true));
+    const { root: document } = await cdp.send('DOM.getDocument');
+    const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: document.nodeId, selector: '.app-legal span:last-child' });
+    const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId });
+    assert.ok(fonts.some(font => font.isCustomFont && font.familyName.includes('Noto Sans SC') && font.glyphCount > 0), JSON.stringify(fonts));
+    await cdp.detach();
+    if (preview) await page.screenshot({ path: path.join(preview, '教师端-版权与字体.png') });
+    output.checks.push('正式教师端显示嘉玛蓝(北京)科技有限公司版权，Chromium 实际使用安装包中的 Noto Sans SC 绘制应用文字。');
+  }
   const { code: pairCode } = service.issueCode({ scope: 'selected', studentIds: ['test-a', 'test-b'], agent: true });
   await page.getByLabel('六位配对码').fill(pairCode);
   await page.getByRole('button', { name: '连接主机', exact: true }).click();

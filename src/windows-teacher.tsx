@@ -2,6 +2,7 @@ import { type ComponentProps, useCallback, useEffect, useRef, useState } from 'r
 import { createRoot } from 'react-dom/client';
 import { GrowthOverview, TeacherReader, renderPlanning, type TeacherDocument } from './WindowsTeacherDocuments';
 import { WindowsTeacherUpload, type CollectionState } from './WindowsTeacherUpload';
+import teacherVersion from '../windows-teacher-version.json';
 import './windows-teacher.css';
 
 type Student = { studentId: string; name: string; grade: string };
@@ -198,6 +199,10 @@ function TeacherApp() {
         </> : <p>从左侧选择学生。</p>}
       </section>
     </main>}
+    <footer className="app-legal">
+      <span>Windows 教师端 {teacherVersion.versionName}</span>
+      <span>版权所有 © {teacherVersion.copyrightOwner}</span>
+    </footer>
   </div>;
 }
 

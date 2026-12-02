@@ -1,6 +1,7 @@
 {
   "versionCode": 3,
   "versionName": "0.1.2",
-  "releaseStatus": "candidate",
-  "hostProtocol": 1
+  "releaseStatus": "stable",
+  "hostProtocol": 1,
+  "copyrightOwner": "嘉玛蓝(北京)科技有限公司"
 }

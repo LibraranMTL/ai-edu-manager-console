@@ -10,10 +10,12 @@ const { verifyRuntimePatch, snapshot } = require('./windows-teacher-r8-baseline.
 
 const root = path.resolve(__dirname, '..');
 const teacherVersion = require('../windows-teacher-version.json');
+const stable = teacherVersion.releaseStatus === 'stable';
+const teacherCopyright = '版权所有 © ' + teacherVersion.copyrightOwner;
 const source = path.resolve(process.env.EDU_R8_STAGE || path.join(process.env.LOCALAPPDATA || os.tmpdir(),
   'AI-Education-Manager', 'release-stage', '0.24.6-local-routing-r8-recovery'));
 const r8Exe = process.env.EDU_R8_EXE || 'D:/AI-Education-Manager/src/smart-inbox-automation/release/windows/candidates/local-routing-r8-recovery/AI-edu-manager-console-Windows-0.24.6-local-routing-r8-recovery.exe';
-const output = path.resolve(process.env.EDU_TEACHER_OUT || path.join(root, 'release/windows-teacher/candidates/r8-teacher-r3'));
+const output = path.resolve(process.env.EDU_TEACHER_OUT || path.join(root, stable ? 'release/windows-teacher' : 'release/windows-teacher/candidates/r8-teacher-r3'));
 const builder = createRequire(require.resolve('electron-builder'));
 const asar = createRequire(builder.resolve('app-builder-lib'))('@electron/asar');
 const electronVersion = require('electron/package.json').version;
@@ -126,6 +128,8 @@ function build() {
   }
 
   if (!process.argv.includes('--host-only')) {
+    const revision = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' });
+    if (revision.status !== 0) throw Error('无法读取教师端构建提交。');
     fs.mkdirSync(teacherStage, { recursive: true });
     const vite = path.join(path.dirname(require.resolve('vite/package.json')), 'bin/vite.js');
     run([vite, 'build', '--config', 'vite.teacher.config.ts', '--outDir', path.join(teacherStage, 'dist-teacher'), '--emptyOutDir']);
@@ -138,13 +142,17 @@ function build() {
     esbuild.buildSync({ entryPoints: [path.join(root, 'electron/windows-teacher-agent-install.cjs')],
       outfile: path.join(teacherStage, 'electron/windows-teacher-agent-install.cjs'), bundle: true, platform: 'node', target: 'node22', format: 'cjs' });
     copy(path.join(source, 'public/brand/robogala.ico'), path.join(teacherStage, 'robogala.ico'));
-    const teacherName = 'AI-edu-manager-teacher-terminal-Windows-' + teacherVersion.versionName + '-r8-r3-Setup.exe';
+    copy(path.join(root, 'src/assets/windows-teacher/OFL.txt'), path.join(teacherStage, 'licenses/NotoSansSC-OFL.txt'));
+    copy(path.join(root, 'src/assets/windows-teacher/NOTICE.txt'), path.join(teacherStage, 'licenses/NotoSansSC-NOTICE.txt'));
+    const teacherName = 'AI-edu-manager-teacher-terminal-Windows-' + teacherVersion.versionName + (stable ? '' : '-r8-r3') + '-Setup.exe';
     write(path.join(teacherStage, 'package.json'), {
       name: 'edu-manager-windows-teacher-terminal', private: true, description: 'AI Education Manager Windows Teacher Terminal',
-      author: 'Robogala', version: teacherVersion.versionName, main: 'electron/windows-teacher-main.cjs', build: {
+      author: teacherVersion.copyrightOwner, version: teacherVersion.versionName, main: 'electron/windows-teacher-main.cjs', build: {
         appId: 'com.qxmatrix.edumanager.windowsteacherterminal', productName: 'AI Education Teacher Terminal',
+        copyright: teacherCopyright,
         electronVersion, electronLanguages: ['zh-CN', 'en-US'], directories: { output: 'out' },
         files: ['dist-teacher/**/*', 'electron/**/*', 'package.json'],
+        extraResources: [{ from: 'licenses', to: 'licenses' }],
         win: { target: ['nsis'], icon: 'robogala.ico' },
         nsis: { oneClick: false, perMachine: false, allowToChangeInstallationDirectory: true, artifactName: teacherName },
       },
@@ -153,8 +161,9 @@ function build() {
     const candidate = path.join(teacherStage, 'out/win-unpacked/resources/app.asar');
     for (const name of ['electron/windows-teacher-main.cjs', 'electron/windows-teacher-mcp.cjs', 'electron/windows-teacher-agent-install.cjs', 'dist-teacher/teacher.html']) asar.extractFile(candidate, name);
     const artifact = deliver(teacherStage, teacherName);
-    write(path.join(output, 'teacher-build-audit.json'), { ...info, artifact });
-    write(path.join(output, 'windows-teacher-candidate-version.json'), { ...teacherVersion, artifact });
+    write(path.join(output, 'teacher-build-audit.json'), { ...info, releaseStatus: teacherVersion.releaseStatus,
+      implementationCommit: revision.stdout.trim(), copyright: teacherCopyright, artifact });
+    write(path.join(output, stable ? 'windows-teacher-stable-version.json' : 'windows-teacher-candidate-version.json'), { ...teacherVersion, artifact });
   }
 }
 

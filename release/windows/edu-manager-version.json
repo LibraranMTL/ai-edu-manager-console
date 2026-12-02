@@ -40,5 +40,11 @@
   "windowsSha256": "45FA3C3B0BC262F6102CAD6A11E476701AC3BC2AF277996A24FD323C36A22092",
   "windowsInstallerSha256": "99B7D04CC3C207601A1DB6C90CA7B45A62642ED802249B589A483CCA419D0A90",
   "windowsPortableSha256": "DFFB2ECE09196C2E7A7CFED406FF078AD3FFEA106F7375A5E656789EEC6F95AA",
-  "standaloneReleaseStatus": "stable"
+  "standaloneReleaseStatus": "stable",
+  "windowsTeacherVersionCode": 3,
+  "windowsTeacherVersionName": "0.1.2",
+  "windowsTeacherReleaseStatus": "stable",
+  "windowsTeacherInstallerUrl": "https://www.greatbg.com/download/AI-edu-manager-teacher-terminal-Windows-0.1.2-Setup.exe",
+  "windowsTeacherHostUrl": "https://www.greatbg.com/download/AI-edu-manager-console-Windows-0.24.6-r8-teacher-r3.exe",
+  "windowsTeacherHostProtocol": 1
 }

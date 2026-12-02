@@ -1,0 +1,18 @@
+/* Noto Sans SC download-page subset. License: downloads-noto-sans-sc-ofl.txt */
+@font-face {
+  font-family: "Noto Sans SC";
+  src: url("./downloads-noto-sans-sc-20261202.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+body,
+button,
+input,
+select,
+textarea,
+pre,
+code {
+  font-family: "Noto Sans SC", sans-serif;
+}

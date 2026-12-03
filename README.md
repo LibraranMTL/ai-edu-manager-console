@@ -14,6 +14,39 @@
 - **Choose the setup that fits.** Coordinate a Windows host with student and teacher clients, or run Android Standalone directly on an Android device.
 - **Keep a usable local workspace.** Browse existing records and use supported local functions without requiring every action to go through a cloud account. Online services and connected models still require their own network access.
 
+## A continuous learning journey
+
+Learning materials often live in separate assignments, courses, devices, projects, and AI conversations. AI Education Manager brings them together around the learner, helping turn collected materials into context that can be reviewed and reused.
+
+**Collect → Organize → Understand → Learn → Build projects → Preserve achievements**
+
+Sources and related evidence are retained wherever possible so users can revisit the process, review conclusions, and use their accumulated knowledge in new settings.
+
+### AI Learning Mentor
+
+Use the current student, knowledge points, and authorized materials as context for learning. With supported AI agents, learners can ask mentor-style questions, explore explanations and the Feynman technique, and create learning cards, quizzes, summaries, or mind maps. Practice records can support further review.
+
+### AI Project Mentor
+
+Explore project directions based on interests and prior experience, then organize goals, references, plans, tasks, and milestones in a project space. Supported AI agents can assist with project work, logs, and reviews. Project knowledge, work products, and individual contributions can be retained for presentations and future development.
+
+### Learning reports and growth
+
+Bring accumulated records together to support learning profiles, progress summaries, and next steps. Review knowledge points, project experience, and learning timelines with their sources. Reports help families and educators discuss progress; conclusions should be reviewed against the evidence and the learner’s circumstances.
+
+### Focus and local control
+
+Windows Focus Mode supports application and website rules for a more focused learning environment. Student materials can be stored locally, backed up, and migrated. Users configure access for agents and sharing; supported local models can be used where configured. Processing location depends on the selected model, agent, and settings.
+
+### Value for learners and educators
+
+| Users | How it helps |
+| --- | --- |
+| Students | Learn with mentors and cards, develop projects, and build a record of knowledge and growth. |
+| Families | Understand learning progress over time and discuss next steps with teachers. |
+| Teachers | Review authorized materials and provide informed guidance and feedback. |
+| Schools and education providers | Strengthen learning records, family communication, project management, and ongoing services alongside existing courses. |
+
 ## Editions and current releases
 
 | Edition | Current stable version | Purpose |

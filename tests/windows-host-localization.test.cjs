@@ -135,5 +135,16 @@ test('built-in generic Agent labels translate while custom Agent names remain or
     assert.equal(context[name]({id:'generic',kind:'generic',displayName:'通用 Agent'}),'General Agent');
     assert.equal(context[name]({id:'custom-1',kind:'custom',displayName:'通用 Agent'}),'通用 Agent');
     assert.equal(context[name]({id:'generic',kind:'custom',displayName:'确认删除'}),'确认删除');
+    if(name==='hostTargetDisplayName')assert.equal(context[name]({id:'generic',displayName:'通用 Agent'}),'General Agent');
   }
+});
+
+test('custom provider labels remain original even when identical to a program label', () => {
+  const tree=ts.createSourceFile('locale.ts',fs.readFileSync(path.join(root,'src/host-ui-locale.ts'),'utf8'),99,true);
+  const declaration=tree.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==='hostProviderDisplayName');
+  const english=require('../shared/host-ui-en.json');
+  const context=vm.createContext({ht:value=>english[value]||value});
+  new vm.Script(ts.transpile(declaration.getText(tree).replace(/^export /,''),{target:ts.ScriptTarget.ES2020})).runInContext(context);
+  assert.equal(context.hostProviderDisplayName({label:'取消',custom:true}),'取消');
+  assert.equal(context.hostProviderDisplayName({label:'豆包',custom:false}),'Doubao');
 });

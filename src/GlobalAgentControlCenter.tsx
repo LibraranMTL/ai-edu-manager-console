@@ -1,4 +1,4 @@
-import { ht, hf, hs, useHostUiLocale } from './host-ui-locale';
+import { ht, hf, hs, hostProviderDisplayName, useHostUiLocale } from './host-ui-locale';
 import React, { useEffect, useRef, useState } from 'react';
 import './agent-control-center.css';
 type ProviderMode = 'automatic_preferred' | 'manual_only' | 'disabled';
@@ -22,7 +22,7 @@ function LlmApiEditor({ provider, busy, run }: { provider: Provider; busy: boole
   const settings = provider.settings!;
   const [protocol, setProtocol] = useState(settings.protocol), [baseUrl, setBaseUrl] = useState(settings.baseUrl), [model, setModel] = useState(settings.model);
   const [apiKey, setApiKey] = useState(''), [clearApiKey, setClearApiKey] = useState(false);
-  return <article className="agent-policy llm-api-settings"><h3>{hs("LLM API 连接设置", false, false)}</h3><strong>{states[provider.state] || provider.state}</strong><p>{ht(provider.message)}</p>
+  return <article className="agent-policy llm-api-settings"><h3>{hs("LLM API 连接设置", false, false)}</h3><strong>{ht(states[provider.state]) || provider.state}</strong><p>{ht(provider.message)}</p>
     <div className="form-grid"><label>{hs("接口协议", false, false)}<select value={protocol} disabled={busy} onChange={e => setProtocol(e.target.value)}>
       <option value="openai-chat">{hs("OpenAI 兼容 Chat Completions", false, false)}</option><option value="openai-responses">{hs("OpenAI Responses（可验证联网研究）", false, false)}</option><option value="anthropic-messages">{hs("Anthropic Messages（可验证联网研究）", false, false)}</option>
     </select></label><label>{hs("API 地址", false, false)}<input value={baseUrl} disabled={busy} onChange={e => setBaseUrl(e.target.value)} placeholder="https://…/v1" /></label>
@@ -128,12 +128,12 @@ export function AgentControlCenter({ api, onOpenTool, onDownloadTool, onTasks, o
     ? '统一管理内置 Agent 与自定义工具；安装、连接、启用状态和任务能力都来自同一执行器注册表。'
     : '一次授权，统一连接。覆盖所有有效学生；每次任务与会话仍保持独立归属。';
   const providerCard = (provider: Provider) => <article className="agent-policy" key={provider.id} aria-busy={providerOperation?.providerId === provider.id && providerOperation.state === 'running'}>
-    <div className="panel-heading"><h4>{ht(provider.label)}</h4><label>{hs("执行方式", false, false)}<select aria-label={hf("{0}执行方式", [provider.label])} disabled={busy} value={draft!.providerModes[provider.id]} onChange={e => void act('saveGlobal', { settings: { ...snapshot!.global, providerModes: { ...snapshot!.global.providerModes, [provider.id]: e.target.value as ProviderMode }, disabledProviders: e.target.value === 'disabled' ? [...new Set([...snapshot!.global.disabledProviders, provider.id])] : snapshot!.global.disabledProviders.filter(id => id !== provider.id) } })}>
+    <div className="panel-heading"><h4>{hostProviderDisplayName(provider)}</h4><label>{hs("执行方式", false, false)}<select aria-label={hf("{0}执行方式", [provider.label])} disabled={busy} value={draft!.providerModes[provider.id]} onChange={e => void act('saveGlobal', { settings: { ...snapshot!.global, providerModes: { ...snapshot!.global.providerModes, [provider.id]: e.target.value as ProviderMode }, disabledProviders: e.target.value === 'disabled' ? [...new Set([...snapshot!.global.disabledProviders, provider.id])] : snapshot!.global.disabledProviders.filter(id => id !== provider.id) } })}>
       {provider.automaticProfiles.length > 0 && <option value="automatic_preferred">{hs("自动优先", false, false)}</option>}
       {provider.handoff && <option value="manual_only">{hs("仅手工交接", false, false)}</option>}
       <option value="disabled">{hs("停用", false, false)}</option>
     </select></label></div>
-    <strong>{states[provider.state] || provider.state}</strong><p>{ht(provider.message)}</p>
+    <strong>{ht(states[provider.state]) || provider.state}</strong><p>{ht(provider.message)}</p>
     <small>{provider.automaticProfiles.length ? hf("可用自动合同：{0}", [provider.automaticProfiles.map(id => snapshot!.profiles.find(p => p.id === id)?.label || id).join('、')]) : ht("无已验证自动合同，仅支持手工交接")}</small>
     {provider.automaticProfiles.length > 0 && <details className="qualification-list"><summary>{hs("选择参与自动调度的任务合同", false, false)}</summary>{provider.automaticProfiles.map(profile => <label key={profile}><input type="checkbox" disabled={busy || draft!.providerModes[provider.id] !== 'automatic_preferred'} checked={(draft!.providerProfiles[provider.id] || []).includes(profile)} onChange={e => { const selected = draft!.providerProfiles[provider.id] || []; const next = e.target.checked ? [...new Set([...selected, profile])] : selected.filter(id => id !== profile); void act('saveGlobal', { settings: { ...snapshot!.global, providerProfiles: { ...snapshot!.global.providerProfiles, [provider.id]: next } } }); }} />{ht(snapshot!.profiles.find(p => p.id === profile)?.label) || profile}</label>)}</details>}
     {provider.qualifications?.length ? <details className="qualification-list"><summary>{hs("查看各任务合同状态", false, false)}</summary>{provider.qualifications.map(item => <p key={item.profile}><strong>{ht(snapshot!.profiles.find(p => p.id === item.profile)?.label) || item.profile}</strong>：{item.state}</p>)}</details> : null}
@@ -182,13 +182,13 @@ export function AgentControlCenter({ api, onOpenTool, onDownloadTool, onTasks, o
         <div className="agent-provider-picker">
           <label>{hs("选择 Agent／执行器", false, false)}<select aria-label={ht("选择 Agent／执行器")} value={selectedProvider?.id || ''} disabled={busy || !selectedProvider} onChange={event => setSelectedProviderId(event.target.value)}>
               {snapshot.providers.some(provider => provider.id === 'llm-api') && <optgroup label="LLM API">
-                {snapshot.providers.filter(provider => provider.id === 'llm-api').map(provider => <option value={provider.id} key={provider.id}>{ht(provider.label)} · {states[provider.state] || provider.state}</option>)}
+                {snapshot.providers.filter(provider => provider.id === 'llm-api').map(provider => <option value={provider.id} key={provider.id}>{hostProviderDisplayName(provider)} · {ht(states[provider.state]) || provider.state}</option>)}
               </optgroup>}
               <optgroup label={ht("内置 Agent")}>
-                {snapshot.providers.filter(provider => !provider.custom && provider.id !== 'llm-api').map(provider => <option value={provider.id} key={provider.id}>{ht(provider.label)} · {states[provider.state] || provider.state}</option>)}
+                {snapshot.providers.filter(provider => !provider.custom && provider.id !== 'llm-api').map(provider => <option value={provider.id} key={provider.id}>{hostProviderDisplayName(provider)} · {ht(states[provider.state]) || provider.state}</option>)}
               </optgroup>
               {snapshot.providers.some(provider => provider.custom) && <optgroup label={ht("自定义 Agent 工具")}>
-                {snapshot.providers.filter(provider => provider.custom).map(provider => <option value={provider.id} key={provider.id}>{ht(provider.label)} · {states[provider.state] || provider.state}</option>)}
+                {snapshot.providers.filter(provider => provider.custom).map(provider => <option value={provider.id} key={provider.id}>{hostProviderDisplayName(provider)} · {ht(states[provider.state]) || provider.state}</option>)}
               </optgroup>}
             </select>
           </label>

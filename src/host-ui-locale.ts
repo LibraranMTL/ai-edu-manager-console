@@ -39,3 +39,7 @@ native?.onLocale(value => { if (enabled) setHostUiLocale(value, true); });
 export function hostTargetDisplayName(target: {id?: string; kind?: string; displayName: string} | null | undefined) {
   return target?.id === "generic" && (!target?.kind || target.kind === "generic") ? ht("通用 Agent") : target?.displayName;
 }
+
+export function hostProviderDisplayName(provider: {custom?: boolean; label: string}) {
+  return provider.custom ? provider.label : ht(provider.label);
+}

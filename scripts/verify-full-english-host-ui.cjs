@@ -102,7 +102,12 @@ const hash=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).diges
    await toolbar.evaluate(action=>window.QuickCapture.invoke(action==='open-targets'?'ai-settings':action),action);await page.waitForTimeout(200);
    let popup;for(let wait=0;wait<30;wait++){popup=(await app.windows()).find(w=>w.url().endsWith('/electron/companion-popover.html'));if(popup)break;await page.waitForTimeout(100)}assert.ok(popup,'Native popover missing: '+action);
    await popup.evaluate(()=>window.hostUiLocalization.ready());
-   if(action==='open-targets'){await popup.locator('[data-command=open-targets]').click();await page.waitForTimeout(200);}
+   popup.setDefaultTimeout(10000);
+   if(action==='open-targets'){
+    const opened=app.waitForEvent('window',{timeout:10000});
+    await popup.evaluate(()=>{const button=document.querySelector('[data-command=open-targets]');if(!button)throw Error('Target selector entry missing');button.click()});
+    popup=await opened;popup.setDefaultTimeout(10000);await popup.waitForLoadState();await popup.evaluate(()=>window.hostUiLocalization.ready());await popup.locator('[data-command=select-target]').first().waitFor({state:'attached'});
+   }
    const body=await popup.locator('body').innerText();
    const controls=await popup.locator('[data-command=group],[data-command=choose-action],[data-command=mentor-stage],[data-command=copy-mode],[data-command=copy-project-mentor], [data-command=toolbar-action], #quantity option, #style option, #mentor-target option').allTextContents();
    for(const text of controls)if(/[\u3400-\u9fff]/u.test(text))findings.uiLabelFailures.push({screen:'native-'+action,text});
@@ -155,5 +160,5 @@ const hash=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).diges
  assert.deepEqual(findings.errors,[]);assert.deepEqual(findings.uiLabelFailures,[]);
  assert.equal(hash(path.join(candidate,'resources/app.asar')),build.archiveSha256,'Candidate changed during UI acceptance');findings.accepted=true;
 }catch(error){findings.accepted=false;findings.failure=String(error.stack||error);process.exitCode=1;}finally{
- findings.finishedAt=new Date().toISOString();fs.writeFileSync(path.join(profile,'full-host-ui-acceptance.json'),JSON.stringify(findings,null,2));if(app)await app.close();console.log(JSON.stringify({accepted:findings.accepted,steps:findings.steps.length,errors:findings.errors,failure:findings.failure,profile}));
+ findings.finishedAt=new Date().toISOString();fs.writeFileSync(path.join(profile,'full-host-ui-acceptance.json'),JSON.stringify(findings,null,2));if(app){let timer;await Promise.race([app.close().catch(()=>{}),new Promise(resolve=>{timer=setTimeout(()=>{app.process()?.kill();resolve()},10000)})]);clearTimeout(timer)}console.log(JSON.stringify({accepted:findings.accepted,steps:findings.steps.length,errors:findings.errors,failure:findings.failure,profile}));
 }})();

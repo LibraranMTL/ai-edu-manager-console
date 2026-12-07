@@ -204,5 +204,6 @@
   "只有标题或结构，没有正文": "Only headings or structure; no body content",
   "已有部分正文，仍有待补充内容": "Partial body content; more content is needed",
   "已检测到正文内容": "Body content found",
-  "当前专业版或机构版授权可以导入自选课程 Excel。": "Your current Professional or Institution license allows custom course Excel imports."
+  "当前专业版或机构版授权可以导入自选课程 Excel。": "Your current Professional or Institution license allows custom course Excel imports.",
+  "WorkBuddy 已登录；下次资料任务会自动完成受控能力校验。": "WorkBuddy is signed in; controlled capability checks will run automatically for the next material task."
 }

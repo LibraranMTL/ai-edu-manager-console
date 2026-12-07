@@ -45,7 +45,7 @@ const hash=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).diges
   const texts=await page.locator('body').evaluate(body=>{const walker=document.createTreeWalker(body,NodeFilter.SHOW_TEXT),result=[];let node;while(node=walker.nextNode()){const text=node.textContent.trim(),parent=node.parentElement;if(text&&/[\u3400-\u9fff]/u.test(text)&&parent?.getClientRects().length&&!['SCRIPT','STYLE','OPTION'].includes(parent.tagName))result.push({text,tag:parent.tagName,cls:parent.className})}return result});
   findings.chinese.push({screen:name,texts});
   const image=await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().includes('/dist/index.html')).capturePage().then(bitmap=>bitmap.toPNG().toString('base64')));
-  const labels=await page.locator('aside button.nav-item:visible, .topbar h1, .workspace-page-tabs button:visible, [role=tablist] button:visible, .research-provider small:visible, .research-capability-banner span:visible, .external-agent-connector [role=status]:visible, .skill-lib-provider p:visible').allTextContents();
+  const labels=await page.locator('aside button.nav-item:visible, .topbar h1, .workspace-page-tabs button:visible, [role=tablist] button:visible, .research-provider small:visible, .research-capability-banner span:visible, .external-agent-connector [role=status]:visible, .skill-lib-provider p:visible, .pc-workspace .agent-settings-tabs button:visible, .learning-companion-context small:visible, .learning-companion-context strong:visible, .warning-text:visible, .success-text:visible').allTextContents();
   for(const text of labels)if(/[\u3400-\u9fff]/u.test(text))findings.uiLabelFailures.push({screen:name,text});
   const file=path.join(profile,name.replace(/[^\w-]/g,'_')+'.png');fs.writeFileSync(file,Buffer.from(image,'base64'));findings.screens.push({name,file});
  }
@@ -67,6 +67,8 @@ const hash=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).diges
        const tabs=page.locator('.smart-inbox > [role=tablist] button');const count=await tabs.count();
        for(let sub=0;sub<count;sub++){const name=await tabs.nth(sub).innerText();await tabs.nth(sub).click();await page.waitForTimeout(250);await capture('inbox-'+sub+'-'+name);findings.steps.push({step:'Materials Inbox / '+name,ok:true})}
       }
+      const childSelector=label==='Learning Cards'?'.pc-workspace .agent-settings-tabs button':label==='Growth model'?'.growth-view-tabs button':label==='Learning mode'?'.learning-companion-groups button':null;
+      if(childSelector){const children=page.locator(childSelector);const count=await children.count();for(let sub=0;sub<count;sub++){const name=await children.nth(sub).innerText();await children.nth(sub).click();await page.waitForTimeout(250);await capture(label+'-'+sub+'-'+name);findings.steps.push({step:label+' / '+name,ok:true})}}
     }
   }
  }
@@ -96,10 +98,11 @@ const hash=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).diges
  await toolbar.evaluate(()=>window.hostUiLocalization.ready());assert.equal(await toolbar.evaluate(()=>window.hostUiLocalization.getLocale()),'en');
  findings.toolbarText=await toolbar.locator('body').innerText();assert.match(findings.toolbarText,/确认删除/);findings.steps.push({step:'Sandboxed native capture toolbar',ok:true});
  if(process.argv.includes('--deep')){
-  for(const action of ['ai-settings','learning','project-mentor','collect-menu','organize-menu']){
-   await toolbar.evaluate(action=>window.QuickCapture.invoke(action),action);await page.waitForTimeout(200);
+  for(const action of ['ai-settings','open-targets','scope','learning','project-mentor','collect-menu','organize-menu']){
+   await toolbar.evaluate(action=>window.QuickCapture.invoke(action==='open-targets'?'ai-settings':action),action);await page.waitForTimeout(200);
    let popup;for(let wait=0;wait<30;wait++){popup=(await app.windows()).find(w=>w.url().endsWith('/electron/companion-popover.html'));if(popup)break;await page.waitForTimeout(100)}assert.ok(popup,'Native popover missing: '+action);
    await popup.evaluate(()=>window.hostUiLocalization.ready());
+   if(action==='open-targets'){await popup.locator('[data-command=open-targets]').click();await page.waitForTimeout(200);}
    const body=await popup.locator('body').innerText();
    const controls=await popup.locator('[data-command=group],[data-command=choose-action],[data-command=mentor-stage],[data-command=copy-mode],[data-command=copy-project-mentor], [data-command=toolbar-action], #quantity option, #style option, #mentor-target option').allTextContents();
    for(const text of controls)if(/[\u3400-\u9fff]/u.test(text))findings.uiLabelFailures.push({screen:'native-'+action,text});

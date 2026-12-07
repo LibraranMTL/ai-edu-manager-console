@@ -10444,5 +10444,13 @@
   "当前为占位模板": "Placeholder template",
   "只有标题或结构，没有正文": "Only headings or structure; no body content",
   "当前专业版或机构版授权可以导入自选课程 Excel。": "Your current Professional or Institution license allows custom course Excel imports.",
-  "WorkBuddy 已登录；下次资料任务会自动完成受控能力校验。": "WorkBuddy is signed in; controlled capability checks will run automatically for the next material task."
+  "WorkBuddy 已登录；下次资料任务会自动完成受控能力校验。": "WorkBuddy is signed in; controlled capability checks will run automatically for the next material task.",
+  "剪贴板模式": "Clipboard mode",
+  "连接": "Connect",
+  "资料查询": "Query materials",
+  "已验证": "Verified",
+  "当前对话": "Current conversation",
+  "只使用当前 Agent 对话中明确提供的内容": "Use only content explicitly provided in the current Agent conversation",
+  "学生资料": "Student materials",
+  "查询当前学生的已授权教育资料": "Query authorized education materials for the current student"
 }

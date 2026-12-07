@@ -109,6 +109,7 @@ const hash=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).diges
     popup=await opened;popup.setDefaultTimeout(10000);await popup.waitForLoadState();await popup.evaluate(()=>window.hostUiLocalization.ready());await popup.locator('[data-command=select-target]').first().waitFor({state:'attached'});
    }
    const body=await popup.locator('body').innerText();
+   if(['open-targets','scope'].includes(action))assert.doesNotMatch(body,/[\u3400-\u9fff]/u,'Program-only native target/scope panel contains untranslated text');
    const controls=await popup.locator('[data-command=group],[data-command=choose-action],[data-command=mentor-stage],[data-command=copy-mode],[data-command=copy-project-mentor], [data-command=toolbar-action], #quantity option, #style option, #mentor-target option').allTextContents();
    for(const text of controls)if(/[\u3400-\u9fff]/u.test(text))findings.uiLabelFailures.push({screen:'native-'+action,text});
    const picture=await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().endsWith('/electron/companion-popover.html')).capturePage().then(bitmap=>bitmap.toPNG().toString('base64')));

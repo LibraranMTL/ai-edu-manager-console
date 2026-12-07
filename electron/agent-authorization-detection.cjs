@@ -18,6 +18,7 @@ async function detectCodexAuthorization({
   probe,
   readStore,
   writeStore,
+  persistCircuit,
   now = () => new Date().toISOString(),
 } = {}) {
   if (confirmed !== true) return { ok: false, adapterId: 'codex', message: '检测可能消耗模型额度，需要用户主动确认。' };
@@ -28,20 +29,23 @@ async function detectCodexAuthorization({
   try {
     const capabilities = await refreshCapabilities();
     const capability = capabilities?.codex || {};
-    let store = clone(readStore());
-    store.runtime ||= {};
-    store.runtime.circuits ||= {};
     const at = now();
+    const persist = async update => {
+      if(persistCircuit)return persistCircuit(update);
+      for(let attempt=0;attempt<3;attempt++){
+        const store=clone(readStore());store.runtime||={};store.runtime.circuits||={};store.runtime.circuits.codex=update(store.runtime.circuits.codex);
+        try{return await writeStore(store);}catch(error){if(error.code!=='TASK_STORE_CONFLICT'||attempt===2)throw error;}
+      }
+    };
     if (!capability.available || !capability.authorized || !capability.exePath) {
-      store.runtime.circuits.codex = {
-        ...store.runtime.circuits.codex,
+      await persist(previous => ({
+        ...previous,
         version: 1,
         phase: 'authorization',
         failures: 0,
         until: '',
         updatedAt: at,
-      };
-      await writeStore(store);
+      }));
       return {
         ok: false,
         adapterId: 'codex',
@@ -51,14 +55,11 @@ async function detectCodexAuthorization({
       };
     }
     const result = await probe(capability.exePath);
-    store = clone(readStore());
-    store.runtime ||= {}; store.runtime.circuits ||= {};
-    store.runtime.circuits.codex = completeCircuitProbe(
-      store.runtime.circuits.codex,
+    await persist(previous => completeCircuitProbe(
+      previous,
       result?.passed === true,
       Number.isFinite(Date.parse(at)) ? Date.parse(at) : Date.now(),
-    );
-    await writeStore(store);
+    ));
     if (result?.passed === true) return {
       ok: true,
       adapterId: 'codex',

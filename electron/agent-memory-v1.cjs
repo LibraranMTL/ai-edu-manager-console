@@ -63,13 +63,15 @@ function normalizeMessage(value = {}, now = new Date().toISOString()) {
   const role = ['user', 'assistant', 'tool', 'system', 'unknown'].includes(String(value.role || '').toLowerCase())
     ? String(value.role).toLowerCase()
     : 'unknown';
-  const content = bounded(value.content ?? value.text, 20_000);
+  const captured = require('./agent-capture-integrity.cjs').capture(value.content ?? value.text, value.captureIntegrity, 20_000);
+  const content = captured.content;
   const occurredAt = bounded(value.occurredAt || value.createdAt, 80) || now;
   const suppliedEventId = bounded(value.eventId || value.messageId, 240);
   return {
     eventId: suppliedEventId || `message-${stableSegment(`${role}\n${occurredAt}\n${content}`)}`,
     role,
     content,
+    captureIntegrity: captured.captureIntegrity,
     occurredAt,
     ...(value.turnMarker ? { turnMarker: bounded(value.turnMarker, 64) } : {}),
   };
@@ -89,6 +91,7 @@ function normalizeSettings(value = {}) {
 function createAgentMemoryStore(options = {}) {
   const rootDir = path.resolve(String(options.rootDir || '.agent-memory-v1'));
   const clock = typeof options.now === 'function' ? options.now : () => new Date().toISOString();
+  const lifecycleIndexes = new Map();
 
   function studentDir(studentId) {
     if (!bounded(studentId)) throw new Error('studentId is required.');
@@ -109,8 +112,73 @@ function createAgentMemoryStore(options = {}) {
   }
 
   function saveSession(session) {
-    writeJsonAtomic(sessionPath(session.studentId, session.sessionId), session);
+    const file = sessionPath(session.studentId, session.sessionId);
+    writeJsonAtomic(file, session);
+    const index = lifecycleIndexes.get(session.studentId);
+    if (index) {
+      const name = path.basename(file);
+      index.changed?.add(name);
+      indexLifecycleSession(index.sessions, name, session);
+    }
     return session;
+  }
+
+  function indexLifecycleSession(sessions, name, session) {
+    if (session?.schema === AGENT_MEMORY_SCHEMA && session.status === 'active' && !session.finalizedAt
+      && session.origin === 'authorized_agent' && String(session.idempotencyKey || '').startsWith('lifecycle:')) {
+      const { sessionId, agentId, idempotencyKey, updatedAt, startedAt } = session;
+      sessions.set(name, { sessionId, agentId, idempotencyKey, updatedAt, startedAt });
+    } else sessions.delete(name);
+  }
+
+  function prepareLifecycleIndex(value) {
+    const studentId = bounded(value);
+    if (lifecycleIndexes.has(studentId)) return lifecycleIndexes.get(studentId).ready;
+    const directory = path.join(studentDir(studentId), 'sessions');
+    const index = { sessions: new Map(), changed: new Set(), complete: false };
+    index.ready = (async () => {
+      try {
+        const entries = await fs.promises.readdir(directory, { withFileTypes: true }).catch(error => {
+          if (error.code === 'ENOENT') return [];
+          throw error;
+        });
+        for (const entry of entries) {
+          if (!entry.isFile() || !entry.name.endsWith('.json') || index.changed.has(entry.name)) continue;
+          let session;
+          try { session = JSON.parse(await fs.promises.readFile(path.join(directory, entry.name), 'utf8')); }
+          catch (error) {
+            if (error instanceof SyntaxError || error.code === 'ENOENT') continue;
+            throw error;
+          }
+          if (session?.studentId === studentId && !index.changed.has(entry.name)) indexLifecycleSession(index.sessions, entry.name, session);
+        }
+        index.complete = true;
+        index.changed = null;
+      } catch (error) {
+        lifecycleIndexes.delete(studentId);
+        throw error;
+      }
+    })();
+    lifecycleIndexes.set(studentId, index);
+    return index.ready;
+  }
+
+  function activeLifecycleMetadata(studentId) {
+    const index = lifecycleIndexes.get(bounded(studentId));
+    return index?.complete ? [...index.sessions.values()] : null;
+  }
+
+  function findActiveLifecycleContinuation(studentId, agentId, prefix) {
+    const sessions = activeLifecycleMetadata(studentId);
+    if (!sessions) return undefined;
+    const ordered = sessions.filter(item => item.agentId === agentId && item.idempotencyKey.startsWith(prefix))
+      .sort((a, b) => Date.parse(b.updatedAt || b.startedAt) - Date.parse(a.updatedAt || a.startedAt));
+    for (const item of ordered) {
+      const session = readSession(studentId, item.sessionId);
+      if (session?.studentId === studentId && session.agentId === agentId && session.status === 'active'
+        && !session.finalizedAt && String(session.idempotencyKey || '').startsWith(prefix)) return session;
+    }
+    return null;
   }
 
   function listSessions(input = {}) {
@@ -148,7 +216,7 @@ function createAgentMemoryStore(options = {}) {
     return settings;
   }
 
-  function startSession(input = {}) {
+  function startSession(input = {}, capturedIdentity = false) {
     const studentId = bounded(input.studentId);
     const projectId = bounded(input.projectId);
     const agentId = bounded(input.agentId, 120) || 'unknown-agent';
@@ -162,7 +230,7 @@ function createAgentMemoryStore(options = {}) {
       }
     }
     const idempotencyKey = bounded(input.idempotencyKey, 500);
-    if (idempotencyKey) {
+    if (idempotencyKey && !capturedIdentity) {
       const existing = listSessions({ studentId, projectId, limit: 100 }).find((item) => item.idempotencyKey === idempotencyKey);
       if (existing) return { session: existing, reused: true };
     }
@@ -228,19 +296,19 @@ function createAgentMemoryStore(options = {}) {
     let skippedProtected = 0;
     let truncated = false;
     for (const value of incoming) {
-      if (existing.length + accepted.length >= MAX_CAPTURE_MESSAGES || capturedChars >= MAX_CAPTURE_CHARS) {
-        truncated = true;
-        break;
-      }
       const message = normalizeMessage(value, clock());
       if (message.role === 'system') {
         skippedProtected += 1;
         continue;
       }
       if (!message.content || knownIds.has(message.eventId)) continue;
+      if (existing.length + accepted.length >= MAX_CAPTURE_MESSAGES || capturedChars >= MAX_CAPTURE_CHARS) {
+        truncated = true;
+        break;
+      }
       const remaining = MAX_CAPTURE_CHARS - capturedChars;
       if (message.content.length > remaining) {
-        message.content = message.content.slice(0, remaining);
+        Object.assign(message, require('./agent-capture-integrity.cjs').capture(message.content, message.captureIntegrity, remaining));
         truncated = true;
       }
       if (!message.content) break;
@@ -248,7 +316,8 @@ function createAgentMemoryStore(options = {}) {
       accepted.push(message);
       capturedChars += message.content.length;
     }
-    if (accepted.length) {
+    if (truncated) session.captureIncomplete = true;
+    if (accepted.length || truncated) {
       session.messages = [...existing, ...accepted];
       session.capturedChars = capturedChars;
       session.updatedAt = clock();
@@ -337,9 +406,11 @@ function createAgentMemoryStore(options = {}) {
     let deleted = 0;
     let remaining = 0;
     const limit = requestedId ? 1 : 200;
-    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
-      if (!entry.isFile() || !entry.name.endsWith('.json')) continue;
-      const session = readJson(path.join(directory, entry.name), null);
+    const files = requestedId ? [sessionPath(studentId, requestedId)]
+      : fs.readdirSync(directory, { withFileTypes: true }).filter(entry => entry.isFile() && entry.name.endsWith('.json'))
+        .map(entry => path.join(directory, entry.name));
+    for (const file of files) {
+      const session = readJson(file, null);
       if (session?.schema !== AGENT_MEMORY_SCHEMA || session.studentId !== studentId
         || session.origin !== 'authorized_agent' || session.status === 'active' || session.status === 'deleted'
         || session.conversationReceipt || (session.messages || []).length || (session.observations || []).length
@@ -457,7 +528,11 @@ function createAgentMemoryStore(options = {}) {
     listSessions,
     recentContext,
     readSession,
-    startSession,
+    startSession: input => startSession(input),
+    startCapturedSession: input => startSession(input, true),
+    prepareLifecycleIndex,
+    activeLifecycleMetadata,
+    findActiveLifecycleContinuation,
     updateArchivedAssetLifecycle,
     updateSettings,
   };

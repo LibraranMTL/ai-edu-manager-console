@@ -56,7 +56,7 @@ test('cloud student removal is explicit, recoverable on the server and non-destr
 });
 
 test('Windows sidebar groups education, projects, Agent knowledge, collaboration, courses and settings', () => {
-  for (const label of ['教育档案', '学情资料', '项目知识管理', '新建项目', '已有项目', 'Agent会话自动采集', 'Agent调用能力设置', '知识查询', '协作设置', 'Agent设置管理']) {
+  for (const label of ['教育档案', '学情资料', '项目知识管理', '新建项目', '已有项目', 'Agent会话自动采集', 'Agent调用能力设置', '知识查询', '协作设置', 'AI设置管理']) {
     assert.match(renderer, new RegExp(label));
   }
   assert.match(renderer, /type SettingsSubmenu = 'basic' \| 'connection' \| 'collaboration' \| 'agent-qa'/);

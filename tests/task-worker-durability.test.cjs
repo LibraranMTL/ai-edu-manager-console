@@ -132,23 +132,23 @@ test('heartbeats update one SQLite row without rewriting the legacy task ledger'
   const service = createTaskStoreService({ request: (...args) => writer.request(...args) });
   await service.initialize(file);
   const initial = snapshot(service, file);
-  initial.tasks.push({ id: 'running', status: 'running', executionId: 'run-1', lastHeartbeatAt: 'before' });
+  initial.tasks.push({ id: 'running', status: 'running', executionId: 'run-1', lastHeartbeatAt: '2026-12-03T00:00:00.000Z' });
   service.write(file, initial, initial); await service.flush();
   const before = await fs.stat(file);
-  assert.equal(service.writeProgress(file, [{ taskId: 'running', executionId: 'run-1', lastHeartbeatAt: 'after' }]).accepted, 1);
+  assert.equal(service.writeProgress(file, [{ taskId: 'running', executionId: 'run-1', lastHeartbeatAt: '2026-12-03T00:00:01.000Z' }]).accepted, 1);
   await service.flush();
   const after = await fs.stat(file);
   assert.equal(after.size, before.size); assert.equal(after.mtimeMs, before.mtimeMs);
-  assert.equal(service.read(file).value.tasks[0].lastHeartbeatAt, 'after');
+  assert.equal(service.read(file).value.tasks[0].lastHeartbeatAt, '2026-12-03T00:00:01.000Z');
   const reopened = createTaskStoreWriter(); t.cleanupTasks.push(()=>reopened.close());
   await reopened.request(file, 'store_open');
   const opened = await reopened.request(file, 'records');
-  assert.equal(opened.tasks[0].lastHeartbeatAt, 'after');
-  assert.equal(service.writeProgress(file, [{ taskId: 'running', executionId: 'run-1', lastHeartbeatAt: 'after-2',
+  assert.equal(opened.tasks[0].lastHeartbeatAt, '2026-12-03T00:00:01.000Z');
+  assert.equal(service.writeProgress(file, [{ taskId: 'running', executionId: 'run-1', lastHeartbeatAt: '2026-12-03T00:00:02.000Z',
     status: 'succeeded', title: 'must-not-change' }]).accepted, 1);
   await service.flush();
   const guarded = service.read(file).value.tasks[0];
-  assert.equal(guarded.lastHeartbeatAt, 'after-2');
+  assert.equal(guarded.lastHeartbeatAt, '2026-12-03T00:00:02.000Z');
   assert.equal(guarded.status, 'running');
   assert.equal(guarded.title, undefined);
   const current = snapshot(service, file); current.tasks[0].status = 'succeeded';
@@ -163,12 +163,12 @@ test('heartbeat interleaving rejects stale drafts and cannot overwrite a termina
   await service.initialize(file);
   const initial = snapshot(service, file);
   initial.tasks.push({ id: 'interleaved', status: 'running', executionId: 'exec-1',
-    lastHeartbeatAt: 'before' });
+    lastHeartbeatAt: '2026-12-03T00:00:00.000Z' });
   service.write(file, initial, initial); await service.flush();
 
   const stale = snapshot(service, file);
   assert.equal(service.writeProgress(file, [{ taskId: 'interleaved', executionId: 'exec-1',
-    lastHeartbeatAt: 'valid-heartbeat' }]).accepted, 1);
+    lastHeartbeatAt: '2026-12-03T00:00:01.000Z' }]).accepted, 1);
   stale.tasks[0].status = 'succeeded';
   assert.throws(() => service.write(file, stale, stale), { code: 'TASK_STORE_CONFLICT' });
 
@@ -177,7 +177,7 @@ test('heartbeat interleaving rejects stale drafts and cannot overwrite a termina
   fresh.tasks[0].completedAt = 'settled';
   service.write(file, fresh, fresh); await service.flush();
   assert.equal(service.writeProgress(file, [{ taskId: 'interleaved', executionId: 'exec-1',
-    lastHeartbeatAt: 'late-heartbeat' }]).accepted, 0);
+    lastHeartbeatAt: '2026-12-03T00:00:03.000Z' }]).accepted, 0);
   await service.flush();
 
   const reopened = createTaskStoreWriter(); t.cleanupTasks.push(() => reopened.close());
@@ -185,6 +185,6 @@ test('heartbeat interleaving rejects stale drafts and cannot overwrite a termina
   const persisted = (await reopened.request(file, 'records')).tasks[0];
   assert.equal(persisted.status, 'succeeded');
   assert.equal(persisted.executionId, 'exec-1');
-  assert.equal(persisted.lastHeartbeatAt, 'valid-heartbeat');
+  assert.equal(persisted.lastHeartbeatAt, '2026-12-03T00:00:01.000Z');
   assert.equal(persisted.completedAt, 'settled');
 });

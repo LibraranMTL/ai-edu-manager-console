@@ -112,6 +112,23 @@ test('WorkBuddy runtime discovers the bundled headless CLI and host-node fallbac
   assert.equal(runtime.configDir, configDir);
 });
 
+test('versioned WorkBuddy launcher selects newest complete installation', () => {
+  const launcher = path.resolve('D:/WorkBuddy/WorkBuddy.exe');
+  const base = path.dirname(launcher), selected = path.join(base, 'versions', '5.12.3');
+  const cli = path.join(selected, 'resources', 'app.asar.unpacked', 'cli');
+  const files = [path.join(selected, 'WorkBuddy-app.exe'), path.join(cli, 'bin', 'codebuddy'),
+    path.join(cli, 'product.json')];
+  const runtime = discoverWorkBuddyRuntime(launcher, {
+    exists: value => files.includes(value),
+    readdirSync: () => ['5.12.3', '5.99.0', 'not-a-version'].map(name => ({ name, isDirectory: () => true })),
+    findExecutable: () => '', hostNodePath: process.execPath,
+  });
+  assert.equal(runtime.available, true);
+  assert.equal(runtime.installDir, selected);
+  assert.equal(runtime.cliPath, path.join(cli, 'bin', 'codebuddy'));
+  assert.equal(runtime.productConfigPath, path.join(cli, 'product.json'));
+});
+
 test('WorkBuddy invocation is non-interactive, bounded and receives the prompt through stdin', () => {
   const runtime = {
     available: true,

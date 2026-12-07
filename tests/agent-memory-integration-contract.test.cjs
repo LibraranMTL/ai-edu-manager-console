@@ -163,8 +163,9 @@ test('a later turn continues after an older build stale-finalized the native Age
   const appended = [];
   const store = {
     readSession: (_studentId, sessionId) => sessions.get(sessionId) || null,
+    findActiveLifecycleContinuation: () => undefined,
     listSessions: () => [...sessions.values()],
-    startSession: (input) => {
+    startCapturedSession: (input) => {
       const session = { ...input, status: 'active', finalizedAt: '', messages: [] };
       sessions.set(session.sessionId, session);
       return { session };

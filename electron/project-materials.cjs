@@ -114,12 +114,16 @@ async function writeJsonAtomic(file, value) {
     await handle.sync();
     await handle.close();
     handle = null;
+    // Windows readers such as indexers can briefly deny replacement even
+    // after the data and temporary file have been flushed. Keep the original
+    // intact and retry the same atomic rename within a bounded interval.
+    const retryDelays = [50, 100, 200, 400, 800, 1200];
     for (let attempt = 0;; attempt++) {
       try { await fsp.rename(temporary, file); break; }
       catch (error) {
         const transient = ['EPERM', 'EACCES', 'EBUSY'].includes(error?.code);
-        if (!transient || attempt >= 2) throw error;
-        await new Promise(resolve => setTimeout(resolve, 25 * (attempt + 1)));
+        if (!transient || attempt >= retryDelays.length) throw error;
+        await new Promise(resolve => setTimeout(resolve, retryDelays[attempt]));
       }
     }
   } finally {

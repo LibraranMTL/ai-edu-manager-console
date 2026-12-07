@@ -79,7 +79,10 @@ function createDispatchCapabilityGate({ probe, now = Date.now, onChange = () => 
     // A shared refresh is evidence of uncertainty, not a global dispatch lock.
     // Preserve provider order among fresh positives, but inspect all candidates
     // before waiting for an earlier provider that is still probing.
-    const available=rows.find(r=>r.state==='available'&&!r.refreshing&&r.expiresAt>now());
+    const availableIndex=rows.findIndex(r=>r.state==='available'&&!r.refreshing&&r.expiresAt>now());
+    const earlierPending=request.strictOrder&&rows.slice(0,Math.max(0,availableIndex))
+      .some(r=>r.refreshing||r.state==='unknown'&&r.attempts<6);
+    const available=earlierPending?null:rows[availableIndex];
     if(available)return {...base,decision:'dispatch',providerId:available.providerId,capability:available.capability};
     const refreshing=rows.find(r=>r.refreshing);
     if(refreshing)return {...base,decision:'wait',retryAt:refreshing.retryAt};

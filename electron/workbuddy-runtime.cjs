@@ -15,7 +15,27 @@ function firstExisting(candidates, exists = fs.existsSync) {
 
 function discoverWorkBuddyRuntime(exePath, options = {}) {
   const executable = String(exePath || '');
-  const installDir = executable ? path.dirname(executable) : '';
+  const launcherDir = executable ? path.dirname(executable) : '';
+  const exists = options.exists || fs.existsSync;
+  let installDir = launcherDir;
+  const versionsDir = launcherDir && path.join(launcherDir, 'versions');
+  // Desktop launchers can keep the actual program in a versioned directory.
+  // Prefer the newest numeric version with both its executable and CLI.
+  if (versionsDir && !exists(path.join(launcherDir, 'resources', 'app.asar.unpacked', 'cli'))) {
+    let versions = [];
+    try { versions = (options.readdirSync || fs.readdirSync)(versionsDir, { withFileTypes: true }); } catch { /* Standalone CLI remains available below. */ }
+    const candidates = versions.filter(entry => entry.isDirectory() && /^\d+(?:\.\d+){1,3}$/.test(entry.name))
+      .sort((a, b) => b.name.localeCompare(a.name, 'en', { numeric: true }));
+    for (const entry of candidates) {
+      const directory = path.join(versionsDir, entry.name);
+      const cli = path.join(directory, 'resources', 'app.asar.unpacked', 'cli');
+      if (exists(path.join(directory, 'WorkBuddy-app.exe'))
+        && ['bin/codebuddy', 'bin/codebuddy.js', 'dist/codebuddy-headless.js'].some(name => exists(path.join(cli, name)))) {
+        installDir = directory;
+        break;
+      }
+    }
+  }
   const findExecutable = typeof options.findExecutable === 'function' ? options.findExecutable : () => '';
   const runtimeEnv = options.env || process.env;
   const homeDir = String(options.homeDir || os.homedir());

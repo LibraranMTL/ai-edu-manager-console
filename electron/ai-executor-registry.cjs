@@ -22,8 +22,6 @@ function routeProviders(global, profile, registry) {
     return mode === 'automatic_preferred' && selectedProfiles.includes(profile) && supportsProfile(item.id, profile, registry);
   });
   const order = [...new Set([...(global.order || []), ...enabled.map(item => item.id)])];
-  const agents = order.filter(id => id !== 'llm-api' && enabled.some(item => item.id === id));
-  if (enabled.some(item => item.id === 'llm-api')) agents.push('llm-api');
-  return agents;
+  return order.filter(id => enabled.some(item => item.id === id));
 }
 module.exports = { PROFILES, STRUCTURED_PROFILES, BUILTIN_STRUCTURED_EXECUTORS, executorRegistry, supportsProfile, routeProviders, customToolsFrom };

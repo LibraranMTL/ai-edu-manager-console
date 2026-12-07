@@ -144,6 +144,22 @@ function authHeaders(profile) {
     : { authorization: `Bearer ${profile.apiKey}` };
 }
 
+function localOllamaStructured(profile, purpose, images) {
+  if (!['material-classification', 'learning-report'].includes(purpose) || profile.protocol !== 'openai-chat' || images.length) return false;
+  const endpoint = new URL(profile.baseUrl);
+  return endpoint.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(endpoint.hostname)
+    && endpoint.port === '11434' && /^\/v1(?:\/chat\/completions)?\/?$/i.test(endpoint.pathname)
+    && /^qwen4:/i.test(profile.model);
+}
+
+function ollamaStructuredRequest(profile, prompt, schema, maxOutputTokens, purpose) {
+  const report = purpose === 'learning-report';
+  return { model: profile.model, temperature: 0, stream: false,
+    reasoning_effort: 'none', max_tokens: Math.min(maxOutputTokens, report ? 4096 : 3072),
+    response_format: { type: 'json_schema', json_schema: { name: report ? 'learning_report' : 'material_classification', strict: true, schema } },
+    messages: [{ role: 'user', content: prompt }] };
+}
+
 function generationRequest(profile, prompt, schema, images, maxOutputTokens) {
   const schemaText = `${prompt}\n\n只返回满足以下 JSON Schema 的 JSON 对象，不要 Markdown：\n${JSON.stringify(schema)}`;
   if (profile.protocol === 'openai-chat') {
@@ -276,10 +292,16 @@ function createLlmApiProvider({ directory, protect, unprotect, request = fetch, 
         });
       }
       await onStage?.('transport_acknowledged',{httpStatus:response.status,requestId:String(response.headers?.get?.('x-request-id')||'').slice(0,160)});
-      return readJsonResponse(response);
+      try { return await readJsonResponse(response); }
+      catch (error) {
+        if (!timedOut && !signal?.aborted) throw error;
+        const code = signal?.aborted ? 'cancelled' : 'LLM_API_TIMEOUT_UNKNOWN';
+        throw Object.assign(Error(signal?.aborted ? '任务已取消，响应未完整接收，结果待核对' : 'LLM API 响应读取超时，结果待核对'),
+          { code, stage: 'possibly_sent', cause: error });
+      }
     } finally { clearTimeout(timer); signal?.removeEventListener('abort', abort); }
   }
-  async function generate({ prompt, schema, images = [], timeoutMs = 180000, signal, maxOutputTokens = 8192, onStage,beforeExecute } = {}) {
+  async function generate({ prompt, schema, images = [], timeoutMs = 180000, signal, maxOutputTokens = 8192, onStage, beforeExecute, purpose } = {}) {
     const profile = await runtime();
     if (typeof prompt !== 'string' || !prompt.trim() || Buffer.byteLength(prompt, 'utf8') > 6 * 1024 * 1024) throw Error('LLM API 输入为空或超过安全限制');
     if (!schema || schema.type !== 'object') throw Error('LLM API 结构化输出合同无效');
@@ -290,12 +312,17 @@ function createLlmApiProvider({ directory, protect, unprotect, request = fetch, 
       imageBytes += image.bytes.length;
     }
     if (imageBytes > 24 * 1024 * 1024) throw Error('LLM API 图片批次超过安全限制');
-    const body = generationRequest(profile, prompt, schema, images, Math.min(16384, Math.max(256, Number(maxOutputTokens || 8192))));
+    const outputLimit = Math.min(16384, Math.max(256, Number(maxOutputTokens || 8192)));
+    const localStructured = localOllamaStructured(profile, purpose, images);
+    const body = localStructured ? ollamaStructuredRequest(profile, prompt, schema, outputLimit, purpose)
+      : generationRequest(profile, prompt, schema, images, outputLimit);
+    // This large local model can take longer than the shared 90-second
+    // classifier deadline even when it returns a valid, bounded answer.
+    const responseTimeout = localStructured ? Math.max(timeoutMs, 180_000) : timeoutMs;
     await beforeExecute?.();
-    const result = await postJson(profile, body, { timeoutMs, signal, onStage });
-    const value = structuredContent(result, profile.protocol);
+    const result = await postJson(profile, body, { timeoutMs: responseTimeout, signal, onStage });
     await onStage?.('result_received', { requestId: String(result.id || '').slice(0, 160), usage: result.usage || null });
-    return value;
+    return structuredContent(result, profile.protocol);
   }
   async function search({ queryInput, timeoutMs = 180000, signal, onStage,beforeExecute } = {}) {
     const profile = await runtime();

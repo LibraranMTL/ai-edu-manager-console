@@ -48,6 +48,43 @@ test('structured generation sends no tools and parses bounded JSON output', asyn
   assert.deepEqual(stages, ['possibly_sent', 'transport_acknowledged', 'result_received']);
 });
 
+test('local Ollama Qwen classification requests direct schema output only for that task', async t => {
+  const requests = [];
+  const { provider } = await fixture(t, async (url, options) => {
+    requests.push({ ...JSON.parse(options.body), endpoint: new URL(url).pathname });
+    return Response.json({ choices: [{ finish_reason: 'stop', message: { content: '{}' } }] });
+  });
+  const schema = { type: 'object', additionalProperties: false, properties: {} };
+  const input = { prompt: '合成分类', schema, purpose: 'material-classification' };
+  await provider.save({ revision: 0, baseUrl: 'http://127.0.0.1:11434/v1', model: 'qwen4:35b-a3b' });
+  await provider.generate(input);
+  await provider.generate({ ...input, purpose: 'material-digest' });
+  await provider.save({ revision: 1, baseUrl: 'https://api.example.com/v1', model: 'qwen4:35b-a3b', apiKey: 'synthetic-key' });
+  await provider.generate(input);
+  assert.equal(requests[0].endpoint, '/v1/chat/completions');
+  assert.equal(requests[0].reasoning_effort, 'none');
+  assert.equal(requests[0].max_tokens, 3072);
+  assert.deepEqual(requests[0].response_format.json_schema.schema, schema);
+  for (const request of requests.slice(1)) {
+    assert.equal(request.endpoint, '/v1/chat/completions');
+    assert.equal(request.reasoning_effort, undefined);
+    assert.equal(request.response_format.type, 'json_object');
+  }
+});
+
+test('caller cancellation stays active after response headers and never confirms a remote stop', async t => {
+  const caller = new AbortController();
+  let bodyCancelled = false;
+  const { provider } = await fixture(t, async (_url, { signal }) => new Response(new ReadableStream({
+    start(controller) { signal.addEventListener('abort', () => { bodyCancelled = true; controller.error(signal.reason); }, { once: true }); },
+  })));
+  await provider.save({ revision: 0, baseUrl: 'http://localhost:11434/v1', model: 'local-fixture' });
+  const pending = provider.generate({ prompt: '合成资料', schema: { type: 'object' }, signal: caller.signal,
+    onStage: stage => { if (stage === 'transport_acknowledged') setImmediate(() => caller.abort()); } });
+  await assert.rejects(pending, error => error.code === 'cancelled' && error.stage === 'possibly_sent' && !error.stopConfirmed);
+  assert.ok(bodyCancelled);
+});
+
 test('vision generation accepts a bounded representative-image batch', async t => {
   let requestBody;
   const { provider } = await fixture(t, async (_url, options) => {

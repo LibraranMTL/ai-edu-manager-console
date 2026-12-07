@@ -8,10 +8,11 @@ const PROFILE_SPECS = Object.freeze({
   'classification_readonly.v1': Object.freeze({ label: '资料分类', handoff: false }),
   'digest_host_mediated.v1': Object.freeze({ label: '资料消化', handoff: true }),
   'learning_card_generation.v1': Object.freeze({ label: '学习卡片', handoff: false }),
+  'learning_report_generation.v1': Object.freeze({ label: '学情报告', handoff: false }),
   'research.v1': Object.freeze({ label: '联网研究', handoff: false }),
 });
 const PROFILE_IDS = Object.freeze(Object.keys(PROFILE_SPECS));
-const STRUCTURED_PROFILE_IDS = Object.freeze(PROFILE_IDS.filter(id => id !== 'research.v1'));
+const STRUCTURED_PROFILE_IDS = Object.freeze(PROFILE_IDS.filter(id => id !== 'research.v1' && id !== 'learning_report_generation.v1'));
 const BUILTIN_STRUCTURED_IDS = Object.freeze(['openclaw', 'qclaw', 'claude-code', 'trae', 'qoder-work']);
 const LABELS = Object.freeze({
   codex: 'Codex', workbuddy: 'WorkBuddy', qclaw: 'QClaw', openclaw: 'OpenClaw', marvis: 'Marvis', hohu: 'Hohu',

@@ -9,6 +9,7 @@ const PROFILES = Object.freeze(Object.fromEntries(Object.entries(registryService
 // Compatibility export; inbound permissions have one authoritative R21 catalog.
 const GLOBAL_CAPABILITIES = require('./external-agent-connector.cjs').PERMISSIONS.map(p => p.id);
 const PROVIDER_MODES = Object.freeze(['automatic_preferred', 'manual_only', 'disabled']);
+const LEARNING_REPORT_PROFILE = 'learning_report_generation.v1';
 function globalDefaults(primary = 'workbuddy') { return { enabled: false, version: 0, order: [...new Set([primary, 'workbuddy', 'codex'])], disabledProviders: [], providerModes: {}, providerProfiles: {}, desktopHandoff: true, authorizedAt: '', captureEpoch: '', capturedConversationRouting: { enabled: true, authorizedAt: '' } }; }
 function normalizeGlobal(global, registry = registryService.executorRegistry()) {
   const value = { ...global, disabledProviders: Array.isArray(global?.disabledProviders) ? global.disabledProviders : [], providerModes: { ...(global?.providerModes || {}) }, providerProfiles: { ...(global?.providerProfiles || {}) } };
@@ -23,7 +24,12 @@ function normalizeGlobal(global, registry = registryService.executorRegistry()) 
     value.providerModes[provider.id] ||= value.disabledProviders.includes(provider.id) ? 'disabled' : provider.automaticProfiles.length ? 'automatic_preferred' : 'manual_only';
     if (!Array.isArray(value.providerProfiles[provider.id])) value.providerProfiles[provider.id] = provider.automaticProfiles.slice();
     else value.providerProfiles[provider.id] = [...new Set(value.providerProfiles[provider.id])].filter(id => provider.automaticProfiles.includes(id));
+    const previousDefault = provider.automaticProfiles.filter(id => id !== LEARNING_REPORT_PROFILE);
+    if (!global.learningReportProfilesInitialized && provider.automaticProfiles.includes(LEARNING_REPORT_PROFILE)
+      && previousDefault.every(id => value.providerProfiles[provider.id].includes(id))
+      && !value.providerProfiles[provider.id].includes(LEARNING_REPORT_PROFILE)) value.providerProfiles[provider.id].push(LEARNING_REPORT_PROFILE);
   }
+  value.learningReportProfilesInitialized = true;
   value.disabledProviders = registry.filter(provider => value.providerModes[provider.id] === 'disabled').map(provider => provider.id);
   return value;
 }
@@ -37,7 +43,7 @@ function legacyPolicy(student, profile, project) {
 function resolvePolicy(store, scope, profile, student, project, registry = registryService.executorRegistry()) {
   if (!PROFILES[profile]) throw fail('UNKNOWN_PROFILE', '不支持的任务类型');
   if (store.global) {
-    const providers = registryService.routeProviders(store.global, profile, registry);
+    const providers = registryService.routeProviders(profile === LEARNING_REPORT_PROFILE ? normalizeGlobal(store.global, registry) : store.global, profile, registry);
     return { primary: providers[0] || '', fallbacks: providers.slice(1), enabled: store.global.enabled,
       desktopHandoff: store.global.desktopHandoff, version: store.global.version, inherited: false, global: true, providers };
   }
@@ -117,9 +123,9 @@ function createAgentControlStore(file) {
         }
         const at = new Date().toISOString(), newlyEnabled = input.enabled && !prior.enabled;
         const routingNewlyEnabled = input.enabled && requestedRouting.enabled && (newlyEnabled || !prior.capturedConversationRouting.enabled);
-        const next = { enabled: input.enabled, order: [...new Set(input.order)].filter(id => id !== 'llm-api'),
+        const next = { enabled: input.enabled, order: [...new Set(input.order)],
           disabledProviders: registry.filter(provider => requestedModes[provider.id] === 'disabled').map(provider => provider.id),
-          providerModes: requestedModes, providerProfiles: requestedProfiles, desktopHandoff: input.desktopHandoff !== false,
+          providerModes: requestedModes, providerProfiles: requestedProfiles, learningReportProfilesInitialized: true, desktopHandoff: input.desktopHandoff !== false,
           version: prior.version + 1, updatedAt: at, authorizedAt: newlyEnabled ? at : prior.authorizedAt,
           captureEpoch: newlyEnabled ? require('node:crypto').randomUUID() : prior.captureEpoch,
           capturedConversationRouting: { enabled: requestedRouting.enabled,

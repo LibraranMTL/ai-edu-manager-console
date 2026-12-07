@@ -1,0 +1,51 @@
+    async recoveryCandidates(query = {}) {
+      await init();
+      const ids = query.itemIds && new Set(query.itemIds.map(String));
+      if (ids && (ids.size > 20 || ids.size !== query.itemIds.length)) throw Error('每轮最多核验20项');
+      return [...items.values()].filter(i => !['delivered','ignored'].includes(i.status)
+        && (!query.studentId || i.studentId === query.studentId) && (!ids || ids.has(i.id))
+        && (!query.after || i.id > query.after)).sort((a,b)=>a.id.localeCompare(b.id))
+        .slice(0, Math.min(20, Math.max(1, Number(query.limit) || 20)))
+        .map(i=>({id:i.id, revision:i.revision, studentId:i.studentId, sha256:i.fingerprint?.sha256 || '',
+          sourceRevision:sources.get(i.sourceId)?.revision, policyVersion:P.ROUTING_POLICY_VERSION}));
+    },
+    async technicalRecovery(expected, inspect, options = {}) {
+      await init();
+      return withItemLock(expected.id, async () => {
+        const item=items.get(expected.id), source=sources.get(item?.sourceId);
+        const result = {id:expected.id, studentId:item?.studentId, before:item?.status, actions:[], blocked:[]};
+        if (!item || item.revision!==expected.revision || item.studentId!==expected.studentId
+          || (item.fingerprint?.sha256 || '')!==expected.sha256 || source?.revision!==expected.sourceRevision
+          || expected.policyVersion!==P.ROUTING_POLICY_VERSION) return {...result,outcome:'changed'};
+        if (!source?.enabled || source.detached || item.manualLocked || !item.studentId || !item.fingerprint
+          || !P.studentScopeMatches(item,source) || ['delivered','ignored','analyzing','delivering','archive_pending'].includes(item.status))
+          return {...result,outcome:'protected'};
+        if(options.apply && !cleanup.recoveryEnabled()) return {...result,outcome:'disabled'};
+        if(options.automatic && (!source.automatic || !host.automaticAllowed(item.studentId)))return {...result,outcome:'paused'};
+        try {
+          await host.context(item.studentId, {mode:'light'});
+          const evidence=await inspect(clone(item),clone(source));
+          const detail={...result,actions:evidence.actions,blocked:evidence.blocked};
+          if(!options.apply || !evidence.actions.length) return {...detail,outcome:options.apply?'waiting':'preview'};
+          if(evidence.receipt){await host.validateTarget(item.target);await verifyReceipt(item,evidence.receipt);}
+          const settled = evidence.executionSettled || (!['execution_unknown','analyzing','delivering'].includes(item.status)
+            && (!item.execution || item.execution.stage==='host_committed'));
+          const metadata={version:1,policyVersion:'inbox-technical-recovery-v1',at:iso(),actions:evidence.actions,
+            deliveryVerified:!!evidence.receipt,executionWaiting:!!evidence.receipt&&!settled,
+            previousStatus:item.status,previousExecutionId:item.executionId || '',sourceVerified:evidence.sourceVerified};
+          if(item.status==='delivered' && item.technicalRecovery?.deliveryVerified && evidence.receipt && !evidence.sourceVerified && !evidence.executionSettled
+            && item.receipt?.recordId===evidence.receipt.recordId)return {...detail,outcome:'already_verified',status:item.status};
+          await fs.mkdir(path.join(root,'recovery-audit'),{recursive:true});
+          await writeJsonAtomic(path.join(root,'recovery-audit',safeId(item.id)+'-'+item.revision+'.json'),
+            {policyVersion:'inbox-technical-recovery-v1',at:iso(),before:item,evidence:{actions:evidence.actions,receipt:evidence.receipt,executionSettled:evidence.executionSettled}});
+          const after=await save('items',{...item,technicalRecovery:metadata,revision:item.revision+1,
+            ...(evidence.executionSettled ? {executionHistory:[...(item.executionHistory||[]),{executionId:item.executionId,execution:item.execution,blockReason:item.blockReason,resolution:'recovery_confirmed_rejected',at:iso()}],executionId:'',execution:null} : {}),
+            ...(evidence.sourceVerified ? {originalMissing:false} : {}),
+            ...(evidence.receipt ? {receipt:evidence.receipt} : {}),
+            ...(evidence.receipt ? {status:'delivered',reasonCode:'',message:settled?'投递登记与副本已核验，状态已恢复。':'投递登记与副本已核验，业务投递已完成；旧执行仍待核对，证据保留，不重复派发。',nextRetryAt:'',nextReconcileAt:''}
+              : evidence.executionSettled ? {status:'review',reasonCode:'classification_invalid',nextRetryAt:'',nextReconcileAt:'',message:'已确认旧执行结束且结果被拒绝，保留原分析预算，等待分类服务或本机证据恢复。'}
+              : {message:evidence.receipt?'投递已核验，旧执行仍待核对；不重复投递或派发。':'会话来源已恢复，等待核验资料归属。'})});
+          host.changed?.();return {...detail,outcome:'recovered',status:after.status,revision:after.revision,deliveryVerified:!!evidence.receipt};
+        } catch(error) {return {...result,outcome:'waiting',blocked:[error.message]};}
+      });
+    },

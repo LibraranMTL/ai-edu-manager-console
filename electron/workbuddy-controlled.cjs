@@ -20,18 +20,30 @@ function parseFixedResult(stdout, stderr, code) {
     throw Object.assign(new Error('WorkBuddy 未取得敏感内容授权或保护未完成；资料保留待人工确认，不自动重试。'), { code: 'SENSITIVE_REVIEW_REQUIRED' });
   }
   const authError = origin => Object.assign(new Error('WorkBuddy 后台通道未取得有效认证；桌面登录正常也不代表后台已获授权'), { code: 'AUTHENTICATION_REQUIRED', diagnosticOrigin: origin });
+  const serviceError = () => {
+    const { classifyTaskFailure } = require('./task-recovery-policy.cjs');
+    const diagnostic = {
+      rate_limit: ['429', 'WorkBuddy 服务限流，未返回任务结果；稍后自动复核。'],
+      busy: ['503', 'WorkBuddy 服务繁忙，未返回任务结果；稍后可重新复核。'],
+      network: ['ECONNRESET', 'WorkBuddy 连接中断，未返回任务结果；稍后可重新复核。'],
+    }[classifyTaskFailure({ message: stderr })];
+    if (!diagnostic) return null;
+    const [code, message] = diagnostic;
+    return Object.assign(new Error(message), { code, stage: 'completed', stopConfirmed: true, diagnosticOrigin: 'stderr' });
+  };
   // A successful structured result may quote a user's words such as “请登录”.
   // Treat stderr and failed envelopes as diagnostics, not successful result text.
   if (workBuddyAuthenticationRequired('', stderr)) throw authError('stderr');
   if (code !== 0) {
     if (workBuddyAuthenticationRequired(stdout, '')) throw authError('failed_stdout');
-    const category = require('./task-recovery-policy.cjs').classifyTaskFailure({ message: stderr });
-    throw Object.assign(new Error('WorkBuddy 后台执行失败，原资料已保留'), { code: { network: 'ECONNRESET', busy: '503', rate_limit: '429' }[category] || 'AGENT_FAILED' });
+    throw serviceError() || Object.assign(new Error('WorkBuddy 后台执行失败，原资料已保留'), { code: 'AGENT_FAILED' });
   }
   let decoded;
   try { decoded = JSON.parse(stdout.trim()); }
   catch (error) {
     if (workBuddyAuthenticationRequired(stdout, '')) throw authError('invalid_stdout');
+    const failure = serviceError();
+    if (failure) throw failure;
     throw Object.assign(new Error(`WorkBuddy 返回内容不是有效 JSON：${error.message}`), {
       code: 'AGENT_RESULT_INVALID', stage: 'completed', stopConfirmed: true,
     });
@@ -49,13 +61,14 @@ function parseFixedResult(stdout, stderr, code) {
     });
   }
 }
-async function runFixedWorkBuddy(runtime, prompt, { signal, timeoutMs = 900000, maxOutputBytes = 24 * 1024 * 1024, spawnProcess = spawn, onStarted } = {}) {
+async function runFixedWorkBuddy(runtime, prompt, { signal, timeoutMs = 900000, maxOutputBytes = 24 * 1024 * 1024, spawnProcess = spawn, onStarted, model = '' } = {}) {
   return withExclusiveWorkBuddyProfile(runtime, signal, async () => {
     const blocked = workBuddyProfileAuthFailure(runtime);
     if (blocked) throw blocked;
     const root = await fs.mkdtemp(path.join(os.tmpdir(), 'edu-workbuddy-fixed-'));
     const invocation = buildControlledWorkBuddyInvocation(runtime, { cwd: root, command: prompt });
     if (!invocation) { await fs.rmdir(root); throw new Error('WorkBuddy CLI 不可用'); }
+    if (model) invocation.args.push('--model', String(model));
     try {
       const result = await new Promise((resolve, reject) => {
       let child, stdout = '', stderr = '', size = 0, settled = false, failure = null, stopTimer, sensitiveBlocked = false;

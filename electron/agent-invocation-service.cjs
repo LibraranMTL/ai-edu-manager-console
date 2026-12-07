@@ -31,6 +31,10 @@ function classificationBlock(error, execution = {}) {
 }
 function classificationSavedStatus(status, adapter, saved, now = Date.now()) {
   if (!adapter || adapter.unavailable || saved?.runtimeScope !== classificationIdentity(adapter, '')) return status;
+  if (saved.ready === false && ['429', '503', 'ECONNRESET'].includes(saved.code) && Date.parse(saved.expiresAt) > now) {
+    return { ...status, state: 'cooldown', automaticReady: false,
+      message: saved.message || '后台服务暂不可用，稍后自动复核。' };
+  }
   if (Date.parse(saved.expiresAt) <= now && saved.ready === true) return { ...status, state: 'channel_ready', automaticReady: false,
     message: '连接仍有效；执行前自动复核任务合同，无需重新登录。' };
   if (Date.parse(saved.expiresAt) <= now) return { ...status, state: saved.code === 'AUTHENTICATION_REQUIRED' ? 'login_required' : 'qualification_required', automaticReady: false,

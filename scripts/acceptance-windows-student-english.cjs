@@ -57,15 +57,15 @@ async function fixture(){
 async function run(){
  fs.mkdirSync(out,{recursive:true});const profile=path.join(out,'isolated-profile');fs.mkdirSync(profile,{recursive:true});
  const source=path.join(out,'中文资料-取消.md');fs.writeFileSync(source,original);const sourceHash=hash(fs.readFileSync(source));
- fs.writeFileSync(path.join(profile,'terminal-config.json'),JSON.stringify({uiLocale:'en',deviceName:'English QA terminal'}));
+ if(!process.argv.includes('--runtime'))fs.writeFileSync(path.join(profile,'terminal-config.json'),JSON.stringify({uiLocale:'en',deviceName:'English QA terminal'}));
  const f=await fixture();const env={...process.env};delete env.ELECTRON_RUN_AS_NODE;
  const executable=arg('--runtime',require('electron'));const args=process.argv.includes('--runtime')?[]:[path.join(root,'electron/terminal-main.cjs')];
- const launch=()=>_electron.launch({executablePath:executable,args:[...args,'--user-data-dir='+profile,'--disable-gpu'],env,timeout:60000});
+ const launch=(directory=profile)=>_electron.launch({executablePath:executable,args:[...args,'--user-data-dir='+directory,'--disable-gpu'],env,timeout:60000});
  let app=await launch();
  try{
   const page=await app.firstWindow();page.on('pageerror',error=>pageErrors.push(error.message));page.setDefaultTimeout(12000);
   async function snap(name){await page.waitForTimeout(180);const body=await page.locator('body').innerText();fs.writeFileSync(path.join(out,name+'.txt'),body);await page.screenshot({path:path.join(out,name+'.png'),fullPage:true});
-    const allowedRaw=['中文资料-取消.md','中文学习内容','确认分类：保留题目、中文作答和报告正文。','中文报告摘要保留原文','中文课程原文','中文课程提供方','中文课程介绍保持原文','课程中文说明','中文规划建议保留原文','中文自定义分类','中文知识','中文提示保持原文','中文作答：取消，保持原文。','中文解析','中文参考答案','合成教师','取消','确认分类','七年级','选择资料','查看反馈','语文','中文'].sort((a,b)=>b.length-a.length);
+    const allowedRaw=['中文资料-取消.md','中文学习内容','确认分类：保留题目、中文作答和报告正文。','中文报告摘要保留原文','中文项目报告','中文课程原文','中文课程提供方','中文课程介绍保持原文','课程中文说明','中文规划建议保留原文','中文学习状态保持原文','中文自定义分类','中文知识','中文提示保持原文','中文作答：取消，保持原文。','中文解析','中文参考答案','合成教师','取消','确认分类','七年级','选择资料','查看反馈','语文','中文'].sort((a,b)=>b.length-a.length);
     const chinese=body.split('\n').filter(line=>/[\u3400-\u9fff]/u.test(allowedRaw.reduce((text,raw)=>text.split(raw).join(''),line)));if(chinese.length)leaks.push({name,lines:chinese});
   }
   const click=async key=>page.getByRole('button',{name:t(key),exact:true}).last().click();
@@ -109,6 +109,8 @@ async function run(){
   check('No renderer exceptions',pageErrors.length===0);
   const config=JSON.parse(fs.readFileSync(path.join(profile,'terminal-config.json'),'utf8'));check('Saved UI locale remains independent',config.uiLocale==='en'&&config.currentStudent?.name==='取消');
   await app.close();app=await launch();const restarted=await app.firstWindow();await restarted.waitForSelector('.student-primary-nav');check('English persists across a real process restart',await restarted.locator('html').getAttribute('lang')==='en');check('Restart preserves original student identity',await restarted.locator('.student-identity-chip strong').innerText()==='取消');
+  const legacyProfile=path.join(out,'isolated-legacy-profile');fs.mkdirSync(legacyProfile,{recursive:true});fs.writeFileSync(path.join(legacyProfile,'terminal-config.json'),JSON.stringify({version:2,deviceName:'中文设备名',terminalMode:'shared'}));
+  await app.close();app=await launch(legacyProfile);const legacy=await app.firstWindow();await legacy.waitForSelector('.connection-card');check('Legacy configuration without a UI preference opens in Chinese',await legacy.locator('html').getAttribute('lang')==='zh-CN');check('Legacy configuration uses the Chinese logo',(await legacy.locator('.terminal-wordmark').getAttribute('src')).endsWith('wordmark.png'));await legacy.locator('.terminal-language-control select').selectOption('en');const legacyConfig=await legacy.evaluate(()=>window.terminalBridge.getConfig());check('Language switch preserves the original device name',legacyConfig.deviceName==='中文设备名');
   check('No untranslated program UI in covered windows',leaks.length===0);
  }finally{await app.close();await new Promise(resolve=>f.server.close(resolve));fs.writeFileSync(path.join(out,'acceptance.json'),JSON.stringify({checks,leaks,pageErrors,requests,uploads:uploads.map(value=>({receipt:value.receipt,sha256:hash(value.bytes)})),sourceSha256:sourceHash,boundary:'Real local Electron and HTTP contract fixture, not physical second-PC, vendor agent, camera/microphone or production-host acceptance.'},null,2)+'\n');}
  console.log(JSON.stringify({checks:checks.length,leaks,pageErrors,out}));

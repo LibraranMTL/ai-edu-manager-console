@@ -345,16 +345,17 @@ function deviceId() {
 
 function readConfig() {
   const saved = readJson(configPath(), null);
+  const defaultUiLocale = saved ? 'zh-CN' : candidateUiLocale();
   return {
     version: 2,
-    uiLocale: saved ? 'zh-CN' : candidateUiLocale(),
+    uiLocale: defaultUiLocale,
     hostUrl: '',
     token: '',
     sessionToken: '',
     terminalMode: 'shared',
     currentStudent: null,
     deviceId: '',
-    deviceName: `${os.hostname()} · Windows 学生终端`,
+    deviceName: `${os.hostname()} · ${(saved?.uiLocale || defaultUiLocale) === 'en' ? 'Windows Student Terminal' : 'Windows 学生终端'}`,
     autoDelivery: { enabled: false, folder: '', target: null },
     agentCapture: { enabled: false, registrations: {}, warnings: [], pending: 0 },
     ...saved,

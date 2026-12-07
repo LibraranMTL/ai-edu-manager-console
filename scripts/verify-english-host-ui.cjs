@@ -173,10 +173,12 @@ const findings = { outputs: [], profile, candidate: output, startedAt: (/* @__PU
     findings.nativeZoom = [];
     for (const zoom of [1.25, 1.5]) {
       await app.evaluate(({BrowserWindow}, factor) => BrowserWindow.getAllWindows()[0].webContents.setZoomFactor(factor), zoom);
-      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.evaluate(() => { document.documentElement.style.scrollBehavior='auto'; window.scrollTo({top:0,behavior:'instant'}); });
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       const capture = await app.evaluate(async ({BrowserWindow}) => (await BrowserWindow.getAllWindows()[0].capturePage()).toPNG().toString('base64'));
       fs.writeFileSync(path.join(output, 'english-e2e-zoom-'+zoom+'.png'), Buffer.from(capture, 'base64'));
-      await page.locator('#workflow-step-4').scrollIntoViewIfNeeded();
+      await page.locator('#workflow-step-4').evaluate(element => element.scrollIntoView({block:'start',behavior:'instant'}));
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       const reportCapture = await app.evaluate(async ({BrowserWindow}) => (await BrowserWindow.getAllWindows()[0].capturePage()).toPNG().toString('base64'));
       fs.writeFileSync(path.join(output, 'english-e2e-zoom-'+zoom+'-reports.png'), Buffer.from(reportCapture, 'base64'));
       const viewport = await page.evaluate(() => ({width:window.innerWidth, scrollWidth:document.documentElement.scrollWidth, dpr:window.devicePixelRatio}));

@@ -1,7 +1,7 @@
 {
   "recordDate": "2026-12-07",
   "timezone": "Asia/Shanghai",
-  "status": "observed_baseline_pending_source_reconciliation",
+  "status": "reconciled_english_pilot_merged",
   "candidateLabel": "0.24.6-r8-teacher-r22",
   "candidateType": "local_unpacked_candidate",
   "runtimeRoot": "D:/AI-Education-Manager/acceptance/workbuddy-ollama-20261206/r22-lifecycle-startup-runtime",
@@ -37,7 +37,15 @@
     "candidate_build",
     "pre_merge"
   ],
-  "implementationStarted": false,
-  "codeMerged": false,
-  "recordScope": "Initial frozen observation before implementation; current status is recorded in the implementation acceptance document."
+  "implementationStarted": true,
+  "codeMerged": true,
+  "recordScope": "Frozen candidate identity and current reconciliation status. initialObservation preserves the original pre-implementation status.",
+  "initialObservation": {
+    "implementationStarted": false,
+    "codeMerged": false
+  },
+  "reconciliationCommit": "1876039",
+  "codeMergeCommit": "94b222afcb31d0791f0384572079d645080b5c16",
+  "candidateSourceCommit": "9cc361faa27aca7e095405a06c2c8b5e490a69ea",
+  "currentStatusRecord": "Windows英文试点实施与验收-2026-12-07.md"
 }

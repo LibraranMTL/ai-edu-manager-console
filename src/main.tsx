@@ -16298,7 +16298,7 @@ ${JSON.stringify(items, null, 2)}
                 <article className="pair-request-item" key={`history-${request.requestId}`}>
                   <div><strong>{request.tabletName || ht(terminalPlatformLabel(request.tabletPlatform))}</strong><small>{ht(terminalPlatformLabel(request.tabletPlatform))} · {request.tabletMachineCode}{request.tabletAddress ? ` · ${request.tabletAddress}` : ''}</small></div>
                   <span className={`status ${request.status === 'accepted' ? 'ok' : request.status === 'expired' ? 'warn' : 'neutral'}`}>
-                    {statusLabel[request.status] || request.status}
+                    {ht(statusLabel[request.status]) || request.status}
                   </span>
                 </article>
               );

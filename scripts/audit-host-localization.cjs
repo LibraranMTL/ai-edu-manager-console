@@ -26,10 +26,21 @@ function auditHostLocalization(){
   if(digest!==row.businessSha256)errors.push({code:'BUSINESS_PROJECTION_CHANGED',file:row.file});
   for(const binding of protectedBindings[row.file]||[])if(source.includes(binding))errors.push({code:'USER_CONTENT_TRANSLATION',binding});
   const tree=ts.createSourceFile(row.file,source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+  const programDictionaries=new Set();
+  function collectDictionaries(node){
+   if(ts.isVariableDeclaration(node)&&ts.isIdentifier(node.name)&&node.initializer){
+    let value=node.initializer;while(ts.isAsExpression(value)||ts.isParenthesizedExpression(value))value=value.expression;
+    if(ts.isObjectLiteralExpression(value)&&value.properties.length&&value.properties.every(p=>ts.isPropertyAssignment(p)&&ts.isStringLiteral(p.initializer))&&value.properties.some(p=>han.test(p.initializer.text))){programDictionaries.add(node.name.text);for(const p of value.properties)if(han.test(p.initializer.text))keys.add(p.initializer.text)}
+   }ts.forEachChild(node,collectDictionaries);
+  }collectDictionaries(tree);
   function scan(node){
    if(ts.isFunctionDeclaration(node)&&node.name?.text==='renderInlineMarkdown'&&/\bht\(label\)/.test(node.getText(tree)))errors.push({code:'USER_MARKDOWN_LINK_TRANSLATION',file:row.file});
    if(ts.isCallExpression(node)&&/^(ht|hf|hs)$/.test(node.expression.getText(tree))&&node.arguments[0]&&ts.isStringLiteral(node.arguments[0])&&han.test(node.arguments[0].text))keys.add(node.arguments[0].text);
    if(ts.isJsxText(node)&&han.test(node.text))errors.push({code:'RAW_JSX_UI_TEXT',file:row.file,line:tree.getLineAndCharacterOfPosition(node.getStart(tree)).line+1});
+   if(ts.isJsxExpression(node)&&node.expression&&!ts.isJsxAttribute(node.parent)){
+    const value=ts.isBinaryExpression(node.expression)?node.expression.left:node.expression;
+    if(ts.isElementAccessExpression(value)&&ts.isIdentifier(value.expression)&&programDictionaries.has(value.expression.text))errors.push({code:'RAW_PROGRAM_DICTIONARY_LABEL',file:row.file,label:value.getText(tree)});
+   }
    ts.forEachChild(node,scan);
   }scan(tree);
  }

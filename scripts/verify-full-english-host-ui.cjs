@@ -68,7 +68,7 @@ const hash=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).diges
        for(let sub=0;sub<count;sub++){const name=await tabs.nth(sub).innerText();await tabs.nth(sub).click();await page.waitForTimeout(250);await capture('inbox-'+sub+'-'+name);findings.steps.push({step:'Materials Inbox / '+name,ok:true})}
       }
       const childSelector=label==='Learning Cards'?'.pc-workspace .agent-settings-tabs button':label==='Growth model'?'.growth-view-tabs button':label==='Learning mode'?'.learning-companion-groups button':null;
-      if(childSelector){const children=page.locator(childSelector);const count=await children.count();for(let sub=0;sub<count;sub++){const name=await children.nth(sub).innerText();await children.nth(sub).click();await page.waitForTimeout(250);await capture(label+'-'+sub+'-'+name);findings.steps.push({step:label+' / '+name,ok:true})}}
+      if(childSelector){const children=page.locator(childSelector);const count=await children.count();for(let sub=0;sub<count;sub++){const name=await children.nth(sub).innerText();await children.nth(sub).click();if(label==='Learning Cards'&&name==='Card resources')await page.locator('.pc-workspace .pc-toolbar').first().waitFor();await page.waitForTimeout(250);await capture(label+'-'+sub+'-'+name);findings.steps.push({step:label+' / '+name,ok:true})}}
     }
   }
  }

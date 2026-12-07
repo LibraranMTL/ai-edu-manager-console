@@ -17,7 +17,9 @@
     "整体画像.md",
     "历史变化.md",
     "每日行动建议.md",
-    "阶段总结.md"
+    "阶段总结.md",
+    "D:\\学生资料",
+    "Windows 文档\\学生资料"
   ],
   "preserveLiterals": [
     {
@@ -95,6 +97,11 @@
       "source": "整体画像.md",
       "kind": "literal-path-or-filename",
       "reason": "Literal paths, filenames and learning protocol content remain in their original form."
+    },
+    {
+      "source": "D:\\学生资料",
+      "kind": "literal-path-or-filename",
+      "reason": "The existing default directory name is a literal path and must not be localized."
     }
   ]
 }

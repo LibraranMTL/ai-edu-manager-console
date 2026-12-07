@@ -908,7 +908,7 @@ export function ProjectMaterialsPanel({ project }: { project: ProjectRef }) {
                     <span>{item.processing.state === 'processed' ? ht("已消化") : item.processing.state === 'failed' ? ht("消化异常") : ht("待消化")}</span>
                     {item.knowledge.length > 0 && <span>{hs("关联知识", false, true)}{item.knowledge.length}</span>}
                     {item.evidence.length > 0 && <span>{hs("贡献证据", false, true)}{item.evidence.length}</span>}</div>
-                  {item.pendingReasons.length > 0 && <div className="pm-reasons">{item.pendingReasons.map((reason) => <span key={reason}>{pendingLabel[reason] || reason}</span>)}</div>}
+                  {item.pendingReasons.length > 0 && <div className="pm-reasons">{item.pendingReasons.map((reason) => <span key={reason}>{ht(pendingLabel[reason]) || reason}</span>)}</div>}
                   {suggestion && !item.classification.categoryId && <div className={`pm-suggestion ${suggestionCurrent ? '' : 'stale'}`}>
                     <div><b>{suggestion.source === 'ai' ? <><Bot size={15} />{hs("AI 建议", false, false)}</>
                       : suggestion.source === 'rule' ? <><Bot size={15} />{hs("自动规则建议", false, false)}</> : <><Users size={15} />{hs("成员建议", false, false)}</>}</b>

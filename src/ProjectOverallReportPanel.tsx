@@ -235,7 +235,7 @@ export function ProjectOverallReportPanel({ project, onAddMaterials }: { project
 
       {report.policyVersion === 'project-report-m2-v2' && <section className="project-iteration-timeline"><header><span>02</span><h4>{hs("探究与迭代时间线", false, false)}</h4></header>{report.iterationEvents?.length ? <ol>{report.iterationEvents.map(item => <li key={item.eventId}><time>{item.occurredAt ? ht(formatAsOf(item.occurredAt)) : ht("时间待补充")}</time><strong>{item.title || item.type}</strong><p>{item.description}</p><small>{item.reasonStatus === 'recorded' ? hf("有来源记录：{0}", [item.reason]) : ht("修改原因待补充")}</small></li>)}</ol> : <div className="project-report-empty compact">{hs("暂无带证据的迭代节点。", false, false)}</div>}</section>}
 
-      {report.policyVersion === 'project-report-m2-v2' && <section className="project-participation"><header><span>03</span><h4>{hs("团队、个人、AI与人工验证", false, false)}</h4></header><div>{[['teamOutcomes','团队成果'],['confirmedPersonalContributions','确认的个人贡献'],['aiAssistance','AI辅助'],['studentConfirmedChoices','学生确认的选择与修改'],['humanOrTestValidation','人工/实测验证'],['unattributed','无法归属']].map(([key,label]) => <article key={key}><strong>{label}</strong><span>{report.participation?.[key]?.length || 0} {hs("项", true, false)}</span></article>)}</div></section>}
+      {report.policyVersion === 'project-report-m2-v2' && <section className="project-participation"><header><span>03</span><h4>{hs("团队、个人、AI与人工验证", false, false)}</h4></header><div>{[['teamOutcomes','团队成果'],['confirmedPersonalContributions','确认的个人贡献'],['aiAssistance','AI辅助'],['studentConfirmedChoices','学生确认的选择与修改'],['humanOrTestValidation','人工/实测验证'],['unattributed','无法归属']].map(([key,label]) => <article key={key}><strong>{ht(label)}</strong><span>{report.participation?.[key]?.length || 0} {hs("项", true, false)}</span></article>)}</div></section>}
 
       <div className="project-report-meta">
         <span>{hs("更新于：", false, true)}{ht(formatAsOf(report.updatedAt || report.asOf))}</span><span>{hs("项目资料：", false, true)}{report.coverage.materials.analyzed} {hs("份", true, false)}</span>
@@ -244,7 +244,7 @@ export function ProjectOverallReportPanel({ project, onAddMaterials }: { project
       </div>
 
       {shownDifference && report.previousVersionId && <div className="project-report-diff" aria-label={ht("版本差异")}>
-        {CHANGE_GROUPS.map(([key, label]) => <article key={key}><strong>{label} {shownDifference[key]?.length || 0}</strong>
+        {CHANGE_GROUPS.map(([key, label]) => <article key={key}><strong>{ht(label)} {shownDifference[key]?.length || 0}</strong>
           {(shownDifference[key] || []).slice(0, 3).map((item) => <small key={item.claimKey}>{item.displayStatement || item.statement}{item.displayReason || item.reason ? ` · ${item.displayReason || item.reason}` : ''}</small>)}
           {!shownDifference[key]?.length && <small>{hs("无", false, false)}</small>}
         </article>)}

@@ -10166,7 +10166,7 @@
   "Codex Hook 已完成一次确认验证，后续会话将由 AI教育管家自动采集。": "Codex Hook completed one confirmation verification; subsequent sessions will be collected automatically by AI Education Manager.",
   "Coze Bot 记忆 / 知识库说明": "Coze Bot Memory / Knowledge Base Description",
   "Coze Bot 人设 / Prompt": "Coze Bot Persona / Prompt",
-  "D:\\学生资料": "D:\\Student Materials",
+  "D:\\学生资料": "D:\\学生资料",
   "DigestOrchestrator 缺少依赖：{0}": "DigestOrchestrator is missing dependencies: {0}",
   "Downloads 导入结果解析失败。": "Failed to parse Downloads import result.",
   "Downloads 扫描": "Downloads scan",
@@ -10452,5 +10452,6 @@
   "当前对话": "Current conversation",
   "只使用当前 Agent 对话中明确提供的内容": "Use only content explicitly provided in the current Agent conversation",
   "学生资料": "Student materials",
-  "查询当前学生的已授权教育资料": "Query authorized education materials for the current student"
+  "查询当前学生的已授权教育资料": "Query authorized education materials for the current student",
+  "默认使用可用的学生资料目录：有 D 盘时兼容 D:\\学生资料；无 D 盘时自动使用 Windows 文档\\学生资料。也可在设置中更换目录。": "Uses the available student materials directory: D:\\学生资料 when drive D is present, otherwise Windows 文档\\学生资料. You can change the directory in Settings."
 }

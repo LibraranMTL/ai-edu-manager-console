@@ -213,5 +213,7 @@
   "当前对话": "Current conversation",
   "只使用当前 Agent 对话中明确提供的内容": "Use only content explicitly provided in the current Agent conversation",
   "学生资料": "Student materials",
-  "查询当前学生的已授权教育资料": "Query authorized education materials for the current student"
+  "查询当前学生的已授权教育资料": "Query authorized education materials for the current student",
+  "默认使用可用的学生资料目录：有 D 盘时兼容 D:\\学生资料；无 D 盘时自动使用 Windows 文档\\学生资料。也可在设置中更换目录。": "Uses the available student materials directory: D:\\学生资料 when drive D is present, otherwise Windows 文档\\学生资料. You can change the directory in Settings.",
+  "D:\\学生资料": "D:\\学生资料"
 }

@@ -51,12 +51,28 @@ function prepareRoutingInput(text, context) {
 }
 // Only deterministic, fully readable content can authorize recycling. A model
 // assessment, extraction failure or missing project candidate cannot do so.
-function assessContent({ text = '', name = '', size, sourceType, truncated, blocked }) {
-  if (truncated || blocked) return { action: 'recover', reason: 'extraction_incomplete' };
+function assessContent({ text = '', name = '', size, sourceType, truncated, blocked, partial }) {
+  if (truncated || blocked || partial) return { action: 'recover', reason: 'extraction_incomplete' };
+  let submission;
+  try { submission = JSON.parse(text); } catch { /* Ordinary document. */ }
+  const captured = ['session', 'history'].includes(sourceType)
+    && submission?.schema === 'edu-manager.agent-conversation-submission.v1';
+  // Legacy lifecycle capture silently capped each message at 20,000 characters.
+  // A complete file is not proof of complete conversation content.
+  if (captured && (submission.truncated || submission.captureIncomplete || submission.messages?.some(m => m?.truncated
+    || m?.captureIntegrity && !require('./agent-capture-integrity.cjs').complete(m.content, m.captureIntegrity)
+    || !m?.captureIntegrity && typeof m?.content === 'string' && m.content.length >= 20_000)))
+    return { action: 'recover', reason: 'capture_incomplete' };
   const extension = path.extname(name).toLowerCase();
   if (size === 0 || ['.md', '.txt', '.csv'].includes(extension) && !String(text).trim()) return { action: 'recycle', reason: 'empty_content' };
   const conversation = C.inspectConversation(text);
   if (conversation.kind === 'internal_task') return { action: 'recycle', reason: 'internal_task' };
+  const internalUsers = captured && submission.messages?.filter(m => m.role === 'user');
+  if (internalUsers?.length && submission.sourceAgent === 'codex'
+    && /(?:^|[\\/])\.codex[\\/]memories[\\/]?$/i.test(submission.workspacePath || '')
+    && internalUsers.every(m => typeof m.content === 'string'
+      && /^## Memory Writing Agent: Phase 2 \(Consolidation\)\s+You are a Memory Writing Agent\.\s+Your job: consolidate raw memories and rollout summaries/.test(m.content)))
+    return { action: 'recycle', reason: 'internal_task' };
   let value;
   try { value = JSON.parse(text); } catch { return { action: text.trim() ? 'classify' : 'recover', reason: 'normal_content' }; }
   if (sourceType !== 'session' || value?.schema !== 'edu-manager.agent-conversation-submission.v1') return { action: 'classify', reason: 'normal_content' };

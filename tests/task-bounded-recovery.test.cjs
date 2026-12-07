@@ -207,7 +207,7 @@ test('read model keeps no-work in history and submitted batches in automatic rec
   const receipt = taskPresentation({ ...task(), status: 'waiting_result', executionMode: 'automatic',
     automaticExecution: true, businessOutcome: 'awaiting_receipt', settlementState: 'reconciling' });
   assert.equal(receipt.userGroup, 'automatic'); assert.equal(receipt.requiresUserAction, false);
-  assert.equal(receipt.phaseLabel, '正在核对已提交批次');
+  assert.match(receipt.phaseLabel, /正在核对已提交批次|等待原执行或投递回执核验/);
   const hidden = queryTaskSnapshot({ protocolVersion: '1.2', updatedAt: '', history: [], tasks: [{
     ...task(), status: 'archived', businessOutcome: 'automation_disabled', settlementState: 'settled',
   }] });

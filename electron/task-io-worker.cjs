@@ -82,6 +82,9 @@ async function handle(message) {
 // Durable writes stay strictly ordered. Read-only projections can run beside a
 // slow fsync so a page refresh never head-of-line blocks task controls.
 let queue = Promise.resolve();
+const failure=(message,error)=>({ok:false,code:error.code,operation:message.op,retryable:error.code==='TASK_STORE_CONFLICT',
+  message:error.code==='TASK_STORE_CONFLICT'?'任务账本版本已变化，旧修改未提交，请重新读取后重试状态保存。'
+    :`${message.op.startsWith('store_')?'任务账本写入失败':'任务快照读取失败'}：${error.message}`});
 parentPort.on('message', message => {
   if (!message.op.startsWith('store_')) {
     void handle(message).then(value => parentPort.postMessage({ id: message.id, value }), error =>
@@ -92,6 +95,6 @@ parentPort.on('message', message => {
   }
   queue = queue.then(async () => {
     try { parentPort.postMessage({ id: message.id, value: await handle(message) }); }
-    catch (error) { parentPort.postMessage({ id: message.id, value: { ok: false, code:error.code, message: `任务快照读取失败：${error.message}` } }); }
+    catch (error) { parentPort.postMessage({ id: message.id, value: failure(message,error) }); }
   });
 });

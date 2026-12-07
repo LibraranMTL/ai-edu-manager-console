@@ -28,20 +28,25 @@ function normalizeRole(value) {
   return 'unknown';
 }
 
-function messageContent(message) {
-  if (typeof message === 'string') return text(message, MAX_CONTENT_CHARS);
+function messageContent(message, limit = MAX_CONTENT_CHARS) {
+  if (typeof message === 'string') return text(message, limit);
   if (!message || typeof message !== 'object') return '';
   const raw = message.content ?? message.text ?? message.message ?? '';
   if (Array.isArray(raw)) {
     return text(raw.map((part) => (
       typeof part === 'string' ? part : part?.text || part?.content || ''
-    )).filter(Boolean).join('\n'), MAX_CONTENT_CHARS);
+    )).filter(Boolean).join('\n'), limit);
   }
-  return text(raw, MAX_CONTENT_CHARS);
+  return text(raw, limit);
 }
 
-function normalizeMessage(message, index, sessionId) {
-  const content = messageContent(message);
+function normalizeMessage(message, index, sessionId, limit = MAX_CONTENT_CHARS) {
+  const raw = messageContent(message, 4000000);
+  const captured = require('./agent-capture-integrity.cjs').capture(raw, message?.captureIntegrity, limit);
+  if (!message?.captureIntegrity && sessionId.startsWith('lifecycle-') && raw.length >= 20000) {
+    captured.captureIntegrity.complete = false; captured.captureIntegrity.reason = 'legacy_source_missing';
+  }
+  const content = captured.content;
   if (!content) return null;
   const originalRole = text(message?.originalRole || message?.role || message?.author || message?.speaker, 40);
   const role = normalizeRole(originalRole);
@@ -61,6 +66,7 @@ function normalizeMessage(message, index, sessionId) {
     claimedActorType: supportedActor ? claimedActorType : '',
     actorEvidence,
     content,
+    captureIntegrity: captured.captureIntegrity,
     occurredAt,
     reportedOccurredAt: rawOccurredAt,
     timeSource: occurredAt ? 'source_message' : 'unknown',
@@ -126,7 +132,8 @@ function resolveLinkedConversationProject(projects, studentId, targetProject) {
   return { status: matches.length > 1 ? 'ambiguous' : 'not_found', project: null, matches };
 }
 
-function normalizeAgentConversationSubmission(input = {}) {
+function normalizeAgentConversationSubmission(input = {}, options = {}) {
+  const maxContentChars = options.lifecycleCapture === true ? 1000000 : MAX_CONTENT_CHARS;
   const sourceAgent = text(input.sourceAgent || input.agent || input.tool || 'unknown-agent', 120);
   const sourceNodeId = text(input.sourceNodeId, 160);
   const targetNodeId = text(input.targetNodeId, 160);
@@ -134,11 +141,11 @@ function normalizeAgentConversationSubmission(input = {}) {
     || stableId('agent-session', sourceAgent, sourceNodeId, input.title, input.submittedAt);
   const messages = (Array.isArray(input.messages) ? input.messages : [])
     .slice(0, MAX_MESSAGES)
-    .map((message, index) => normalizeMessage(message, index, sessionId))
+    .map((message, index) => normalizeMessage(message, index, sessionId, maxContentChars))
     .filter(Boolean);
   if (!messages.length) throw new Error('对话投递至少需要一条非空消息。');
   const totalChars = messages.reduce((sum, message) => sum + message.content.length, 0);
-  if (totalChars > MAX_CONTENT_CHARS) throw new Error('当前对话片段超过主动投递上限，请只发送当前对话或选定片段。');
+  if (totalChars > maxContentChars) throw new Error('当前对话片段超过主动投递上限，请只发送当前对话或选定片段。');
   const scopeType = text(input.scopeType || input.target?.scopeType, 20);
   const scopeId = text(input.scopeId || input.target?.scopeId, 240);
   if (scopeType && !['student', 'project'].includes(scopeType)) throw new Error('对话目标只能是学生或项目。');
@@ -174,6 +181,7 @@ function normalizeAgentConversationSubmission(input = {}) {
     workspacePath: text(input.workspacePath, 2000),
     repositoryPath: text(input.repositoryPath, 2000),
     messages,
+    captureIncomplete: input.captureIncomplete === true || (input.messages || []).length > MAX_MESSAGES || messages.some(m => !m.captureIntegrity.complete),
     attachments,
     candidates,
     contentDigest,

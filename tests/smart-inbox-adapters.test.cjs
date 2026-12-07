@@ -15,7 +15,7 @@ async function temporary(t) {
 const answer = input => ({ candidates: [{ studentId: input.context.studentId, type: 'project', id: input.context.projects[0].id,
   categoryId: '', score: .98, evidence: input.context.projects[0].id, reason: '项目编号' }], sensitive: false, conflict: false, reason: '' });
 
-for (const partial of [false, true]) test(`real DOCX extraction and real task store: ${partial ? 'partial visual extraction permits evidence-based delivery' : 'complete trusted delivery'}`, async t => {
+for (const partial of [false, true]) test(`real DOCX extraction and real task store: ${partial ? 'incomplete visual extraction preserves originals without sending student content' : 'complete trusted delivery'}`, async t => {
   const directory = await temporary(t), source = path.join(directory, 'source'); await fs.mkdir(source);
   const JSZip = require('node:module').createRequire(require.resolve('exceljs'))('jszip'), zip = new JSZip();
   zip.file('word/document.xml', `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>project-a 教育实验记录</w:t>${partial ? '<w:drawing/>' : ''}</w:r></w:p></w:body></w:document>`);
@@ -47,9 +47,21 @@ for (const partial of [false, true]) test(`real DOCX extraction and real task st
   await h.engine.requestScan(s.id); await h.engine.tick();
   const row = (await h.engine.list()).rows[0];
   assert.equal((await h.engine.decide({ requestId: 'confirm-docx', action: 'confirm_student', items: [{ ...row, studentId: 'a' }] })).results[0].ok, true);
-  await h.engine.tick();
-  let item = await h.engine.detail(row.id);
-  assert.equal(calls, 2); assert.equal(item.truncated, false); assert.equal(item.extractionPartial, partial);
+  let item;
+  for (let attempt = 0; attempt < 12; attempt++) {
+    await h.engine.tick(); item = await h.engine.detail(row.id);
+    if (item.status === 'delivered') break;
+    await new Promise(setImmediate);
+  }
+  assert.equal(item.truncated, false); assert.equal(item.extractionPartial, partial);
+  if (partial) {
+    assert.equal(calls, 0); assert.equal(delivered, 0);
+    assert.equal(item.status, 'review'); assert.equal(item.reasonCode, 'extraction_incomplete');
+    assert.match(item.message, /不完整/); await fs.access(original);
+    await h.engine.requestScan(s.id); await h.engine.tick();
+    assert.equal(calls, 0); assert.equal(delivered, 0); return;
+  }
+  assert.equal(calls, 2);
   assert.equal(item.status, 'delivered'); assert.equal(delivered, 1);
   assert.ok(categoryReads >= 1);
   if (partial) assert.match(item.message, /图片|公式/);

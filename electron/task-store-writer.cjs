@@ -13,6 +13,7 @@ function createTaskStoreWriter({ createStore = file => createTaskStateStore({ le
       case 'store_open': return store.info();
       case 'store_tick': store.refreshPresentation();return {ok:true};
       case 'store_delta': return store.applyDelta(query);
+      case 'store_progress': return store.applyProgress(query);
       case 'store_patch': return store.patchTask(query.id,query.patch,query.expectedTaskRevision);
       case 'store_claim_execution': return store.claimTaskExecution(query);
       case 'store_advance_execution': return store.advanceTaskExecution(query);

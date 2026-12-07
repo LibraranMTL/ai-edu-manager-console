@@ -47,7 +47,7 @@ test('learning-card generation uses the same circuit and heavy-work admission', 
   assert.match(body, /createLlmApiStructuredGenerator/);
   assert.match(body, /workBuddyQualification\.checkProfile\(connected\.runtime, LEARNING_CARD_PROFILE\)/);
   assert.match(body, /createWorkBuddyStructuredAdapter/);
-  assert.match(body, /finally \{ release\(\); \}/);
+  assert.match(body, /finally\s*\{\s*release\(\);\s*\}/);
 });
 
 test('qualification is bound to provider, profile, runtime hash and expiry', () => {
@@ -73,6 +73,18 @@ test('expired WorkBuddy capability is not presented as a lost login', () => {
     capability: { available: true, authorized: true, label: 'WorkBuddy' }, circuit: { phase: 'closed' },
     qualification: { ready: true, expiresAt: '2020-01-01T00:00:00.000Z' } });
   assert.equal(status.state, 'channel_ready'); assert.equal(status.automaticReady, false); assert.match(status.message, /无需重新登录/);
+});
+
+test('a saved WorkBuddy limit shows cooldown until the automatic review can run again', () => {
+  const adapter = { id: 'workbuddy', executable: 'workbuddy.exe' };
+  const original = { state: 'qualification_required', authorized: true };
+  const saved = { ready: false, code: '429', runtimeScope: classificationIdentity(adapter, ''),
+    expiresAt: '2026-12-06T03:05:00.000Z', message: 'WorkBuddy 服务限流' };
+  const cooldown = classificationSavedStatus(original, adapter, saved, Date.parse('2026-12-06T03:00:00.000Z'));
+  assert.equal(cooldown.state, 'cooldown');
+  assert.equal(cooldown.authorized, true);
+  assert.equal(cooldown.automaticReady, false);
+  assert.equal(classificationSavedStatus(original, adapter, saved, Date.parse(saved.expiresAt)).state, 'qualification_required');
 });
 
 test('block reasons distinguish automatic recovery from required human safety decisions', () => {

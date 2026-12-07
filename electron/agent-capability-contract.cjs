@@ -68,7 +68,7 @@ function validateCapabilityInput(name, input) {
   return { ok: true, spec };
 }
 
-function authorizeCapability(auth, name, input, project) {
+function authorizeCapability(auth, name, input, project, hostPolicy = {}) {
   const valid = validateCapabilityInput(name, input);
   if (!valid.ok) return valid;
   if (auth?.type !== 'agent_grant') return { ok: false, code: 'AGENT_GRANT_REQUIRED' };
@@ -77,7 +77,8 @@ function authorizeCapability(auth, name, input, project) {
   if (input.projectId) {
     if (!project || String(project.id) !== input.projectId || !auth.allowedProjectIds?.includes(input.projectId)
       || !project.studentIds?.map(String).includes(input.studentId)
-      || project.studentIds?.map(String).filter(Boolean).length !== 1) return { ok: false, code: 'PROJECT_SCOPE_DENIED' };
+      || project.studentIds?.map(String).filter(Boolean).length !== 1
+        && !(hostPolicy.sharedProjectDelivery === true && ['project.overview','material.upload'].includes(name))) return { ok: false, code: 'PROJECT_SCOPE_DENIED' };
   } else if (valid.spec.scope.length === 1 && valid.spec.scope[0] === 'project') return { ok: false, code: 'PROJECT_SCOPE_REQUIRED' };
   return { ok: true, spec: valid.spec };
 }

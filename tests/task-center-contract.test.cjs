@@ -124,7 +124,7 @@ test('batch cleanup deletes safe unstarted tasks in one step and can select the 
 test('inactive students do not generate task cards and old inactive cards leave the current queue', () => {
   assert.match(main, /const taskCardStudents = students\.filter\(\(student\) => !studentTaskCardsSuppressed\(student\)/);
   assert.match(main, /if \(studentTaskCardsSuppressed\(toHostStudent\(student\)\)\) return \[\]/);
-  assert.match(main, /reconcileInactiveStudents:entry\.sourceType==='student'/);
+  assert.match(main, /reconcileInactiveStudents:\s*entry\.sourceType\s*===\s*'student'/);
   assert.match(main, /inactive_student_task_archived/);
   assert.match(main, /!\['running', 'waiting_result', 'reviewing'\]\.includes\(normalizeTaskStatus\(task\.status\)\)/);
   assert.match(ui, /“不活跃”始终不生成新的任务卡/);

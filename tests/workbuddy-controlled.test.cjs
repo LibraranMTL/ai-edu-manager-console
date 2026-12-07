@@ -26,6 +26,10 @@ test('final JSON is required; authentication, tool activity and successful error
   assert.throws(()=>parseFixedResult('{"result":"{}"}','authentication required',0),{diagnosticOrigin:'stderr'});
   assert.throws(()=>parseFixedResult('authentication required','',1),{diagnosticOrigin:'failed_stdout'});
   assert.throws(()=>parseFixedResult('','429 too many requests',1),{code:'429'});
+  assert.throws(() => parseFixedResult('', 'HTTP 429 Too Many Requests', 0),
+    { code: '429', diagnosticOrigin: 'stderr', stopConfirmed: true });
+  const recovered = JSON.stringify({ result: JSON.stringify({ ready: true }) });
+  assert.deepEqual(parseFixedResult(recovered, 'recovered after HTTP 429', 0), { ready: true });
 });
 
 test('material execution asks WorkBuddy to repair one malformed completed result before failing the task', async t => {

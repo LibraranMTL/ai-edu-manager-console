@@ -1,0 +1,77 @@
+
+// Bounded technical recovery. This adapter never invokes tick(), discover(), or an Agent.
+const inboxRecoveryLibrary = require('./inbox-technical-recovery.cjs');
+const inboxRecoveryBase = getSmartInbox;
+let inboxRecoveryRuntime;
+getSmartInbox = async function () {
+  const engine = await inboxRecoveryBase();
+  if (!inboxRecoveryRuntime) {
+    inboxRecoveryRuntime = inboxRecoveryLibrary.createTechnicalRecovery({
+      engine, backupRoot:path.join(app.getPath('userData'),'smart-inbox','recovery-backups'),
+      student:id=>findStudentByKey(id),
+      authorize: async item => {
+        if(!publicLicenseStatus().active || !projectArchiveStartupReady || taskStoreGuard.status())throw Error('许可或存储未就绪');
+        const student=findStudentByKey(item.studentId);
+        if(studentConversationCaptureBlocked(student))throw Error('学生已暂停、归档或不在授权范围');
+      },
+      enabled: async()=>Boolean((await engine.cleanupPolicy()).technicalRecovery && taskAutomationEnabled() && projectArchiveStartupReady && taskPowerRecovery.canDispatch()),
+      sessions:async(studentId,assetId)=>{
+        const key=crypto.createHash('sha256').update(studentId).digest('hex').slice(0,32);
+        const directory=path.join(app.getPath('userData'),'agent-memory-v1',key,'sessions');
+        const result=[];
+        for(const entry of await fs.promises.readdir(directory,{withFileTypes:true})){
+          if(!entry.isFile()||!entry.name.endsWith('.json'))continue;
+          const session=await inboxRecoveryLibrary.read(path.join(directory,entry.name));
+          if(session.studentId===studentId&&session.conversationReceipt?.assetId===assetId)result.push(session);
+        }
+        return result;
+      },
+      submissions:async assetId=>Object.values((await inboxRecoveryLibrary.read(agentConversationSubmissionStorePath())).submissions||{})
+        .filter(row=>row.receipt?.assetId===assetId),
+      execution:async item=>{
+        if(!/^[a-zA-Z0-9_-]+$/.test(item.executionId||''))return {bound:false};
+        const file=path.join(app.getPath('userData'),'smart-inbox/raw-results',item.executionId+'.json');
+        let raw;try{raw=await inboxRecoveryLibrary.read(file);}catch(error){if(error.code==='ENOENT')return {bound:false};throw error;}
+        return {bound:raw.itemId===item.id&&raw.studentId===item.studentId&&raw.sha256===item.fingerprint.sha256,
+          ended:item.execution?.stage==='result_rejected'&&item.blockReason?.resultReceived===true&&item.blockReason?.processExitConfirmed===true};
+      },
+      receipt:async item=>{
+        if(!item.target||!item.operationId)throw Error('目标或操作编号缺失');
+        const {student,project}=downloadInboxTarget(item.target);
+        if(String(student.id)!==item.studentId)throw Error('投递学生范围变化');
+        let result;
+        if(['session','history'].includes(item.sourceType)){
+          const records=await inboxRecoveryLibrary.read(conversationDeliveriesPath(student));
+          const d=inboxRecoveryLibrary.matchConversationReceipt(item,records.deliveries||[]);
+          result={ok:true,path:d.path,recordId:d.materialId||d.id,studentId:item.studentId,projectId:project?.id||''};
+        }else if(project&&isWorkspaceMaterialProject(project)){
+          const store=createProjectMaterialHost(project).store,index=await store.read();
+          const matches=index.materials.filter(m=>m.sha256===item.fingerprint.sha256&&m.adoption.state==='accepted'
+            &&(m.sources||[]).some(s=>s.intakeAssociation?.itemId===item.id&&s.intakeAssociation?.operationId===item.operationId&&String(s.studentId)===item.studentId));
+          if(matches.length!==1)throw Error('项目登记缺失或存在竞争登记');
+          const found=await store.resolve(matches[0].materialId);result={ok:true,path:found.path,recordId:matches[0].materialId,studentId:item.studentId,projectId:project.id};
+        }else{
+          const matches=readUploadRecords().filter(r=>r.id==='download-'+item.operationId&&String(r.studentId)===item.studentId
+            &&String(r.projectId||'')===String(item.target.id||'')&&r.sha1===item.fingerprint.sha1);
+          if(matches.length!==1)throw Error('导入登记缺失或存在竞争登记');
+          result={ok:true,path:matches[0].path,recordId:matches[0].id,studentId:item.studentId,projectId:project?.id||''};
+        }
+        if(item.receipt&&(item.receipt.recordId!==result.recordId||path.resolve(item.receipt.path)!==path.resolve(result.path)))throw Error('现有回执与操作登记冲突');
+        if(!project&&!inboxRecoveryLibrary.inside(student.rawPath||getRawDir(student.name),result.path))throw Error('副本超出学生原始资料库');
+        if(project&&!isWorkspaceMaterialProject(project)&&!inboxRecoveryLibrary.inside(project.rawPath,result.path))throw Error('副本超出项目原始资料库');
+        return result;
+      },
+    });
+    engine.recoveryPreview=inboxRecoveryRuntime.preview;
+    engine.recoverSelected=inboxRecoveryRuntime.recover;
+  }
+  return engine;
+};
+if(!qaIsolated&&!localReviewSwitch&&!practicePrintHelperMode&&hasSingleInstanceLock){
+  const timer=setInterval(()=>{
+    if(!businessStartupReady||!projectArchiveStartupReady||!publicLicenseStatus().active)return;
+    const permit=captureHeavyWorkGate.tryAcquire({kind:'inbox_local',studentId:'inbox-recovery',sessionId:'technical-recovery',snapshot:captureTimelineResourceSnapshot(),requestOrigin:'background'});
+    if(!permit)return;
+    void getSmartInbox().then(()=>inboxRecoveryRuntime.background()).catch(error=>console.warn('资料技术恢复等待：',error.message)).finally(permit);
+  },15*60_000);timer.unref();
+}

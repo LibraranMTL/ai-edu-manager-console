@@ -1,0 +1,43 @@
+{
+  "recordDate": "2026-12-07",
+  "timezone": "Asia/Shanghai",
+  "status": "observed_baseline_pending_source_reconciliation",
+  "candidateLabel": "0.24.6-r8-teacher-r22",
+  "candidateType": "local_unpacked_candidate",
+  "runtimeRoot": "D:/AI-Education-Manager/acceptance/workbuddy-ollama-20261206/r22-lifecycle-startup-runtime",
+  "archiveRelativePath": "resources/app.asar",
+  "archiveSha256": "e7dbff649ea5ef8d64070b7687496095fd1bc6f687362833ccc7a74bd05a5d7f",
+  "wrapperExecutableSha256": "50b176fd8d9dfa2ca75bd4450b0df80051d5f4154777f381ef1650dc12930928",
+  "parentArchiveSha256": "808d15323a9a588d9f8547003a67b3b47705125b482867e66f7d042d3c211b58",
+  "extractedRoot": "D:/AI-Education-Manager/acceptance/workbuddy-ollama-20261206/r22-lifecycle-startup-source",
+  "extractedComparison": {
+    "scope": [
+      "electron",
+      "shared",
+      "dist"
+    ],
+    "differentOrMissingPackagedFiles": 0,
+    "doesNotProveOriginalSourceRebuild": true
+  },
+  "developmentRoot": "D:/AI-Education-Manager/src/host-inbox-recovery-20261202",
+  "developmentBranch": "fix/host-inbox-recovery-20261202",
+  "developmentHead": "a92b25d7e235908af82a588c1c5889de43f64192",
+  "developmentHasUncommittedChanges": true,
+  "electronByteComparisonToDevelopmentTree": {
+    "same": 44,
+    "different": 378,
+    "missing": 66,
+    "warning": "Byte differences include minification and build transformations; they are not a functional difference count."
+  },
+  "remote": "https://github.com/LibraranMTL/ai-edu-manager-console.git",
+  "integrationTarget": "origin/main",
+  "observedRemoteMain": "6fe7eccb60442751ffa1fe530dc02265e78276e3",
+  "revalidateAt": [
+    "development_start",
+    "candidate_build",
+    "pre_merge"
+  ],
+  "implementationStarted": false,
+  "codeMerged": false,
+  "recordScope": "Initial frozen observation before implementation; current status is recorded in the implementation acceptance document."
+}

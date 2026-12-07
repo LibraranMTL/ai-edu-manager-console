@@ -5,7 +5,7 @@ const fs = require('node:fs/promises');
 const fss = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
-const { createSmartInbox } = require('../electron/smart-inbox.cjs');
+const { createSmartInbox } = require(process.env.EDU_TEST_INBOX_ENGINE || '../electron/smart-inbox.cjs');
 const control = require('../electron/agent-control-plane.cjs');
 
 test('v3 global authorization migrates atomically to v4 with a fresh conversation routing boundary', async t => {
@@ -27,7 +27,7 @@ test('v3 global authorization migrates atomically to v4 with a fresh conversatio
   assert.equal(repeated.version, 8, 'restart must not move the authorization boundary');
 });
 
-test('managed conversation sources separate automatic sessions from suggestion-only history and honor activation time', async t => {
+test('history, sessions, shares and downloads deliver verified targets while retaining the authorization boundary', async t => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'conversation-routing-'));
   t.after(() => fs.rm(root, { recursive: true, force: true }));
   const assets = path.join(root, 'assets'); await fs.mkdir(assets);
@@ -37,6 +37,11 @@ test('managed conversation sources separate automatic sessions from suggestion-o
   await fs.utimes(oldFile, new Date(Date.now() - 10000), new Date(Date.now() - 10000));
   await fs.writeFile(sessionFile, 'project-physics session');
   await fs.writeFile(historyFile, 'project-physics history');
+  const shareFile = path.join(assets, 'share.md');
+  await fs.writeFile(shareFile, 'project-physics share');
+  const downloads = path.join(root, 'downloads');
+  await fs.mkdir(downloads);
+  await fs.writeFile(path.join(downloads, 'download.md'), 'project-physics download');
   const destination = path.join(root, 'destination'); await fs.mkdir(destination);
   let delivered = 0;
   const target = { studentId: 'student-a', type: 'project', id: 'project-physics' };
@@ -45,7 +50,8 @@ test('managed conversation sources separate automatic sessions from suggestion-o
     validateTarget: async value => value, acquire: () => () => {},
     events: async source => source.type === 'session'
       ? await Promise.all([oldFile, sessionFile].map(async file => ({ name: path.basename(file), locator: file, stat: await fs.lstat(file) })))
-      : source.type === 'history' ? [{ name: path.basename(historyFile), locator: historyFile, stat: await fs.lstat(historyFile) }] : [],
+      : await Promise.all((source.type === 'history' ? [historyFile] : [shareFile])
+        .map(async file => ({ name: path.basename(file), locator: file, stat: await fs.lstat(file) }))),
     resolveEvent: async (_source, locator) => {
       const stat = await fs.lstat(locator);
       return locator === oldFile ? { path: locator, stat: { ...stat, mtimeMs: Date.now() - 10000, birthtimeMs: Date.now() - 10000 } } : { path: locator, stat };
@@ -56,22 +62,31 @@ test('managed conversation sources separate automatic sessions from suggestion-o
   });
   t.after(() => engine.close());
   await engine.bootstrap({ students: [{ id: 'student-a', name: 'Student A' }] });
+  const download = await engine.updateSource({ type: 'download', folder: downloads, studentId: 'student-a',
+    enabled: true, automatic: true });
   await engine.syncConversationRouting({ enabled: true, authorizedAt: boundary }, [{ id: 'student-a', name: 'Student A' }]);
   const managed = (await engine.sources()).sources.filter(source => ['session', 'history'].includes(source.type));
   assert.equal(managed.find(source => source.type === 'session').automatic, true);
   assert.equal(managed.find(source => source.type === 'session').confidenceThreshold, .85);
-  assert.equal(managed.find(source => source.type === 'history').automatic, false);
-  await engine.requestScan(managed.find(source => source.type === 'session').id);
-  await engine.requestScan(managed.find(source => source.type === 'history').id);
+  assert.equal(managed.find(source => source.type === 'history').automatic, true);
+  const share = (await engine.sources()).sources.find(source => source.type === 'share');
+  assert.equal(share.automatic, true);
+  for (const source of [download, ...managed, share]) {
+    await engine.requestScan(source.id);
+    await engine.tick();
+  }
+  const registered = await Promise.all((await fs.readdir(path.join(root, 'state', 'items'))).map(async name => {
+    const item = JSON.parse(await fs.readFile(path.join(root, 'state', 'items', name), 'utf8'));
+    return [item.sourceType, item.status, item.message];
+  }));
+  assert.equal(delivered, 4, JSON.stringify(registered));
+  assert.equal((await engine.list({ status: 'delivered' })).total, 4);
   await engine.tick();
-  assert.equal(delivered, 1, 'only the post-boundary automatic session is delivered');
-  assert.equal((await engine.list({ status: 'delivered' })).total, 1);
-  const pending = await engine.list();
-  assert.equal(pending.total, 1);
-  assert.equal(pending.rows[0].sourceType, 'history');
-  assert.equal(pending.rows[0].status, 'review', 'manual history produces a recommendation only');
+  assert.equal(delivered, 4, 'completed items are not delivered again');
+  await engine.pause(share.id);
   await engine.syncConversationRouting({ enabled: false, authorizedAt: '' }, [{ id: 'student-a', name: 'Student A' }]);
   assert.ok((await engine.sources()).sources.filter(source => source.managedRouting).every(source => !source.enabled));
+  assert.equal((await engine.sources()).sources.find(source => source.id === share.id).enabled, false);
 });
 
 test('UI has one delivery center and lifecycle capture is gated by student activity', () => {
@@ -88,4 +103,52 @@ test('UI has one delivery center and lifecycle capture is gated by student activ
   assert.match(main, /finalizeActiveLifecycleSessionsForStudent\(student, 'student-inactive'\)/);
   assert.match(main, /reason: 'student_reactivated'/);
   assert.match(main, /routingDisposition: loc\.type === 'project' \? 'already_scoped'/);
+});
+
+test('an existing history suggestion delivers locally after enabling automation and survives a repeated tick', async t => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'conversation-routing-reuse-'));
+  const file = path.join(root, 'meeting.md');
+  const evidence = 'AI教育管家产品研讨记录明确讨论了平台诊断报表开发。';
+  await fs.writeFile(file, evidence.repeat(3));
+  const studentId = 'student-a';
+  const target = { studentId, type: 'project', id: 'project-learning', categoryId: '' };
+  let calls = 0, deliveries = 0;
+  const engine = createSmartInbox({
+    directory: path.join(root, 'state'), stableAgeMs: 0, automaticAllowed: () => true,
+    acquire: () => () => {},
+    context: async () => ({ studentId, projects: [{ id: target.id, name: 'AI教育管家项目', categories: [] }] }),
+    validateTarget: async value => value,
+    events: async source => source.type === 'history' ? [{ name: 'meeting.md', locator: file }] : [],
+    resolveEvent: async () => ({ path: file, stat: await fs.lstat(file) }),
+    extract: async item => ({ text: await fs.readFile(item.snapshotPath, 'utf8'), warnings: [] }),
+    classify: async () => {
+      calls++;
+      return { candidates: [{ ...target, score: .99, evidence, reason: '产品研发资料' }], sensitive: false, conflict: false, reason: '产品研发资料' };
+    },
+    deliver: async (snapshot, _target, item) => {
+      assert.equal(item.target.id, target.id);
+      deliveries++;
+      const destination = path.join(root, 'delivered.md');
+      await fs.copyFile(snapshot, destination);
+      return { ok: true, path: destination, recordId: item.operationId };
+    },
+  });
+  t.after(async () => { await engine.close(); await fs.rm(root, { recursive: true, force: true }); });
+  const students = [{ id: studentId, name: '学生甲' }];
+  await engine.bootstrap({ students });
+  const history = (await engine.sources()).sources.find(source => source.type === 'history');
+  await engine.updateSource({ ...history, enabled: true, automatic: false }, { trusted: true });
+  await engine.requestScan(history.id);
+  await engine.tick();
+  assert.equal((await engine.list()).rows[0].status, 'review');
+  assert.equal(calls, 1);
+  await engine.syncConversationRouting({ enabled: true, authorizedAt: new Date(Date.now() - 60_000).toISOString() }, students);
+  await engine.tick();
+  const accepted = (await engine.list({ status: 'delivered' })).rows[0];
+  const persisted = JSON.parse(await fs.readFile(path.join(root, 'state', 'items', `${accepted.id}.json`), 'utf8'));
+  assert.equal(persisted.analysisWork.calls, 1);
+  assert.equal(persisted.receipt.recordId, persisted.operationId);
+  await engine.tick();
+  assert.equal(calls, 1);
+  assert.equal(deliveries, 1);
 });

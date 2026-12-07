@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+const HostLearningWorkflow = React.lazy(() => import('./HostLearningWorkflow').then(m => ({ default: m.HostLearningWorkflow })));
 import { createRoot } from 'react-dom/client';
 const CloudDocumentsPanel = React.lazy(() => import('./CloudDocumentsPanel').then(module => ({ default: module.CloudDocumentsPanel })));
 const AssetCenterPanel = React.lazy(() => import('./AssetCenterPanel').then(module => ({ default: module.AssetCenterPanel })));
@@ -3755,7 +3756,7 @@ const zhCnText = {
   'nav.reports': '学情报告',
   'nav.archive': '学情资料',
   'nav.qa': '知识查询',
-  'nav.agent.settings': 'Agent设置管理',
+  'nav.agent.settings': 'AI设置管理',
   'nav.collaboration': '知识协作',
   'nav.collaboration.settings': '协作设置',
   'nav.courses': '精选课程',
@@ -3832,7 +3833,7 @@ const uiTranslations: Record<LanguageCode, Partial<Record<TranslationKey, string
     'nav.reports': '學情報告',
     'nav.archive': '學情資料',
     'nav.qa': '知識查詢',
-    'nav.agent.settings': 'Agent設定管理',
+    'nav.agent.settings': 'AI設定管理',
     'nav.collaboration': '知識協作',
     'nav.collaboration.settings': '協作設定',
     'nav.courses': '精選課程',
@@ -3903,7 +3904,7 @@ const uiTranslations: Record<LanguageCode, Partial<Record<TranslationKey, string
     'nav.reports': 'Learning Reports',
     'nav.archive': 'Learning Records',
     'nav.qa': 'Knowledge Search',
-    'nav.agent.settings': 'Agent Settings',
+    'nav.agent.settings': 'AI Settings',
     'nav.collaboration': 'Knowledge Collaboration',
     'nav.collaboration.settings': 'Collaboration Settings',
     'nav.courses': 'Featured Courses',
@@ -3973,7 +3974,7 @@ const uiTranslations: Record<LanguageCode, Partial<Record<TranslationKey, string
     'nav.reports': 'Rapports',
     'nav.archive': 'Données scolaires',
     'nav.qa': 'Recherche de connaissances',
-    'nav.agent.settings': 'Paramètres Agent',
+    'nav.agent.settings': 'Paramètres de l’IA',
     'nav.collaboration': 'Collaboration des connaissances',
     'nav.collaboration.settings': 'Paramètres de collaboration',
     'nav.courses': 'Cours sélectionnés',
@@ -4042,7 +4043,7 @@ const uiTranslations: Record<LanguageCode, Partial<Record<TranslationKey, string
     'nav.reports': 'Informes',
     'nav.archive': 'Datos académicos',
     'nav.qa': 'Búsqueda de conocimiento',
-    'nav.agent.settings': 'Ajustes del Agent',
+    'nav.agent.settings': 'Ajustes de IA',
     'nav.collaboration': 'Colaboración de conocimiento',
     'nav.collaboration.settings': 'Ajustes de colaboración',
     'nav.courses': 'Cursos destacados',
@@ -4111,7 +4112,7 @@ const uiTranslations: Record<LanguageCode, Partial<Record<TranslationKey, string
     'nav.reports': '学習レポート',
     'nav.archive': '学習資料',
     'nav.qa': '知識検索',
-    'nav.agent.settings': 'Agent設定管理',
+    'nav.agent.settings': 'AI設定管理',
     'nav.collaboration': '知識コラボレーション',
     'nav.collaboration.settings': 'コラボレーション設定',
     'nav.courses': 'おすすめコース',
@@ -4180,7 +4181,7 @@ const uiTranslations: Record<LanguageCode, Partial<Record<TranslationKey, string
     'nav.reports': '학습 보고서',
     'nav.archive': '학습 자료',
     'nav.qa': '지식 검색',
-    'nav.agent.settings': 'Agent 설정 관리',
+    'nav.agent.settings': 'AI 설정 관리',
     'nav.collaboration': '지식 협업',
     'nav.collaboration.settings': '협업 설정',
     'nav.courses': '추천 강좌',
@@ -4249,7 +4250,7 @@ const uiTranslations: Record<LanguageCode, Partial<Record<TranslationKey, string
     'nav.reports': 'Báo cáo học tập',
     'nav.archive': 'Tài liệu học tập',
     'nav.qa': 'Tra cứu tri thức',
-    'nav.agent.settings': 'Quản lý cài đặt Agent',
+    'nav.agent.settings': 'Quản lý cài đặt AI',
     'nav.collaboration': 'Cộng tác tri thức',
     'nav.collaboration.settings': 'Cài đặt cộng tác',
     'nav.courses': 'Khóa học nổi bật',
@@ -4318,7 +4319,7 @@ const uiTranslations: Record<LanguageCode, Partial<Record<TranslationKey, string
     'nav.reports': 'Laporan pembelajaran',
     'nav.archive': 'Bahan pembelajaran',
     'nav.qa': 'Carian pengetahuan',
-    'nav.agent.settings': 'Pengurusan tetapan Agent',
+    'nav.agent.settings': 'Pengurusan tetapan AI',
     'nav.collaboration': 'Kerjasama pengetahuan',
     'nav.collaboration.settings': 'Tetapan kerjasama',
     'nav.courses': 'Kursus pilihan',
@@ -6211,6 +6212,8 @@ function App() {
   const [students, setStudents] = useState<Student[]>(loadStudents);
   const [theme, setTheme] = useState<ThemeName>(loadTheme);
   const [language, setLanguage] = useState<LanguageCode>(loadLanguage);
+  const [learningWorkflowOpen, setLearningWorkflowOpen] = useState(() => loadLanguage() === 'en');
+  useEffect(() => { document.documentElement.lang = language; document.title = language === 'en' ? 'AI Education Manager' : 'AI教育管家控制台'; }, [language]);
   const [draft, setDraft] = useState<StudentDraft>(defaultDraft);
   const [selectedId, setSelectedId] = useState(students[0]?.id ?? '');
   const [activeSection, setActiveSection] = useState<Section>('home');
@@ -16756,7 +16759,7 @@ ${JSON.stringify(items, null, 2)}
     if (section === 'projects-existing') return t('nav.projects.existing');
     if (section === 'capture' || section === 'conversation') return '对话采集';
     if (section === 'settings' && settingsSubmenu === 'collaboration') return t('nav.collaboration.settings');
-    if (section === 'settings' && settingsSubmenu === 'agent-qa') return 'Agent设置管理';
+    if (section === 'settings' && settingsSubmenu === 'agent-qa') return t('nav.agent.settings');
     const map: Record<Section, TranslationKey> = {
       home: 'nav.home',
       'student-overview': 'nav.home',
@@ -16955,6 +16958,7 @@ ${JSON.stringify(items, null, 2)}
              ? '正在处理采集资料'
              : '';
   const activePublishingDraft = publishingDrafts[publishingTemplateId];
+  if (isWindows && learningWorkflowOpen) return <React.Suspense fallback={<main className="panel">{language === 'en' ? 'Loading learning workspace…' : '正在读取学习工作台…'}</main>}><HostLearningWorkflow locale={language === 'en' ? 'en' : 'zh-CN'} onLanguage={changeLanguage} onClose={() => { setLearningWorkflowOpen(false); void bridge()?.getStudents?.().then(raw => { const result = JSON.parse(raw); if (result.ok && Array.isArray(result.students)) setStudents(result.students); }); }} /></React.Suspense>;
 
   return (
     <main
@@ -16963,6 +16967,7 @@ ${JSON.stringify(items, null, 2)}
       data-language={language}
       style={{ '--skin-image': `url(${themeSkinImages[theme]})` } as React.CSSProperties}
     >
+      {isWindows && <button className="workflow-launch" onClick={() => setLearningWorkflowOpen(true)}>{language === 'en' ? 'Learning workflow' : '学习流程 · English'}</button>}
       <aside className="sidebar">
         <div className="brand">
           <div className="brand-mark">
@@ -17017,7 +17022,7 @@ ${JSON.stringify(items, null, 2)}
                   <div className="sub-nav-list settings-sub-nav-list" aria-label="系统设置子菜单">
                     <button className={settingsSubmenu === 'basic' ? 'nav-item sub-nav-item active' : 'nav-item sub-nav-item'} onClick={() => { setNavigationGroup('settings'); setActivePageTab('settings-basic'); openSettingsSubmenu('basic'); }}><Gauge size={17} /><span>基础设置</span></button>
                     <button className={settingsSubmenu === 'connection' ? 'nav-item sub-nav-item active' : 'nav-item sub-nav-item'} onClick={() => { setNavigationGroup('settings'); setActivePageTab('settings-connection'); openSettingsSubmenu('connection'); }}><LinkIcon size={17} /><span>主机连接</span></button>
-                    <button className={settingsSubmenu === 'agent-qa' ? 'nav-item sub-nav-item active' : 'nav-item sub-nav-item'} onClick={() => { setNavigationGroup('settings'); setActivePageTab('settings-agent'); openSettingsSubmenu('agent-qa'); }}><MessageCircle size={17} /><span>Agent设置管理</span></button>
+                    <button className={settingsSubmenu === 'agent-qa' ? 'nav-item sub-nav-item active' : 'nav-item sub-nav-item'} onClick={() => { setNavigationGroup('settings'); setActivePageTab('settings-agent'); openSettingsSubmenu('agent-qa'); }}><MessageCircle size={17} /><span>{t('nav.agent.settings')}</span></button>
                   </div>
                 )}
               </div>
@@ -20996,7 +21001,7 @@ ${JSON.stringify(items, null, 2)}
         )}
 
         {!shouldBlockForAgentInstall && !isLicenseRestrictedSection && (!expertAuthorizationFlow || windowsLicenseActive) && activeSection === 'settings' && settingsSubmenu === 'agent-qa' && (
-          <nav className="agent-settings-tabs" aria-label="Agent 设置管理">
+          <nav className="agent-settings-tabs" aria-label={t('nav.agent.settings')}>
             {([
               ['tools', 'AI 接入与调度中心'], ['data', 'Agent 数据管理'], ['connection', 'Agent连接管理'], ['cloud', '云端同步设置'], ['skills', 'Skills管理'],
             ] as Array<[AgentSettingsTab, string]>).map(([id, label]) => <button type="button" className={agentSettingsTab === id ? 'active' : ''} key={id} onClick={() => setAgentSettingsTab(id)}>{label}</button>)}

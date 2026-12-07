@@ -90,7 +90,7 @@ async function heartbeatWorker(condition, rows, updates) {
       status: index === 0 ? 'running' : 'pending', executionId: index === 0 ? 'execution-1' : '',
       lastHeartbeatAt: now, updatedAt: now, automaticExecution: true }));
     fs.writeFileSync(legacy, JSON.stringify({ protocolVersion: 3, updatedAt: now, runtime: {}, deletedTasks: [], history: [], tasks }));
-    let normalizationCalls = 0, sqliteWrites = 0, finalHeartbeat = '';
+    let normalizationCalls = 0, sqliteWrites = 0, conflictRetries = 0, finalHeartbeat = '';
     const { createTaskStoreService } = require(path.join(root, 'electron', 'task-store-service.cjs'));
     const { createTaskStoreWriter } = require(path.join(root, 'electron', 'task-store-writer.cjs'));
     const writer = createTaskStoreWriter();
@@ -100,10 +100,12 @@ async function heartbeatWorker(condition, rows, updates) {
     normalizationCalls = 0; sqliteWrites = 0;
     const cpuStarted = process.cpuUsage(), started = performance.now();
     for (let index = 0; index < updates; index += 1) {
-      const stamp = `${condition}-${index}`;
+      const stamp = new Date(Date.parse(now) + (index + 1) * 1000).toISOString();
+      for (let attempt = 0; ; attempt++) {
+      try {
       if (condition === 'baseline') {
-        // Frozen legacy behavior: progress passed through the generic draft +
-        // write path and therefore normalized the task again.
+        // The legacy generic-draft path is measured against today's revision
+        // guard. Retry only a rejected stale snapshot from a fresh read.
         const draft = service.read(legacy, { taskIds: ['running'] }).value;
         const task = draft.tasks.find(value => value.id === 'running');
         if (!task || task.executionId !== 'execution-1' || task.status !== 'running') throw new Error('baseline_heartbeat_rejected');
@@ -113,15 +115,23 @@ async function heartbeatWorker(condition, rows, updates) {
         const result = service.writeProgress(legacy, [{ taskId: 'running', executionId: 'execution-1', lastHeartbeatAt: stamp }]);
         if (result.accepted !== 1) throw new Error('treatment_heartbeat_rejected');
       }
-      await service.flush(); finalHeartbeat = stamp;
+      await service.flush(); finalHeartbeat = stamp; break;
+      } catch (error) {
+        if (condition !== 'baseline' || error.code !== 'TASK_STORE_CONFLICT' || attempt >= 2) throw error;
+        conflictRetries++;
+      }
+      }
     }
     const durationMs = performance.now() - started;
     const cpuMilliseconds = measureCpu(cpuStarted);
     const stored = service.read(legacy, { taskIds: ['running'] }).value.tasks[0]; writer.close();
-    return { sampleCount: updates, durationSeconds: duration(durationMs), durationMs, cpuMilliseconds,
-      normalizationCalls, sqliteWrites, datasetRows: rows, finalHeartbeat, persistedHeartbeat: stored.lastHeartbeatAt,
+    return { cleanupDirectory: directory, sampleCount: updates, durationSeconds: duration(durationMs), durationMs, cpuMilliseconds,
+      normalizationCalls, sqliteWrites, conflictRetries, datasetRows: rows, finalHeartbeat, persistedHeartbeat: stored.lastHeartbeatAt,
       stateValid: stored.status === 'running' && stored.executionId === 'execution-1' && stored.lastHeartbeatAt === finalHeartbeat };
-  } finally { fs.rmSync(directory, { recursive: true, force: true }); }
+  } finally {
+    // The parent removes this directory after the worker exits. On Windows,
+    // SQLite statement finalizers can retain a handle until process teardown.
+  }
 }
 
 async function worker() {
@@ -141,7 +151,14 @@ function runWorker(id, condition, options) {
   const result = spawnSync(process.execPath, childArgs, { cwd: root, encoding: 'utf8', timeout: 180_000, maxBuffer: 32 * 1024 * 1024 });
   if (result.status !== 0) throw new Error(`${id}/${condition} failed: ${result.stderr || result.stdout}`);
   const line = result.stdout.trim().split(/\r?\n/).filter(Boolean).at(-1);
-  return JSON.parse(line);
+  const parsed = JSON.parse(line);
+  if (parsed.cleanupDirectory) {
+    const cleanup = fs.realpathSync(parsed.cleanupDirectory);
+    if (path.dirname(cleanup) !== fs.realpathSync(os.tmpdir()) || !path.basename(cleanup).startsWith('edu-p0-heartbeat-ablation-')) throw Error('Unsafe worker cleanup path');
+    fs.rmSync(cleanup, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    delete parsed.cleanupDirectory;
+  }
+  return parsed;
 }
 
 function mean(values) { return values.reduce((sum, value) => sum + Number(value), 0) / values.length; }

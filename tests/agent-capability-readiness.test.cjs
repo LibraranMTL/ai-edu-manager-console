@@ -48,6 +48,21 @@ test('a refreshing earlier provider cannot hide a later fresh available provider
     assert.equal(locked.decision, 'wait');
   } finally { g.close(); }
 });
+test('strict report priority waits for the preferred API probe and falls back after a definite negative', async () => {
+  const finish = {};
+  const g = gate({ probe: id => new Promise(resolve => { finish[id] = resolve; }) });
+  const report = { ...request(['llm-api', 'codex']), profileId: 'learning_report_generation.v1', strictOrder: true };
+  try {
+    g.ensureReady(report);
+    await turn();
+    finish.codex({ state: 'available' });
+    await turn();
+    assert.equal(g.ensureReady(report).decision, 'wait');
+    finish['llm-api']({ state: 'unavailable', reasonCode: 'ollama_unreachable' });
+    await turn();
+    assert.equal(g.ensureReady(report).providerId, 'codex');
+  } finally { g.close(); }
+});
 test('all definite negatives permit fallback; unknown exhaustion never does', async () => {
   let now=0;const g=gate({now:()=>now,probe:async id=>({state:id==='codex'?'unknown':'unavailable',reasonCode:'probe_timeout'})});
   try {g.ensureReady(request(['workbuddy']));await turn();assert.equal(g.ensureReady(request(['workbuddy'])).decision,'manual_fallback');

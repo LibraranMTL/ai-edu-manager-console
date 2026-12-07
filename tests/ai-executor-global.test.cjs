@@ -5,6 +5,17 @@ const control = require('../electron/agent-control-plane.cjs'), registry = requi
 const cli = require('../electron/standard-cli-provider.cjs');
 const profile = 'digest_host_mediated.v1', customId = 'custom:12345678-1234-1234-1234-123456789abc';
 async function fixture(t) { const root = await fs.mkdtemp(path.join(os.tmpdir(), 'r20-global-')); t.after(() => fs.rm(root, { recursive: true, force: true })); return { root, store: control.createAgentControlStore(path.join(root, 'policies.json')) }; }
+test('LLM API priority persists and only enabled, contract-capable providers are routed', async t => {
+  const { root, store } = await fixture(t);
+  const saved = await store.saveGlobal({ ...control.globalDefaults(), enabled: true, order: ['llm-api', 'workbuddy', 'codex'] });
+  const restarted = control.createAgentControlStore(path.join(root, 'policies.json'));
+  assert.deepEqual(restarted.read().global.order.slice(0, 3), ['llm-api', 'workbuddy', 'codex']);
+  assert.deepEqual(registry.routeProviders(saved, 'classification_readonly.v1', registry.executorRegistry()).slice(0, 3), ['llm-api', 'workbuddy', 'codex']);
+  const disabled = { ...saved, providerModes: { ...saved.providerModes, 'llm-api': 'disabled' } };
+  assert.ok(!registry.routeProviders(disabled, 'classification_readonly.v1', registry.executorRegistry()).includes('llm-api'));
+  const excluded = { ...saved, providerProfiles: { ...saved.providerProfiles, 'llm-api': [] } };
+  assert.ok(!registry.routeProviders(excluded, 'classification_readonly.v1', registry.executorRegistry()).includes('llm-api'));
+});
 test('one global authorization replaces conflicting old policies for two students plus future student and survives restart', async t => {
   const { root, store } = await fixture(t);
   for (const studentId of ['one', 'two']) await store.save({ studentId }, profile, { enabled: false, primary: 'codex', fallbacks: [], desktopHandoff: false, confirmed: true, version: 0 });
@@ -30,12 +41,12 @@ test('concurrent global saves conflict instead of dropping changes; reenabling s
   const next = await store.saveGlobal({ ...off, enabled: true });
   assert.notEqual(next.captureEpoch, first.captureEpoch); assert.equal(store.read().history.length, 3);
 });
-test('registry has all 14 builtins plus API, capability filtering, custom changes and API last', () => {
+test('registry respects explicit API order and capability filtering', () => {
   const tools = [{ id: customId, kind: 'cli', name: 'CLI' }, { id: 'custom:aaaaaaaa-1234-1234-1234-123456789abc', kind: 'web', name: 'Web' }];
   const list = registry.executorRegistry(tools); assert.equal(list.length, 17);
   const global = { ...control.globalDefaults(), enabled: true, order: [customId, 'llm-api', 'workbuddy', 'codex'] };
-  assert.deepEqual(registry.routeProviders(global, profile, list), [customId, 'workbuddy', 'codex', 'qclaw', 'openclaw', 'claude-code', 'trae', 'qoder-work', 'llm-api']);
-  assert.deepEqual(registry.routeProviders(global, 'research.v1', list), ['workbuddy', 'codex', 'llm-api']);
+  assert.deepEqual(registry.routeProviders(global, profile, list), [customId, 'llm-api', 'workbuddy', 'codex', 'qclaw', 'openclaw', 'claude-code', 'trae', 'qoder-work']);
+  assert.deepEqual(registry.routeProviders(global, 'research.v1', list), ['llm-api', 'workbuddy', 'codex']);
   assert.deepEqual(list.find(item => item.id === 'workbuddy').automaticProfiles, Object.keys(registry.PROFILES));
   assert.equal(registry.executorRegistry().some(p => p.id === customId), false);
   for (const id of registry.BUILTIN_STRUCTURED_EXECUTORS) {
@@ -161,13 +172,13 @@ test('all registered API and custom executors expose cancellation and result rec
 test('production task page uses live registry without connection probes and drops deleted custom options', async () => {
   const source = await fs.readFile(path.join(__dirname, '../electron/main.cjs'), 'utf8');
   let tools = [{ id: customId, kind: 'web', name: 'Synthetic Web' }];
-  const ctx = vm.createContext({ aiExecutorRegistry: () => registry.executorRegistry(tools),
+  const ctx = vm.createContext({ taskPageQueryRuntime: null, require: name => require('../electron/' + name.replace('./', '')), setTimeout, clearTimeout, aiExecutorRegistry: () => registry.executorRegistry(tools),
     agentControlStore: () => ({ read: () => ({ global: { enabled: true, disabledProviders: [] } }) }),
     adapterCapabilityCache: { value: { [customId]: { id: customId }, codex: { available: true, authorized: true, automatic: true } } },
     taskIoClient: { request: async () => ({ ok: true, ready: true, tasks: [] }) }, taskStorePath: () => '', taskSessionRunId:'synthetic-session',
     taskAutomationEnabled: () => true, taskStoreGuard: { status: () => ({}) },
     refreshAdapterCapabilities: () => assert.fail('listing must not probe') });
-  for (const name of ['function registeredAdapterCapabilities(', 'async function getTaskPage(']) {
+  for (const name of ['function registeredAdapterCapabilities(', 'async function getTaskPageUnbounded(', 'async function getTaskPage(']) {
     const start = source.indexOf(name); vm.runInContext(source.slice(start, source.indexOf('\n}', start) + 2), ctx);
   }
   let page = JSON.parse(await ctx.getTaskPage()); assert.equal(page.capabilities[customId].handoffOnly, true);

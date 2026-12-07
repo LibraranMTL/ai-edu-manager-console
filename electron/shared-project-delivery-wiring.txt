@@ -1,0 +1,34 @@
+// New shared delivery approvals are opt-in host policy, not Agent input.
+var sharedProjectDeliveryRuntime;
+function sharedProjectDeliveryPolicy(){return sharedProjectDeliveryRuntime ||= require('./shared-project-delivery-policy.cjs').createSharedProjectDeliveryPolicy({
+ file:path.join(app.getPath('userData'),'agent-control','shared-project-delivery.json'),
+ project:id=>{const p=getProjectMetadata(id),value=p?normalizeProjectMetadata(p):null;return value&&isWorkspaceMaterialProject(value)?value:null;},student:id=>findStudentByKey(id)});}
+function sharedProjectApproved(studentId,projectId,revision){return sharedProjectDeliveryPolicy().allowed(studentId,projectId,revision);}
+function sharedProjectIntentApproved(intent){return intent?.name==='material.upload'&&Number.isSafeInteger(intent.sharedProjectPolicyRevision)
+ &&sharedProjectApproved(intent.studentId,intent.projectId,intent.sharedProjectPolicyRevision);}
+function stampSharedProjectIntent(intent){
+ if(!intent?.projectId)return;const raw=getProjectMetadata(intent.projectId),p=raw&&normalizeProjectMetadata(raw);
+ if((p?.studentIds||[]).length>1){const entry=sharedProjectDeliveryPolicy().entry(intent.studentId,intent.projectId);
+  if(!entry||!sharedProjectApproved(intent.studentId,intent.projectId))throw Error('共享项目尚未获得主机用户授权');
+  intent.sharedProjectPolicyRevision=entry.revision;}
+}
+function sharedProjectDeliverySettings(){const saved=sharedProjectDeliveryPolicy().read();return{...saved,entries:saved.entries.map(e=>({...e,active:sharedProjectApproved(e.studentId,e.projectId)})),
+ students:readStudentsIndex().filter(s=>!s.archived&&s.status!=='archived').map(s=>({id:String(s.id),name:s.name})),
+ projects:readProjectMetadata().map(normalizeProjectMetadata).filter(p=>!['sealed','archived'].includes(p.status)&&(p.studentIds||[]).length>1&&isWorkspaceMaterialProject(p))
+ .map(p=>({id:String(p.id),name:p.name,studentIds:p.studentIds.map(String)}))};}
+ipcMain.handle('bridge:getSharedProjectDeliverySettings',event=>{
+ if(event.sender!==mainWindow?.webContents||!publicLicenseStatus().active)throw Error('仅主机用户可查看共享投递设置');
+ if(!projectArchiveStartupReady)return JSON.stringify({ok:false,code:'STORAGE_NOT_READY',message:'项目资料正在准备，请稍后刷新。'});
+ return JSON.stringify({ok:true,data:sharedProjectDeliverySettings()});});
+ipcMain.handle('bridge:setSharedProjectDeliverySettings',async(event,input)=>{
+ if(event.sender!==mainWindow?.webContents||!publicLicenseStatus().active||!projectArchiveStartupReady)throw Error('仅主机用户可设置共享投递授权');
+ const settings=sharedProjectDeliverySettings(),s=settings.students.find(s=>s.id===input?.studentId),p=settings.projects.find(p=>p.id===input?.projectId);
+ if(!s||!p||!p.studentIds.includes(s.id)||typeof input.enabled!=='boolean')throw Error('学生或项目范围无效');
+ const result=await dialog.showMessageBox(mainWindow,{type:'question',title:'共享项目投递授权',
+ message:input.enabled?`允许 ${s.name} 向“${p.name}”投递资料？`:`停用 ${s.name} 向“${p.name}”的投递授权？`,
+ detail:'仅开放项目基本信息及已授权学生的资料上传。不会开放其他学生的档案、共享知识检索或整段会话归档。项目成员变化后须重新确认。',
+ buttons:['取消','确认'],defaultId:0,cancelId:0});
+ if(result.response!==1)return JSON.stringify({ok:true,cancelled:true});
+ sharedProjectDeliveryPolicy().update(input,true);
+ appendHostTimeline({type:'shared_project_delivery_policy',title:'Shared project delivery approval',studentId:s.id,projectId:p.id,detail:input.enabled?'enabled':'disabled'});
+ return JSON.stringify({ok:true,data:sharedProjectDeliverySettings()});});

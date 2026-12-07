@@ -43,6 +43,50 @@ test('startup skips unchanged template and student writes and probes Agents only
   assert.ok(reconcile.indexOf('descriptor?.lifecycleCapture?.enabled !== true') < reconcile.indexOf('currentLifecycleInstallFingerprint(options)'));
 });
 
+test('startup waits for Hermes asynchronously and rechecks capture consent before updating the descriptor', async () => {
+  const vm = require('node:vm');
+  const from = main.indexOf('async function reconcileAuthorizedLifecycleAdapters(');
+  const to = main.indexOf('\nfunction startAgentLifecycleInstallMonitor(', from);
+  assert.ok(from >= 0 && to > from);
+  for (const revoked of [false, true]) {
+    let enabled = true;
+    let finishEnable;
+    const commands = [];
+    const writes = [];
+    const scope = vm.createContext({
+      projectArchiveRuntime: { status: () => ({ ready: true }) },
+      safeReadJson: () => ({ defaults: { scopeId: 'student' }, lifecycleCapture: { enabled, captureEpoch: 'epoch', authorizedAt: 'time' } }),
+      activeAgentKnowledgeDescriptorPath: () => 'active.json',
+      globalConversationCaptureAuthorized: () => enabled,
+      findStudentByKey: () => ({ id: 'student' }),
+      currentLifecycleInstallFingerprint: () => 'fingerprint',
+      installProbeCache: { pending: false },
+      agentLifecycleInstallFingerprint: '',
+      backgroundHermesLifecycleEnable: null,
+      findAgentToolInstall: () => ({ installed: true, exePath: 'hermes' }),
+      fs: { existsSync: () => true },
+      stageHermesLifecyclePlugin() {},
+      probeExecutableAsync: (_exe, args) => {
+        commands.push(args[1]);
+        return args[1] === 'enable' ? new Promise(resolve => { finishEnable = resolve; }) : Promise.resolve({ ok: true });
+      },
+      prepareAgentKnowledgeAccess: (id, options) => { writes.push({ id, options }); return { ok: true }; },
+      parseJsonObject: value => value,
+      notify() {},
+    });
+    vm.runInContext(main.slice(from, to), scope);
+    const pending = scope.reconcileAuthorizedLifecycleAdapters({ force: true });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(writes.length, 0);
+    if (revoked) enabled = false;
+    finishEnable({ ok: true });
+    assert.equal(await pending, !revoked);
+    assert.deepEqual(commands, revoked ? ['enable', 'disable'] : ['enable']);
+    assert.equal(writes.length, revoked ? 0 : 1);
+    if (!revoked) assert.equal(writes[0].options.backgroundHermesRegistration.ok, true);
+  }
+});
+
 test('initial host status does not block on the Tailscale DNS process', () => {
   const dns = main.slice(main.indexOf('let tailscaleDnsUrlCache ='), main.indexOf('function getHostConnectionMode('));
   assert.match(dns, /spawn\('tailscale\.exe', \['status', '--json'\]/);

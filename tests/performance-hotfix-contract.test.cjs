@@ -36,7 +36,7 @@ test('non-real-time renderer polling is throttled and capture updates are event 
   assert.doesNotMatch(renderer, /setInterval\(refreshCaptureCenter/);
   assert.match(main, /kind: 'capture_delta'/);
   assert.match(main, /sessions: \(store\.sessions \|\| \[\]\).*\.map\(captureSessionSummary\)/s);
-  assert.match(main, /appendCaptureSessionItem\(session\.id, appendedItem\)/);
+  assert.match(main, /appendCaptureSessionItem\(session(?:2)?\.id, appendedItem\)/);
   assert.match(renderer, /memo\(function CaptureTimelineCard/);
   assert.match(renderer, /new IntersectionObserver/);
   assert.match(renderer, /rootMargin: '320px 0px'/);
@@ -58,7 +58,11 @@ test('host status uses cached directory counts and cached student QR payloads', 
 test('collaboration status and recovery skip terminal history before opening package manifests', () => {
   const transport = fs.readFileSync(path.join(root, 'electron', 'collaboration-transport.cjs'), 'utf8');
   const preload = fs.readFileSync(path.join(root, 'electron', 'preload.cjs'), 'utf8');
-  const recoveryBody = main.match(/function repairCompletedDirectPackages\(\) \{([\s\S]*?)\n\}\n\nfunction exportCollaborationStudentStats/)?.[1] || '';
+  const ts = require('typescript');
+  const ast = ts.createSourceFile('main.cjs', main, ts.ScriptTarget.Latest, true);
+  const recovery = ast.statements.find(n => ts.isFunctionDeclaration(n) && n.name?.text === 'repairCompletedDirectPackages');
+  assert.ok(recovery, 'recovery function exists');
+  const recoveryBody = recovery.getText(ast);
   assert.match(main, /transport\.discoverPackages\(state\.node\.nodeId, \{ ignoredManifestIds: terminalManifestIds \}\)/);
   assert.match(transport, /discoverPackages\(targetNodeId, options = \{\}\)/);
   assert.match(transport, /discoverCollaborationPackages\(root\(\), targetNodeId, options\)/);

@@ -116,7 +116,7 @@ export function AgentControlCenter({ api, onOpenTool, onDownloadTool, onTasks, o
   }
   const act: Run = (action, extra) => run(action, extra).catch(() => {});
   const label = (id: string) => snapshot?.providers.find(p => p.id === id)?.label || id;
-  const order = draft && snapshot ? [...new Set([...draft.order, ...snapshot.providers.filter(p => p.automaticProfiles.length && p.id !== 'llm-api').map(p => p.id)])] : [];
+  const order = draft && snapshot ? [...new Set([...draft.order, ...snapshot.providers.filter(p => p.automaticProfiles.length).map(p => p.id)])] : [];
   const selectedProvider = snapshot?.providers.find(provider => provider.id === selectedProviderId) || snapshot?.providers[0];
   function move(index: number, delta: number) { const next = [...order]; [next[index], next[index + delta]] = [next[index + delta], next[index]]; setDraft({ ...draft!, order: next }); }
   const title = view === 'management' ? 'Agent 工具管理' : 'AI 接入与调度中心';
@@ -178,12 +178,12 @@ export function AgentControlCenter({ api, onOpenTool, onDownloadTool, onTasks, o
         <div className="agent-provider-picker">
           <label>选择 Agent／执行器
             <select aria-label="选择 Agent／执行器" value={selectedProvider?.id || ''} disabled={busy || !selectedProvider} onChange={event => setSelectedProviderId(event.target.value)}>
-              <optgroup label="内置 Agent">
-                {snapshot.providers.filter(provider => !provider.custom && provider.id !== 'llm-api').map(provider => <option value={provider.id} key={provider.id}>{provider.label} · {states[provider.state] || provider.state}</option>)}
-              </optgroup>
               {snapshot.providers.some(provider => provider.id === 'llm-api') && <optgroup label="LLM API">
                 {snapshot.providers.filter(provider => provider.id === 'llm-api').map(provider => <option value={provider.id} key={provider.id}>{provider.label} · {states[provider.state] || provider.state}</option>)}
               </optgroup>}
+              <optgroup label="内置 Agent">
+                {snapshot.providers.filter(provider => !provider.custom && provider.id !== 'llm-api').map(provider => <option value={provider.id} key={provider.id}>{provider.label} · {states[provider.state] || provider.state}</option>)}
+              </optgroup>
               {snapshot.providers.some(provider => provider.custom) && <optgroup label="自定义 Agent 工具">
                 {snapshot.providers.filter(provider => provider.custom).map(provider => <option value={provider.id} key={provider.id}>{provider.label} · {states[provider.state] || provider.state}</option>)}
               </optgroup>}
@@ -200,9 +200,9 @@ export function AgentControlCenter({ api, onOpenTool, onDownloadTool, onTasks, o
         </div>}
         <CustomToolEditor busy={busy} run={run} />
       </section>
-      <section aria-label="默认调度顺序"><h3>3. 默认调度顺序</h3><p>首选可用 Agent → 其他已启用且已通过当前任务合同的自动 Agent → LLM API → 一次手工交接。联网研究仅使用单独验证通过的通道；结果未知、取消或授权变化时停止回退。</p>
+      <section aria-label="默认调度顺序"><h3>3. 默认调度顺序</h3><p>按下列顺序选择已启用且通过当前任务合同的执行器；没有可用执行器时进入手工交接。联网研究仅使用单独验证通过的通道；结果未知、取消或授权变化时停止回退。</p>
         <ol>{order.map((id, index) => <li key={id}><span>{label(id)}{draft.providerModes[id] === 'disabled' ? '（已停用）' : draft.providerModes[id] === 'manual_only' ? '（仅手工）' : ''}</span> <button aria-label={`上移 ${label(id)}`} disabled={busy || index === 0} onClick={() => move(index, -1)}>↑</button> <button aria-label={`下移 ${label(id)}`} disabled={busy || index === order.length - 1} onClick={() => move(index, 1)}>↓</button></li>)}</ol>
-        <p>最后备用：LLM API{draft.providerModes['llm-api'] === 'disabled' ? '（已停用）' : ''} → 手工交接（同一任务选择目标）</p>
+        <p>最后备用：手工交接（同一任务选择目标）</p>
         <button disabled={busy} onClick={() => void act('saveGlobal', { settings: { ...draft, order } })}>保存全局调度顺序</button>
       </section>
       <section aria-label="最近执行及异常"><h3>4. 最近执行及异常</h3><button onClick={onTasks}>任务队列与执行异常（{snapshot.pendingCount}）</button>

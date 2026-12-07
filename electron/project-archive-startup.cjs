@@ -3,7 +3,6 @@ const path = require('node:path');
 const { invariant, identifier } = require('./project-material-contract.cjs');
 const { writeJsonAtomic, withCommitLock } = require('./project-materials.cjs');
 const { SCHEMA } = require('./project-archive-transaction.cjs');
-
 const CATALOG_SCHEMA = 'edu-manager.archive-recovery-catalog.v1';
 const ID = /^archive-tx-[a-f0-9-]{36}$/;
 const LIMIT = 2000;
@@ -23,7 +22,8 @@ async function readJson(file, missing) {
     handle = await fs.open(file, 'r');
     const before = await handle.stat();
     invariant(before.isFile() && before.size <= 64 * 1024 * 1024, 'recovery_limit', '恢复登记超出读取范围。');
-    const bytes = Buffer.alloc(before.size + 1); let offset = 0;
+    const bytes = Buffer.alloc(before.size + 1);
+    let offset = 0;
     while (offset < bytes.length) {
       const { bytesRead } = await handle.read(bytes, offset, bytes.length - offset, offset);
       if (!bytesRead) break; offset += bytesRead;
@@ -32,17 +32,20 @@ async function readJson(file, missing) {
     invariant(offset === before.size && ['size', 'mtimeMs', 'ctimeMs', 'ino', 'dev'].every((field) => before[field] === after[field] && after[field] === named[field]),
       'recovery_conflict', '恢复登记在读取期间变化。');
     return JSON.parse(bytes.subarray(0, offset).toString('utf8'));
-  } catch (error) { if (error.code === 'ENOENT' && missing !== undefined) return missing; throw error; }
-  finally { await handle?.close(); }
+  } catch (error) {
+    if (error.code === 'ENOENT' && missing !== void 0) return missing;
+    throw error;
+  } finally {
+    await handle?.close();
+  }
 }
 function validateEntry(entry) {
   identifier(entry?.projectId, '项目ID');
-  invariant(ID.test(entry.id || '') && path.isAbsolute(entry.directory || '')
-    && path.basename(entry.directory) === 'archive-transactions'
-    && path.basename(path.dirname(entry.directory)) === 'project-materials', 'invalid_transaction', '恢复登记位置无效。');
+  invariant(ID.test(entry.id || '') && path.isAbsolute(entry.directory || '') && path.basename(entry.directory) === 'archive-transactions' && path.basename(path.dirname(entry.directory)) === 'project-materials', 'invalid_transaction', '恢复登记位置无效。');
   return entry;
 }
-function createProjectArchiveStartup({ catalogPath, projectsPath, diagnosticPath, recover, abandon, reconcile = async () => {} }) {
+function createProjectArchiveStartup({ catalogPath, projectsPath, diagnosticPath, recover, abandon, reconcile = async () => {
+} }) {
   invariant(typeof recover === 'function', 'invalid_recovery', '启动恢复缺少执行适配器。');
   let state = { ready: false, phase: 'unchecked', recovered: [], abandoned: [], issues: [] };
   async function catalog() {
@@ -80,20 +83,15 @@ function createProjectArchiveStartup({ catalogPath, projectsPath, diagnosticPath
   async function inspect(entry) {
     validateEntry(entry);
     const journal = await readJson(path.join(entry.directory, entry.id, 'journal.json'));
-    invariant(journal.schema === SCHEMA && journal.id === entry.id && journal.projectId === entry.projectId
-      && ['staging', 'prepared', 'preparing', 'writing', 'files_written', 'interrupted', 'committed', 'abandoned'].includes(journal.state),
-    'invalid_transaction', '已登记事务缺失或结构损坏，必须核对恢复现场。');
+    invariant(journal.schema === SCHEMA && journal.id === entry.id && journal.projectId === entry.projectId && ['staging', 'prepared', 'preparing', 'writing', 'files_written', 'interrupted', 'committed', 'abandoned'].includes(journal.state), 'invalid_transaction', '已登记事务缺失或结构损坏，必须核对恢复现场。');
     return journal;
   }
-  async function initialize({ abandonUnwritten = false } = {}) {
+  async function initialize({ abandonUnwritten = false, checkOnly = false } = {}) {
     state = { ready: false, phase: 'checking', recovered: [], abandoned: [], issues: [] };
-    const issue = (error, entry) => state.issues.push({ code: error.code || 'archive_recovery_failed', message: error.message,
-      ...(entry ? { transactionId: entry.id, projectId: entry.projectId, journalPath: path.join(entry.directory, entry.id, 'journal.json') } : {}) });
+    const issue = (error, entry) => state.issues.push({ code: error.code || 'archive_recovery_failed', message: error.message, ...entry ? { transactionId: entry.id, projectId: entry.projectId, journalPath: path.join(entry.directory, entry.id, 'journal.json') } : {} });
     try {
       const value = await catalog();
-      // Compatibility discovery reads only known new-mode project transaction
-      // directories. It does not recursively scan workspaces or source bytes.
-      // A broken project index is NOT treated as an empty list.
+      invariant(!checkOnly || value.entries.length === 0, "archive_recovery_required", "存在待结算项目事务，请先通过正常启动恢复。");
       let projectsError;
       try {
         const stored = await readJson(projectsPath, []);
@@ -103,18 +101,23 @@ function createProjectArchiveStartup({ catalogPath, projectsPath, diagnosticPath
           invariant(path.isAbsolute(project.managerPath || ''), 'invalid_path', '项目缺少有效管理目录。');
           const directory = path.join(project.managerPath, 'project-materials', 'archive-transactions');
           await checkPath(directory);
-          let names; try { names = await fs.readdir(directory); } catch (error) { if (error.code === 'ENOENT') continue; throw error; }
+          let names;
+          try { names = await fs.readdir(directory); } catch (error) { if (error.code === 'ENOENT') continue; throw error; }
           invariant(names.length <= 10000, 'recovery_limit', '事务目录数量超限，请先核对保留策略。');
           for (const id of names.filter((name) => ID.test(name))) {
-            if (value.entries.some((entry) => entry.id === id)) continue;
+            if (value.entries.some((entry2) => entry2.id === id)) continue;
             const entry = { id, directory, projectId: project.id };
             let journal;
             try { journal = await inspect(entry); } catch (error) { if (error.code === 'ENOENT') continue; throw error; }
             if (['committed', 'staging', 'abandoned'].includes(journal.state)) continue;
-            await register(entry); value.entries.push(entry);
+            invariant(!checkOnly, "archive_recovery_required", "存在未结算项目事务，请先通过正常启动恢复。");
+            await register(entry);
+            value.entries.push(entry);
           }
         }
-      } catch (error) { projectsError = error; }
+      } catch (error) {
+        projectsError = error;
+      }
       for (const entry of value.entries) {
         try {
           let journal = await inspect(entry);
@@ -131,16 +134,17 @@ function createProjectArchiveStartup({ catalogPath, projectsPath, diagnosticPath
           (journal.state === 'abandoned' ? state.abandoned : state.recovered).push(entry.id);
         } catch (error) { issue(error, entry); }
       }
-      // Recovery can repair a known index only through the authorized adapter.
-      // Re-read it before exposing the application, even if no journal existed.
       try {
         const stored = await readJson(projectsPath, []);
         invariant(Array.isArray(stored) || Array.isArray(stored.projects), 'invalid_projects', '项目索引结构损坏。');
       } catch (error) { issue(error); }
       if (projectsError) issue(projectsError);
-    } catch (error) { issue(error); }
-    state.ready = state.issues.length === 0; state.phase = state.ready ? 'ready' : 'blocked';
-    if (!state.ready) {
+    } catch (error) {
+      issue(error);
+    }
+    state.ready = state.issues.length === 0;
+    state.phase = state.ready ? 'ready' : 'blocked';
+    if (!state.ready && !checkOnly) {
       try { await checkPath(diagnosticPath); await fs.mkdir(path.dirname(diagnosticPath), { recursive: true }); await writeJsonAtomic(diagnosticPath, state); }
       catch (error) { state.issues.push({ code: 'diagnostic_write_failed', message: error.message }); }
     }

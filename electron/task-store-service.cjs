@@ -7,6 +7,7 @@ function createTaskStoreService({ request, onFault=()=>{}, onCommitted=()=>{}, n
   let initialized=false;
   let file,value,revision=0,durableRevision=0,fault=null,sequence=0,pendingWrites=0;
   let tail=Promise.resolve(),events=[],eventScheduled=false;
+  let generation=0,refreshing=false,refreshRequired=false,lastConflict=null;
   const versions=new WeakMap(), scopes=new WeakMap();
   let byId=new Map();const taskRevisions=new Map();
   const bySource=new Map();
@@ -19,18 +20,43 @@ function createTaskStoreService({ request, onFault=()=>{}, onCommitted=()=>{}, n
     const key=sourceKey(task);if(!bySource.has(key))bySource.set(key,new Set());bySource.get(key).add(String(task.id));
   }
   function record(error){if(!fault){fault={code:error.code||'TASK_STORAGE_FAILURE',message:error.message,at:new Date().toISOString()};onFault(fault);}return error;}
-  function assertHealthy(){if(!initialized||fault)throw Object.assign(new Error(fault?'任务存储已暂停派发：'+fault.message:'任务存储尚未就绪'),{code:'TASK_STORAGE_UNAVAILABLE'});}
-  async function checked(op,query){const result=await request(file,op,query);if(!result?.ok)throw Object.assign(new Error(result?.message||'任务存储未确认保存'),{code:result?.code});return result;}
+  function assertHealthy(){if(refreshing||refreshRequired)throw Object.assign(Error('任务账本正在刷新，请稍后重试状态保存'),{code:'TASK_STORE_REFRESHING',retryable:true});if(!initialized||fault)throw Object.assign(new Error(fault?'任务存储已暂停派发：'+fault.message:'任务存储尚未就绪'),{code:'TASK_STORAGE_UNAVAILABLE'});}
+  async function checked(op,query){const result=await request(file,op,query);if(!result?.ok)throw Object.assign(new Error(result?.message||'任务存储未确认保存'),{code:result?.code,operation:result?.operation||op,retryable:result?.retryable});return result;}
+  async function refreshSnapshot(){
+    refreshing=true;
+    try{
+      let loaded;
+      for(let attempt=0;attempt<3;attempt++){
+        const opened=await checked('store_open',{}),tasks=[],revisions=new Map();let cursor='';
+        for(;;){const page=await checked('records',{cursor,limit:100});for(const task of page.tasks){tasks.push(normalizeTask(task,task));revisions.set(String(task.id),page.revisions?.[task.id]||0);}if(page.tasks.length<100)break;cursor=page.cursor;await new Promise(setImmediate);}
+        const end=await checked('store_open',{});if(end.revision!==opened.revision)continue;
+        loaded={value:{...opened.value,tasks},revisions,revision:opened.revision};break;
+      }
+      if(!loaded)throw Object.assign(Error('任务账本持续变化，暂缓状态提交'),{code:'TASK_STORE_CONFLICT',retryable:true});
+      value=loaded.value;durableRevision=loaded.revision;revision=Math.max(revision+1,loaded.revision);byId=new Map(value.tasks.map(t=>[String(t.id),t]));
+      taskRevisions.clear();for(const [id,rev]of loaded.revisions)taskRevisions.set(id,rev);
+      bySource.clear();executionTaskIds.clear();for(const task of value.tasks)indexTask(task);
+      refreshRequired=false;
+      onCommitted({revision:durableRevision,changedTaskIds:[],summaryChanged:true,refreshedAfterConflict:true});
+    }finally{refreshing=false;}
+  }
+  async function failed(error,epoch){
+    if(!['TASK_STORE_CONFLICT','TASK_STORE_REFRESHING'].includes(error.code))throw record(error);
+    if(epoch===generation){generation++;try{await refreshSnapshot();}catch(e){if(e.code!=='TASK_STORE_CONFLICT')throw record(e);refreshRequired=true;}}
+    lastConflict=Object.assign(Error('任务账本已更新，旧状态未写入；已重新读取，请重试状态保存。'),{code:'TASK_STORE_CONFLICT',retryable:true});throw lastConflict;
+  }
   function enqueue(delta) {
     pendingWrites++;sequence++;
+    const epoch=generation;
     const work=tail.then(async()=>{
       assertHealthy();
+      if(epoch!==generation)throw Object.assign(Error('已取消旧版本的排队状态更新'),{code:'TASK_STORE_CONFLICT'});
       const result=await checked('store_delta',{...delta,expectedRevision:durableRevision});
       durableRevision=result.revision;
       onCommitted({revision:durableRevision,changedTaskIds:result.changedTaskIds||[],summaryChanged:!!result.summaryChanged});
       return result;
-    }).catch(error=>{throw record(error);}).finally(()=>pendingWrites--);
-    tail=work;void work.catch(()=>{});return work;
+    }).catch(error=>failed(error,epoch)).finally(()=>pendingWrites--);
+    tail=work.catch(()=>{});return work;
   }
   function flushEvents(){if(events.length){const captured=events;events=[];enqueue({events:captured,mutationId:randomUUID()});}}
   function executionMutation(op,input){
@@ -39,8 +65,9 @@ function createTaskStoreService({ request, onFault=()=>{}, onCommitted=()=>{}, n
     if(!id)return Promise.resolve({ok:false,code:'TASK_EXECUTION_CONFLICT',reason:'task_not_found'});
     const query={...input,taskId:id,...(op==='store_claim_execution'?{expectedTaskRevision:input.expectedTaskRevision??taskRevisions.get(id)}:{})};
     executionLocks.set(id,(executionLocks.get(id)||0)+1);pendingWrites++;sequence++;
+    const epoch=generation;
     const work=tail.then(async()=>{
-      assertHealthy();const result=await request(file,op,query);
+      assertHealthy();if(epoch!==generation)throw Object.assign(Error('执行状态快照已变化，未重复认领'),{code:'TASK_STORE_CONFLICT'});const result=await request(file,op,query);
       if(!result||(!result.ok&&result.code!=='TASK_EXECUTION_CONFLICT'))throw Object.assign(Error(result?.message||'执行认领未确认保存'),{code:result?.code});
       if(result.revision!=null)durableRevision=result.revision;
       if(result.task){
@@ -50,8 +77,8 @@ function createTaskStoreService({ request, onFault=()=>{}, onCommitted=()=>{}, n
         onCommitted({revision:durableRevision,changedTaskIds:[id],summaryChanged:true});
       }
       return result;
-    }).catch(error=>{throw record(error);}).finally(()=>{pendingWrites--;const n=executionLocks.get(id)-1;if(n)executionLocks.set(id,n);else executionLocks.delete(id);});
-    tail=work;void work.catch(()=>{});return work;
+    }).catch(error=>failed(error,epoch)).finally(()=>{pendingWrites--;const n=executionLocks.get(id)-1;if(n)executionLocks.set(id,n);else executionLocks.delete(id);});
+    tail=work.catch(()=>{});void work.catch(()=>{});return work;
   }
   const api={
     async initialize(target){
@@ -93,6 +120,7 @@ function createTaskStoreService({ request, onFault=()=>{}, onCommitted=()=>{}, n
       const capturedEvents=events;events=[];
       const changed=upserts.length||deletes.length||history.length||capturedEvents.length||Object.keys(meta).length;
       if(!changed)return normalized;
+      const expectedRows=Object.fromEntries([...upserts.map(task=>String(task.id)),...deletes.map(String)].map(id=>[id,taskRevisions.get(id)||0]));
       meta.updatedAt=new Date().toISOString();
       if(scope){const changedById=new Map(upserts.map(task=>[String(task.id),task])),removed=new Set(deletes);
         tasks=value.tasks.filter(task=>!removed.has(String(task.id))).map(task=>changedById.get(String(task.id))||task);
@@ -106,6 +134,8 @@ function createTaskStoreService({ request, onFault=()=>{}, onCommitted=()=>{}, n
       for(let offset=0;offset<Math.max(1,operations.length);offset+=100){
         const batch=operations.slice(offset,offset+100),last=offset+100>=operations.length;
         enqueue({upserts:batch.filter(e=>e.task).map(e=>e.task),deletes:batch.filter(e=>e.id).map(e=>e.id),
+          taskRevisions:Object.fromEntries(batch.filter(e=>e.task).map(e=>[String(e.task.id),expectedRows[e.task.id]])),
+          deleteRevisions:Object.fromEntries(batch.filter(e=>e.id).map(e=>[String(e.id),expectedRows[e.id]])),
           ...(last?{meta,history,events:capturedEvents}:{}),mutationId:randomUUID()});
       }
       return normalized;
@@ -115,6 +145,14 @@ function createTaskStoreService({ request, onFault=()=>{}, onCommitted=()=>{}, n
     archiveTaskBatch(ids){return api.upsertTaskBatch(ids.map(id=>({...byId.get(String(id)),id:String(id),status:'archived',updatedAt:new Date().toISOString()})));},
     appendTaskHistoryBatch(entries){const draft=api.read(file).value;draft.history.unshift(...entries);api.write(file,draft);return api.flush();},
     patchTaskMeta(patch){const draft=api.read(file).value;Object.assign(draft,patch);api.write(file,draft);return api.flush();},
+    async updateCircuit(provider,update){
+      for(let attempt=0;attempt<3;attempt++){
+        try{await api.flush();const draft=api.read(file,{taskIds:[]}).value;
+          draft.runtime=plain(draft.runtime||{});draft.runtime.circuits||={};
+          draft.runtime.circuits[provider]=update(plain(draft.runtime.circuits[provider]));api.write(file,draft);await api.flush();return;
+        }catch(error){if(!['TASK_STORE_CONFLICT','TASK_STORE_REFRESHING'].includes(error.code)||attempt===2)throw error;}
+      }
+    },
     async listRunnableTasks(query={}){await api.flush();return checked('runnable',query);},
     async listCapabilityWaitTasks(query={}){await api.flush();return checked('capability_waits',query);},
     async previewTaskRecovery(query={}){await api.flush();return checked('recovery_preview',query);},
@@ -137,7 +175,10 @@ function createTaskStoreService({ request, onFault=()=>{}, onCommitted=()=>{}, n
         if(executionLocks.has(id))continue;
         if(!task||task.executionId!==patch.executionId||!['running','waiting_result'].includes(task.status))continue;
         const fields={};
-        for(const key of ['lastHeartbeatAt','lastProgressAt','progressSource'])if(Object.hasOwn(patch,key))fields[key]=plain(patch[key]);
+        for(const key of ['lastHeartbeatAt','lastProgressAt'])if(typeof patch[key]==='string'&&Number.isFinite(Date.parse(patch[key]))
+          &&(!Number.isFinite(Date.parse(task[key]))||Date.parse(patch[key])>=Date.parse(task[key])))fields[key]=patch[key];
+        if(!Object.keys(fields).length)continue;
+        if(typeof patch.progressSource==='string')fields.progressSource=patch.progressSource.slice(0,160);
         merged.set(id,{...(merged.get(id)||{}),...plain(fields)});accepted++;
       }
       const changes=[];
@@ -145,23 +186,25 @@ function createTaskStoreService({ request, onFault=()=>{}, onCommitted=()=>{}, n
         const task=byId.get(id);if(!task)continue;
         const changed=Object.entries(fields).some(([key,next])=>!isDeepStrictEqual(task[key],next));
         if(!changed)continue;
-        const expected=taskRevisions.get(id)||0;
         // The internal task object is the row cache. Updating it in place avoids
         // cloning/scanning the full task snapshot; stale drafts are rejected by
         // the service revision below.
         Object.assign(task,fields);
-        taskRevisions.set(id,expected+1);
-        changes.push({task:plain(task),expected});
+        changes.push({taskId:id,executionId:task.executionId,fields});
       }
       for(let offset=0;offset<changes.length;offset+=100){
-        const batch=changes.slice(offset,offset+100),revisions={};
-        for(const entry of batch)revisions[entry.task.id]=entry.expected;
+        const batch=changes.slice(offset,offset+100);
         revision++;
-        enqueue({upserts:batch.map(entry=>entry.task),taskRevisions:revisions,mutationId:randomUUID()});
+        const epoch=generation;pendingWrites++;sequence++;
+        const work=tail.then(async()=>{assertHealthy();if(epoch!==generation)return;
+          const result=await checked('store_progress',{entries:batch});
+          onCommitted({revision:durableRevision,changedTaskIds:result.changedTaskIds||[],summaryChanged:false});
+        }).catch(error=>failed(error,epoch)).finally(()=>pendingWrites--);
+        tail=work.catch(()=>{});
       }
       return {accepted,revision};
     },
-    async flush(){flushEvents();await tail;assertHealthy();},
+    async flush(){flushEvents();await tail;if(refreshRequired&&!fault){try{await refreshSnapshot();}catch(error){if(error.code!=='TASK_STORE_CONFLICT')throw record(error);throw error;}}assertHealthy();if(lastConflict){const error=lastConflict;lastConflict=null;throw error;}},
     appendEvent(event){assertHealthy();events.push(plain(event));if(!eventScheduled){eventScheduled=true;queueMicrotask(()=>{eventScheduled=false;flushEvents();});}},
     assertHealthy,status:()=>fault,pending:()=>pendingWrites>0||events.length>0,ready:()=>initialized,sequence:()=>sequence,
     revision:()=>revision,durableRevision:()=>durableRevision,

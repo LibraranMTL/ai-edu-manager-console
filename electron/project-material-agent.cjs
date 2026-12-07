@@ -220,7 +220,7 @@ async function executeMaterialLlmApi({ provider, batch, sandboxEvidence, project
   invariant(sandboxEvidence?.mode === 'host-mediated-no-tools', 'sandbox_unverified', 'LLM API 必须使用宿主供给正文且禁止工具。');
   const prompt = await materialPrompt({ batch, projectRules, extractSource });
   let acknowledged=false;
-  const response = await provider.generate({ prompt, schema: outputSchema(batch), signal, timeoutMs, maxOutputTokens: 16384,onStage:async(stage,data)=>{
+  const response = await provider.generate({ prompt, schema: outputSchema(batch), purpose: 'material-digest', signal, timeoutMs, maxOutputTokens: 16384,onStage:async(stage,data)=>{
     if(!acknowledged&&stage==='transport_acknowledged'){acknowledged=true;await onStarted?.({transportAcknowledged:true,httpStatus:data.httpStatus,remoteRequestId:data.requestId});}
     else if(!acknowledged&&stage==='result_received'&&data?.requestId){acknowledged=true;await onStarted?.({remoteRequestId:data.requestId});}
   }});

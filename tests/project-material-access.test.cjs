@@ -199,7 +199,7 @@ test('actual preload methods invoke registered async handlers through the scoped
   let bridge;
   const preload = vm.createContext({ require: (name) => {
     assert.equal(name, 'electron');
-    return { contextBridge: { exposeInMainWorld: (_name, value) => { bridge = value; } },
+    return { contextBridge: { exposeInMainWorld: (name, value) => { if (name === 'AndroidBridge') bridge = value; } },
       ipcRenderer: { invoke: (name, ...args) => handlers.get(name)(main.event, ...args), sendSync() { throw new Error('source I/O must be async'); } } };
   } });
   vm.runInContext(syncFs.readFileSync(path.join(__dirname, '../electron/preload.cjs'), 'utf8'), preload);

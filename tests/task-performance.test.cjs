@@ -212,7 +212,7 @@ test('main page reads have no business scans and shutdown releases the added res
   const body = source.slice(source.indexOf('async function getTaskPage('), source.indexOf('function getTaskStatuses('));
   assert.doesNotMatch(body, /buildTaskCenterCandidates|syncAgentTaskResults|refreshAdapterCapabilities|enforceTaskTimeouts/);
   assert.match(source, /if \(tasksReady\) startTaskReadMaintenance\(\);/);
-  assert.match(source, /setTimeout\(\(\) => \{ startDigestWorkflowMonitor\(\); \}, 10_000\)/);
+  assert.match(source, /setTimeout\(\(\) => \{\s*startDigestWorkflowMonitor\(\);\s*\}, 10_000\)/);
   assert.match(source, /taskIoClient\.close\(\)/);
   assert.match(source, /heavyTaskRetryQueue\.close\(\)/);
   assert.match(source, /automaticTaskWakeQueue\.close\(\)/);

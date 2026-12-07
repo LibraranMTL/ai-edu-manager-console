@@ -204,7 +204,7 @@ for (const cooling of [false, true]) test(`live fairness prioritizes a verified 
     record.snapshotPath = path.join(f.directory, 'snapshots', record.id, record.name);
     await fs.mkdir(path.dirname(record.snapshotPath), { recursive: true }); await fs.copyFile(oldSnapshot || path.join(f.source, record.name), record.snapshotPath);
     record.status = 'pending'; record.automationEligible = true;
-    if (record.name === 'slow.txt') record.analysisWork.stages = {};
+    if (record.name === 'slow.txt') { record.analysisWork ||= {}; record.analysisWork.stages = {}; }
     await fs.writeFile(path.join(f.directory, 'items', record.id + '.json'), JSON.stringify(record));
   }
   for (const file of await fs.readdir(path.join(f.directory, 'extractions'))) {
@@ -370,7 +370,28 @@ test('completed rejected classification resumes within its budget while preservi
   await f.engine.controlBatch({ id: preview.id, action: 'start', confirmed: true }); await f.engine.tick(); await f.engine.tick();
   const detail = await f.engine.detail(row.id);
   assert.equal(detail.status, 'delivered');
-  assert.equal(detail.executionHistory.at(-1).resolution, 'verified_result_rejected');
+  assert.ok(detail.executionHistory.some(entry => entry.resolution === 'verified_result_rejected'), 'the rejected execution remains in the append-only audit');
+});
+
+test('changing executor order does not reset a rejected result analysis budget', async t => {
+  let calls = 0, runtime = 'original-order';
+  const f = await fixture(t, { recoveryIdentity: async () => runtime, classify: async value => {
+    calls++;
+    if (calls === 1) { await value.onStage({ stage: 'result_rejected' });
+      throw Object.assign(Error('invalid result'), { code: 'execution_unknown', blockReason: { resultReceived: true } }); }
+    return suggestion();
+  } });
+  const source = await f.add(); await f.write('invalid-order.txt'); await f.scan(source.id);
+  const row = (await f.engine.list()).rows[0];
+  assert.equal((await f.engine.detail(row.id)).analysisWork.calls, 1);
+  runtime = 'llm-api-first';
+  const preview = await f.engine.previewBatch({ type: 'backlog', studentId: 'student-a' });
+  await f.engine.controlBatch({ id: preview.id, action: 'start', confirmed: true });
+  await f.engine.tick(); await f.engine.tick();
+  const detail = await f.engine.detail(row.id);
+  assert.equal(detail.status, 'delivered');
+  assert.equal(detail.analysisWork.calls, calls);
+  assert.ok(calls <= 3);
 });
 
 test('reason group counts and filtering cover all pages within the source and student scope', async t => {
@@ -903,17 +924,17 @@ test('two-stage routing loads only an explicit late candidate even when detailed
   assert.deepEqual(detail.routingScope.candidateIds, ['project-9']);
   assert.equal(detail.routingScope.totalProjects, 10); assert.ok(seen.includes('light')); assert.ok(seen.includes('details'));
 });
-test('configured ignore rule is recoverable and read-only trial requires explicit confirmation before queuing', async t => {
+test('keyword ignore rule is bypassed without complete internal-task evidence in processing and trial', async t => {
   const f = await fixture(t); const source = await f.add({ automatic: true });
   const rule = await f.engine.saveUserRule({ name: '内部会话忽略', studentId: 'student-a', sourceId: source.id, action: 'ignore',
     enabled: true, priority: 20, includeWords: ['内部会话'], excludeWords: [], pathIncludes: [], extensions: ['.md'], projectAliases: [] });
   assert.equal(rule.version, 1); await f.write('internal.md', '内部会话缓存，不属于学习项目。'); await f.scan(source.id);
-  const ignored = (await f.engine.list({ status: 'ignored' })).rows[0]; assert.ok(ignored);
-  assert.match((await f.engine.detail(ignored.id)).message, /未删除原件/);
-  await f.engine.decide({ requestId: 'restore-user-rule', action: 'restore', items: [{ id: ignored.id, revision: ignored.revision }] });
+  assert.equal((await f.engine.list({ status: 'ignored' })).total, 0);
   const restored = (await f.engine.list()).rows[0];
+  assert.ok((await f.engine.detail(restored.id)).ruleBypasses.some(x => x.ruleId === rule.id));
+  assert.equal(await fs.readFile(path.join(f.source, 'internal.md'), 'utf8'), '内部会话缓存，不属于学习项目。');
   const trial = await f.engine.previewBacklog({ itemIds: [restored.id] });
-  assert.equal(trial.results[0].suggestedAction, 'ignore'); assert.equal((await f.engine.detail(restored.id)).status, 'review');
+  assert.notEqual(trial.results[0].suggestedAction, 'ignore'); assert.equal((await f.engine.detail(restored.id)).status, 'review');
   await assert.rejects(() => f.engine.applyPreview({ previewId: trial.previewId, itemIds: [restored.id] }), /明确确认/);
   const applied = await f.engine.applyPreview({ previewId: trial.previewId, itemIds: [restored.id], confirmed: true });
   assert.equal(applied.results[0].ok, true);
@@ -1191,8 +1212,7 @@ test('explicit unknown restart preserves the old execution audit and creates a n
   await restored.tick();
   const completed = await restored.detail(row.id);
   assert.notEqual(completed.executionId, oldExecutionId);
-  assert.equal(completed.executionHistory.at(-1).executionId, oldExecutionId);
-  assert.equal(completed.executionHistory.at(-1).resolution, 'user_requested_new_execution');
+  assert.ok(completed.executionHistory.some(entry => entry.executionId === oldExecutionId && entry.resolution === 'user_requested_new_execution'), 'the original execution is preserved even after a delivery audit is appended');
   assert.equal(completed.status, 'delivered');
 });
 test('failed delivery without a receipt never reimports blindly; receipt reconciliation completes once', async t => {

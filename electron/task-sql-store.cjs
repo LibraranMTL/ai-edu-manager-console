@@ -224,27 +224,34 @@ function createTaskSqlStore({ legacyPath, migrate }) {
   }
   function transaction(work) {
     open(); db.exec('BEGIN IMMEDIATE');
-    try { const result = work(); db.exec('COMMIT'); return result; }
+    try { revision=Number(meta('revision',0));viewRevision=Number(meta('viewRevision',revision));const result = work(); db.exec('COMMIT'); return result; }
     catch (error) { db.exec('ROLLBACK'); throw error; }
   }
   function applyDelta(query = {}) {
     open();
     if ((query.upserts?.length || 0) + (query.deletes?.length || 0) > 100) throw fail('TASK_BATCH_TOO_LARGE');
-    const duplicate = query.mutationId && stmt('SELECT revision FROM task_mutations WHERE mutation_id=?').get(query.mutationId);
-    if (duplicate) return { ok: true, revision, appliedRevision:duplicate.revision, duplicate: true, changedTaskIds: [] };
-    if (query.expectedRevision != null && Number(query.expectedRevision) !== revision) throw fail('TASK_STORE_CONFLICT');
-    const changed = [], next = revision + 1;let updated=false;
+    const changed = [];let updated=false,next,duplicate;
     transaction(() => {
+      revision=Number(meta('revision',0));viewRevision=Number(meta('viewRevision',revision));next=revision+1;
+      duplicate=query.mutationId&&stmt('SELECT revision FROM task_mutations WHERE mutation_id=?').get(query.mutationId);
+      if(duplicate)return;
+      if(query.expectedRevision!=null&&Number(query.expectedRevision)!==revision)throw fail('TASK_STORE_CONFLICT');
       const before=Number(stmt('SELECT total_changes() n').get().n);
-      for (const task of query.upserts || []) {
+      for (let task of query.upserts || []) {
         if (!task?.id) throw fail('TASK_ID_REQUIRED');
         const current = stmt('SELECT task_revision,payload_json FROM tasks WHERE task_id=?').get(String(task.id));
         const expected = query.taskRevisions?.[task.id];
         if (expected != null && Number(expected) !== Number(current?.task_revision || 0)) throw fail('TASK_STORE_CONFLICT');
+        if(current){const previous=JSON.parse(current.payload_json);
+          if(previous.executionId&&previous.executionId===task.executionId){task={...task};
+            for(const key of ['lastHeartbeatAt','lastProgressAt'])if(Number.isFinite(Date.parse(previous[key]))&&(!Number.isFinite(Date.parse(task[key]))||Date.parse(previous[key])>Date.parse(task[key])))task[key]=previous[key];}}
         if (current?.payload_json === JSON.stringify(task)) continue;
         put(task, Number(current?.task_revision || 0) + 1); changed.push(String(task.id));
       }
-      for (const id of query.deletes || []) if (stmt('DELETE FROM tasks WHERE task_id=?').run(String(id)).changes) changed.push(String(id));
+      for (const id of query.deletes || []) {
+        if(query.deleteRevisions?.[id]!=null){const current=stmt('SELECT task_revision FROM tasks WHERE task_id=?').get(String(id));if(Number(query.deleteRevisions[id])!==Number(current?.task_revision||0))throw fail('TASK_STORE_CONFLICT');}
+        if (stmt('DELETE FROM tasks WHERE task_id=?').run(String(id)).changes) changed.push(String(id));
+      }
       history(query.history);
       for (const event of query.events || []) appendEvent(event);
       for (const [key, value] of Object.entries(query.meta || {})) {
@@ -257,6 +264,7 @@ function createTaskSqlStore({ legacyPath, migrate }) {
       if(changed.length)setMeta('viewRevision',viewRevision+1);
       if (query.mutationId) stmt('INSERT INTO task_mutations VALUES(?,?)').run(query.mutationId, next);
     });
+    if(duplicate)return {ok:true,revision,appliedRevision:duplicate.revision,duplicate:true,changedTaskIds:[]};
     if(updated)revision = next;
     if(updated&&changed.length)viewRevision++;
     return { ok: true, revision, unchanged:!updated,changedTaskIds: changed, summaryChanged: changed.length > 0 };
@@ -265,6 +273,24 @@ function createTaskSqlStore({ legacyPath, migrate }) {
     open(); const row = stmt('SELECT payload_json,task_revision FROM tasks WHERE task_id=?').get(String(id));
     if (!row) throw fail('TASK_NOT_FOUND');
     return applyDelta({ upserts: [{ ...JSON.parse(row.payload_json), ...patch, id: String(id) }], taskRevisions: { [id]: expectedTaskRevision ?? row.task_revision } });
+  }
+  function applyProgress(query={}){
+    if(!Array.isArray(query.entries)||query.entries.length>100)throw fail('TASK_BATCH_TOO_LARGE');
+    const changed=[];
+    transaction(()=>{for(const entry of query.entries){
+      const row=stmt('SELECT payload_json,task_revision FROM tasks WHERE task_id=?').get(String(entry.taskId));if(!row)continue;
+      const task=JSON.parse(row.payload_json);
+      if(!entry.executionId||task.executionId!==entry.executionId||!['running','waiting_result'].includes(task.status))continue;
+      let dirty=false;
+      for(const key of ['lastHeartbeatAt','lastProgressAt']){const value=entry.fields?.[key],next=Date.parse(value),old=Date.parse(task[key]);
+        if(typeof value==='string'&&Number.isFinite(next)&&(!Number.isFinite(old)||next>old)){task[key]=value;dirty=true;}}
+      if(dirty&&typeof entry.fields?.progressSource==='string')task.progressSource=entry.fields.progressSource.slice(0,160);
+      if(dirty){put(task,row.task_revision);changed.push(String(task.id));}
+    }});
+    // Heartbeats do not change business/claim revisions. They merge only into
+    // the matching current execution, so they cannot resurrect an ended task.
+    if(changed.length)presentationRevision++;
+    return {ok:true,revision,changedTaskIds:changed};
   }
   function executionMutation(operation,query){
     open();
@@ -437,9 +463,9 @@ function createTaskSqlStore({ legacyPath, migrate }) {
     if (action === 'list') return { ok:true,sources:stmt('SELECT * FROM task_source_state WHERE dirty=1 ORDER BY updated_at,source_type,source_id LIMIT 20').all() };
     return { ok:true,source:stmt('SELECT * FROM task_source_state WHERE source_type=? AND source_id=?').get(type,id) || null };
   }
-  return { dbPath,open,list,readTasks,listRunnableTasks,listCapabilityWaitTasks,listDigestClosureRepairs,previewTaskRecovery,applyTaskRecovery,detail,applyDelta,patchTask,source,budget,appendEvent,refreshPresentation,
+  return { dbPath,open,list,readTasks,listRunnableTasks,listCapabilityWaitTasks,listDigestClosureRepairs,previewTaskRecovery,applyTaskRecovery,detail,applyDelta,applyProgress,patchTask,source,budget,appendEvent,refreshPresentation,
     revision:()=>revision,
-    info:()=>{open();return {ok:true,revision,value:{protocolVersion:meta('protocolVersion',''),updatedAt:meta('updatedAt',''),runtime:meta('runtime',{}),deletedTasks:meta('deletedTasks',[]),tasks:[],history:stmt('SELECT payload_json FROM task_history_entries ORDER BY occurred_at DESC LIMIT 500').all().map(row=>JSON.parse(row.payload_json))}};},
+    info:()=>{open();revision=Number(meta('revision',0));viewRevision=Number(meta('viewRevision',revision));return {ok:true,revision,value:{protocolVersion:meta('protocolVersion',''),updatedAt:meta('updatedAt',''),runtime:meta('runtime',{}),deletedTasks:meta('deletedTasks',[]),tasks:[],history:stmt('SELECT payload_json FROM task_history_entries ORDER BY occurred_at DESC LIMIT 500').all().map(row=>JSON.parse(row.payload_json))}};},
     upsertTaskBatch:(tasks,expectedRevision)=>applyDelta({upserts:tasks,expectedRevision}),
     archiveTaskBatch:ids=>{ if(ids.length>100)throw fail('TASK_BATCH_TOO_LARGE');return applyDelta({upserts:ids.map(id=>{const row=detail(id);if(!row.ok)throw fail('TASK_NOT_FOUND');return {...row.task,status:'archived',updatedAt:new Date().toISOString()};})}); },
     appendTaskHistoryBatch:entries=>applyDelta({history:entries}),patchTaskMeta:patch=>applyDelta({meta:patch}),

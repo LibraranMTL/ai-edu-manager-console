@@ -79,7 +79,10 @@ function createDispatchCapabilityGate({ probe, now = Date.now, onChange = () => 
     // A shared refresh is evidence of uncertainty, not a global dispatch lock.
     // Preserve provider order among fresh positives, but inspect all candidates
     // before waiting for an earlier provider that is still probing.
-    const available=rows.find(r=>r.state==='available'&&!r.refreshing&&r.expiresAt>now());
+    const availableIndex=rows.findIndex(r=>r.state==='available'&&!r.refreshing&&r.expiresAt>now());
+    const earlierPending=request.strictOrder&&rows.slice(0,Math.max(0,availableIndex))
+      .some(r=>r.refreshing||r.state==='unknown'&&r.attempts<6);
+    const available=earlierPending?null:rows[availableIndex];
     if(available)return {...base,decision:'dispatch',providerId:available.providerId,capability:available.capability};
     const refreshing=rows.find(r=>r.refreshing);
     if(refreshing)return {...base,decision:'wait',retryAt:refreshing.retryAt};
@@ -95,4 +98,15 @@ function createDispatchCapabilityGate({ probe, now = Date.now, onChange = () => 
   return {ensureReady,invalidate,snapshot:()=>[...records.values()].map(({controller,timer,key,...r})=>({...r})),
     close(){closed=true;for(const r of records.values()){clearTimer(r.timer);r.controller?.abort();}pending.length=0;records.clear();generations.clear();}};
 }
-module.exports={createDispatchCapabilityGate,workBuddyDispatchReadiness};
+// Explicit user requests may wait briefly for the *existing* cold-cache probe.
+// Scheduler calls remain non-blocking; neither path repeats an external task.
+async function waitForCapabilityReady(gate, request, timeoutMs = 5000) {
+  const deadline = Date.now() + Math.min(5000, Math.max(0, timeoutMs));
+  let result = gate.ensureReady(request);
+  while (result.decision === 'wait' && result.reasons?.some(row => row.refreshing) && Date.now() < deadline) {
+    await new Promise(resolve => setTimeout(resolve, 25));
+    result = gate.ensureReady(request);
+  }
+  return result;
+}
+module.exports={createDispatchCapabilityGate,workBuddyDispatchReadiness,waitForCapabilityReady};

@@ -49,10 +49,11 @@ export function HostLearningWorkflow({ locale, onLanguage, onClose }: { locale: 
       if (action === 'language') setStudents(previous => previous.map(s => s.id === studentId ? { ...s, reportLocale: reportLanguage } : s));
       if (result.reports) setReports(result.reports.filter(r => r.id !== 'daily'));
       if (action === 'import' && !result.cancelled) setImported((result.imported || 0) + (result.skipped || 0));
-      if (action === 'status' || action === 'digest') setStatus(result.workflow || result);
+      if (action === 'status') setStatus(result);
+      if (action === 'digest') { const next = await invoke('status'); if (current === identity.current && next.ok) setStatus(next); }
       if (result.content !== undefined) setContent(result.content);
       if (action === 'export' && result.path) setExportPath(result.path);
-      if (action === 'generate') { const next = await invoke('reports'); if (current === identity.current && next.reports) setReports(next.reports.filter(r => r.id !== 'daily')); }
+      if (action === 'generate' || action === 'read') { const next = await invoke('reports'); if (current === identity.current && next.reports) setReports(next.reports.filter(r => r.id !== 'daily')); }
     } catch (error) { if (current === identity.current) setNotice(error instanceof Error ? error.message : String(error)); }
     finally { lock.current = false; setBusy(false); }
   };

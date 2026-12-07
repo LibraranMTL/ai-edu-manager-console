@@ -101,6 +101,8 @@ const findings = { outputs: [], profile, candidate: output, startedAt: (/* @__PU
     findings.steps.push({ step: "digest", ok: digest.ok, status: digest.userStatus, diagnostic: digest.diagnostic });
     console.log("Digest status:", digest.userStatus, digest.diagnostic || "");
     assert.equal(digest.userStatus, "completed", "Native material processing did not complete");
+    await page.getByRole('button', {name:'Refresh progress', exact:true}).click();
+    await page.locator('#workflow-step-3').getByText('Completed', {exact:true}).waitFor();
     const native = JSON.parse(await page.evaluate(() => window.AndroidBridge.getStudents()));
     const full = native.students.find((s) => s.id === student.id);
     assert.ok(path.resolve(full.rootPath).startsWith(path.resolve(profile) + path.sep));
@@ -139,6 +141,8 @@ const findings = { outputs: [], profile, candidate: output, startedAt: (/* @__PU
       assert.doesNotMatch(report.content, /[\u4e00-\u9fff]/u);
       await page.getByRole("button", { name: "Read report", exact: true }).click();
       await page.locator(".workflow-report").waitFor();
+      assert.equal(await page.locator('.workflow-report').innerText().then(value=>value.includes('student_id:')), false);
+      await page.getByText(({profile:'Learning profile',changes:'Learning changes',stage:'Stage summary'})[reportId]+': Published',{exact:true}).waitFor();
       findings.steps.push({ step: "report", reportId, ok: true });
       await page.getByRole("button", { name: "Markdown", exact: true }).click();
       await page.locator(".workflow-path").waitFor();

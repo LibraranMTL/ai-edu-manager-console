@@ -1,3 +1,8 @@
+// HOST UI PRESENTATION
+(async () => {
+await window.hostUiLocalization?.ready();
+const hut = value => window.hostUiLocalization?.text(value) ?? value;
+const huf = (key, values) => window.hostUiLocalization?.format(key, values) ?? key.replace(/\{(\d+)\}/g, (_, i) => String(values[i] ?? ""));
 'use strict';
 const $ = id => document.getElementById(id);
 let stream = null, shot = null, shotUrl = '', request = 0, disposed = false, busy = false;
@@ -5,7 +10,7 @@ function stopCamera() {
   request++;
   stream?.getTracks().forEach(track => track.stop()); stream = null;
   $('camera').srcObject = null; $('camera').hidden = true;
-  $('indicator').textContent = '摄像头已关闭'; $('indicator').classList.remove('active');
+  $('indicator').textContent = hut("摄像头已关闭"); $('indicator').classList.remove('active');
   $('take').hidden = true; $('stop').hidden = true; $('device-label').hidden = true;
   $('open').hidden = Boolean(shot); $('placeholder').hidden = Boolean(shot);
 }
@@ -13,7 +18,7 @@ function clearShot() {
   if (shotUrl) URL.revokeObjectURL(shotUrl);
   shot = null; shotUrl = ''; $('shot').hidden = true; $('shot').removeAttribute('src');
   $('retake').hidden = true; $('save').hidden = true;
-  $('retake').textContent = '重拍';
+  $('retake').textContent = hut("重拍");
 }
 function message(text, error = false) { $('message').textContent = text; $('message').classList.toggle('error', error); }
 async function run(work) {
@@ -41,7 +46,7 @@ async function openCamera(deviceId) {
   if (disposed || revision !== request) return;
   $('camera').hidden = false; $('placeholder').hidden = true; $('open').hidden = true;
   $('take').hidden = false; $('stop').hidden = false;
-  $('indicator').textContent = '● 摄像头已开启 · 仅拍照时保存'; $('indicator').classList.add('active');
+  $('indicator').textContent = hut("● 摄像头已开启 · 仅拍照时保存"); $('indicator').classList.add('active');
   next.getVideoTracks()[0].addEventListener('ended', () => { if (stream === next) { stopCamera(); message('摄像头已断开，请重新连接。', true); } });
   const devices = await navigator.mediaDevices.enumerateDevices().catch(() => []);
   if (disposed || revision !== request) return;
@@ -74,11 +79,13 @@ $('save').addEventListener('click', () => run(async () => {
   const base64 = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result).split(',')[1]); reader.onerror = () => reject(Error('读取照片失败')); reader.readAsDataURL(shot.blob); });
   const result = await window.QuickPhoto.save({ shotId: shot.shotId, base64 });
   if (!result.ok) throw Error(result.message);
-  $('save').hidden = true; $('retake').textContent = '继续拍照'; message(result.message);
+  $('save').hidden = true; $('retake').textContent = hut("继续拍照"); message(result.message);
 }));
 window.addEventListener('pagehide', () => { disposed = true; stopCamera(); clearShot(); });
 window.QuickPhoto.context().then(result => {
   if (!result.ok) throw Error(result.message);
-  $('owner').textContent = `资料所属：${result.student.name} · 本次拍照固定保存到该学生收件箱`;
+  $('owner').textContent = huf("资料所属：{0} · 本次拍照固定保存到该学生收件箱", [result.student.name]);
   $('open').disabled = false;
 }).catch(error => message(error.message, true));
+
+})();

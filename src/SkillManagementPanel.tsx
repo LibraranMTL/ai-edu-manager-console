@@ -1,3 +1,4 @@
+import { ht, hf, hs, useHostUiLocale } from './host-ui-locale';
 import React, { memo, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import {
   Archive, Bot, Check, CheckCircle2, ChevronDown, Copy, Download, FileArchive, FolderOpen, FolderOutput,
@@ -64,59 +65,65 @@ function parseResponse<T>(raw: string): T {
 }
 
 function SourceBadge({ providerId }: { providerId: ProviderId }) {
-  return <span className={`skill-lib-source skill-lib-source--${providerId}`}>{providerLabels[providerId]}</span>;
+  useHostUiLocale();
+  return <span className={`skill-lib-source skill-lib-source--${providerId}`}>{ht(providerLabels[providerId])}</span>;
 }
 
 function RiskBadge({ findings = [] }: { findings?: RiskFinding[] }) {
+  useHostUiLocale();
   const blocked = findings.some(item => item.severity === 'block');
   const warned = findings.some(item => item.severity === 'warn');
-  return <span className={`skill-lib-risk ${blocked ? 'is-blocked' : warned ? 'is-warned' : 'is-safe'}`}>{blocked ? <ShieldAlert size={13} /> : <ShieldCheck size={13} />}{blocked ? '已阻止' : warned ? '需确认' : '低风险'}</span>;
+  return <span className={`skill-lib-risk ${blocked ? 'is-blocked' : warned ? 'is-warned' : 'is-safe'}`}>{blocked ? <ShieldAlert size={13} /> : <ShieldCheck size={13} />}{blocked ? ht("已阻止") : warned ? ht("需确认") : ht("低风险")}</span>;
 }
 
 const DiscoveryRow = memo(function DiscoveryRow({ item, checked, busy, onToggle }: { item: Candidate; checked: boolean; busy: boolean; onToggle: (id: string) => void }) {
+  useHostUiLocale();
   const blocked = item.inspectionStatus === 'quarantined' || item.inspectionStatus === 'unsupported';
-  return <label className={`skill-lib-discovery-row ${blocked ? 'is-blocked' : ''}`}><input type="checkbox" disabled={blocked || busy} checked={checked} onChange={() => onToggle(item.discoveryId)} /><span className="skill-lib-mini-icon">{item.kind === 'plugin' ? 'P' : 'S'}</span><span className="skill-lib-discovery-main"><strong>{item.identity?.displayName || item.identity?.name || item.relativePath}</strong><small><SourceBadge providerId={item.providerId} /> {item.relativePath} · {item.fileCount} 文件 · {formatBytes(item.totalBytes)}</small></span><RiskBadge findings={item.riskFindings} /></label>;
+  return <label className={`skill-lib-discovery-row ${blocked ? 'is-blocked' : ''}`}><input type="checkbox" disabled={blocked || busy} checked={checked} onChange={() => onToggle(item.discoveryId)} /><span className="skill-lib-mini-icon">{item.kind === 'plugin' ? 'P' : 'S'}</span><span className="skill-lib-discovery-main"><strong>{item.identity?.displayName || item.identity?.name || item.relativePath}</strong><small><SourceBadge providerId={item.providerId} /> {item.relativePath} · {item.fileCount} {hs("文件 ·", true, true)}{ht(formatBytes(item.totalBytes))}</small></span><RiskBadge findings={item.riskFindings} /></label>;
 });
 
 function InstallDialog({ artifact, plan, busy, onClose, onConfirm }: { artifact: Artifact; plan: InstallPlan; busy: boolean; onClose: () => void; onConfirm: () => void }) {
+  useHostUiLocale();
   return <div className="skill-lib-backdrop" role="presentation" onMouseDown={event => event.target === event.currentTarget && !busy && onClose()}>
     <section className="skill-lib-dialog" role="dialog" aria-modal="true" aria-labelledby="skill-install-title">
-      <button type="button" className="skill-lib-icon-button dialog-close" aria-label="关闭" disabled={busy} onClick={onClose}><X size={18} /></button>
-      <div className="skill-lib-dialog-heading"><span className="skill-lib-artifact-icon"><PackageCheck size={22} /></span><div><span>安装预览</span><h3 id="skill-install-title">{artifact.identity.displayName}</h3><code>{artifact.identity.name} · {artifact.version?.declaredVersion}</code></div></div>
+      <button type="button" className="skill-lib-icon-button dialog-close" aria-label={ht("关闭")} disabled={busy} onClick={onClose}><X size={18} /></button>
+      <div className="skill-lib-dialog-heading"><span className="skill-lib-artifact-icon"><PackageCheck size={22} /></span><div><span>{hs("安装预览", false, false)}</span><h3 id="skill-install-title">{artifact.identity.displayName}</h3><code>{artifact.identity.name} · {artifact.version?.declaredVersion}</code></div></div>
       <dl className="skill-lib-plan-grid">
-        <div><dt>目标 Agent</dt><dd>{providerLabels[plan.providerId]}</dd></div>
-        <div><dt>安装范围</dt><dd>本机用户级</dd></div>
-        <div className="wide"><dt>受管目标</dt><dd title={plan.targetPath}>{plan.targetPath}</dd></div>
-        <div><dt>新增文件</dt><dd>{plan.changes.add}</dd></div>
-        <div><dt>替换文件</dt><dd>{plan.changes.replace}</dd></div>
+        <div><dt>{hs("目标 Agent", false, false)}</dt><dd>{ht(providerLabels[plan.providerId])}</dd></div>
+        <div><dt>{hs("安装范围", false, false)}</dt><dd>{hs("本机用户级", false, false)}</dd></div>
+        <div className="wide"><dt>{hs("受管目标", false, false)}</dt><dd title={plan.targetPath}>{plan.targetPath}</dd></div>
+        <div><dt>{hs("新增文件", false, false)}</dt><dd>{plan.changes.add}</dd></div>
+        <div><dt>{hs("替换文件", false, false)}</dt><dd>{plan.changes.replace}</dd></div>
       </dl>
       <div className="skill-lib-checks">
-        <p><ShieldCheck size={17} /><span><strong>对象哈希已锁定</strong><small>{plan.objectTreeSha256.slice(0, 16)}…</small></span></p>
-        <p><FileArchive size={17} /><span><strong>{plan.rollbackAvailable ? '将备份当前受管版本' : '首次安装，无既有受管版本'}</strong><small>失败时恢复原目标或保留恢复记录</small></span></p>
-        <p><RefreshCw size={17} /><span><strong>安装后需要重启或新会话</strong><small>文件落盘不等于 Skill 已真实加载</small></span></p>
+        <p><ShieldCheck size={17} /><span><strong>{hs("对象哈希已锁定", false, false)}</strong><small>{plan.objectTreeSha256.slice(0, 16)}…</small></span></p>
+        <p><FileArchive size={17} /><span><strong>{plan.rollbackAvailable ? ht("将备份当前受管版本") : ht("首次安装，无既有受管版本")}</strong><small>{hs("失败时恢复原目标或保留恢复记录", false, false)}</small></span></p>
+        <p><RefreshCw size={17} /><span><strong>{hs("安装后需要重启或新会话", false, false)}</strong><small>{hs("文件落盘不等于 Skill 已真实加载", false, false)}</small></span></p>
       </div>
-      {!!plan.riskFindings.length && <div className="skill-lib-plan-risk"><ShieldAlert size={17} /><span>发现 {plan.riskFindings.length} 项风险提示，请确认详情后安装。</span></div>}
-      <button type="button" className="primary skill-lib-wide-button" disabled={busy} onClick={onConfirm}>{busy ? <><LoaderCircle className="spin" size={17} />正在安装并校验…</> : <><Download size={17} />确认安装到 {providerLabels[plan.providerId]}</>}</button>
+      {!!plan.riskFindings.length && <div className="skill-lib-plan-risk"><ShieldAlert size={17} /><span>{hs("发现", false, true)}{plan.riskFindings.length} {hs("项风险提示，请确认详情后安装。", true, false)}</span></div>}
+      <button type="button" className="primary skill-lib-wide-button" disabled={busy} onClick={onConfirm}>{busy ? <><LoaderCircle className="spin" size={17} />{hs("正在安装并校验…", false, false)}</> : <><Download size={17} />{hs("确认安装到", false, true)}{ht(providerLabels[plan.providerId])}</>}</button>
     </section>
   </div>;
 }
 
 function DeleteDialog({ artifact, busy, onClose, onConfirm }: { artifact: Artifact; busy: boolean; onClose: () => void; onConfirm: () => void }) {
+  useHostUiLocale();
   const activeInstallations = artifact.installations.filter(item => item.state !== 'uninstalled').length;
   return <div className="skill-lib-backdrop" role="presentation" onMouseDown={event => event.target === event.currentTarget && !busy && onClose()}>
     <section className="skill-lib-dialog skill-lib-delete-dialog" role="dialog" aria-modal="true" aria-labelledby="skill-delete-title">
-      <button type="button" className="skill-lib-icon-button dialog-close" aria-label="关闭" disabled={busy} onClick={onClose}><X size={18} /></button>
-      <div className="skill-lib-dialog-heading"><span className="skill-lib-artifact-icon danger"><Trash2 size={21} /></span><div><span>删除存档资产</span><h3 id="skill-delete-title">{artifact.identity.displayName}</h3><code>{artifact.identity.name} · {artifact.version?.declaredVersion}</code></div></div>
-      {activeInstallations ? <div className="skill-lib-delete-blocked"><ShieldAlert size={18} /><span><strong>当前不能删除</strong><small>仍有 {activeInstallations} 个受管安装。请先在下方 Codex/WorkBuddy 安装目标中卸载，再删除存档。</small></span></div> : <div className="skill-lib-checks">
-        <p><Trash2 size={17} /><span><strong>删除资产索引与存档对象</strong><small>此操作不会删除最初扫描或导入的来源目录。</small></span></p>
-        <p><ShieldCheck size={17} /><span><strong>历史回执与恢复副本保留</strong><small>便于审计此前的导入、安装和卸载操作。</small></span></p>
+      <button type="button" className="skill-lib-icon-button dialog-close" aria-label={ht("关闭")} disabled={busy} onClick={onClose}><X size={18} /></button>
+      <div className="skill-lib-dialog-heading"><span className="skill-lib-artifact-icon danger"><Trash2 size={21} /></span><div><span>{hs("删除存档资产", false, false)}</span><h3 id="skill-delete-title">{artifact.identity.displayName}</h3><code>{artifact.identity.name} · {artifact.version?.declaredVersion}</code></div></div>
+      {activeInstallations ? <div className="skill-lib-delete-blocked"><ShieldAlert size={18} /><span><strong>{hs("当前不能删除", false, false)}</strong><small>{hs("仍有", false, true)}{activeInstallations} {hs("个受管安装。请先在下方 Codex/WorkBuddy 安装目标中卸载，再删除存档。", true, false)}</small></span></div> : <div className="skill-lib-checks">
+        <p><Trash2 size={17} /><span><strong>{hs("删除资产索引与存档对象", false, false)}</strong><small>{hs("此操作不会删除最初扫描或导入的来源目录。", false, false)}</small></span></p>
+        <p><ShieldCheck size={17} /><span><strong>{hs("历史回执与恢复副本保留", false, false)}</strong><small>{hs("便于审计此前的导入、安装和卸载操作。", false, false)}</small></span></p>
       </div>}
-      <button type="button" className="skill-lib-danger-button skill-lib-wide-button" disabled={busy || activeInstallations > 0} onClick={onConfirm}>{busy ? <><LoaderCircle className="spin" size={17} />正在删除并更新索引…</> : <><Trash2 size={17} />确认删除存档</>}</button>
+      <button type="button" className="skill-lib-danger-button skill-lib-wide-button" disabled={busy || activeInstallations > 0} onClick={onConfirm}>{busy ? <><LoaderCircle className="spin" size={17} />{hs("正在删除并更新索引…", false, false)}</> : <><Trash2 size={17} />{hs("确认删除存档", false, false)}</>}</button>
     </section>
   </div>;
 }
 
 export function SkillManagementPanel({ api }: { api: SkillLibraryApi }) {
+  useHostUiLocale();
   const [tab, setTab] = useState<'archive' | 'browse'>('archive');
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [artifacts, setArtifacts] = useState<Artifact[]>([]);
@@ -297,81 +304,81 @@ export function SkillManagementPanel({ api }: { api: SkillLibraryApi }) {
   }
 
   const loading = busy === 'loading' && !snapshot;
-  if (loading) return <section className="panel skill-lib-loading"><LoaderCircle className="spin" size={22} />正在读取本机 Skill 存档…</section>;
+  if (loading) return <section className="panel skill-lib-loading"><LoaderCircle className="spin" size={22} />{hs("正在读取本机 Skill 存档…", false, false)}</section>;
 
   return <section className="panel skill-lib-panel">
-    <div className="skill-lib-subtabs" role="tablist" aria-label="Skills 管理">
-      <button type="button" role="tab" aria-selected={tab === 'archive'} className={tab === 'archive' ? 'active' : ''} onClick={() => setTab('archive')}><Archive size={17} />Skill存档管理</button>
-      <button type="button" role="tab" aria-selected={tab === 'browse'} className={tab === 'browse' ? 'active' : ''} onClick={() => setTab('browse')}><Library size={17} />Skill浏览</button>
+    <div className="skill-lib-subtabs" role="tablist" aria-label={ht("Skills 管理")}>
+      <button type="button" role="tab" aria-selected={tab === 'archive'} className={tab === 'archive' ? 'active' : ''} onClick={() => setTab('archive')}><Archive size={17} />{hs("Skill存档管理", false, false)}</button>
+      <button type="button" role="tab" aria-selected={tab === 'browse'} className={tab === 'browse' ? 'active' : ''} onClick={() => setTab('browse')}><Library size={17} />{hs("Skill浏览", false, false)}</button>
     </div>
-    {message && <div className={`notice skill-lib-message ${message.tone === 'error' ? 'error' : message.tone === 'success' ? 'success' : 'muted'}`} role={message.tone === 'error' ? 'alert' : 'status'}><span>{message.text}</span><button type="button" aria-label="关闭" onClick={() => setMessage(null)}><X size={16} /></button></div>}
+    {message && <div className={`notice skill-lib-message ${message.tone === 'error' ? 'error' : message.tone === 'success' ? 'success' : 'muted'}`} role={message.tone === 'error' ? 'alert' : 'status'}><span>{ht(message.text)}</span><button type="button" aria-label={ht("关闭")} onClick={() => setMessage(null)}><X size={16} /></button></div>}
 
     {tab === 'archive' && <div className="skill-lib-view">
-      <header className="skill-lib-hero"><div><span className="skill-lib-eyebrow"><Archive size={15} />本机主机级资产</span><h2>把散落的 Skills 整理成可复用资产</h2><p>扫描、安检和存档与安装分别记录；QClaw 始终只读，MCP 与插件安装暂未启用。</p></div><button type="button" className="primary" disabled={!!busy} onClick={() => void scan()}>{busy === 'scan' ? <LoaderCircle className="spin" size={17} /> : <RefreshCw size={17} />}{busy === 'scan' ? '扫描中…' : '扫描本机 Skills'}</button></header>
+      <header className="skill-lib-hero"><div><span className="skill-lib-eyebrow"><Archive size={15} />{hs("本机主机级资产", false, false)}</span><h2>{hs("把散落的 Skills 整理成可复用资产", false, false)}</h2><p>{hs("扫描、安检和存档与安装分别记录；QClaw 始终只读，MCP 与插件安装暂未启用。", false, false)}</p></div><button type="button" className="primary" disabled={!!busy} onClick={() => void scan()}>{busy === 'scan' ? <LoaderCircle className="spin" size={17} /> : <RefreshCw size={17} />}{busy === 'scan' ? ht("扫描中…") : ht("扫描本机 Skills")}</button></header>
       <div className="skill-lib-metrics">
-        <div><Library size={20} /><span><strong>{snapshot?.counts.artifacts || 0}</strong>已存档 Skill</span></div>
-        <div><ShieldCheck size={20} /><span><strong>{snapshot?.counts.versions || 0}</strong>不可变版本</span></div>
-        <div><PackageCheck size={20} /><span><strong>{snapshot?.counts.installations || 0}</strong>受管安装</span></div>
-        <div><ShieldAlert size={20} /><span><strong>{snapshot?.counts.quarantined || 0}</strong>隔离记录</span></div>
+        <div><Library size={20} /><span><strong>{snapshot?.counts.artifacts || 0}</strong>{hs("已存档 Skill", false, false)}</span></div>
+        <div><ShieldCheck size={20} /><span><strong>{snapshot?.counts.versions || 0}</strong>{hs("不可变版本", false, false)}</span></div>
+        <div><PackageCheck size={20} /><span><strong>{snapshot?.counts.installations || 0}</strong>{hs("受管安装", false, false)}</span></div>
+        <div><ShieldAlert size={20} /><span><strong>{snapshot?.counts.quarantined || 0}</strong>{hs("隔离记录", false, false)}</span></div>
       </div>
-      <div className="skill-lib-section-heading"><div><h3>本机 Agent 来源</h3><p>只扫描适配器登记的有效根，不遍历整个用户目录。</p></div></div>
+      <div className="skill-lib-section-heading"><div><h3>{hs("本机 Agent 来源", false, false)}</h3><p>{hs("只扫描适配器登记的有效根，不遍历整个用户目录。", false, false)}</p></div></div>
       <div className="skill-lib-provider-grid">{snapshot?.providers.map(item => {
         const scanItem = snapshot.scans.find(scan => scan.providerId === item.providerId);
-        return <article key={item.providerId} className={`skill-lib-provider-card provider-${item.providerId}`}><div className="skill-lib-provider-top"><span><Bot size={20} /></span><div><h4>{providerLabels[item.providerId]}</h4><small>{item.installed ? '已发现本机配置' : '当前未发现宿主'}</small></div><em>{item.providerId === 'qclaw' ? <><LockKeyhole size={12} />只读导出</> : <><PackageCheck size={12} />支持安装</>}</em></div><strong className="skill-lib-provider-count">{scanItem?.candidates.length ?? '—'}<small>个有效候选</small></strong><p>{item.reason}</p></article>;
+        return <article key={item.providerId} className={`skill-lib-provider-card provider-${item.providerId}`}><div className="skill-lib-provider-top"><span><Bot size={20} /></span><div><h4>{ht(providerLabels[item.providerId])}</h4><small>{item.installed ? ht("已发现本机配置") : ht("当前未发现宿主")}</small></div><em>{item.providerId === 'qclaw' ? <><LockKeyhole size={12} />{hs("只读导出", false, false)}</> : <><PackageCheck size={12} />{hs("支持安装", false, false)}</>}</em></div><strong className="skill-lib-provider-count">{scanItem?.candidates.length ?? '—'}<small>{hs("个有效候选", false, false)}</small></strong><p>{ht(item.reason)}</p></article>;
       })}</div>
       <div className="skill-lib-two-column">
         <section>
-          <div className="skill-lib-section-heading"><div><h3>待存档与检查结果</h3><p>{discoveries.length ? `本次扫描发现 ${discoveries.length} 项` : '扫描后可在这里选择并存档'}</p></div>{!!selectedDiscoveries.length && <button type="button" className="primary compact" disabled={!!busy} onClick={() => void archiveSelected()}>存档所选 {selectedDiscoveries.length} 项</button>}</div>
-          <div className="skill-lib-discovery-list">{discoveries.map(item => <DiscoveryRow key={item.discoveryId} item={item} checked={selectedDiscoveryIds.has(item.discoveryId)} busy={!!busy} onToggle={toggleDiscovery} />)}{!discoveries.length && <div className="skill-lib-empty"><Search size={25} /><strong>尚未扫描本机 Skills</strong><span>点击“扫描本机 Skills”读取 Codex、WorkBuddy 和 QClaw 的受控来源。</span></div>}</div>
+          <div className="skill-lib-section-heading"><div><h3>{hs("待存档与检查结果", false, false)}</h3><p>{discoveries.length ? hf("本次扫描发现 {0} 项", [discoveries.length]) : ht("扫描后可在这里选择并存档")}</p></div>{!!selectedDiscoveries.length && <button type="button" className="primary compact" disabled={!!busy} onClick={() => void archiveSelected()}>{hs("存档所选", false, true)}{selectedDiscoveries.length} {hs("项", true, false)}</button>}</div>
+          <div className="skill-lib-discovery-list">{discoveries.map(item => <DiscoveryRow key={item.discoveryId} item={item} checked={selectedDiscoveryIds.has(item.discoveryId)} busy={!!busy} onToggle={toggleDiscovery} />)}{!discoveries.length && <div className="skill-lib-empty"><Search size={25} /><strong>{hs("尚未扫描本机 Skills", false, false)}</strong><span>{hs("点击“扫描本机 Skills”读取 Codex、WorkBuddy 和 QClaw 的受控来源。", false, false)}</span></div>}</div>
         </section>
         <aside className="skill-lib-storage">
-          <div className="skill-lib-storage-title"><HardDrive size={20} /><div><h3>存档位置</h3><p>本机私有，不进入学生资料或云同步</p></div></div>
-          <div className="skill-lib-path"><code title={snapshot?.library.rootPath}>{snapshot?.library.rootPath || '—'}</code><button type="button" aria-label="打开存档目录" disabled={!!busy} onClick={() => void run('open', () => invoke('openArchivePath'), '已打开 Skill 存档目录。')}><FolderOpen size={17} /></button></div>
-          <span className={`skill-lib-write-state ${snapshot?.library.writable ? '' : 'is-error'}`}>{snapshot?.library.writable ? <CheckCircle2 size={14} /> : <ShieldAlert size={14} />}{snapshot?.library.writable ? '可写入，索引正常' : '存档位置不可写'}</span>
-          <button type="button" className="secondary" disabled={!!busy} onClick={() => void migrateArchive()}>{busy.startsWith('migration-') ? <LoaderCircle className="spin" size={16} /> : <HardDrive size={16} />}{busy === 'migration-choose' ? '正在选择位置…' : busy === 'migration-copy' ? '正在迁移并校验…' : '迁移到自定义位置'}</button>
-          <small>请选择空文件夹；不会覆盖目标中的现有文件。</small>
-          {migrationNotice && <div className={`notice skill-lib-migration-status ${migrationNotice.tone}`} role={migrationNotice.tone === 'error' ? 'alert' : 'status'}>{migrationNotice.text}</div>}
+          <div className="skill-lib-storage-title"><HardDrive size={20} /><div><h3>{hs("存档位置", false, false)}</h3><p>{hs("本机私有，不进入学生资料或云同步", false, false)}</p></div></div>
+          <div className="skill-lib-path"><code title={snapshot?.library.rootPath}>{snapshot?.library.rootPath || '—'}</code><button type="button" aria-label={ht("打开存档目录")} disabled={!!busy} onClick={() => void run('open', () => invoke('openArchivePath'), '已打开 Skill 存档目录。')}><FolderOpen size={17} /></button></div>
+          <span className={`skill-lib-write-state ${snapshot?.library.writable ? '' : 'is-error'}`}>{snapshot?.library.writable ? <CheckCircle2 size={14} /> : <ShieldAlert size={14} />}{snapshot?.library.writable ? ht("可写入，索引正常") : ht("存档位置不可写")}</span>
+          <button type="button" className="secondary" disabled={!!busy} onClick={() => void migrateArchive()}>{busy.startsWith('migration-') ? <LoaderCircle className="spin" size={16} /> : <HardDrive size={16} />}{busy === 'migration-choose' ? ht("正在选择位置…") : busy === 'migration-copy' ? ht("正在迁移并校验…") : ht("迁移到自定义位置")}</button>
+          <small>{hs("请选择空文件夹；不会覆盖目标中的现有文件。", false, false)}</small>
+          {migrationNotice && <div className={`notice skill-lib-migration-status ${migrationNotice.tone}`} role={migrationNotice.tone === 'error' ? 'alert' : 'status'}>{ht(migrationNotice.text)}</div>}
           <hr />
-          <h4>导入本地 Skill</h4><div className="skill-lib-import-actions"><button type="button" className="secondary" disabled={!!busy} onClick={() => void chooseAndImport('directory')}>{busy === 'chooseImportDirectory' || busy === 'importDirectory' ? <LoaderCircle className="spin" size={16} /> : <Upload size={16} />}{busy === 'chooseImportDirectory' ? '选择中…' : busy === 'importDirectory' ? '导入中…' : '导入目录'}</button><button type="button" className="secondary" disabled={!!busy} onClick={() => void chooseAndImport('archive')}>{busy === 'chooseImportArchive' || busy === 'importArchive' ? <LoaderCircle className="spin" size={16} /> : <FileArchive size={16} />}{busy === 'chooseImportArchive' ? '选择中…' : busy === 'importArchive' ? '导入中…' : '导入 ZIP'}</button></div>
-          <small>目录导入支持单个 Skill，或批量导入一级子目录中含 SKILL.md 的 Skills。</small>
-          {importNotice && <div className={`notice skill-lib-migration-status ${importNotice.tone}`} role={importNotice.tone === 'error' ? 'alert' : 'status'}>{importNotice.text}</div>}
-          <div className="skill-lib-boundary"><Info size={15} /><span>插件包可存档浏览，但本轮不会安装、启用 Hook 或配置 MCP。</span></div>
+          <h4>{hs("导入本地 Skill", false, false)}</h4><div className="skill-lib-import-actions"><button type="button" className="secondary" disabled={!!busy} onClick={() => void chooseAndImport('directory')}>{busy === 'chooseImportDirectory' || busy === 'importDirectory' ? <LoaderCircle className="spin" size={16} /> : <Upload size={16} />}{busy === 'chooseImportDirectory' ? ht("选择中…") : busy === 'importDirectory' ? ht("导入中…") : ht("导入目录")}</button><button type="button" className="secondary" disabled={!!busy} onClick={() => void chooseAndImport('archive')}>{busy === 'chooseImportArchive' || busy === 'importArchive' ? <LoaderCircle className="spin" size={16} /> : <FileArchive size={16} />}{busy === 'chooseImportArchive' ? ht("选择中…") : busy === 'importArchive' ? ht("导入中…") : ht("导入 ZIP")}</button></div>
+          <small>{hs("目录导入支持单个 Skill，或批量导入一级子目录中含 SKILL.md 的 Skills。", false, false)}</small>
+          {importNotice && <div className={`notice skill-lib-migration-status ${importNotice.tone}`} role={importNotice.tone === 'error' ? 'alert' : 'status'}>{ht(importNotice.text)}</div>}
+          <div className="skill-lib-boundary"><Info size={15} /><span>{hs("插件包可存档浏览，但本轮不会安装、启用 Hook 或配置 MCP。", false, false)}</span></div>
         </aside>
       </div>
     </div>}
 
     {tab === 'browse' && <div className="skill-lib-view">
-      <header className="skill-lib-hero skill-lib-browse-hero"><div><span className="skill-lib-eyebrow"><Library size={15} />本机 Skill 资产库</span><h2>浏览、核对并安装 Skills</h2><p>目标路径由主进程适配器解析；安装前再次检查目标指纹，避免覆盖手工修改。</p></div><strong>{artifacts.length}<small>项资产</small></strong></header>
-      <div className="skill-lib-toolbar"><label className="skill-lib-search"><Search size={17} /><input aria-label="搜索 Skill" value={query} onChange={event => setQuery(event.target.value)} placeholder="搜索名称、简介、发布者或标签" /></label><select aria-label="兼容 Agent" value={providerFilter} onChange={event => setProviderFilter(event.target.value as ProviderId | '')}><option value="">全部兼容 Agent</option><option value="codex">Codex</option><option value="workbuddy">WorkBuddy</option></select><select aria-label="排序方式" value={sortOrder} onChange={event => setSortOrder(event.target.value as 'asc' | 'desc')}><option value="asc">名称 A → Z</option><option value="desc">名称 Z → A</option></select></div>
-      <div className="skill-lib-category-tabs">{categories.map(item => <button type="button" key={item} className={category === item ? 'active' : ''} onClick={() => setCategory(item)}>{categoryLabels[item]}</button>)}</div>
+      <header className="skill-lib-hero skill-lib-browse-hero"><div><span className="skill-lib-eyebrow"><Library size={15} />{hs("本机 Skill 资产库", false, false)}</span><h2>{hs("浏览、核对并安装 Skills", false, false)}</h2><p>{hs("目标路径由主进程适配器解析；安装前再次检查目标指纹，避免覆盖手工修改。", false, false)}</p></div><strong>{artifacts.length}<small>{hs("项资产", false, false)}</small></strong></header>
+      <div className="skill-lib-toolbar"><label className="skill-lib-search"><Search size={17} /><input aria-label={ht("搜索 Skill")} value={query} onChange={event => setQuery(event.target.value)} placeholder={ht("搜索名称、简介、发布者或标签")} /></label><select aria-label={ht("兼容 Agent")} value={providerFilter} onChange={event => setProviderFilter(event.target.value as ProviderId | '')}><option value="">{hs("全部兼容 Agent", false, false)}</option><option value="codex">Codex</option><option value="workbuddy">WorkBuddy</option></select><select aria-label={ht("排序方式")} value={sortOrder} onChange={event => setSortOrder(event.target.value as 'asc' | 'desc')}><option value="asc">{hs("名称 A → Z", false, false)}</option><option value="desc">{hs("名称 Z → A", false, false)}</option></select></div>
+      <div className="skill-lib-category-tabs">{categories.map(item => <button type="button" key={item} className={category === item ? 'active' : ''} onClick={() => setCategory(item)}>{ht(categoryLabels[item])}</button>)}</div>
       <div className="skill-lib-browser-layout">
-        <div className="skill-lib-artifact-list"><small className="skill-lib-result-count">找到 {filteredArtifacts.length} 项</small>{filteredArtifacts.map(item => <button type="button" key={item.artifactId} className={`skill-lib-artifact-row ${selected?.artifactId === item.artifactId ? 'active' : ''}`} onClick={() => setSelectedId(item.artifactId)}><span className="skill-lib-artifact-icon">{item.kind === 'plugin' ? 'P' : 'S'}</span><span><strong>{item.identity.displayName}</strong><small>{item.version?.description || '暂无简介'}</small><em><span>{item.kind === 'plugin' ? '插件' : 'Skill'}</span><span>{item.identity.publisher}</span><span>{item.version?.declaredVersion}</span></em></span><RiskBadge findings={item.version?.riskFindings} /></button>)}{!filteredArtifacts.length && <div className="skill-lib-empty"><Search size={25} /><strong>没有匹配的 Skill</strong><span>换一个关键词或清除筛选条件。</span></div>}</div>
+        <div className="skill-lib-artifact-list"><small className="skill-lib-result-count">{hs("找到", false, true)}{filteredArtifacts.length} {hs("项", true, false)}</small>{filteredArtifacts.map(item => <button type="button" key={item.artifactId} className={`skill-lib-artifact-row ${selected?.artifactId === item.artifactId ? 'active' : ''}`} onClick={() => setSelectedId(item.artifactId)}><span className="skill-lib-artifact-icon">{item.kind === 'plugin' ? 'P' : 'S'}</span><span><strong>{item.identity.displayName}</strong><small>{item.version?.description || ht("暂无简介")}</small><em><span>{item.kind === 'plugin' ? ht("插件") : 'Skill'}</span><span>{item.identity.publisher}</span><span>{item.version?.declaredVersion}</span></em></span><RiskBadge findings={item.version?.riskFindings} /></button>)}{!filteredArtifacts.length && <div className="skill-lib-empty"><Search size={25} /><strong>{hs("没有匹配的 Skill", false, false)}</strong><span>{hs("换一个关键词或清除筛选条件。", false, false)}</span></div>}</div>
         {selected ? <aside className="skill-lib-detail">
           <div className="skill-lib-detail-top"><span className="skill-lib-kind">{selected.kind === 'plugin' ? 'PLUGIN' : 'SKILL'}</span><RiskBadge findings={selected.version?.riskFindings} /></div>
           <div className="skill-lib-detail-title"><span className="skill-lib-artifact-icon"><PackageCheck size={20} /></span><div><h3>{selected.identity.displayName}</h3><code>{selected.identity.name}</code></div></div>
           <p>{selected.version?.description}</p>
-          <div className="skill-lib-tag-area"><div><span><Tag size={14} />标签</span><small>{selected.tags.manualLocked ? '已人工锁定' : '主机确定性标签'}</small></div><p>{[...selected.tags.system, ...selected.tags.user].map(tag => <span key={tag}>{tag}</span>)}</p></div>
-          <dl className="skill-lib-detail-grid"><div><dt>版本</dt><dd>{selected.version?.declaredVersion}</dd></div><div><dt>文件</dt><dd>{selected.version?.fileCount}</dd></div><div><dt>大小</dt><dd>{formatBytes(selected.version?.totalBytes || 0)}</dd></div><div><dt>许可证</dt><dd>{selected.version?.license || '未声明'}</dd></div></dl>
-          <details className="skill-lib-integrity"><summary>来源与完整性 <ChevronDown size={15} /></summary><dl><div><dt>来源</dt><dd>{selected.version?.sourceType}</dd></div><div><dt>tree SHA-256</dt><dd>{selected.version?.treeSha256}</dd></div><div><dt>manifest SHA-256</dt><dd>{selected.version?.manifestSha256}</dd></div></dl></details>
-          <div className="skill-lib-install-targets"><h4>本地安装目标</h4>{(['codex', 'workbuddy', 'qclaw'] as ProviderId[]).map(providerId => {
+          <div className="skill-lib-tag-area"><div><span><Tag size={14} />{hs("标签", false, false)}</span><small>{selected.tags.manualLocked ? ht("已人工锁定") : ht("主机确定性标签")}</small></div><p>{[...selected.tags.system, ...selected.tags.user].map(tag => <span key={tag}>{tag}</span>)}</p></div>
+          <dl className="skill-lib-detail-grid"><div><dt>{hs("版本", false, false)}</dt><dd>{selected.version?.declaredVersion}</dd></div><div><dt>{hs("文件", false, false)}</dt><dd>{selected.version?.fileCount}</dd></div><div><dt>{hs("大小", false, false)}</dt><dd>{ht(formatBytes(selected.version?.totalBytes || 0))}</dd></div><div><dt>{hs("许可证", false, false)}</dt><dd>{selected.version?.license || ht("未声明")}</dd></div></dl>
+          <details className="skill-lib-integrity"><summary>{hs("来源与完整性", false, false)}<ChevronDown size={15} /></summary><dl><div><dt>{hs("来源", false, false)}</dt><dd>{selected.version?.sourceType}</dd></div><div><dt>tree SHA-256</dt><dd>{selected.version?.treeSha256}</dd></div><div><dt>manifest SHA-256</dt><dd>{selected.version?.manifestSha256}</dd></div></dl></details>
+          <div className="skill-lib-install-targets"><h4>{hs("本地安装目标", false, false)}</h4>{(['codex', 'workbuddy', 'qclaw'] as ProviderId[]).map(providerId => {
             const capability = snapshot?.providers.find(item => item.providerId === providerId);
             const installation = selected.installations.find(item => item.providerId === providerId && item.state !== 'uninstalled');
             const allowed = selected.kind === 'skill' && capability?.canInstallSkill && providerId !== 'qclaw';
-            return <div key={providerId} className="skill-lib-install-row"><span className={`skill-lib-agent-dot ${providerId}`}>{providerLabels[providerId][0]}</span><span><strong>{providerLabels[providerId]}</strong><small>{providerId === 'qclaw' ? '仅作为只读来源' : installation ? `状态：${installation.state}` : allowed ? '可安装到用户级持久目录' : capability?.reason || '不支持'}</small></span>{installation ? <div className="skill-lib-row-actions"><button type="button" title="重新检查目标库存" disabled={!!busy} onClick={() => void run('verify', () => invoke('verifyInstallation', { installationId: installation.installationId }), '已重新检查目标持久目录；仍需新会话触发验证。')}><Check size={15} /></button>{capability?.canRollback && <button type="button" title="预览并回滚" disabled={!!busy} onClick={() => void setMessage({ tone: 'info', text: '回滚必须基于有效备份与当前指纹；请在操作记录中确认后执行。' })}><RotateCcw size={15} /></button>}<button type="button" title="卸载受管版本" disabled={!!busy} onClick={() => void run('uninstall', () => invoke('uninstall', { installationId: installation.installationId }), '受管 Skill 已卸载，存档与恢复副本仍保留。')}><Trash2 size={15} /></button></div> : <button type="button" className="secondary compact" disabled={!allowed || !!busy} onClick={() => void preview(providerId)}>{busy === `preview-${providerId}` ? <LoaderCircle className="spin" size={14} /> : <Download size={14} />}{providerId === 'qclaw' ? '不可安装' : selected.kind === 'plugin' ? '插件暂缓' : '安装'}</button>}</div>;
+            return <div key={providerId} className="skill-lib-install-row"><span className={`skill-lib-agent-dot ${providerId}`}>{providerLabels[providerId][0]}</span><span><strong>{ht(providerLabels[providerId])}</strong><small>{providerId === 'qclaw' ? ht("仅作为只读来源") : installation ? hf("状态：{0}", [installation.state]) : allowed ? ht("可安装到用户级持久目录") : capability?.reason || ht("不支持")}</small></span>{installation ? <div className="skill-lib-row-actions"><button type="button" title={ht("重新检查目标库存")} disabled={!!busy} onClick={() => void run('verify', () => invoke('verifyInstallation', { installationId: installation.installationId }), '已重新检查目标持久目录；仍需新会话触发验证。')}><Check size={15} /></button>{capability?.canRollback && <button type="button" title={ht("预览并回滚")} disabled={!!busy} onClick={() => void setMessage({ tone: 'info', text: '回滚必须基于有效备份与当前指纹；请在操作记录中确认后执行。' })}><RotateCcw size={15} /></button>}<button type="button" title={ht("卸载受管版本")} disabled={!!busy} onClick={() => void run('uninstall', () => invoke('uninstall', { installationId: installation.installationId }), '受管 Skill 已卸载，存档与恢复副本仍保留。')}><Trash2 size={15} /></button></div> : <button type="button" className="secondary compact" disabled={!allowed || !!busy} onClick={() => void preview(providerId)}>{busy === `preview-${providerId}` ? <LoaderCircle className="spin" size={14} /> : <Download size={14} />}{providerId === 'qclaw' ? ht("不可安装") : selected.kind === 'plugin' ? ht("插件暂缓") : ht("安装")}</button>}</div>;
           })}</div>
           <section className="skill-lib-manual-install" aria-labelledby="skill-manual-install-title">
-            <div className="skill-lib-manual-heading"><div><h4 id="skill-manual-install-title">手动安装到其他 Agent</h4><p>适用于非 Codex / WorkBuddy 的本地 Agent。</p></div><span>独立管理</span></div>
-            {selected.kind === 'plugin' ? <div className="skill-lib-manual-unavailable"><Info size={15} />插件不能按目录手动安装；请按目标 Agent 的插件机制单独配置。</div> : <>
-              <label>教育管家只读存档路径</label>
-              <code className="skill-lib-manual-path" title={manualInfo?.archivePath}>{manualBusy === 'info' ? '正在读取路径…' : manualInfo?.archivePath || '路径暂不可用'}</code>
-              <div className="skill-lib-manual-actions"><button type="button" className="secondary" disabled={!manualInfo || !!manualBusy} onClick={() => void manualAction('copy')}><Copy size={14} />复制路径</button><button type="button" className="secondary" disabled={!manualInfo || !!manualBusy} onClick={() => void manualAction('open')}><FolderOpen size={14} />打开目录</button><button type="button" className="primary" disabled={!manualInfo || !!manualBusy} onClick={() => void manualAction('export')}>{manualBusy === 'export' || manualBusy === 'exporting' ? <LoaderCircle className="spin" size={14} /> : <FolderOutput size={14} />}{manualBusy === 'exporting' ? '正在复制校验…' : '导出安装副本'}</button></div>
-              <small>推荐导出副本后，在目标 Agent 中选择该副本目录。手动安装不会由教育管家自动验证、升级或卸载。</small>
-              {manualNotice && <div className={`notice skill-lib-manual-notice ${manualNotice.tone}`} role={manualNotice.tone === 'error' ? 'alert' : 'status'}>{manualNotice.text}</div>}
+            <div className="skill-lib-manual-heading"><div><h4 id="skill-manual-install-title">{hs("手动安装到其他 Agent", false, false)}</h4><p>{hs("适用于非 Codex / WorkBuddy 的本地 Agent。", false, false)}</p></div><span>{hs("独立管理", false, false)}</span></div>
+            {selected.kind === 'plugin' ? <div className="skill-lib-manual-unavailable"><Info size={15} />{hs("插件不能按目录手动安装；请按目标 Agent 的插件机制单独配置。", false, false)}</div> : <>
+              <label>{hs("教育管家只读存档路径", false, false)}</label>
+              <code className="skill-lib-manual-path" title={manualInfo?.archivePath}>{manualBusy === 'info' ? ht("正在读取路径…") : manualInfo?.archivePath || ht("路径暂不可用")}</code>
+              <div className="skill-lib-manual-actions"><button type="button" className="secondary" disabled={!manualInfo || !!manualBusy} onClick={() => void manualAction('copy')}><Copy size={14} />{hs("复制路径", false, false)}</button><button type="button" className="secondary" disabled={!manualInfo || !!manualBusy} onClick={() => void manualAction('open')}><FolderOpen size={14} />{hs("打开目录", false, false)}</button><button type="button" className="primary" disabled={!manualInfo || !!manualBusy} onClick={() => void manualAction('export')}>{manualBusy === 'export' || manualBusy === 'exporting' ? <LoaderCircle className="spin" size={14} /> : <FolderOutput size={14} />}{manualBusy === 'exporting' ? ht("正在复制校验…") : ht("导出安装副本")}</button></div>
+              <small>{hs("推荐导出副本后，在目标 Agent 中选择该副本目录。手动安装不会由教育管家自动验证、升级或卸载。", false, false)}</small>
+              {manualNotice && <div className={`notice skill-lib-manual-notice ${manualNotice.tone}`} role={manualNotice.tone === 'error' ? 'alert' : 'status'}>{ht(manualNotice.text)}</div>}
             </>}
           </section>
-          <div className="skill-lib-boundary"><LockKeyhole size={15} /><span>Renderer 只提交资产、版本、Agent 与安装计划 ID，不提交路径或命令。</span></div>
-          <button type="button" className="skill-lib-delete-archive" disabled={!!busy} onClick={() => setDeleteTarget(selected)}><Trash2 size={15} />删除此存档</button>
-        </aside> : <aside className="skill-lib-detail"><div className="skill-lib-empty"><Library size={26} /><strong>选择一个 Skill 查看详情</strong></div></aside>}
+          <div className="skill-lib-boundary"><LockKeyhole size={15} /><span>{hs("Renderer 只提交资产、版本、Agent 与安装计划 ID，不提交路径或命令。", false, false)}</span></div>
+          <button type="button" className="skill-lib-delete-archive" disabled={!!busy} onClick={() => setDeleteTarget(selected)}><Trash2 size={15} />{hs("删除此存档", false, false)}</button>
+        </aside> : <aside className="skill-lib-detail"><div className="skill-lib-empty"><Library size={26} /><strong>{hs("选择一个 Skill 查看详情", false, false)}</strong></div></aside>}
       </div>
     </div>}
     {plan && selected && <InstallDialog artifact={selected} plan={plan} busy={busy === 'install'} onClose={() => setPlan(null)} onConfirm={() => void confirmInstall()} />}

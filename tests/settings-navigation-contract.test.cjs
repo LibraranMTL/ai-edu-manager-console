@@ -1,15 +1,16 @@
+const { hostPresentationSource } = require('./helpers/host-presentation-source.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 
 const root = path.resolve(__dirname, '..');
-const renderer = fs.readFileSync(path.join(root, 'src', 'main.tsx'), 'utf8');
-const controlCenter = fs.readFileSync(path.join(root, 'src', 'GlobalAgentControlCenter.tsx'), 'utf8');
-const externalConnector = fs.readFileSync(path.join(root, 'src', 'ExternalAgentConnector.tsx'), 'utf8');
+const renderer = hostPresentationSource(fs.readFileSync(path.join(root, 'src', 'main.tsx'), 'utf8'));
+const controlCenter = hostPresentationSource(fs.readFileSync(path.join(root, 'src', 'GlobalAgentControlCenter.tsx'), 'utf8'));
+const externalConnector = hostPresentationSource(fs.readFileSync(path.join(root, 'src', 'ExternalAgentConnector.tsx'), 'utf8'));
 const styles = fs.readFileSync(path.join(root, 'src', 'styles.css'), 'utf8');
-const cloudAdmin = fs.readFileSync(path.join(root, 'cloud-report-web', 'src', 'main.tsx'), 'utf8');
-const cloudPanel = fs.readFileSync(path.join(root, 'src', 'CloudDocumentsPanel.tsx'), 'utf8');
+const cloudAdmin = hostPresentationSource(fs.readFileSync(path.join(root, 'cloud-report-web', 'src', 'main.tsx'), 'utf8'));
+const cloudPanel = hostPresentationSource(fs.readFileSync(path.join(root, 'src', 'CloudDocumentsPanel.tsx'), 'utf8'));
 
 test('basic settings does not duplicate the Agent adapter registry', () => {
   assert.doesNotMatch(renderer, /<strong>\{t\('settings\.agentAdapters'\)\}<\/strong>/);

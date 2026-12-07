@@ -1,9 +1,10 @@
+const { hostPresentationSource } = require('./helpers/host-presentation-source.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'main.tsx'), 'utf8');
+const source = hostPresentationSource(fs.readFileSync(path.join(__dirname, '..', 'src', 'main.tsx'), 'utf8'));
 const mainProcess = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.cjs'), 'utf8');
 
 test('saving a student is the single local workspace initialization entry', () => {

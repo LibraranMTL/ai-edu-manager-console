@@ -12,6 +12,7 @@ if (candidateCode && (!process.env.EDU_WINDOWS_CANDIDATE_TAG || !Number.isSafeIn
 export default defineConfig({
   base: './',
   build: {
+    commonjsOptions: { include: [/node_modules/, /shared[\\/]host-ui-localization\.cjs$/] },
     rollupOptions: {
       output: {
         manualChunks(id) {

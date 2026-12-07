@@ -1,3 +1,4 @@
+const { hostPresentationSource } = require('./helpers/host-presentation-source.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -10,7 +11,7 @@ function read(relativePath) {
 }
 
 test('collaboration UI exposes role-neutral device trust, exact student mapping, inbox and recovery controls', () => {
-  const ui = read('src/main.tsx');
+  const ui = hostPresentationSource(read('src/main.tsx'));
   const preload = read('electron/preload.cjs');
   const main = read('electron/main.cjs');
 
@@ -84,7 +85,7 @@ test('collaboration UI exposes role-neutral device trust, exact student mapping,
 });
 
 test('collaboration pairing renders device-first guidance and actionable result feedback', () => {
-  const ui = read('src/main.tsx');
+  const ui = hostPresentationSource(read('src/main.tsx'));
   const styles = read('src/styles.css');
 
   assert.match(ui, /collaboration-pairing-wizard/);
@@ -104,9 +105,9 @@ test('collaboration pairing renders device-first guidance and actionable result 
 });
 
 test('collaboration UI explains privacy-preserving statistics and controlled exchange scope', () => {
-  const ui = read('src/main.tsx');
+  const ui = hostPresentationSource(read('src/main.tsx'));
 
   assert.match(ui, /仅共享数量、处理状态和更新时间，不共享文件名、路径或内容/);
   assert.match(ui, /不同步本机索引、运行锁或 Agent 缓存/);
-  assert.match(ui, /共享 .* 的资料统计/);
+  assert.match(ui, /共享\s*.*\s*的资料统计/);
 });

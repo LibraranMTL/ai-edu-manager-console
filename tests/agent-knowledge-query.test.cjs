@@ -1,3 +1,4 @@
+const { hostPresentationSource } = require('./helpers/host-presentation-source.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -154,7 +155,7 @@ test('D4-B P0-P1 is wired to ordinary QA, authenticated Agent API and lazy diagn
   const root = path.join(__dirname, '..');
   const main = fs.readFileSync(path.join(root, 'electron', 'main.cjs'), 'utf8');
   const preload = fs.readFileSync(path.join(root, 'electron', 'preload.cjs'), 'utf8');
-  const ui = fs.readFileSync(path.join(root, 'src', 'main.tsx'), 'utf8');
+  const ui = hostPresentationSource(fs.readFileSync(path.join(root, 'src', 'main.tsx'), 'utf8'));
   const localCheck = main.indexOf('if (!args.forceRemote || args.localOnly)');
   const bindingResolution = main.indexOf('resolveRemoteArchiveBinding(scopeType, localScopeId', localCheck);
   assert.ok(localCheck >= 0 && bindingResolution > localCheck, 'local knowledge must be checked before collaboration endpoint resolution');

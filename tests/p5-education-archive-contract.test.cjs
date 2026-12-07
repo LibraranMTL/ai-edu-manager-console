@@ -1,3 +1,4 @@
+const { hostPresentationSource } = require('./helpers/host-presentation-source.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -6,7 +7,7 @@ const test = require('node:test');
 const root = path.resolve(__dirname, '..');
 const main = fs.readFileSync(path.join(root, 'electron', 'main.cjs'), 'utf8');
 const preload = fs.readFileSync(path.join(root, 'electron', 'preload.cjs'), 'utf8');
-const ui = fs.readFileSync(path.join(root, 'src', 'main.tsx'), 'utf8');
+const ui = hostPresentationSource(fs.readFileSync(path.join(root, 'src', 'main.tsx'), 'utf8'));
 
 test('growth and formal report changes coalesce into an idempotent archive version', () => {
   assert.match(main, /scheduleEducationArchiveVersion\(normalized\.id\)/);
@@ -49,7 +50,7 @@ test('education archive browser supports search and modified-date sorting', () =
   assert.match(ui, /最早更新优先/);
   assert.match(ui, /archiveSearch\.trim\(\)\.toLocaleLowerCase/);
   assert.match(ui, /archiveDateSort === 'modified-desc'/);
-  assert.match(ui, /显示 \{filteredMarkdownFiles\.length\}/);
+  assert.match(ui, /显示\s*\{filteredMarkdownFiles\.length\}/);
   assert.match(main, /summarizeArchiveContentHealth\(inspectedFiles\)/);
   assert.match(ui, /当前档案是占位模板/);
   assert.match(preload, /readMarkdownFile\(studentId, documentId\)/);

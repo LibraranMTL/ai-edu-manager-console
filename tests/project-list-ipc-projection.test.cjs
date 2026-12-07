@@ -1,3 +1,4 @@
+const { hostPresentationSource } = require('./helpers/host-presentation-source.cjs');
 'use strict';
 
 const test = require('node:test');
@@ -76,7 +77,7 @@ test('bounded project IPC response reports measured size without returning overs
 });
 
 test('renderer exposes a distinct project-list load error instead of presenting an empty list', () => {
-  const ui = fs.readFileSync(path.join(root, 'src', 'main.tsx'), 'utf8');
+  const ui = hostPresentationSource(fs.readFileSync(path.join(root, 'src', 'main.tsx'), 'utf8'));
   assert.match(ui, /const \[projectListError, setProjectListError\]/);
   assert.match(ui, /result\.code === 'project_ipc_payload_too_large'/);
   assert.match(ui, /项目列表载荷过大/);

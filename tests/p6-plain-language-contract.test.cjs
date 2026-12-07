@@ -1,11 +1,12 @@
+const { hostPresentationSource } = require('./helpers/host-presentation-source.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 
 const root = path.resolve(__dirname, '..');
-const main = fs.readFileSync(path.join(root, 'src', 'main.tsx'), 'utf8');
-const digestCard = fs.readFileSync(path.join(root, 'src', 'DigestStatusCard.tsx'), 'utf8');
+const main = hostPresentationSource(fs.readFileSync(path.join(root, 'src', 'main.tsx'), 'utf8'));
+const digestCard = hostPresentationSource(fs.readFileSync(path.join(root, 'src', 'DigestStatusCard.tsx'), 'utf8'));
 
 test('daily digest card uses plain-language states and keeps diagnostics folded', () => {
   const ordinary = digestCard.slice(0, digestCard.indexOf('{advancedActions &&'));

@@ -1,3 +1,4 @@
+const { hostPresentationSource } = require('./helpers/host-presentation-source.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -7,8 +8,8 @@ const root = path.resolve(__dirname, '..');
 const preload = fs.readFileSync(path.join(root, 'electron', 'preload.cjs'), 'utf8');
 const main = fs.readFileSync(path.join(root, 'electron', 'main.cjs'), 'utf8');
 const renderer = [
-  fs.readFileSync(path.join(root, 'src', 'main.tsx'), 'utf8'),
-  fs.readFileSync(path.join(root, 'src', 'AssetCenterPanel.tsx'), 'utf8'),
+  hostPresentationSource(fs.readFileSync(path.join(root, 'src', 'main.tsx'), 'utf8')),
+  hostPresentationSource(fs.readFileSync(path.join(root, 'src', 'AssetCenterPanel.tsx'), 'utf8')),
 ].join('\n');
 
 const routes = [

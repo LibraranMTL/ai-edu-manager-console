@@ -1,3 +1,4 @@
+const { hostPresentationSource } = require('./helpers/host-presentation-source.cjs');
 'use strict';
 
 const assert = require('node:assert/strict');
@@ -9,7 +10,7 @@ const root = path.join(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 
 test('cloud settings are split into four user-facing secondary pages with selectable upload scope', () => {
-  const panel = read('src/CloudDocumentsPanel.tsx');
+  const panel = hostPresentationSource(read('src/CloudDocumentsPanel.tsx'));
   for (const label of ['上传与下载设置', '同步结果', '外部 Agent 云端访问', '云端成果收件箱', 'Windows主机下载许可', '授权上传学情资料', '已下载的本机副本']) {
     assert.match(panel, new RegExp(label));
   }
@@ -30,7 +31,7 @@ test('cloud settings are split into four user-facing secondary pages with select
 });
 
 test('upload scope save is available before enrollment and preserves the returned selection', () => {
-  const panel = read('src/CloudDocumentsPanel.tsx');
+  const panel = hostPresentationSource(read('src/CloudDocumentsPanel.tsx'));
   const saveButton = panel.indexOf('>保存选择</button>');
   const configuredOnlyStatus = panel.indexOf('{uploadStatus.configured && <>', saveButton);
   assert.ok(saveButton > 0);
@@ -40,9 +41,9 @@ test('upload scope save is available before enrollment and preserves the returne
 });
 
 test('cloud page loading is conditional and inbox listing does not force synchronous recovery', () => {
-  const panel = read('src/CloudDocumentsPanel.tsx');
+  const panel = hostPresentationSource(read('src/CloudDocumentsPanel.tsx'));
   const main = read('electron/main.cjs');
-  const renderer = read('src/main.tsx');
+  const renderer = hostPresentationSource(read('src/main.tsx'));
   assert.match(panel, /page !== 'results'/);
   assert.match(panel, /page === 'inbox'.*refreshInbox\(false\)/);
   assert.match(panel, /Promise\.allSettled/);

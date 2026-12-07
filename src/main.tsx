@@ -1,3 +1,4 @@
+import { ht, hf, hs, useHostUiLocale, setHostUiLocale, hostUiReady, defaultHostUiLocale, isNativeWindowsHost } from './host-ui-locale';
 import React, { useEffect, useMemo, useState } from 'react';
 const HostLearningWorkflow = React.lazy(() => import('./HostLearningWorkflow').then(m => ({ default: m.HostLearningWorkflow })));
 import { createRoot } from 'react-dom/client';
@@ -94,7 +95,8 @@ const LearningWorkbenchPanel = React.lazy(() => import('./LearningWorkbenchPanel
 const LearningCompanionPanel = React.lazy(() => import('./LearningCompanionPanel').then(module => ({ default: module.LearningCompanionPanel })));
 
 function MarkdownView(props: { content: string; onMermaidNodeClick?: (nodeId: string) => boolean | void }) {
-  return <React.Suspense fallback={<article className="markdown-content"><div className="md-space" />正在加载内容…</article>}>
+  useHostUiLocale();
+  return <React.Suspense fallback={<article className="markdown-content"><div className="md-space" />{hs("正在加载内容…", false, false)}</article>}>
     <MarkdownViewChunk {...props} />
   </React.Suspense>;
 }
@@ -628,6 +630,7 @@ const ProjectStudentBindingEditor = memo(function ProjectStudentBindingEditor({
   highlighted,
   onSave,
 }: ProjectStudentBindingEditorProps) {
+  useHostUiLocale();
   const savedKey = savedStudentIds.join('|');
   const [draftStudentIds, setDraftStudentIds] = useState<string[]>(() => savedStudentIds.map(String));
   useEffect(() => {
@@ -647,8 +650,8 @@ const ProjectStudentBindingEditor = memo(function ProjectStudentBindingEditor({
   return (
     <section className={`material-source-panel project-participants-panel ${highlighted ? 'audit-locate-highlight' : ''}`} data-project-action-target="students" tabIndex={-1}>
       <div className="mini-heading">
-        <strong>项目绑定学生</strong>
-        <span>学习项目支持绑定多个学生。可连续选择，点击一次保存后同步绑定索引；不会覆盖已经手工修改过的 AGENT.md。</span>
+        <strong>{hs("项目绑定学生", false, false)}</strong>
+        <span>{hs("学习项目支持绑定多个学生。可连续选择，点击一次保存后同步绑定索引；不会覆盖已经手工修改过的 AGENT.md。", false, false)}</span>
       </div>
       <div className="student-checkbox-list">
         {students.map((student) => (
@@ -657,14 +660,14 @@ const ProjectStudentBindingEditor = memo(function ProjectStudentBindingEditor({
             <span>{student.name}</span>
           </label>
         ))}
-        {students.length === 0 && <div className="empty-state compact">暂无学生可绑定。</div>}
+        {students.length === 0 && <div className="empty-state compact">{hs("暂无学生可绑定。", false, false)}</div>}
       </div>
       <div className="actions compact-actions project-student-save-actions">
         <button className="primary compact" disabled={!selectionChanged || busy} onClick={() => void onSave(draftStudentIds)}>
-          <CheckCircle2 size={16} />{busy ? '正在保存…' : `保存绑定（${draftStudentIds.length}）`}
+          <CheckCircle2 size={16} />{busy ? ht("正在保存…") : hf("保存绑定（{0}）", [draftStudentIds.length])}
         </button>
-        <button className="secondary compact" disabled={!selectionChanged || busy} onClick={() => setDraftStudentIds(savedStudentIds.map(String))}>撤销选择</button>
-        <small className="inline-hint">{selectionChanged ? `待保存：${draftNames.join('、') || '不绑定学生'}` : `当前绑定：${savedStudentNames.join('、') || '未绑定学生'}`}</small>
+        <button className="secondary compact" disabled={!selectionChanged || busy} onClick={() => setDraftStudentIds(savedStudentIds.map(String))}>{hs("撤销选择", false, false)}</button>
+        <small className="inline-hint">{selectionChanged ? hf("待保存：{0}", [draftNames.join('、') || ht("不绑定学生")]) : hf("当前绑定：{0}", [savedStudentNames.join('、') || ht("未绑定学生")])}</small>
       </div>
     </section>
   );
@@ -2811,7 +2814,7 @@ const initSchemaVersion = 1;
 const developmentWindowsPreview = import.meta.env.DEV
   && new URLSearchParams(window.location.search).get('platform') === 'windows';
 const defaultStorageConfig: StorageConfig = {
-  platform: developmentWindowsPreview ? 'windows' : 'android',
+  platform: developmentWindowsPreview || isNativeWindowsHost() ? 'windows' : 'android',
   baseDir: developmentWindowsPreview ? 'D:\\学生资料' : 'Downloads/AI教育管家/学生资料',
   usesAbsolutePaths: developmentWindowsPreview,
   pathSeparator: developmentWindowsPreview ? '\\' : '/',
@@ -4497,6 +4500,7 @@ function captureArchiveLabel(status = '') {
 }
 
 const CaptureTimelineThumbnail = memo(function CaptureTimelineThumbnail({ event }: { event: CaptureTimelineEvent }) {
+  useHostUiLocale();
   const [dataUrl, setDataUrl] = useState('');
   const [shouldLoad, setShouldLoad] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -4537,25 +4541,26 @@ const CaptureTimelineThumbnail = memo(function CaptureTimelineThumbnail({ event 
   return (
     <div className="capture-timeline-thumbnail" ref={rootRef}>
       {dataUrl
-        ? <img src={dataUrl} alt={`${new Date(event.occurredAt).toLocaleTimeString('zh-CN')} 采集画面`} loading="lazy" />
-        : <div className="placeholder"><Camera size={22} /><span>{event.thumbnailAvailable ? '进入可视区域后加载' : '缩略图处理中'}</span></div>}
+        ? <img src={dataUrl} alt={hf("{0} 采集画面", [new Date(event.occurredAt).toLocaleTimeString('zh-CN')])} loading="lazy" />
+        : <div className="placeholder"><Camera size={22} /><span>{event.thumbnailAvailable ? ht("进入可视区域后加载") : ht("缩略图处理中")}</span></div>}
     </div>
   );
 });
 
 const CaptureTimelineCard = memo(function CaptureTimelineCard({ event, onOpen }: { event: CaptureTimelineEvent; onOpen: (event: CaptureTimelineEvent) => void }) {
+  useHostUiLocale();
   return (
     <article className="capture-timeline-card">
       <time>{new Date(event.occurredAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</time>
       <CaptureTimelineThumbnail event={event} />
       <div className="capture-timeline-detail">
         <div>
-          <strong>{event.highlighted ? '重点画面' : captureReasonLabel(event.reason)}</strong>
-          <span className={`status-badge ${event.archiveStatus || 'candidate'}`}>{captureArchiveLabel(event.archiveStatus)}</span>
+          <strong>{event.highlighted ? ht("重点画面") : ht(captureReasonLabel(event.reason))}</strong>
+          <span className={`status-badge ${event.archiveStatus || 'candidate'}`}>{ht(captureArchiveLabel(event.archiveStatus))}</span>
         </div>
-        <p>{event.sourceName || '屏幕采集'}{event.projectName ? ` · ${event.projectName}` : ''}{event.courseName ? ` · ${event.courseName}` : ''}</p>
-        <small>{event.filename || event.id}{typeof event.difference === 'number' ? ` · 画面变化 ${Math.round(event.difference * 100)}%` : ''}</small>
-        <button className="secondary compact" onClick={() => onOpen(event)}><ExternalLink size={15} />打开原图</button>
+        <p>{event.sourceName || ht("屏幕采集")}{event.projectName ? ` · ${event.projectName}` : ''}{event.courseName ? ` · ${event.courseName}` : ''}</p>
+        <small>{event.filename || event.id}{typeof event.difference === 'number' ? hf(" · 画面变化 {0}%", [Math.round(event.difference * 100)]) : ''}</small>
+        <button className="secondary compact" onClick={() => onOpen(event)}><ExternalLink size={15} />{hs("打开原图", false, false)}</button>
       </div>
     </article>
   );
@@ -4603,15 +4608,16 @@ const CaptureActivityTimeline = memo(function CaptureActivityTimeline({ activiti
   selectedSegmentId?: string;
   onSelect: (segmentId: string) => void;
 }) {
+  useHostUiLocale();
   const valid = activities.filter((item) => captureTimelineDateValue(item.startAt) > 0 && captureTimelineDateValue(item.endAt) > 0);
-  if (!valid.length) return <div className="capture-activity-empty">暂无可绘制的活动覆盖区间。</div>;
+  if (!valid.length) return <div className="capture-activity-empty">{hs("暂无可绘制的活动覆盖区间。", false, false)}</div>;
   const start = Math.min(...valid.map((item) => captureTimelineDateValue(item.startAt)));
   const end = Math.max(...valid.map((item) => captureTimelineDateValue(item.endAt)), start + 60_000);
   const span = Math.max(60_000, end - start);
   return (
     <div className="capture-activity-timeline">
       <div className="capture-activity-axis"><span>{new Date(start).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}</span><span>{new Date(end).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}</span></div>
-      <svg className="capture-activity-track" viewBox="0 0 1000 54" role="list" aria-label="活动时间线" preserveAspectRatio="none">
+      <svg className="capture-activity-track" viewBox="0 0 1000 54" role="list" aria-label={ht("活动时间线")} preserveAspectRatio="none">
         <rect className="capture-activity-track-background" x="1" y="1" width="998" height="52" rx="8" />
         {valid.map((item) => {
           const left = Math.max(0, (captureTimelineDateValue(item.startAt) - start) / span * 1000);
@@ -4629,19 +4635,20 @@ const CaptureActivityTimeline = memo(function CaptureActivityTimeline({ activiti
             >
               <title>{`${item.label} · ${captureMinutesLabel(item.durationMinutes)} · ${captureConfidenceLabel(item.confidence)}`}</title>
               <rect x={left} y="5" width={width} height="44" rx="6" fill={captureActivityColor(item.activityType)} />
-              {width >= 72 && <text x={left + width / 2} y="32" textAnchor="middle">{item.label}</text>}
+              {width >= 72 && <text x={left + width / 2} y="32" textAnchor="middle">{ht(item.label)}</text>}
             </g>
           );
         })}
       </svg>
-      <small className="capture-activity-axis-note">条带之间的空白表示未观察区间；点击条带可定位活动段和原始证据。</small>
+      <small className="capture-activity-axis-note">{hs("条带之间的空白表示未观察区间；点击条带可定位活动段和原始证据。", false, false)}</small>
     </div>
   );
 });
 
 const CaptureActivityPie = memo(function CaptureActivityPie({ shares }: { shares: CaptureActivityShare[] }) {
+  useHostUiLocale();
   const valid = shares.filter((item) => Number(item.share || 0) > 0);
-  if (!valid.length) return <div className="capture-activity-empty">暂无可计算的活动时长占比。</div>;
+  if (!valid.length) return <div className="capture-activity-empty">{hs("暂无可计算的活动时长占比。", false, false)}</div>;
   let cursor = 0;
   const slices = valid.map((item) => {
     const start = cursor;
@@ -4650,17 +4657,17 @@ const CaptureActivityPie = memo(function CaptureActivityPie({ shares }: { shares
   });
   return (
     <div className="capture-activity-pie-layout">
-      <svg className="capture-activity-pie" viewBox="0 0 120 120" role="img" aria-label="活动时长占比饼图">
-        <title>活动时长占比</title>
+      <svg className="capture-activity-pie" viewBox="0 0 120 120" role="img" aria-label={ht("活动时长占比饼图")}>
+        <title>{hs("活动时长占比", false, false)}</title>
         {slices.length === 1
           ? <circle cx="60" cy="60" r="48" fill={captureActivityColor(slices[0].activityType)} />
-          : slices.map((slice) => <path key={slice.activityType} d={capturePiePath(60, 60, 48, slice.start, slice.end)} fill={captureActivityColor(slice.activityType)} stroke="#fff" strokeWidth="1.5"><title>{slice.label} {Math.round(slice.share * 100)}%</title></path>)}
+          : slices.map((slice) => <path key={slice.activityType} d={capturePiePath(60, 60, 48, slice.start, slice.end)} fill={captureActivityColor(slice.activityType)} stroke="#fff" strokeWidth="1.5"><title>{ht(slice.label)} {Math.round(slice.share * 100)}%</title></path>)}
         <circle cx="60" cy="60" r="22" fill="var(--surface, #fff)" />
       </svg>
       <div className="capture-activity-legend">
         {valid.map((item) => <div className="capture-activity-legend-item" key={item.activityType}>
           <i style={{ backgroundColor: captureActivityColor(item.activityType) }} />
-          <span><strong>{item.label}</strong><small>{Math.round(Number(item.share || 0) * 100)}% · {captureMinutesLabel(item.durationMinutes)}</small></span>
+          <span><strong>{ht(item.label)}</strong><small>{Math.round(Number(item.share || 0) * 100)}% · {ht(captureMinutesLabel(item.durationMinutes))}</small></span>
         </div>)}
       </div>
     </div>
@@ -4684,6 +4691,7 @@ function captureTimelineKnowledgeLabel(segment: CaptureTimelineSegment) {
 }
 
 const CaptureTimelineSegmentCard = memo(function CaptureTimelineSegmentCard({ segment, onOpen }: { segment: CaptureTimelineSegment; onOpen: (event: CaptureTimelineEvent) => void }) {
+  useHostUiLocale();
   const [expanded, setExpanded] = useState(false);
   const evidence = expanded ? (segment.keyEvents || []).slice(0, 6) : [];
   const summary = segment.observationStatus === 'accepted'
@@ -4700,34 +4708,34 @@ const CaptureTimelineSegmentCard = memo(function CaptureTimelineSegmentCard({ se
       </div>
       <div className="capture-timeline-segment-body">
         <div className="capture-timeline-segment-heading">
-          <strong>{segment.topic || captureTimelineCategoryLabel(segment.category)}</strong>
-          <span className={`status-badge ${segment.archiveStatus || 'candidate'}`}>{captureArchiveLabel(segment.archiveStatus)}</span>
+          <strong>{segment.topic || ht(captureTimelineCategoryLabel(segment.category))}</strong>
+          <span className={`status-badge ${segment.archiveStatus || 'candidate'}`}>{ht(captureArchiveLabel(segment.archiveStatus))}</span>
         </div>
         <div className="capture-timeline-segment-meta">
-          <span>{captureTimelineCategoryLabel(segment.category)}</span>
-          <span>{captureTimelineRecognitionLabel(segment.recognitionStatus)}</span>
-          <span>{captureTimelineKnowledgeLabel(segment)}</span>
-          {typeof segment.durationMs === 'number' && <span>{captureMinutesLabel(segment.durationMs / 60_000)} · {captureConfidenceLabel(segment.durationConfidence)}</span>}
-          <span>{segment.keyEvents?.length || 0} 个关键证据</span>
+          <span>{ht(captureTimelineCategoryLabel(segment.category))}</span>
+          <span>{ht(captureTimelineRecognitionLabel(segment.recognitionStatus))}</span>
+          <span>{ht(captureTimelineKnowledgeLabel(segment))}</span>
+          {typeof segment.durationMs === 'number' && <span>{ht(captureMinutesLabel(segment.durationMs / 60_000))} · {ht(captureConfidenceLabel(segment.durationConfidence))}</span>}
+          <span>{segment.keyEvents?.length || 0} {hs("个关键证据", true, false)}</span>
         </div>
         <p>{summary}</p>
         {segment.observationStatus === 'accepted' ? (
           <div className="capture-timeline-formal-result">
-            {(segment.observation?.attempts || []).length > 0 && <span>尝试：{segment.observation!.attempts!.join('；')}</span>}
-            {segment.observation?.obstacle && <span>障碍：{segment.observation.obstacle}</span>}
-            {segment.observation?.difficultyOrChange && <span>变化：{segment.observation.difficultyOrChange}</span>}
-            {segment.observation?.observedOutcome && <span>产出：{segment.observation.observedOutcome}</span>}
-            {segment.observation?.reason && <span>明确原因：{segment.observation.reason}</span>}
+            {(segment.observation?.attempts || []).length > 0 && <span>{hs("尝试：", false, true)}{segment.observation!.attempts!.join('；')}</span>}
+            {segment.observation?.obstacle && <span>{hs("障碍：", false, true)}{segment.observation.obstacle}</span>}
+            {segment.observation?.difficultyOrChange && <span>{hs("变化：", false, true)}{segment.observation.difficultyOrChange}</span>}
+            {segment.observation?.observedOutcome && <span>{hs("产出：", false, true)}{segment.observation.observedOutcome}</span>}
+            {segment.observation?.reason && <span>{hs("明确原因：", false, true)}{segment.observation.reason}</span>}
           </div>
         ) : null}
-        {segment.observationStatus === 'candidate_unverified' && <small>活动观察尚未取得可信的图片读取或其他来源证明，暂不作为正式时间线结论。</small>}
-        {segment.observationStatus !== 'accepted' && segment.recognitionStatus !== 'pending_digest' && Number(segment.confidence || 0) < 0.6 ? <small>低置信度：当前仅作为候选观察，系统会在后台自动继续识别。</small> : null}
-        {segment.observationStatus === 'accepted' && segment.visualSummary ? <small>视觉补充：{segment.visualSummary}</small> : null}
-        {(segment.knowledgeConcepts || []).length ? <small>关联知识：{segment.knowledgeConcepts!.join('、')}</small> : null}
-        {segment.knowledgeState === 'candidate_observation' && <small>候选观察：正式知识状态和指导响应将在资料自动消化并校验后补充。</small>}
+        {segment.observationStatus === 'candidate_unverified' && <small>{hs("活动观察尚未取得可信的图片读取或其他来源证明，暂不作为正式时间线结论。", false, false)}</small>}
+        {segment.observationStatus !== 'accepted' && segment.recognitionStatus !== 'pending_digest' && Number(segment.confidence || 0) < 0.6 ? <small>{hs("低置信度：当前仅作为候选观察，系统会在后台自动继续识别。", false, false)}</small> : null}
+        {segment.observationStatus === 'accepted' && segment.visualSummary ? <small>{hs("视觉补充：", false, true)}{segment.visualSummary}</small> : null}
+        {(segment.knowledgeConcepts || []).length ? <small>{hs("关联知识：", false, true)}{segment.knowledgeConcepts!.join('、')}</small> : null}
+        {segment.knowledgeState === 'candidate_observation' && <small>{hs("候选观察：正式知识状态和指导响应将在资料自动消化并校验后补充。", false, false)}</small>}
         {segment.knowledgeStateChange && (
           <div className="capture-timeline-formal-result">
-            <strong>知识状态</strong>
+            <strong>{hs("知识状态", false, false)}</strong>
             <span>{typeof segment.knowledgeStateChange === 'string'
               ? segment.knowledgeStateChange
               : segment.knowledgeStateChange.summary || [segment.knowledgeStateChange.previous, segment.knowledgeStateChange.current].filter(Boolean).join(' → ')}</span>
@@ -4735,12 +4743,12 @@ const CaptureTimelineSegmentCard = memo(function CaptureTimelineSegmentCard({ se
         )}
         {(segment.guidanceResponses || []).length > 0 && (
           <div className="capture-timeline-formal-result">
-            <strong>指导响应</strong>
-            {(segment.guidanceResponses || []).map((guidance, index) => <span key={`${segment.segmentId}-guidance-${index}`}>{guidance.text}{guidance.evidenceRefs?.length ? `（依据本段 ${guidance.evidenceRefs.length} 项证据）` : ''}</span>)}
+            <strong>{hs("指导响应", false, false)}</strong>
+            {(segment.guidanceResponses || []).map((guidance, index) => <span key={`${segment.segmentId}-guidance-${index}`}>{guidance.text}{guidance.evidenceRefs?.length ? hf("（依据本段 {0} 项证据）", [guidance.evidenceRefs.length]) : ''}</span>)}
           </div>
         )}
         <button className="secondary compact" onClick={() => setExpanded((current) => !current)}>
-          {expanded ? '收起证据' : '查看证据'}
+          {expanded ? ht("收起证据") : ht("查看证据")}
         </button>
         {expanded && (
           <div className="capture-timeline-segment-evidence">
@@ -4749,10 +4757,10 @@ const CaptureTimelineSegmentCard = memo(function CaptureTimelineSegmentCard({ se
                 <CaptureTimelineThumbnail event={event} />
                 <div>
                   <time>{new Date(event.occurredAt).toLocaleTimeString('zh-CN')}</time>
-                  <button className="secondary compact" onClick={() => onOpen(event)}><ExternalLink size={14} />打开原图</button>
+                  <button className="secondary compact" onClick={() => onOpen(event)}><ExternalLink size={14} />{hs("打开原图", false, false)}</button>
                 </div>
               </div>
-            )) : <div className="capture-timeline-empty">关键证据暂不可用；活动摘要和其他活动段不受影响。</div>}
+            )) : <div className="capture-timeline-empty">{hs("关键证据暂不可用；活动摘要和其他活动段不受影响。", false, false)}</div>}
           </div>
         )}
       </div>
@@ -4845,7 +4853,7 @@ function saveTheme(theme: ThemeName) {
 
 function loadLanguage() {
   const value = localStorage.getItem(languageStorageKey) as LanguageCode | null;
-  return languageOptions.some((item) => item.id === value) ? (value as LanguageCode) : 'zh-CN';
+  return languageOptions.some((item) => item.id === value) ? (value as LanguageCode) : defaultHostUiLocale() as LanguageCode;
 }
 
 function saveLanguage(language: LanguageCode) {
@@ -6081,31 +6089,32 @@ const AgentMemorySessionRow = memo(function AgentMemorySessionRow({
   onManage: (session: AgentMemorySession, action: 'trash' | 'restore' | 'delete') => void;
   onClearEmpty: (sessionId: string) => void;
 }) {
+  useHostUiLocale();
   return (
     <div className="candidate-row">
-      <input type="checkbox" style={{ width: 20, height: 20 }} aria-label={`选择会话：${session.title || session.sessionId}`} checked={checked}
+      <input type="checkbox" style={{ width: 20, height: 20 }} aria-label={hf("选择会话：{0}", [session.title || session.sessionId])} checked={checked}
         disabled={busy || !canSelectCapturedSession(session)} onChange={() => onToggle(session.sessionId)} />
       <div className="candidate-main">
-        <strong>{session.title || session.summary?.objective || '授权 Agent 会话'}</strong>
-        <span>{agentToolProfiles[session.agentId as AgentToolId]?.name || session.agentId} · {session.materialLifecycleStatus === 'trashed' ? '回收站' : session.status === 'active' ? '采集中' : session.conversationReceipt ? '已保存到对话资料箱' : session.status === 'completed' ? '已结束' : session.status === 'failed' ? '采集失败' : '已取消'}</span>
-        <small>{session.updatedAt ? formatDateTime(session.updatedAt) : '时间未知'}{session.projectId ? ` · 项目 ${session.projectId}` : ''}</small>
-        <small>{session.messages?.length ?? 0} 条授权消息{session.conversationReceipt?.message ? ` · ${session.conversationReceipt.message}` : ''}</small>
-        {session.conversationReceipt?.assetId && <small>资料投递 {session.materialDependencies?.deliveryCount ?? 0} 次 · 知识候选 {session.materialDependencies?.candidateCount ?? 0} 条{Number(session.materialDependencies?.deliveryCount || 0) > 0 ? ' · 已投递会话仍保留' : ''}</small>}
+        <strong>{session.title || session.summary?.objective || ht("授权 Agent 会话")}</strong>
+        <span>{agentToolProfiles[session.agentId as AgentToolId]?.name || session.agentId} · {session.materialLifecycleStatus === 'trashed' ? ht("回收站") : session.status === 'active' ? ht("采集中") : session.conversationReceipt ? ht("已保存到对话资料箱") : session.status === 'completed' ? ht("已结束") : session.status === 'failed' ? ht("采集失败") : ht("已取消")}</span>
+        <small>{session.updatedAt ? ht(formatDateTime(session.updatedAt)) : ht("时间未知")}{session.projectId ? hf(" · 项目 {0}", [session.projectId]) : ''}</small>
+        <small>{session.messages?.length ?? 0} {hs("条授权消息", true, true)}{session.conversationReceipt?.message ? ` · ${session.conversationReceipt.message}` : ''}</small>
+        {session.conversationReceipt?.assetId && <small>{hs("资料投递", false, true)}{session.materialDependencies?.deliveryCount ?? 0} {hs("次 · 知识候选", true, true)}{session.materialDependencies?.candidateCount ?? 0} {hs("条", true, true)}{Number(session.materialDependencies?.deliveryCount || 0) > 0 ? ht(" · 已投递会话仍保留") : ''}</small>}
         {Number(session.materialDependencies?.deliveryCount || 0) > 0 && <details className="agent-memory-conversation">
-          <summary>已投递 · 查看投递时间和目标</summary>
+          <summary>{hs("已投递 · 查看投递时间和目标", false, false)}</summary>
           {session.materialDeliveries?.length ? <ul>{session.materialDeliveries.map((delivery, index) => <li key={`${delivery.targetType}:${delivery.targetId}:${index}`}>
-            {delivery.targetType === 'project' ? `项目：${delivery.targetName || delivery.targetId}` : '学生原始资料库'}
-            {' · '}{delivery.deliveredAt ? formatDateTime(delivery.deliveredAt) : '时间未记录'}
-          </li>)}</ul> : <small>已有投递记录；详细回执暂不可用。</small>}
-          {(session.materialDependencies?.deliveryCount || 0) > 20 && <small>显示最近 20 条投递记录。</small>}
+            {delivery.targetType === 'project' ? hf("项目：{0}", [delivery.targetName || delivery.targetId]) : ht("学生原始资料库")}
+            {' · '}{delivery.deliveredAt ? ht(formatDateTime(delivery.deliveredAt)) : ht("时间未记录")}
+          </li>)}</ul> : <small>{hs("已有投递记录；详细回执暂不可用。", false, false)}</small>}
+          {(session.materialDependencies?.deliveryCount || 0) > 20 && <small>{hs("显示最近 20 条投递记录。", false, false)}</small>}
         </details>}
         {(session.messages?.length ?? 0) > 0 && (
           <details className="agent-memory-conversation">
-            <summary>查看采集的对话内容</summary>
+            <summary>{hs("查看采集的对话内容", false, false)}</summary>
             <div className="agent-memory-messages">
               {(session.messages ?? []).map((message) => (
                 <article className={`agent-memory-message ${message.role}`} key={message.eventId}>
-                  <b>{message.role === 'user' ? '用户' : message.role === 'assistant' ? 'Agent' : message.role}</b>
+                  <b>{message.role === 'user' ? ht("用户") : message.role === 'assistant' ? 'Agent' : message.role}</b>
                   <p>{message.content}</p>
                 </article>
               ))}
@@ -6115,18 +6124,18 @@ const AgentMemorySessionRow = memo(function AgentMemorySessionRow({
       </div>
       <fieldset disabled={busy} className="actions compact-actions agent-memory-actions" style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
         {session.status === 'active'
-          ? <span className="muted">会话结束后自动进入资料收件箱</span>
+          ? <span className="muted">{hs("会话结束后自动进入资料收件箱", false, false)}</span>
           : !session.materialAvailable && (session.messages?.length ?? 0) === 0 && !session.conversationReceipt
-            ? <button className="danger compact" onClick={() => onClearEmpty(session.sessionId)}>删除空会话</button>
+            ? <button className="danger compact" onClick={() => onClearEmpty(session.sessionId)}>{hs("删除空会话", false, false)}</button>
           : !session.materialAvailable
-            ? <span className="muted">尚无可管理的对话资料；可稍后刷新</span>
+            ? <span className="muted">{hs("尚无可管理的对话资料；可稍后刷新", false, false)}</span>
             : session.materialLifecycleStatus === 'trashed'
               ? <>
-                  <button className="secondary compact" onClick={() => onManage(session, 'restore')}>恢复</button>
-                  <button className="danger compact" disabled={!session.materialDependencies?.canPermanentlyDelete} title={session.materialDependencies?.canPermanentlyDelete ? '删除对话原文、本地会话记忆及未晋升候选' : '仍关联资料投递或已晋升知识，不能彻底删除'} onClick={() => onManage(session, 'delete')}>彻底删除</button>
+                  <button className="secondary compact" onClick={() => onManage(session, 'restore')}>{hs("恢复", false, false)}</button>
+                  <button className="danger compact" disabled={!session.materialDependencies?.canPermanentlyDelete} title={session.materialDependencies?.canPermanentlyDelete ? ht("删除对话原文、本地会话记忆及未晋升候选") : ht("仍关联资料投递或已晋升知识，不能彻底删除")} onClick={() => onManage(session, 'delete')}>{hs("彻底删除", false, false)}</button>
                 </>
               : <>
-                  <button className="secondary compact" onClick={() => onManage(session, 'trash')}>移入回收站</button>
+                  <button className="secondary compact" onClick={() => onManage(session, 'trash')}>{hs("移入回收站", false, false)}</button>
                 </>}
       </fieldset>
     </div>
@@ -6138,6 +6147,7 @@ function AgentMemorySessionList({ sessions, onManage, onClearEmpty }: {
   onManage: (sessions: AgentMemorySession[], action: 'trash' | 'restore' | 'delete', progress: (message: string) => void) => Promise<string[]>;
   onClearEmpty: (sessionId: string) => void;
 }) {
+  useHostUiLocale();
   const [tab, setTab] = useState<CapturedSessionTab>('pending');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [page, setPage] = useState(0);
@@ -6163,7 +6173,7 @@ function AgentMemorySessionList({ sessions, onManage, onClearEmpty }: {
     finally { busyRef.current = false; setBusy(false); }
   };
   return <div className="agent-session-batch">
-    <div className="actions compact-actions" role="group" aria-label="自动会话列表范围">
+    <div className="actions compact-actions" role="group" aria-label={ht("自动会话列表范围")}>
       {(['pending', 'delivered', 'all', 'trash'] as const).map(value => <button key={value} className={tab === value ? 'primary' : 'secondary'} aria-pressed={tab === value} disabled={busy}
         onClick={() => { setTab(value); setSelectedIds([]); setPage(0); setMessage(''); }}>
         {{ pending: '待处理', delivered: '已处理', all: '全部', trash: '回收站' }[value]}（{sessions.filter(session => matchesCapturedSessionTab(session, value)).length}）
@@ -6171,24 +6181,24 @@ function AgentMemorySessionList({ sessions, onManage, onClearEmpty }: {
     </div>
     <fieldset disabled={busy} style={{ border: 0, padding: '12px 0', margin: 0, minWidth: 0 }}>
       <div className="actions compact-actions">
-        <label className="checkbox-line"><input type="checkbox" aria-label="全选当前列表可操作会话" checked={selectable.length > 0 && selected.length === selectable.length}
+        <label className="checkbox-line"><input type="checkbox" aria-label={ht("全选当前列表可操作会话")} checked={selectable.length > 0 && selected.length === selectable.length}
           ref={element => { if (element) element.indeterminate = selected.length > 0 && selected.length < selectable.length; }}
-          disabled={!selectable.length} onChange={event => setSelectedIds(event.target.checked ? selectable.map(session => session.sessionId) : [])} />全选当前列表</label>
-        <button className="secondary compact" disabled={!visible.some(canSelectCapturedSession)} onClick={() => setSelectedIds(current => [...new Set([...current, ...visible.filter(canSelectCapturedSession).map(session => session.sessionId)])])}>选择本页</button>
-        <button className="secondary compact" disabled={!selected.length} onClick={() => setSelectedIds([])}>取消选择</button>
-        <span>已选 {selected.length} 条 · 当前列表 {filtered.length} 条</span>
+          disabled={!selectable.length} onChange={event => setSelectedIds(event.target.checked ? selectable.map(session => session.sessionId) : [])} />{hs("全选当前列表", false, false)}</label>
+        <button className="secondary compact" disabled={!visible.some(canSelectCapturedSession)} onClick={() => setSelectedIds(current => [...new Set([...current, ...visible.filter(canSelectCapturedSession).map(session => session.sessionId)])])}>{hs("选择本页", false, false)}</button>
+        <button className="secondary compact" disabled={!selected.length} onClick={() => setSelectedIds([])}>{hs("取消选择", false, false)}</button>
+        <span>{hs("已选", false, true)}{selected.length} {hs("条 · 当前列表", true, true)}{filtered.length} {hs("条", true, false)}</span>
       </div>
       <div className="actions compact-actions">
         {tab !== 'trash' ? <>
-          <button className="secondary" disabled={!selected.length} onClick={() => void perform(selected, 'trash')}>选中移入回收站</button>
+          <button className="secondary" disabled={!selected.length} onClick={() => void perform(selected, 'trash')}>{hs("选中移入回收站", false, false)}</button>
         </> : <>
-          <button className="secondary" disabled={!selected.length} onClick={() => void perform(selected, 'restore')}>恢复选中会话</button>
-          <button className="danger" disabled={!selected.some(session => session.materialDependencies?.canPermanentlyDelete)} onClick={() => void perform(selected, 'delete')}>彻底删除选中可删除项</button>
+          <button className="secondary" disabled={!selected.length} onClick={() => void perform(selected, 'restore')}>{hs("恢复选中会话", false, false)}</button>
+          <button className="danger" disabled={!selected.some(session => session.materialDependencies?.canPermanentlyDelete)} onClick={() => void perform(selected, 'delete')}>{hs("彻底删除选中可删除项", false, false)}</button>
         </>}
       </div>
     </fieldset>
-    <small>展示最近 100 条授权会话，每页 20 条；全选包含当前列表的所有分页。采集中及未归档会话不可勾选。{tab === 'trash' ? '存在资料投递或已晋升知识的记录会保留。' : '分类、投递、改投和异常恢复统一在资料收件箱完成。'}</small>
-    {(busy || message) && <p role="status" aria-live="polite">{message || '正在处理所选会话…'}</p>}
+    <small>{hs("展示最近 100 条授权会话，每页 20 条；全选包含当前列表的所有分页。采集中及未归档会话不可勾选。", false, true)}{tab === 'trash' ? ht("存在资料投递或已晋升知识的记录会保留。") : ht("分类、投递、改投和异常恢复统一在资料收件箱完成。")}</small>
+    {(busy || message) && <p role="status" aria-live="polite">{ht(message) || ht("正在处理所选会话…")}</p>}
     <div className="candidate-list">
       {visible.map(session => <AgentMemorySessionRow key={session.sessionId} session={session}
         checked={selected.some(item => item.sessionId === session.sessionId)} busy={busy} onToggle={toggle}
@@ -6196,9 +6206,9 @@ function AgentMemorySessionList({ sessions, onManage, onClearEmpty }: {
       {!filtered.length && <div className="empty-state compact">{{ pending: '暂无待处理会话，可在“已处理”查看历史记录。', delivered: '暂无已处理会话。', all: '尚无授权会话记录。授权前历史不会被扫描。', trash: '回收站为空。' }[tab]}</div>}
     </div>
     {filtered.length > 20 && <div className="actions compact-actions">
-      <button className="secondary" disabled={busy || currentPage === 0} onClick={() => setPage(currentPage - 1)}>上一页</button>
-      <span>第 {currentPage + 1} / {Math.ceil(filtered.length / 20)} 页</span>
-      <button className="secondary" disabled={busy || (currentPage + 1) * 20 >= filtered.length} onClick={() => setPage(currentPage + 1)}>下一页</button>
+      <button className="secondary" disabled={busy || currentPage === 0} onClick={() => setPage(currentPage - 1)}>{hs("上一页", false, false)}</button>
+      <span>{hs("第", false, true)}{currentPage + 1} / {Math.ceil(filtered.length / 20)} {hs("页", true, false)}</span>
+      <button className="secondary" disabled={busy || (currentPage + 1) * 20 >= filtered.length} onClick={() => setPage(currentPage + 1)}>{hs("下一页", false, false)}</button>
     </div>}
   </div>;
 }
@@ -6209,7 +6219,9 @@ function AgentMemorySessionList({ sessions, onManage, onClearEmpty }: {
 const LOCAL_PLATFORM_COURSE_AUTHORING_VISIBLE = false;
 
 function App() {
+  useHostUiLocale();
   const [students, setStudents] = useState<Student[]>(loadStudents);
+  const hostStudentIndexReady = useRef(false);
   const [theme, setTheme] = useState<ThemeName>(loadTheme);
   const [language, setLanguage] = useState<LanguageCode>(loadLanguage);
   const [learningWorkflowOpen, setLearningWorkflowOpen] = useState(() => loadLanguage() === 'en');
@@ -6784,6 +6796,13 @@ function App() {
   }, [selectedStudent?.id]);
   const codexHookOnboarding = agentMemoryState?.codexHookOnboarding;
   const isWindows = storageConfig.platform === 'windows';
+  useEffect(() => {
+    if (!isWindows || !/^en(?:-|$)/.test(language)) return;
+    const narrow = window.matchMedia('(max-width: 900px)');
+    const collapse = () => { if (narrow.matches) setSidebarCollapsed(true); };
+    collapse(); narrow.addEventListener('change', collapse);
+    return () => narrow.removeEventListener('change', collapse);
+  }, [isWindows, language]);
   const courseCaptureStudent = students.find((item) => item.id === courseCaptureStudentId) ?? selectedStudent;
   const courseCaptureProjects = useMemo(() => projects.filter((project) => (
     Boolean(courseCaptureStudent)
@@ -7849,7 +7868,7 @@ function App() {
     if (license.status === 'migration_required') return '需要换发 License v3';
     if (license.status === 'expired') return '已过期';
     if (!license.active) return '授权无效';
-    return `${license.planLabel || license.plan || '已激活'}${license.expiresAt ? ` · 到期 ${new Date(license.expiresAt).toLocaleDateString('zh-CN')}` : ' · 永久'}`;
+    return `${ht(license.planLabel || license.plan || '已激活')}${license.expiresAt ? hf(' · 到期 {0}', [new Date(license.expiresAt).toLocaleDateString('zh-CN')]) : ht(' · 永久')}`;
   };
 
   const refreshLicenseStatus = async () => {
@@ -7891,7 +7910,7 @@ function App() {
   };
 
   const deactivateLicense = async () => {
-    const confirmed = window.confirm('确认移除本机许可证吗？平板终端会显示主机未激活。');
+    const confirmed = window.confirm(ht("确认移除本机许可证吗？平板终端会显示主机未激活。"));
     if (!confirmed) return;
     const raw = await bridge()?.deactivateLicense?.();
     if (!raw) return;
@@ -7927,6 +7946,11 @@ function App() {
 
   const syncStudentsToHost = async (next: Student[]) => {
     if (!bridge()?.syncStudents) return;
+    // Cache/bootstrap reads are not authority to replace the native index.
+    if (!hostStudentIndexReady.current && /Windows NT|Electron\//.test(navigator.userAgent)) {
+      setHostServiceMessage('学生索引仍在读取，本次缓存变更没有写入主机；请稍后重试。');
+      return;
+    }
     try {
       const raw = await bridge()?.syncStudents?.(JSON.stringify(next));
       if (!raw) return;
@@ -8188,7 +8212,7 @@ function App() {
 
   const deleteCustomCourse = async (course: CourseCatalogItem) => {
     if (course.type !== 'tenant_custom') return;
-    if (!window.confirm(`确认永久删除机构精选课程“${course.name}”？\n\n删除后将同时清除该课程的启用、年级和学生分配设置；学生端不再显示。`)) return;
+    if (!window.confirm(hf("确认永久删除机构精选课程“{0}”？\n\n删除后将同时清除该课程的启用、年级和学生分配设置；学生端不再显示。", [course.name]))) return;
     const raw = await bridge()?.deleteCustomCourse?.(course.courseId);
     if (!raw) {
       setCourseCatalogMessage('当前环境不支持删除机构精选课程。');
@@ -8302,7 +8326,7 @@ function App() {
   };
 
   const removePlatformCourseDraft = async (courseId: string) => {
-    if (!window.confirm('删除该平台课程草稿？当前已发布课程不会被删除或修改。')) return;
+    if (!window.confirm(ht("删除该平台课程草稿？当前已发布课程不会被删除或修改。"))) return;
     const raw = await bridge()?.removePlatformCourseDraft?.(courseId);
     if (!raw) return;
     try {
@@ -8316,7 +8340,7 @@ function App() {
   };
 
   const queuePlatformCourseDeletion = async (course: CourseCatalogItem) => {
-    if (!window.confirm(`确认删除平台精选课程“${course.name}”？\n\n该课程会先进入“待删除”，必须点击“发布并导出平台课程包”生成新版课程包后，删除才会正式生效。`)) return;
+    if (!window.confirm(hf("确认删除平台精选课程“{0}”？\n\n该课程会先进入“待删除”，必须点击“发布并导出平台课程包”生成新版课程包后，删除才会正式生效。", [course.name]))) return;
     const raw = await bridge()?.queuePlatformCourseDeletion?.(course.courseId);
     if (!raw) {
       setCourseCatalogMessage('当前环境不支持删除平台精选课程。');
@@ -8398,7 +8422,7 @@ function App() {
 
   const rollbackPlatformCourseCatalog = async () => {
     const invoke = bridge()?.rollbackPlatformCourseCatalog;
-    if (!invoke || !window.confirm('确认从旧的平台课程包恢复课程目录？该操作会立即影响本机课程目录。')) return;
+    if (!invoke || !window.confirm(ht("确认从旧的平台课程包恢复课程目录？该操作会立即影响本机课程目录。"))) return;
     setPlatformPublishing(true);
     try {
       const result = JSON.parse(await invoke()) as { ok?: boolean; cancelled?: boolean; message?: string; state?: CourseCatalogState };
@@ -8957,11 +8981,11 @@ function App() {
     }
   };
 
-  const applyStorageConfig = (config: StorageConfig) => {
+  const applyStorageConfig = (config: StorageConfig, syncStudentPaths = true) => {
     activeStorageConfig = { ...defaultStorageConfig, ...config };
     setStorageConfig(activeStorageConfig);
     setDraft((current) => ({ ...current, rootPathLabel: pathsFor(current.name).root }));
-    setStudents((current) => {
+    if (syncStudentPaths) setStudents((current) => {
       const next = current.map((student) => ({
         ...student,
         rootPathLabel: student.knowledgeBaseMode === 'adopted' ? student.rootPathLabel ?? student.rootPath : pathsFor(student.name).root,
@@ -9111,14 +9135,14 @@ function App() {
       progress('所选项目已不再与当前学生关联，未投递会话。');
       return [];
     }
-    if (action === 'trash' && !window.confirm(`将选中的 ${sessions.length} 条自动采集会话移入回收站？已投递资料和已晋升知识不会被删除。`)) return [];
+    if (action === 'trash' && !window.confirm(hf("将选中的 {0} 条自动采集会话移入回收站？已投递资料和已晋升知识不会被删除。", [sessions.length]))) return [];
     if (action === 'delete') {
       const deletable = sessions.filter(session => canSelectCapturedSession(session) && session.materialLifecycleStatus === 'trashed' && session.materialDependencies?.canPermanentlyDelete);
       if (!deletable.length) {
         progress('所选会话存在下游依赖或尚未移入回收站，不能彻底删除。');
         return [];
       }
-      if (!window.confirm(`彻底删除 ${deletable.length} 条会话的原文、本地会话记忆及未晋升知识候选？另 ${sessions.length - deletable.length} 条不符合条件，将保留。此操作不可撤销。`)) return [];
+      if (!window.confirm(hf("彻底删除 {0} 条会话的原文、本地会话记忆及未晋升知识候选？另 {1} 条不符合条件，将保留。此操作不可撤销。", [deletable.length, sessions.length - deletable.length]))) return [];
     }
     const api = bridge();
     const label = { deliver: '投递', trash: '移入回收站', restore: '恢复', delete: '彻底删除' }[action];
@@ -9234,7 +9258,7 @@ function App() {
 
   const rollbackSourceRecord = async (recordId: string) => {
     if (!selectedStudent) return;
-    const confirmed = window.confirm('确认撤销这条来源记录吗？\n\n只会从 source-registry.json 中移除登记，不会删除目标文件。');
+    const confirmed = window.confirm(ht("确认撤销这条来源记录吗？\n\n只会从 source-registry.json 中移除登记，不会删除目标文件。"));
     if (!confirmed) return;
     const raw = await bridge()?.rollbackAgentSourceRecord?.(selectedStudent.id, recordId);
     if (!raw) {
@@ -9408,7 +9432,7 @@ ${sourceText}`;
       setConversationMessage('请先勾选要处理的对话资料。');
       return;
     }
-    if (action === 'trash' && !window.confirm(`将 ${selected.length} 份对话移入回收站？已投递资料和已晋升知识不会被删除。`)) return;
+    if (action === 'trash' && !window.confirm(hf("将 {0} 份对话移入回收站？已投递资料和已晋升知识不会被删除。", [selected.length]))) return;
     if (action === 'delete') {
       const blocked = selected.filter((item) => !item.dependencies?.canPermanentlyDelete);
       if (blocked.length) {
@@ -9417,7 +9441,7 @@ ${sourceText}`;
         setConversationMessage(`所选对话中有 ${blocked.length} 份仍关联 ${deliveryCount} 条资料投递和 ${promotedCount} 条已晋升知识，不能彻底删除；可继续保留在回收站。`);
         return;
       }
-      if (!window.confirm(`彻底删除 ${selected.length} 份对话原文、本地会话记忆及未晋升知识候选？此操作不可撤销。`)) return;
+      if (!window.confirm(hf("彻底删除 {0} 份对话原文、本地会话记忆及未晋升知识候选？此操作不可撤销。", [selected.length]))) return;
     }
     const raw = await bridge()?.manageConversationImports?.(selectedStudent.id, JSON.stringify({
       action,
@@ -9588,11 +9612,11 @@ ${sourceText}`;
   };
 
   const editConversationCandidate = (candidate: ConversationKnowledgeCandidate) => {
-    const content = window.prompt('编辑候选内容：', candidate.content);
+    const content = window.prompt(ht("编辑候选内容："), candidate.content);
     if (content === null) return;
-    const sourceSnippet = window.prompt('核对原始对话中的逐字片段：', candidate.source?.snippet || '');
+    const sourceSnippet = window.prompt(ht("核对原始对话中的逐字片段："), candidate.source?.snippet || '');
     if (sourceSnippet === null) return;
-    const locator = window.prompt('填写消息 ID 或定位（已有消息 ID 时可保持原值）：', candidate.source?.messageId || candidate.source?.locator || '');
+    const locator = window.prompt(ht("填写消息 ID 或定位（已有消息 ID 时可保持原值）："), candidate.source?.messageId || candidate.source?.locator || '');
     if (locator === null) return;
     updateConversationCandidate(candidate, 'edit', {
       content,
@@ -9612,7 +9636,7 @@ ${sourceText}`;
       setConversationMessage('只有相同知识类型的候选可以合并。');
       return;
     }
-    const content = window.prompt('确认合并后的候选内容：', `${selected[0].content}\n${selected[1].content}`);
+    const content = window.prompt(ht("确认合并后的候选内容："), `${selected[0].content}\n${selected[1].content}`);
     if (content === null) return;
     updateConversationCandidate(selected[1], 'merge', { targetId: selected[0].id, content, note: '人工逐条合并' });
   };
@@ -9629,7 +9653,7 @@ ${sourceText}`;
       setConversationMessage(`所选候选中有 ${blocked.length} 条仍被风险规则阻止，请先补充来源、处理冲突或确认敏感信息。`);
       return;
     }
-    if (!window.confirm(`确认通过一个可撤销事务晋升 ${selected.length} 条候选吗？未审核内容不会一并写入。`)) return;
+    if (!window.confirm(hf("确认通过一个可撤销事务晋升 {0} 条候选吗？未审核内容不会一并写入。", [selected.length]))) return;
     const raw = await bridge()?.promoteConversationKnowledgeCandidates?.(selectedStudent.id, JSON.stringify({ candidateIds: selected.map((item) => item.id) }));
     if (!raw) {
       setConversationMessage('当前环境不支持知识候选事务晋升。');
@@ -9650,7 +9674,7 @@ ${sourceText}`;
 
   const rollbackConversationTransaction = async (transaction: ConversationPromotionTransaction) => {
     if (!selectedStudent || transaction.status !== 'committed') return;
-    if (!window.confirm(`确认撤销事务 ${transaction.id} 吗？只移除该事务写入的标记内容，原始对话不会改变。`)) return;
+    if (!window.confirm(hf("确认撤销事务 {0} 吗？只移除该事务写入的标记内容，原始对话不会改变。", [transaction.id]))) return;
     const raw = await bridge()?.rollbackConversationPromotion?.(selectedStudent.id, transaction.id);
     if (!raw) {
       setConversationMessage('当前环境不支持撤销知识晋升。');
@@ -9719,15 +9743,26 @@ ${sourceText}`;
     let cancelled = false;
     void (async () => {
       try {
-        const [bootstrapRaw, storageRaw] = await Promise.all([
-          bridge()?.getAppBootstrap?.(),
-          bridge()?.getStorageConfig?.(),
-        ]);
+        let bootstrapRaw: string | undefined, storageRaw: string | undefined;
+        const bootstrapStartedAt = Date.now();
+        while (!cancelled) {
+          [bootstrapRaw, storageRaw] = await Promise.all([
+            bridge()?.getAppBootstrap?.(), bridge()?.getStorageConfig?.(),
+          ]);
+          const responses = [bootstrapRaw, storageRaw].filter(Boolean).map(raw => JSON.parse(raw!));
+          const initializing = responses.some(result => ['archive_busy', 'business_initializing', 'startup_initializing'].includes(result.code));
+          if (!initializing || Date.now() - bootstrapStartedAt > 15_000) break;
+          await new Promise(resolve => setTimeout(resolve, 250));
+        }
         if (cancelled) return;
-        if (storageRaw) applyStorageConfig(JSON.parse(storageRaw) as StorageConfig);
+        if (storageRaw) {
+          const config = JSON.parse(storageRaw) as StorageConfig;
+          if (config.platform) applyStorageConfig(config, false);
+        }
         if (bootstrapRaw) {
           const result = JSON.parse(bootstrapRaw) as { ok?: boolean; students?: Student[]; license?: LicenseStatus };
           if (result.ok && Array.isArray(result.students)) {
+            hostStudentIndexReady.current = true;
             const nativeStudents = normalizeStudents(result.students);
             setStudents(nativeStudents);
             saveStudents(nativeStudents);
@@ -10342,6 +10377,10 @@ ${sourceText}`;
   }, [activeSection, selectedId, captureView, captureTimelineDate, captureTimelineMode, captureTimelineLoading]);
 
   const persist = (next: Student[]) => {
+    if (!hostStudentIndexReady.current && /Windows NT|Electron\//.test(navigator.userAgent)) {
+      setHostServiceMessage('学生索引仍在读取，本次缓存变更没有写入主机；请稍后重试。');
+      return;
+    }
     setStudents(next);
     saveStudents(next);
     syncStudentsToHost(next);
@@ -10403,7 +10442,7 @@ ${sourceText}`;
   };
 
   const ensureAdoptedWorkspace = async (overwriteAgent = false) => {
-    if (overwriteAgent && !window.confirm('确认备份并覆盖已有 AGENT.md 吗？\n\n如果 AGENT.md 不存在，则会直接写入标准模板。')) {
+    if (overwriteAgent && !window.confirm(ht("确认备份并覆盖已有 AGENT.md 吗？\n\n如果 AGENT.md 不存在，则会直接写入标准模板。"))) {
       return null;
     }
     const cleanName = sanitizeName(draft.name);
@@ -10620,6 +10659,7 @@ ${sourceText}`;
   };
 
   const changeLanguage = (value: LanguageCode) => {
+    setHostUiLocale(value, isWindows);
     setLanguage(value);
     saveLanguage(value);
   };
@@ -10866,7 +10906,7 @@ ${sourceText}`;
   };
 
   const removeStudentMaterialFromDigest = async (student: Student, materialId: string, fileName = '') => {
-    if (!materialId || !window.confirm(`从待处理列表移除“${fileName || '该资料'}”？\n\n只移除资料记录，保留原始文件和文件资产；后续可重新导入。`)) return;
+    if (!materialId || !window.confirm(hf("从待处理列表移除“{0}”？\n\n只移除资料记录，保留原始文件和文件资产；后续可重新导入。", [fileName || ht("该资料")]))) return;
     const key = digestWorkflowKey('student', student.id);
     setDigestWorkflowBusyKey(key);
     const raw = await bridge()?.removeMaterialImportRecords?.(student.id, JSON.stringify([materialId]));
@@ -11702,7 +11742,7 @@ ${sourceText}`;
       return;
     }
     const affectedFiles = new Set((pathHealth?.stalePaths || []).map((item) => item.filePath)).size;
-    if (!window.confirm(`确认修复检测到的旧主机路径？\n\n共 ${staleCount} 条疑似旧路径，涉及 ${affectedFiles} 个文件。系统会先备份原文件；index.md、log.md 和普通知识正文只报告、不做全文替换。`)) {
+    if (!window.confirm(hf("确认修复检测到的旧主机路径？\n\n共 {0} 条疑似旧路径，涉及 {1} 个文件。系统会先备份原文件；index.md、log.md 和普通知识正文只报告、不做全文替换。", [staleCount, affectedFiles]))) {
       setPathHealthMessage('已取消路径修复，文件未修改。');
       return;
     }
@@ -11912,7 +11952,7 @@ ${sourceText}`;
       setMaterialSourceMessage('请先选择要移除的资料记录。');
       return;
     }
-    if (!window.confirm(`从活动资料列表移除所选 ${selected.length} 条记录？\n\n物理文件和文件资产都会保留；已进入消化批次的资料不会被移除。`)) return;
+    if (!window.confirm(hf("从活动资料列表移除所选 {0} 条记录？\n\n物理文件和文件资产都会保留；已进入消化批次的资料不会被移除。", [selected.length]))) return;
     const raw = await bridge()?.removeMaterialImportRecords?.(student.id, JSON.stringify(selected.map((record) => record.id)));
     if (!raw) {
       setMaterialSourceMessage('当前环境不支持移除资料记录。');
@@ -12139,8 +12179,8 @@ ${sourceText}`;
     if (!action) return;
     const promoted = session.status === 'promoted' || ['student_raw', 'project_raw'].includes(String(session.archiveStatus));
     const confirmed = window.confirm(promoted
-      ? `删除采集会话“${session.sourceName}”？\n\n将删除本次采集记录和采集箱临时副本；已经晋升到${session.archiveStatus === 'project_raw' ? '项目' : '学生'}原始资料库的正式资产不会删除。`
-      : `删除采集会话“${session.sourceName}”及其中 ${session.screenshotCount || 0} 张候选截图？\n\n此操作无法撤销。`);
+      ? hf("删除采集会话“{0}”？\n\n将删除本次采集记录和采集箱临时副本；已经晋升到{1}原始资料库的正式资产不会删除。", [session.sourceName, session.archiveStatus === 'project_raw' ? ht("项目") : ht("学生")])
+      : hf("删除采集会话“{0}”及其中 {1} 张候选截图？\n\n此操作无法撤销。", [session.sourceName, session.screenshotCount || 0]));
     if (!confirmed) return;
     setCaptureBusy(true);
     try {
@@ -12425,7 +12465,7 @@ ${sourceText}`;
     const action = bridge()?.applyDuplicateCleanup;
     const entryIds = operation?.entries?.filter((item) => item.status === 'eligible').map((item) => item.entryId) ?? [];
     if (!action || !operation || !entryIds.length || assetDuplicateBusy) return;
-    if (!window.confirm(`确认把 ${entryIds.length} 个严格校验通过的同空间副本移入可恢复隔离区？不会永久删除文件。`)) return;
+    if (!window.confirm(hf("确认把 {0} 个严格校验通过的同空间副本移入可恢复隔离区？不会永久删除文件。", [entryIds.length]))) return;
     setAssetDuplicateBusy(true);
     try {
       const raw = await action(operation.operationId, entryIds);
@@ -13017,7 +13057,7 @@ ${sourceText}`;
         ? `\n\n将保留 ${preview.dependencies.materialCount || 0} 份登记资料、${preview.dependencies.knowledgeCount || 0} 项知识、${preview.dependencies.fixedEvidenceCount || 0} 条固定证据及 ${preview.dependencies.taskCount || 0} 条历史任务记录。`
         : `\n\n旧项目资料与知识目录将全部保留；保留 ${preview.dependencies.taskCount || 0} 条历史任务记录。`
       : '';
-    if (!window.confirm(`确定删除学习项目“${selectedProject.name}”吗？\n\n这是安全删除：项目将从列表中移除，但工作空间、知识空间、资产和审计文件都会保留，并可从“已删除项目”恢复。${retained}`)) return;
+    if (!window.confirm(hf("确定删除学习项目“{0}”吗？\n\n这是安全删除：项目将从列表中移除，但工作空间、知识空间、资产和审计文件都会保留，并可从“已删除项目”恢复。{1}", [selectedProject.name, retained]))) return;
     const raw = await projectBridge?.deleteLearningProject?.(selectedProject.id) || await projectBridge?.removeProjectRecord?.(selectedProject.id);
     if (!raw) return setProjectMessage('当前环境不支持删除项目。');
     try {
@@ -13045,7 +13085,7 @@ ${sourceText}`;
       const result = JSON.parse(raw) as { ok?: boolean; preview?: boolean; oldPath?: string; newPath?: string; warnings?: string[]; message?: string };
       if (!result.ok || !result.preview || !result.newPath) return setProjectMessage(result.message || '项目工作空间重新定位预检失败。');
       const warningText = result.warnings?.length ? `\n\n提醒：\n${result.warnings.join('\n')}` : '';
-      if (!window.confirm(`确认重新定位项目工作空间？\n\n旧路径：${result.oldPath}\n新路径：${result.newPath}\n\n重新定位就是修改工作空间来源目录；只更新逻辑绑定，不移动、复制或删除任何文件，项目知识空间保持不变。${warningText}`)) return setProjectMessage('已取消重新定位，项目索引未变化。');
+      if (!window.confirm(hf("确认重新定位项目工作空间？\n\n旧路径：{0}\n新路径：{1}\n\n重新定位就是修改工作空间来源目录；只更新逻辑绑定，不移动、复制或删除任何文件，项目知识空间保持不变。{2}", [result.oldPath, result.newPath, warningText]))) return setProjectMessage('已取消重新定位，项目索引未变化。');
       const confirmedRaw = await bridge()?.confirmProjectWorkspaceRelocation?.(selectedProject.id, result.newPath);
       if (!confirmedRaw) return setProjectMessage('当前环境不支持确认项目工作空间重新定位。');
       const confirmed = JSON.parse(confirmedRaw) as { ok?: boolean; projects?: LearningProject[]; message?: string };
@@ -13179,7 +13219,7 @@ ${sourceText}`;
       let result = JSON.parse(raw) as EvidenceResult;
       if (result.ok && result.needsSourceConfirmation) {
         if (!result.bindingId || !api?.updateProjectStudentEvidenceAsync) throw new Error('来源预览缺少确认标识，请升级主机后重试。');
-        if (!window.confirm(`确认该学生的独立表现？\n\n能力：${evidence.ability}\n观察：${evidence.observation}\n\n固定来源：\n${result.sourcesSummary || '来源不可用'}\n\n这不会把文件上传或分类操作认定为学生贡献。`)) {
+        if (!window.confirm(hf("确认该学生的独立表现？\n\n能力：{0}\n观察：{1}\n\n固定来源：\n{2}\n\n这不会把文件上传或分类操作认定为学生贡献。", [evidence.ability, evidence.observation, result.sourcesSummary || ht("来源不可用")]))) {
           setProjectStudentEvidenceFeedbacks((current) => ({ ...current, [studentId]: { ok: false, message: '已取消确认，原证据状态未修改。' } }));
           return;
         }
@@ -14102,7 +14142,7 @@ ${JSON.stringify(items, null, 2)}
       setProjectMessage('请先生成归档确认清单。');
       return;
     }
-    if (promotionExecutionPreview && !window.confirm(`确认执行归档清单吗？\n\n${promotionExecutionPreview}`)) return;
+    if (promotionExecutionPreview && !window.confirm(hf("确认执行归档清单吗？\n\n{0}", [promotionExecutionPreview]))) return;
     const raw = await bridge()?.executeProjectPromotionPlan?.(selectedProjectId, JSON.stringify({ items: promotionPlan.items }));
     if (!raw) {
       setProjectMessage('当前环境不支持执行归档确认清单。');
@@ -14175,7 +14215,7 @@ ${JSON.stringify(items, null, 2)}
       setProjectMessage('这条执行记录已经标记为回滚。');
       return;
     }
-    const confirmed = window.confirm('确认安全回滚这条知识贡献执行记录吗？\n\n本操作只会标记回滚并回退成长证据候选状态，不会删除物理文件或覆盖 Markdown。');
+    const confirmed = window.confirm(ht("确认安全回滚这条知识贡献执行记录吗？\n\n本操作只会标记回滚并回退成长证据候选状态，不会删除物理文件或覆盖 Markdown。"));
     if (!confirmed) return;
     const raw = await bridge()?.rollbackProjectPromotionRun?.(selectedProjectId, run.id);
     if (!raw) {
@@ -14655,7 +14695,7 @@ ${JSON.stringify(items, null, 2)}
   const approveTaskFromCenter = async (task: TaskCenterItem, decision: 'approved' | 'rejected', reason = '') => {
     const actionName = task.status === 'reviewing' ? (decision === 'approved' ? '采用任务结果' : '退回修改') : (decision === 'approved' ? '允许执行' : '忽略任务');
     const highRisk = task.riskLevel === 'high' && decision === 'approved' && task.status !== 'reviewing';
-    if (highRisk && !window.confirm(`“${task.title}”会修改正式档案或成长模型，确认继续吗？`)) return;
+    if (highRisk && !window.confirm(hf("“{0}”会修改正式档案或成长模型，确认继续吗？", [task.title]))) return;
     const defaultReason = decision === 'approved' ? '用户点击一键采用。' : '用户选择需要修改。';
     const published = applyTaskOperationResult(await bridge()?.approveTask?.(task.id, decision, reason || defaultReason), `${actionName}完成。`, task, task.status === 'reviewing' && decision === 'approved');
     const reportIdByKind: Record<string, LearningReportId> = {
@@ -14691,7 +14731,7 @@ ${JSON.stringify(items, null, 2)}
     const unstartedCollaboration = task.status === 'pending' && task.kind === 'collaboration_assignment'
       && (task.adapterId || task.executor || 'manual') === 'manual' && Number(task.attempt || 0) === 0 && !task.executionId && !task.result;
     const noun = unstartedCollaboration ? '未开始任务' : '历史任务';
-    if (!window.confirm(`确认删除${noun}“${task.title}”吗？\n\n任务卡及其可见状态历史会移除；学生资料、协作审计、已生成产物和远端记录不会删除，也不会因再次扫描而重建该任务卡。`)) return;
+    if (!window.confirm(hf("确认删除{0}“{1}”吗？\n\n任务卡及其可见状态历史会移除；学生资料、协作审计、已生成产物和远端记录不会删除，也不会因再次扫描而重建该任务卡。", [noun, task.title]))) return;
     const deleted = applyTaskOperationResult(await bridge()?.deleteTaskHistory?.(task.id), '历史任务已删除。', task);
     if (deleted) {
       setSelectedTaskId('');
@@ -14724,7 +14764,7 @@ ${JSON.stringify(items, null, 2)}
       if (!eligibleCount) return;
       const destructive = action === 'delete';
       const detail = skippedCount ? `，另有 ${skippedCount} 项因正在执行、结果未知或状态不符而自动跳过` : '';
-      if (!window.confirm(`${destructive ? '删除不可恢复；已生成产物和审计日志仍保留。' : ''}确认${{ cancel: '取消', archive: '归档', delete: '删除', restore: '恢复' }[action]} ${eligibleCount} 个任务${detail}吗？`)) {
+      if (!window.confirm(hf("{0}确认{1} {2} 个任务{3}吗？", [destructive ? ht("删除不可恢复；已生成产物和审计日志仍保留。") : '', { cancel: '取消', archive: '归档', delete: '删除', restore: '恢复' }[action], eligibleCount, detail]))) {
         setTaskBatchFeedback({ tone: 'working', message: `${previewMessage}已取消提交，任务未变更。` });
         return;
       }
@@ -14943,7 +14983,7 @@ ${JSON.stringify(items, null, 2)}
       window.setTimeout(() => setDigestMessage(''), 2600);
       return;
     }
-    const confirmed = window.confirm(`确认从控制台删除「${student.name}」的学生记录吗？\n\n这只删除控制台里的学生列表，不会删除外部 Agent，也不会删除已经导出的资料文件。`);
+    const confirmed = window.confirm(hf("确认从控制台删除「{0}」的学生记录吗？\n\n这只删除控制台里的学生列表，不会删除外部 Agent，也不会删除已经导出的资料文件。", [student.name]));
     if (!confirmed) return;
     if (isWindows && bridge()?.cloudReportClearExpertConsultationDraft) {
       try {
@@ -15376,7 +15416,7 @@ ${JSON.stringify(items, null, 2)}
   };
 
   const deletePublicationRecord = async (recordId: string) => {
-    if (!selectedStudent || !window.confirm('删除这份生成文件和记录？原始档案不会被修改。')) return;
+    if (!selectedStudent || !window.confirm(ht("删除这份生成文件和记录？原始档案不会被修改。"))) return;
     const raw = await bridge()?.deleteEducationPublication?.(selectedStudent.id, recordId);
     if (!raw) return;
     try {
@@ -15598,7 +15638,7 @@ ${JSON.stringify(items, null, 2)}
   };
 
   const clearHostUploadRecords = async () => {
-    if (!window.confirm('确认清空上传历史记录吗？\n\n只会清理记录，不会删除已经上传的资料文件。')) return;
+    if (!window.confirm(ht("确认清空上传历史记录吗？\n\n只会清理记录，不会删除已经上传的资料文件。"))) return;
     const raw = await bridge()?.clearHostUploadRecords?.();
     applyHostServiceResult(raw);
     setHostUploadRecords([]);
@@ -15642,7 +15682,7 @@ ${JSON.stringify(items, null, 2)}
   };
 
   const restoreHostData = async () => {
-    if (!window.confirm('确认从状态备份恢复主机数据吗？\n\n恢复会覆盖当前学生索引、设备授权、上传记录和资产索引；此备份不包含工作空间原文、固定版本文件或知识文档，不能代替完整迁移包。')) return;
+    if (!window.confirm(ht("确认从状态备份恢复主机数据吗？\n\n恢复会覆盖当前学生索引、设备授权、上传记录和资产索引；此备份不包含工作空间原文、固定版本文件或知识文档，不能代替完整迁移包。"))) return;
     const raw = await bridge()?.restoreHostData?.();
     if (!raw) {
       setHostServiceMessage('当前环境不支持恢复主机数据。');
@@ -15805,7 +15845,7 @@ ${JSON.stringify(items, null, 2)}
       setHostMigrationMessage('请输入迁移包密码。');
       return;
     }
-    if (!window.confirm('确认从迁移包恢复到新电脑吗？\n\n请选择空白资料目录。系统会先暂存并校验全部文件，不会覆盖非空目录；License、主机身份、终端授权和协作密钥不会从旧电脑复制。')) return;
+    if (!window.confirm(ht("确认从迁移包恢复到新电脑吗？\n\n请选择空白资料目录。系统会先暂存并校验全部文件，不会覆盖非空目录；License、主机身份、终端授权和协作密钥不会从旧电脑复制。"))) return;
     setHostMigrationBusy(true);
     setHostMigrationProgress({ phase: 'restoring', completedFiles: 0, totalFiles: hostMigrationInspection.fileCount || 0 });
     setHostMigrationMessage('正在暂存并校验迁移资料…');
@@ -15848,7 +15888,7 @@ ${JSON.stringify(items, null, 2)}
   };
 
   const resetHostApiToken = async () => {
-    if (!window.confirm('确认重置主机 API Token 吗？\n\n旧的手工连接信息会失效，已扫码绑定的设备 token 不会被删除。')) return;
+    if (!window.confirm(ht("确认重置主机 API Token 吗？\n\n旧的手工连接信息会失效，已扫码绑定的设备 token 不会被删除。"))) return;
     const raw = await bridge()?.resetHostApiToken?.();
     if (!raw) {
       setHostServiceMessage('当前环境不支持重置 API Token。');
@@ -15919,7 +15959,7 @@ ${JSON.stringify(items, null, 2)}
       return;
     }
     const cleanName = sanitizeName(studentEditDraft.name);
-    const confirmed = window.confirm(`确认将「${selectedStudent.name}」的本机知识库目录迁移/重命名为「${cleanName}知识库」吗？\n\n这会移动本机目录；建议先确认所选 Agent 没有正在处理该学生资料。`);
+    const confirmed = window.confirm(hf("确认将「{0}」的本机知识库目录迁移/重命名为「{1}知识库」吗？\n\n这会移动本机目录；建议先确认所选 Agent 没有正在处理该学生资料。", [selectedStudent.name, cleanName]));
     if (!confirmed) return;
     const raw = await bridge()?.migrateStudentWorkspace?.(selectedStudent.id, cleanName);
     if (!raw) {
@@ -16035,7 +16075,7 @@ ${JSON.stringify(items, null, 2)}
   };
 
   const revokeDevice = async (device: HostDevice) => {
-    const confirmed = window.confirm(`确认撤销「${device.name}」的主机访问权限吗？`);
+    const confirmed = window.confirm(hf("确认撤销「{0}」的主机访问权限吗？", [device.name]));
     if (!confirmed) return;
     const raw = await bridge()?.revokeHostDevice?.(device.id);
     applyHostServiceResult(raw);
@@ -16047,7 +16087,7 @@ ${JSON.stringify(items, null, 2)}
   };
 
   const deleteDevice = async (device: HostDevice) => {
-    const confirmed = window.confirm(`确认永久删除「${device.name}」的设备记录吗？\n\n上传历史仍会保留，但该设备如需再次使用必须重新连接。`);
+    const confirmed = window.confirm(hf("确认永久删除「{0}」的设备记录吗？\n\n上传历史仍会保留，但该设备如需再次使用必须重新连接。", [device.name]));
     if (!confirmed) return;
     const raw = await bridge()?.deleteHostDevice?.(device.id);
     applyHostServiceResult(raw);
@@ -16199,58 +16239,56 @@ ${JSON.stringify(items, null, 2)}
       <section className="pair-v2-card">
         <div className="pair-v2-heading">
           <div>
-            <span>本机固定主机码</span>
-            <strong>{hostServiceStatus?.hostIdentity?.machineCode || '启动服务后生成'}</strong>
-            <small>{hostServiceStatus?.hostIdentity?.displayName || 'AI教育管家主机'} · 协议 V{hostServiceStatus?.pairProtocolVersion || 2}</small>
+            <span>{hs("本机固定主机码", false, false)}</span>
+            <strong>{hostServiceStatus?.hostIdentity?.machineCode || ht("启动服务后生成")}</strong>
+            <small>{hostServiceStatus?.hostIdentity?.displayName || ht("AI教育管家主机")} {hs("· 协议 V", true, true)}{hostServiceStatus?.pairProtocolVersion || 2}</small>
           </div>
           <button className="secondary compact" disabled={!hostServiceStatus?.hostIdentity?.machineCode} onClick={() => copyText(hostServiceStatus?.hostIdentity?.machineCode || '', '已复制主机机器码。', { contentLabel: '主机机器码', preview: false })}>
-            <Clipboard size={16} />复制机器码
-          </button>
+            <Clipboard size={16} />{hs("复制机器码", false, false)}</button>
         </div>
         <div className="inline-field">
           <input
             value={hostNameDraft}
             onChange={(event) => setHostNameDraft(event.target.value)}
-            placeholder={hostServiceStatus?.hostIdentity?.displayName || '设置便于识别的主机名称'}
+            placeholder={hostServiceStatus?.hostIdentity?.displayName || ht("设置便于识别的主机名称")}
             maxLength={80}
           />
-          <button className="secondary" onClick={saveHostIdentityName}>保存主机名称</button>
+          <button className="secondary" onClick={saveHostIdentityName}>{hs("保存主机名称", false, false)}</button>
           <input
             value={terminalMachineCodeQuery}
             onChange={(event) => setTerminalMachineCodeQuery(event.target.value.toUpperCase())}
-            placeholder="输入固定终端码，例如 T-4H8D-X2K6"
-            aria-label="固定学生终端码"
+            placeholder={ht("输入固定终端码，例如 T-4H8D-X2K6")}
+            aria-label={ht("固定学生终端码")}
           />
           <button className="primary" onClick={findNearbyTerminals} disabled={!hostServiceStatus?.running}>
-            <RefreshCw size={18} />查找学生终端
-          </button>
+            <RefreshCw size={18} />{hs("查找学生终端", false, false)}</button>
         </div>
-        <p className="muted-text">主机码长期固定。连接请求使用后台随机令牌并由对方点击接受，无需手输一次性数字。</p>
+        <p className="muted-text">{hs("主机码长期固定。连接请求使用后台随机令牌并由对方点击接受，无需手输一次性数字。", false, false)}</p>
 
         <div className="pair-v2-columns">
           <div>
-            <div className="device-heading"><strong>等待主机接受</strong><span>{hostServiceStatus?.pendingPairRequestCount || 0} 项</span></div>
+            <div className="device-heading"><strong>{hs("等待主机接受", false, false)}</strong><span>{hostServiceStatus?.pendingPairRequestCount || 0} {hs("项", true, false)}</span></div>
             {(hostServiceStatus?.pairRequests || []).filter((item) => item.status === 'pending_host_accept').map((request) => (
               <article className="pair-request-item" key={request.requestId}>
-                <div><strong>{request.tabletName || terminalPlatformLabel(request.tabletPlatform)}</strong><small>{terminalPlatformLabel(request.tabletPlatform)} · {request.tabletMachineCode}{request.tabletAddress ? ` · ${request.tabletAddress}` : ''} · {request.expiresAt ? `有效至 ${new Date(request.expiresAt).toLocaleTimeString()}` : '两分钟内有效'}</small></div>
-                <div className="actions"><button className="primary compact" onClick={() => acceptIncomingPair(request.requestId)}>接受</button><button className="danger subtle" onClick={() => rejectIncomingPair(request.requestId)}>拒绝</button></div>
+                <div><strong>{request.tabletName || ht(terminalPlatformLabel(request.tabletPlatform))}</strong><small>{ht(terminalPlatformLabel(request.tabletPlatform))} · {request.tabletMachineCode}{request.tabletAddress ? ` · ${request.tabletAddress}` : ''} · {request.expiresAt ? hf("有效至 {0}", [new Date(request.expiresAt).toLocaleTimeString()]) : ht("两分钟内有效")}</small></div>
+                <div className="actions"><button className="primary compact" onClick={() => acceptIncomingPair(request.requestId)}>{hs("接受", false, false)}</button><button className="danger subtle" onClick={() => rejectIncomingPair(request.requestId)}>{hs("拒绝", false, false)}</button></div>
               </article>
             ))}
-            {(hostServiceStatus?.pairRequests || []).filter((item) => item.status === 'pending_host_accept').length === 0 && <p className="muted-text">暂无学生终端发来的连接请求。</p>}
+            {(hostServiceStatus?.pairRequests || []).filter((item) => item.status === 'pending_host_accept').length === 0 && <p className="muted-text">{hs("暂无学生终端发来的连接请求。", false, false)}</p>}
           </div>
           <div>
-            <div className="device-heading"><strong>附近学生终端</strong><span>{visibleStudentTerminals.length} 台</span></div>
+            <div className="device-heading"><strong>{hs("附近学生终端", false, false)}</strong><span>{visibleStudentTerminals.length} {hs("台", true, false)}</span></div>
             {visibleStudentTerminals.map((terminal) => (
               <article className="pair-request-item" key={terminal.deviceId}>
-                <div><strong>{terminal.displayName}</strong><small>{terminalPlatformLabel(terminal.platform)} · {terminal.machineCode} · 在线 · {terminal.address || '局域网'}{terminal.appVersion ? ` · v${terminal.appVersion}` : ''}</small></div>
-                <button className="secondary compact" onClick={() => inviteNearbyTerminal(terminal.deviceId)}>邀请连接</button>
+                <div><strong>{terminal.displayName}</strong><small>{ht(terminalPlatformLabel(terminal.platform))} · {terminal.machineCode} {hs("· 在线 ·", true, true)}{terminal.address || ht("局域网")}{terminal.appVersion ? ` · v${terminal.appVersion}` : ''}</small></div>
+                <button className="secondary compact" onClick={() => inviteNearbyTerminal(terminal.deviceId)}>{hs("邀请连接", false, false)}</button>
               </article>
             ))}
-            {visibleStudentTerminals.length === 0 && <p className="muted-text">让 Android 或 Windows 学生终端停留在连接主机页面，然后点击上方查找。输入终端码时只显示匹配设备。</p>}
+            {visibleStudentTerminals.length === 0 && <p className="muted-text">{hs("让 Android 或 Windows 学生终端停留在连接主机页面，然后点击上方查找。输入终端码时只显示匹配设备。", false, false)}</p>}
           </div>
         </div>
         <div className="pair-history">
-          <div className="device-heading"><strong>最近连接申请</strong><span>保留最近记录</span></div>
+          <div className="device-heading"><strong>{hs("最近连接申请", false, false)}</strong><span>{hs("保留最近记录", false, false)}</span></div>
           {(hostServiceStatus?.pairRequests || [])
             .filter((item) => !['pending_host_accept', 'pending_tablet_accept'].includes(item.status))
             .slice(0, 8)
@@ -16258,52 +16296,50 @@ ${JSON.stringify(items, null, 2)}
               const statusLabel: Record<string, string> = { accepted: '已接受', rejected: '已拒绝', cancelled: '已取消', expired: '已超时' };
               return (
                 <article className="pair-request-item" key={`history-${request.requestId}`}>
-                  <div><strong>{request.tabletName || terminalPlatformLabel(request.tabletPlatform)}</strong><small>{terminalPlatformLabel(request.tabletPlatform)} · {request.tabletMachineCode}{request.tabletAddress ? ` · ${request.tabletAddress}` : ''}</small></div>
+                  <div><strong>{request.tabletName || ht(terminalPlatformLabel(request.tabletPlatform))}</strong><small>{ht(terminalPlatformLabel(request.tabletPlatform))} · {request.tabletMachineCode}{request.tabletAddress ? ` · ${request.tabletAddress}` : ''}</small></div>
                   <span className={`status ${request.status === 'accepted' ? 'ok' : request.status === 'expired' ? 'warn' : 'neutral'}`}>
-                    {statusLabel[request.status] || request.status}
+                    {ht(statusLabel[request.status]) || request.status}
                   </span>
                 </article>
               );
             })}
           {(hostServiceStatus?.pairRequests || []).filter((item) => !['pending_host_accept', 'pending_tablet_accept'].includes(item.status)).length === 0
-            && <p className="muted-text">暂无已处理或已超时的连接申请。</p>}
+            && <p className="muted-text">{hs("暂无已处理或已超时的连接申请。", false, false)}</p>}
         </div>
       </section>
       <details className="legacy-pairing-methods">
-        <summary>其他连接方式：二维码、六位配对码、粘贴与连接备份</summary>
+        <summary>{hs("其他连接方式：二维码、六位配对码、粘贴与连接备份", false, false)}</summary>
       <div className="pair-card">
         <div>
-          <span>平板配对码</span>
-          <strong>{hostServiceStatus?.pairCode ?? '未生成'}</strong>
+          <span>{hs("平板配对码", false, false)}</span>
+          <strong>{hostServiceStatus?.pairCode ?? ht("未生成")}</strong>
           <small>
             {hostServiceStatus?.pairExpiresAt
-              ? `有效至 ${new Date(hostServiceStatus.pairExpiresAt).toLocaleTimeString()}`
-              : '启动或刷新主机服务后生成，10 分钟内有效。'}
+              ? hf("有效至 {0}", [new Date(hostServiceStatus.pairExpiresAt).toLocaleTimeString()])
+              : ht("启动或刷新主机服务后生成，10 分钟内有效。")}
           </small>
         </div>
         <div className="pair-qr">
-          {hostPairQr ? <img src={hostPairQr} alt="平板配对二维码" /> : <span>二维码待生成</span>}
+          {hostPairQr ? <img src={hostPairQr} alt={ht("平板配对二维码")} /> : <span>{hs("二维码待生成", false, false)}</span>}
         </div>
         <div className="pair-actions">
           <button className="secondary" onClick={copyHostPairPayload}>
             <Clipboard size={18} />
-            复制扫码内容
-          </button>
+            {hs("复制扫码内容", false, false)}</button>
           <button className="secondary" onClick={refreshHostServiceStatus}>
             <RefreshCw size={18} />
-            刷新配对码
-          </button>
+            {hs("刷新配对码", false, false)}</button>
         </div>
         <textarea readOnly value={hostServiceStatus?.pairPayloadText ?? ''} rows={4} />
       </div>
       </details>
       <div className="device-card">
         <div className="device-heading">
-          <strong>已绑定设备</strong>
-          <span>{hostServiceStatus?.devices?.filter((device) => !device.revoked).length ?? 0} 台有效设备</span>
+          <strong>{hs("已绑定设备", false, false)}</strong>
+          <span>{hostServiceStatus?.devices?.filter((device) => !device.revoked).length ?? 0} {hs("台有效设备", true, false)}</span>
         </div>
         <div className="device-list">
-          {(hostServiceStatus?.devices ?? []).length === 0 && <p className="muted-text">暂无绑定设备。学生终端可选择“查找附近主机”、扫描二维码或输入连接信息；连接后会在这里等待授权。</p>}
+          {(hostServiceStatus?.devices ?? []).length === 0 && <p className="muted-text">{hs("暂无绑定设备。学生终端可选择“查找附近主机”、扫描二维码或输入连接信息；连接后会在这里等待授权。", false, false)}</p>}
           {(hostServiceStatus?.devices ?? []).map((device) => (
             <article className={device.revoked ? 'device-item revoked' : 'device-item'} key={device.id}>
               <div className="device-row">
@@ -16319,33 +16355,32 @@ ${JSON.stringify(items, null, 2)}
                           if (event.key === 'Enter') renameDevice(device);
                           if (event.key === 'Escape') setEditingDeviceId('');
                         }}
-                        aria-label="设备名称"
+                        aria-label={ht("设备名称")}
                       />
-                      <button className="primary compact" onClick={() => renameDevice(device)}>保存</button>
-                      <button className="secondary compact" onClick={() => setEditingDeviceId('')}>取消</button>
+                      <button className="primary compact" onClick={() => renameDevice(device)}>{hs("保存", false, false)}</button>
+                      <button className="secondary compact" onClick={() => setEditingDeviceId('')}>{hs("取消", false, false)}</button>
                     </div>
                   ) : (
                     <div className="device-title-line">
                       <strong>{device.name}</strong>
-                      {device.authorizationStatus === 'pending' && <span className="status warn">待授权</span>}
+                      {device.authorizationStatus === 'pending' && <span className="status warn">{hs("待授权", false, false)}</span>}
                       <span className={device.revoked ? 'status neutral' : device.online ? 'status ok' : 'status warn'}>
-                        {device.revoked ? '已撤销' : device.online ? '在线' : '离线'}
+                        {device.revoked ? ht("已撤销") : device.online ? ht("在线") : ht("离线")}
                       </span>
                     </div>
                   )}
-                  <small>{device.machineCode ? `${device.machineCode} · ` : ''}{device.tokenPreview || device.id}{device.pairedProtocolVersion ? ` · 协议 V${device.pairedProtocolVersion}` : ''}</small>
+                  <small>{device.machineCode ? `${device.machineCode} · ` : ''}{device.tokenPreview || device.id}{device.pairedProtocolVersion ? hf(" · 协议 V{0}", [device.pairedProtocolVersion]) : ''}</small>
                 </div>
                 <div className="device-actions">
                   <button className="secondary compact" disabled={device.revoked || editingDeviceId === device.id} onClick={() => beginRenameDevice(device)}>
-                    重命名
-                  </button>
+                    {hs("重命名", false, false)}</button>
                   {device.revoked ? (
                     <>
-                      <button className="secondary compact" onClick={() => restoreDevice(device)}>恢复设备</button>
-                      <button className="danger subtle" onClick={() => deleteDevice(device)}>删除记录</button>
+                      <button className="secondary compact" onClick={() => restoreDevice(device)}>{hs("恢复设备", false, false)}</button>
+                      <button className="danger subtle" onClick={() => deleteDevice(device)}>{hs("删除记录", false, false)}</button>
                     </>
                   ) : (
-                    <button className="danger subtle" onClick={() => revokeDevice(device)}>撤销设备</button>
+                    <button className="danger subtle" onClick={() => revokeDevice(device)}>{hs("撤销设备", false, false)}</button>
                   )}
                 </div>
               </div>
@@ -16357,36 +16392,35 @@ ${JSON.stringify(items, null, 2)}
                     disabled={device.revoked}
                     onClick={() => setDeviceTerminalMode(device, 'personal', device.boundStudentId || students[0]?.id || '')}
                   >
-                    <strong>个人终端</strong>
-                    <span>固定一位学生，打开后自动进入本人资料。</span>
+                    <strong>{hs("个人终端", false, false)}</strong>
+                    <span>{hs("固定一位学生，打开后自动进入本人资料。", false, false)}</span>
                   </button>
                   <button
                     className={device.terminalMode !== 'personal' ? 'mode-card active' : 'mode-card'}
                     disabled={device.revoked}
                     onClick={() => setDeviceTerminalMode(device, 'shared')}
                   >
-                    <strong>共享终端</strong>
-                    <span>每位学生扫码或输入个人 ID 后进入本人会话。</span>
+                    <strong>{hs("共享终端", false, false)}</strong>
+                    <span>{hs("每位学生扫码或输入个人 ID 后进入本人会话。", false, false)}</span>
                   </button>
                 </div>
                 {device.terminalMode === 'personal' && (
                   <label>
-                    绑定学生
-                    <select
+                    {hs("绑定学生", false, false)}<select
                       disabled={device.revoked}
                       value={device.boundStudentId || ''}
                       onChange={(event) => setDeviceTerminalMode(device, 'personal', event.target.value)}
                     >
-                      <option value="">请选择学生</option>
+                      <option value="">{hs("请选择学生", false, false)}</option>
                       {students.map((student) => <option key={student.id} value={student.id}>{student.name}</option>)}
                     </select>
                   </label>
                 )}
               </div>
               <small>{deviceLastSeenSummary(device)}</small>
-              {device.lastUserAgent && <small>客户端：{device.lastUserAgent}</small>}
+              {device.lastUserAgent && <small>{hs("客户端：", false, true)}{device.lastUserAgent}</small>}
               <small>
-                上传统计：{device.uploadCount ?? 0} 个文件{device.lastUploadAt ? ` · 最近上传 ${new Date(device.lastUploadAt).toLocaleString()}` : ''}
+                {hs("上传统计：", false, true)}{device.uploadCount ?? 0} {hs("个文件", true, true)}{device.lastUploadAt ? hf(" · 最近上传 {0}", [new Date(device.lastUploadAt).toLocaleString()]) : ''}
               </small>
             </article>
           ))}
@@ -16398,39 +16432,39 @@ ${JSON.stringify(items, null, 2)}
   const sourceRegistryPanel = (
     <div className="source-list">
       <div className="mini-heading">
-        <strong>来源记录</strong>
-        <span>{sourceRegistry?.path || '导入、保存、提取动作会写入 source-registry.json。'}</span>
+        <strong>{hs("来源记录", false, false)}</strong>
+        <span>{sourceRegistry?.path || ht("导入、保存、提取动作会写入 source-registry.json。")}</span>
       </div>
       <div className="actions compact-actions">
         <select value={sourceFilter} onChange={(event) => setSourceFilter(event.target.value as typeof sourceFilter)}>
-          <option value="all">全部来源</option>
-          <option value="memory">记忆</option>
-          <option value="persona">人设</option>
-          <option value="rule">规则</option>
-          <option value="conversation">对话</option>
-          <option value="extract">提取</option>
+          <option value="all">{hs("全部来源", false, false)}</option>
+          <option value="memory">{hs("记忆", false, false)}</option>
+          <option value="persona">{hs("人设", false, false)}</option>
+          <option value="rule">{hs("规则", false, false)}</option>
+          <option value="conversation">{hs("对话", false, false)}</option>
+          <option value="extract">{hs("提取", false, false)}</option>
         </select>
         <select value={sourceToolFilter} onChange={(event) => setSourceToolFilter(event.target.value as AgentToolId | 'all')}>
-          <option value="all">全部工具</option>
-          {agentToolOptions.map((tool) => <option value={tool.id} key={tool.id}>{tool.name}</option>)}
+          <option value="all">{hs("全部工具", false, false)}</option>
+          {agentToolOptions.map((tool) => <option value={tool.id} key={tool.id}>{ht(tool.name)}</option>)}
         </select>
-        <button className="secondary compact" onClick={() => refreshSourceRegistry()}>刷新来源记录</button>
-        <button className="secondary compact" onClick={() => copyText(JSON.stringify(sourceRegistry ?? { records: [] }, null, 2), '已复制来源记录 JSON。')}>复制来源记录</button>
+        <button className="secondary compact" onClick={() => refreshSourceRegistry()}>{hs("刷新来源记录", false, false)}</button>
+        <button className="secondary compact" onClick={() => copyText(JSON.stringify(sourceRegistry ?? { records: [] }, null, 2), '已复制来源记录 JSON。')}>{hs("复制来源记录", false, false)}</button>
       </div>
       {filteredSourceRecords.length === 0 ? (
-        <div className="notice muted">暂无匹配来源记录。</div>
+        <div className="notice muted">{hs("暂无匹配来源记录。", false, false)}</div>
       ) : (
         filteredSourceRecords.slice(0, 12).map((record) => (
           <div className="source-row" key={record.id}>
             <strong>{record.assetType} · {getAgentToolProfile(record.tool).name}</strong>
-            <span>{record.sourceType}{record.confidence ? ` · 可信度 ${record.confidence}` : ''}</span>
+            <span>{record.sourceType}{record.confidence ? hf(" · 可信度 {0}", [record.confidence]) : ''}</span>
             <small>{record.importedAt ? new Date(record.importedAt).toLocaleString('zh-CN') : ''} {record.targetPath || record.sourcePath || record.notes || ''}</small>
             <div className="actions compact-actions">
               <button className="secondary compact" onClick={() => setExpandedSourceRecordId(expandedSourceRecordId === record.id ? '' : record.id)}>
-                {expandedSourceRecordId === record.id ? '收起详情' : '查看详情'}
+                {expandedSourceRecordId === record.id ? ht("收起详情") : ht("查看详情")}
               </button>
-              <button className="secondary compact" onClick={() => copyText(JSON.stringify(record, null, 2), '已复制该来源详情。')}>复制详情</button>
-              <button className="danger subtle" onClick={() => rollbackSourceRecord(record.id)}>撤销记录</button>
+              <button className="secondary compact" onClick={() => copyText(JSON.stringify(record, null, 2), '已复制该来源详情。')}>{hs("复制详情", false, false)}</button>
+              <button className="danger subtle" onClick={() => rollbackSourceRecord(record.id)}>{hs("撤销记录", false, false)}</button>
             </div>
             {expandedSourceRecordId === record.id && (
               <pre className="candidate-preview">{JSON.stringify(record, null, 2)}</pre>
@@ -16443,18 +16477,18 @@ ${JSON.stringify(items, null, 2)}
 
   const candidateImportReviewPanel = candidateImportReview ? (
     <div className="notice import-review">
-      <strong>导入前确认</strong>
-      <span>已选择 {candidateImportReview.candidates.length} 个候选。</span>
+      <strong>{hs("导入前确认", false, false)}</strong>
+      <span>{hs("已选择", false, true)}{candidateImportReview.candidates.length} {hs("个候选。", true, false)}</span>
       {candidateImportReview.warnings.length > 0 ? (
         <ul>
           {candidateImportReview.warnings.map((warning) => <li key={warning}>{warning}</li>)}
         </ul>
       ) : (
-        <p>未发现明显重复或低置信度候选。</p>
+        <p>{hs("未发现明显重复或低置信度候选。", false, false)}</p>
       )}
       <div className="actions compact-actions">
-        <button className="primary compact" onClick={() => importSelectedCandidates(true)}>确认导入</button>
-        <button className="secondary compact" onClick={() => setCandidateImportReview(null)}>取消</button>
+        <button className="primary compact" onClick={() => importSelectedCandidates(true)}>{hs("确认导入", false, false)}</button>
+        <button className="secondary compact" onClick={() => setCandidateImportReview(null)}>{hs("取消", false, false)}</button>
       </div>
     </div>
   ) : null;
@@ -16958,23 +16992,24 @@ ${JSON.stringify(items, null, 2)}
              ? '正在处理采集资料'
              : '';
   const activePublishingDraft = publishingDrafts[publishingTemplateId];
-  if (isWindows && learningWorkflowOpen) return <React.Suspense fallback={<main className="panel">{language === 'en' ? 'Loading learning workspace…' : '正在读取学习工作台…'}</main>}><HostLearningWorkflow locale={language === 'en' ? 'en' : 'zh-CN'} onLanguage={changeLanguage} onClose={() => { setLearningWorkflowOpen(false); void bridge()?.getStudents?.().then(raw => { const result = JSON.parse(raw); if (result.ok && Array.isArray(result.students)) setStudents(result.students); }); }} /></React.Suspense>;
+  if (isWindows && learningWorkflowOpen) return <React.Suspense fallback={<main className="panel">{language === 'en' ? 'Loading learning workspace…' : ht("正在读取学习工作台…")}</main>}><HostLearningWorkflow locale={language === 'en' ? 'en' : 'zh-CN'} onLanguage={changeLanguage} onClose={() => { setLearningWorkflowOpen(false); void bridge()?.getStudents?.().then(raw => { const result = JSON.parse(raw); if (result.ok && Array.isArray(result.students)) { hostStudentIndexReady.current = true; setStudents(result.students); saveStudents(result.students); } }); }} /></React.Suspense>;
 
   return (
     <main
       className={`app-shell${sidebarCollapsed ? ' sidebar-collapsed' : ''}${courseFullscreen ? ' course-fullscreen' : ''}`}
       data-theme={theme}
       data-language={language}
+      data-platform={storageConfig.platform}
       style={{ '--skin-image': `url(${themeSkinImages[theme]})` } as React.CSSProperties}
     >
-      {isWindows && <button className="workflow-launch" onClick={() => setLearningWorkflowOpen(true)}>{language === 'en' ? 'Learning workflow' : '学习流程 · English'}</button>}
+      {isWindows && <button className="workflow-launch" onClick={() => setLearningWorkflowOpen(true)}>{language === 'en' ? 'Learning workflow' : ht("学习流程 · English")}</button>}
       <aside className="sidebar">
         <div className="brand">
           <div className="brand-mark">
-            <img src="brand/robogala-round.png" alt="群星矩阵" />
+            <img src="brand/robogala-round.png" alt={ht("群星矩阵")} />
           </div>
           <div className="brand-copy">
-            <img className="brand-wordmark" src="brand/robogala-wordmark.png" alt="ROBOGALA 群星矩阵" />
+            <img className="brand-wordmark" src="brand/robogala-wordmark.png" alt={ht("ROBOGALA 群星矩阵")} />
             <span>{t('app.name')}</span>
           </div>
           <button className="icon-button sidebar-hide-button" onClick={() => setSidebarCollapsed(true)} aria-label={t('sidebar.hide')} title={t('sidebar.hide')}>
@@ -16982,7 +17017,7 @@ ${JSON.stringify(items, null, 2)}
           </button>
         </div>
 
-        <nav className="nav-list" aria-label="主菜单">
+        <nav className="nav-list" aria-label={ht("主菜单")}>
           {isWindows && (
             <div className="v12-fixed-navigation">
               {([
@@ -17001,9 +17036,9 @@ ${JSON.stringify(items, null, 2)}
                     className={`${navigationGroup === item.id ? 'nav-item active' : 'nav-item'}${locked ? ' locked' : ''}`}
                     key={item.id}
                     onClick={() => openNavigationGroup(item.id)}
-                    title={locked ? '该功能需要激活后使用' : item.label}
+                    title={locked ? ht("该功能需要激活后使用") : ht(item.label)}
                   >
-                    <Icon size={19} /><span>{item.label}</span>{locked && <KeyRound size={15} />}
+                    <Icon size={19} /><span>{ht(item.label)}</span>{locked && <KeyRound size={15} />}
                   </button>
                 );
               })}
@@ -17016,12 +17051,12 @@ ${JSON.stringify(items, null, 2)}
                   }}
                   aria-expanded={settingsMenuOpen}
                 >
-                  <Settings size={19} /><span>系统设置</span><span className="nav-chevron">{settingsMenuOpen ? t('nav.collapse') : t('nav.expand')}</span>
+                  <Settings size={19} /><span>{hs("系统设置", false, false)}</span><span className="nav-chevron">{settingsMenuOpen ? t('nav.collapse') : t('nav.expand')}</span>
                 </button>
                 {settingsMenuOpen && (
-                  <div className="sub-nav-list settings-sub-nav-list" aria-label="系统设置子菜单">
-                    <button className={settingsSubmenu === 'basic' ? 'nav-item sub-nav-item active' : 'nav-item sub-nav-item'} onClick={() => { setNavigationGroup('settings'); setActivePageTab('settings-basic'); openSettingsSubmenu('basic'); }}><Gauge size={17} /><span>基础设置</span></button>
-                    <button className={settingsSubmenu === 'connection' ? 'nav-item sub-nav-item active' : 'nav-item sub-nav-item'} onClick={() => { setNavigationGroup('settings'); setActivePageTab('settings-connection'); openSettingsSubmenu('connection'); }}><LinkIcon size={17} /><span>主机连接</span></button>
+                  <div className="sub-nav-list settings-sub-nav-list" aria-label={ht("系统设置子菜单")}>
+                    <button className={settingsSubmenu === 'basic' ? 'nav-item sub-nav-item active' : 'nav-item sub-nav-item'} onClick={() => { setNavigationGroup('settings'); setActivePageTab('settings-basic'); openSettingsSubmenu('basic'); }}><Gauge size={17} /><span>{hs("基础设置", false, false)}</span></button>
+                    <button className={settingsSubmenu === 'connection' ? 'nav-item sub-nav-item active' : 'nav-item sub-nav-item'} onClick={() => { setNavigationGroup('settings'); setActivePageTab('settings-connection'); openSettingsSubmenu('connection'); }}><LinkIcon size={17} /><span>{hs("主机连接", false, false)}</span></button>
                     <button className={settingsSubmenu === 'agent-qa' ? 'nav-item sub-nav-item active' : 'nav-item sub-nav-item'} onClick={() => { setNavigationGroup('settings'); setActivePageTab('settings-agent'); openSettingsSubmenu('agent-qa'); }}><MessageCircle size={17} /><span>{t('nav.agent.settings')}</span></button>
                   </div>
                 )}
@@ -17036,10 +17071,10 @@ ${JSON.stringify(items, null, 2)}
                 className={`${activeSection === item.id ? 'nav-item active' : 'nav-item'}${locked ? ' locked' : ''}`}
                 key={item.id}
                 onClick={() => setActiveSection(item.id)}
-                title={locked ? '该功能需要激活后使用' : item.label}
+                title={locked ? ht("该功能需要激活后使用") : ht(item.label)}
               >
                 <Icon size={19} />
-                <span>{item.label}</span>
+                <span>{ht(item.label)}</span>
                 {locked && <KeyRound size={15} />}
               </button>
             );
@@ -17058,7 +17093,7 @@ ${JSON.stringify(items, null, 2)}
                   { id: 'cloud-reports' as const, label: '云端学情报告', icon: FileDown },
                   { id: 'cloud-learning-materials' as const, label: '云端学习资料', icon: BookOpen },
                   { id: 'archive' as const, label: t('nav.archive'), icon: BookOpen },
-                ]).map((item) => { const Icon = item.icon; return <button key={item.id} className={activeSection === item.id ? 'nav-item sub-nav-item active' : 'nav-item sub-nav-item'} onClick={() => setActiveSection(item.id)}><Icon size={17} /><span>{item.label}</span></button>; })}
+                ]).map((item) => { const Icon = item.icon; return <button key={item.id} className={activeSection === item.id ? 'nav-item sub-nav-item active' : 'nav-item sub-nav-item'} onClick={() => setActiveSection(item.id)}><Icon size={17} /><span>{ht(item.label)}</span></button>; })}
               </div>}
             </div>
           )}
@@ -17067,7 +17102,7 @@ ${JSON.stringify(items, null, 2)}
               <button
                 className={`${activeSection === 'projects-new' || activeSection === 'projects-existing' ? 'nav-item nav-group active' : 'nav-item nav-group'}${!windowsLicenseActive ? ' locked' : ''}`}
                 onClick={() => { setProjectMenuOpen((value) => !value); setEducationArchiveMenuOpen(false); setAgentKnowledgeMenuOpen(false); setCollaborationMenuOpen(false); setCourseMenuOpen(false); setSettingsMenuOpen(false); }}
-                title={!windowsLicenseActive ? `${t('nav.projects')}需要激活后使用` : t('nav.projects')}
+                title={!windowsLicenseActive ? hf("{0}需要激活后使用", [t('nav.projects')]) : t('nav.projects')}
                 aria-expanded={projectMenuOpen}
               >
                 <FolderOpen size={19} />
@@ -17091,7 +17126,7 @@ ${JSON.stringify(items, null, 2)}
             <button
               className={`${activeSection === 'memory' || activeSection === 'capture' || activeSection === 'agent-capabilities' || activeSection === 'soul' || activeSection === 'rules' || activeSection === 'conversation' ? 'nav-item nav-group active' : 'nav-item nav-group'}${isWindows && !windowsLicenseActive ? ' locked' : ''}`}
               onClick={() => { setAgentKnowledgeMenuOpen((value) => !value); setEducationArchiveMenuOpen(false); setProjectMenuOpen(false); setCollaborationMenuOpen(false); setCourseMenuOpen(false); setSettingsMenuOpen(false); }}
-              title={isWindows && !windowsLicenseActive ? '智能体知识管理需要激活后使用' : t('nav.knowledge')}
+              title={isWindows && !windowsLicenseActive ? ht("智能体知识管理需要激活后使用") : t('nav.knowledge')}
               aria-expanded={agentKnowledgeMenuOpen}
             >
               <Bot size={19} />
@@ -17108,10 +17143,10 @@ ${JSON.stringify(items, null, 2)}
                       className={`${activeSection === item.id ? 'nav-item sub-nav-item active' : 'nav-item sub-nav-item'}${isWindows && !windowsLicenseActive ? ' locked' : ''}`}
                       key={item.id}
                       onClick={() => setActiveSection(item.id)}
-                      title={isWindows && !windowsLicenseActive ? '该功能需要激活后使用' : item.label}
+                      title={isWindows && !windowsLicenseActive ? ht("该功能需要激活后使用") : ht(item.label)}
                     >
                       <Icon size={17} />
-                      <span>{item.label}</span>
+                      <span>{ht(item.label)}</span>
                       {isWindows && !windowsLicenseActive && <KeyRound size={14} />}
                     </button>
                   );
@@ -17124,7 +17159,7 @@ ${JSON.stringify(items, null, 2)}
               <Share2 size={19} /><span>{t('nav.collaboration')}</span><span className="nav-chevron">{collaborationMenuOpen ? t('nav.collapse') : t('nav.expand')}</span>
             </button>
             {collaborationMenuOpen && <div className="sub-nav-list" aria-label={t('nav.collaboration')}>
-              <button className={`${activeSection === 'qa' ? 'nav-item sub-nav-item active' : 'nav-item sub-nav-item'}${!windowsLicenseActive ? ' locked' : ''}`} onClick={() => setActiveSection('qa')} title={!windowsLicenseActive ? `${t('nav.qa')}需要激活后使用` : t('nav.qa')}><Search size={17} /><span>{t('nav.qa')}</span>{!windowsLicenseActive && <KeyRound size={14} />}</button>
+              <button className={`${activeSection === 'qa' ? 'nav-item sub-nav-item active' : 'nav-item sub-nav-item'}${!windowsLicenseActive ? ' locked' : ''}`} onClick={() => setActiveSection('qa')} title={!windowsLicenseActive ? hf("{0}需要激活后使用", [t('nav.qa')]) : t('nav.qa')}><Search size={17} /><span>{t('nav.qa')}</span>{!windowsLicenseActive && <KeyRound size={14} />}</button>
               <button className={activeSection === 'settings' && settingsSubmenu === 'collaboration' ? 'nav-item sub-nav-item active' : 'nav-item sub-nav-item'} onClick={() => openSettingsSubmenu('collaboration')}><Settings size={17} /><span>{t('nav.collaboration.settings')}</span></button>
             </div>}
           </div>}
@@ -17132,7 +17167,7 @@ ${JSON.stringify(items, null, 2)}
             <button
               className={`${activeSection === 'assets' ? 'nav-item active' : 'nav-item'}${!windowsLicenseActive ? ' locked' : ''}`}
               onClick={() => setActiveSection('assets')}
-              title={!windowsLicenseActive ? '文件资产中心需要激活后使用' : t('nav.assets')}
+              title={!windowsLicenseActive ? ht("文件资产中心需要激活后使用") : t('nav.assets')}
             >
               <Archive size={19} />
               <span>{t('nav.assets')}</span>
@@ -17142,7 +17177,7 @@ ${JSON.stringify(items, null, 2)}
           <button
             className={`${activeSection === 'tasks' ? 'nav-item active' : 'nav-item'}${isWindows && !windowsLicenseActive && restrictedSections.has('tasks') ? ' locked' : ''}`}
             onClick={() => setActiveSection('tasks')}
-            title={isWindows && !windowsLicenseActive && restrictedSections.has('tasks') ? '该功能需要激活后使用' : t('nav.tasks')}
+            title={isWindows && !windowsLicenseActive && restrictedSections.has('tasks') ? ht("该功能需要激活后使用") : t('nav.tasks')}
           >
             <ListChecks size={19} />
             <span>{t('nav.tasks')}</span>
@@ -17154,7 +17189,7 @@ ${JSON.stringify(items, null, 2)}
             </button>
             {courseMenuOpen && <div className="sub-nav-list course-sub-nav-list" aria-label={t('nav.courses')}>
               <button className={activeSection === 'courses' && courseSubmenu === 'learning' ? 'nav-item sub-nav-item active' : 'nav-item sub-nav-item'} onClick={() => openCourseSubmenu('learning')}><Play size={17} /><span>{t('nav.courses.learning')}</span></button>
-              <button className={`${activeSection === 'courses' && courseSubmenu === 'management' ? 'nav-item sub-nav-item active' : 'nav-item sub-nav-item'}${!courseManagementAllowed ? ' locked' : ''}`} onClick={() => openCourseSubmenu('management')} disabled={!courseManagementAllowed} title={courseManagementAllowed ? '管理课程目录、分配和导入' : '仅已激活的专业版和机构版可用'}><Settings size={17} /><span>{t('nav.courses.management')}</span>{!courseManagementAllowed && <KeyRound size={14} />}</button>
+              <button className={`${activeSection === 'courses' && courseSubmenu === 'management' ? 'nav-item sub-nav-item active' : 'nav-item sub-nav-item'}${!courseManagementAllowed ? ' locked' : ''}`} onClick={() => openCourseSubmenu('management')} disabled={!courseManagementAllowed} title={courseManagementAllowed ? ht("管理课程目录、分配和导入") : ht("仅已激活的专业版和机构版可用")}><Settings size={17} /><span>{t('nav.courses.management')}</span>{!courseManagementAllowed && <KeyRound size={14} />}</button>
             </div>}
           </div>
           <div className="nav-group-block settings-nav-group">
@@ -17172,7 +17207,7 @@ ${JSON.stringify(items, null, 2)}
               <span className="nav-chevron">{settingsMenuOpen ? t('nav.collapse') : t('nav.expand')}</span>
             </button>
             {settingsMenuOpen && (
-              <div className="sub-nav-list settings-sub-nav-list" aria-label="系统设置子菜单">
+              <div className="sub-nav-list settings-sub-nav-list" aria-label={ht("系统设置子菜单")}>
                 <button className={activeSection === 'settings' && settingsSubmenu === 'basic' ? 'nav-item sub-nav-item active' : 'nav-item sub-nav-item'} onClick={() => openSettingsSubmenu('basic')}>
                   <Gauge size={17} /><span>{t('nav.settings.basic')}</span>
                 </button>
@@ -17191,14 +17226,14 @@ ${JSON.stringify(items, null, 2)}
           <button className="current-student-dock" type="button" onClick={() => setStudentPanelOpen(true)} aria-haspopup="dialog">
             <span className="avatar">{selectedStudent?.name.slice(0, 1) || '?'}</span>
             <span className="current-student-dock-copy">
-              <strong>{selectedStudent?.name || '选择学生档案'}</strong>
-              <small>{selectedStudent ? `${selectedStudent.grade} · ${selectedStudent.loginId || getAgentToolProfile(selectedStudent.agentTool).name}` : '查看、新建或切换学生'}</small>
+              <strong>{selectedStudent?.name || ht("选择学生档案")}</strong>
+              <small>{selectedStudent ? `${selectedStudent.grade} · ${selectedStudent.loginId || getAgentToolProfile(selectedStudent.agentTool).name}` : ht("查看、新建或切换学生")}</small>
             </span>
             <ChevronRight size={18} />
           </button>
         </section>
         <div className="brand-copyright">
-          <span>嘉玛蓝（北京）科技有限公司版权所有</span>
+          <span>{hs("嘉玛蓝（北京）科技有限公司版权所有", false, false)}</span>
           <span className="legal-link-group">
             <button className="inline-link" type="button" onClick={openUserAgreement}>
               {t('legal.agreement')} <ExternalLink size={12} />
@@ -17214,13 +17249,13 @@ ${JSON.stringify(items, null, 2)}
         <div className="student-dialog-backdrop" role="presentation">
           <section className="student-dialog" role="dialog" aria-modal="true" aria-labelledby="windows-update-dialog-title">
             <div className="student-dialog-heading">
-              <div><span className="eyebrow">Windows 正式版</span><h2 id="windows-update-dialog-title">发现新版本 v{updateInfo.versionName || updateInfo.versionCode}</h2></div>
+              <div><span className="eyebrow">{hs("Windows 正式版", false, false)}</span><h2 id="windows-update-dialog-title">{hs("发现新版本 v", false, true)}{updateInfo.versionName || updateInfo.versionCode}</h2></div>
             </div>
-            <p>{updateInfo.notes || '已有新的稳定版本可供下载。应用不会自动下载或静默安装。'}</p>
-            {updateInfo.windowsUrl && <p className="muted">下载连接：{updateInfo.windowsUrl}</p>}
+            <p>{updateInfo.notes || ht("已有新的稳定版本可供下载。应用不会自动下载或静默安装。")}</p>
+            {updateInfo.windowsUrl && <p className="muted">{hs("下载连接：", false, true)}{updateInfo.windowsUrl}</p>}
             <div className="student-dialog-actions">
-              <button className="secondary" type="button" onClick={() => setUpdateInfo(null)}>稍后提醒</button>
-              <button className="primary" type="button" onClick={() => void installUpdate()}><FileDown size={18} />下载新版</button>
+              <button className="secondary" type="button" onClick={() => setUpdateInfo(null)}>{hs("稍后提醒", false, false)}</button>
+              <button className="primary" type="button" onClick={() => void installUpdate()}><FileDown size={18} />{hs("下载新版", false, false)}</button>
             </div>
           </section>
         </div>
@@ -17230,25 +17265,25 @@ ${JSON.stringify(items, null, 2)}
         <div className="student-dialog-backdrop" role="presentation" onMouseDown={() => setStudentPanelOpen(false)}>
           <section className="student-dialog" role="dialog" aria-modal="true" aria-labelledby="student-dialog-title" onMouseDown={(event) => event.stopPropagation()}>
             <div className="student-dialog-heading">
-              <div><span className="eyebrow">当前工作对象</span><h2 id="student-dialog-title">学生档案</h2></div>
-              <button className="icon-button" type="button" onClick={() => setStudentPanelOpen(false)} aria-label="关闭学生档案"><X size={20} /></button>
+              <div><span className="eyebrow">{hs("当前工作对象", false, false)}</span><h2 id="student-dialog-title">{hs("学生档案", false, false)}</h2></div>
+              <button className="icon-button" type="button" onClick={() => setStudentPanelOpen(false)} aria-label={ht("关闭学生档案")}><X size={20} /></button>
             </div>
-            <p className="muted">切换学生后，页面中的勾选、预览和未提交草稿会清空；不会改变其他学生的资料。</p>
+            <p className="muted">{hs("切换学生后，页面中的勾选、预览和未提交草稿会清空；不会改变其他学生的资料。", false, false)}</p>
             <button className="student-overview-dialog-entry" type="button" onClick={() => { setStudentPanelOpen(false); setNavigationGroup('home'); setActivePageTab('student-overview'); setActiveSection('student-overview'); }}>
-              <UserRound size={20} /><strong>学生总览</strong><span>只读聚合</span>
+              <UserRound size={20} /><strong>{hs("学生总览", false, false)}</strong><span>{hs("只读聚合", false, false)}</span>
             </button>
-            <div className="student-dialog-list" aria-label="学生档案列表">
+            <div className="student-dialog-list" aria-label={ht("学生档案列表")}>
               {students.map((student) => (
                 <button className={student.id === selectedId ? 'student-dialog-item selected' : 'student-dialog-item'} type="button" key={student.id} onClick={() => selectStudentFromDialog(student.id)}>
                   <span className="avatar">{student.name.slice(0, 1)}</span>
                   <span><strong>{student.name}</strong><small>{student.grade} · {student.loginId || student.school || getAgentToolProfile(student.agentTool).name}</small></span>
-                  {student.id === selectedId && <em>当前</em>}
+                  {student.id === selectedId && <em>{hs("当前", false, false)}</em>}
                 </button>
               ))}
             </div>
             <div className="student-dialog-actions">
-              <button className="secondary" type="button" disabled={!selectedStudent} onClick={() => { setStudentPanelOpen(false); setNavigationGroup('home'); setActivePageTab('student-profile'); setActiveSection('archive'); }}><UserRound size={18} />查看编辑当前档案</button>
-              <button className="primary" type="button" disabled={!windowsLicenseActive} onClick={() => { setStudentPanelOpen(false); setActiveSection('init'); }}><Plus size={18} />新建学生档案</button>
+              <button className="secondary" type="button" disabled={!selectedStudent} onClick={() => { setStudentPanelOpen(false); setNavigationGroup('home'); setActivePageTab('student-profile'); setActiveSection('archive'); }}><UserRound size={18} />{hs("查看编辑当前档案", false, false)}</button>
+              <button className="primary" type="button" disabled={!windowsLicenseActive} onClick={() => { setStudentPanelOpen(false); setActiveSection('init'); }}><Plus size={18} />{hs("新建学生档案", false, false)}</button>
             </div>
           </section>
         </div>
@@ -17264,12 +17299,12 @@ ${JSON.stringify(items, null, 2)}
       <section className="workspace">
         <header className="topbar">
           <div>
-            <h1>{sectionTitle(activeSection)}</h1>
-            <p>{sectionDescription()}</p>
+            <h1>{ht(sectionTitle(activeSection))}</h1>
+            <p>{ht(sectionDescription())}</p>
           </div>
           <div className="status-row">
             {isWindows && activeSection === 'home' && (
-              <span className="status neutral home-version-badge" aria-label={`当前 Windows 版本 ${currentVersionName}`}>
+              <span className="status neutral home-version-badge" aria-label={hf("当前 Windows 版本 {0}", [currentVersionName])}>
                 Windows v{currentVersionName}
               </span>
             )}
@@ -17278,7 +17313,7 @@ ${JSON.stringify(items, null, 2)}
               <select value={theme} onChange={(event) => changeTheme(event.target.value as ThemeName)}>
                 {themeOptions.map((item) => (
                   <option value={item.id} key={item.id}>
-                    {item.label}
+                    {ht(item.label)}
                   </option>
                 ))}
               </select>
@@ -17292,7 +17327,7 @@ ${JSON.stringify(items, null, 2)}
         </header>
 
         {isWindows && workspaceTabs[navigationGroup] && (
-          <nav className={navigationGroup === 'collection' ? 'workspace-page-tabs collection-page-tabs' : 'workspace-page-tabs'} aria-label={`${navigationGroup}页内导航`}>
+          <nav className={navigationGroup === 'collection' ? 'workspace-page-tabs collection-page-tabs' : 'workspace-page-tabs'} aria-label={hf("{0}页内导航", [navigationGroup])}>
             {workspaceTabs[navigationGroup]!.map((tab) => (
               <button
                 type="button"
@@ -17301,28 +17336,26 @@ ${JSON.stringify(items, null, 2)}
                 onClick={() => openWorkspaceTab(navigationGroup, tab.id, tab.section, tab.action)}
                 disabled={tab.id === 'course-management' && !courseManagementAllowed}
               >
-                {tab.label}
+                {ht(tab.label)}
               </button>
             ))}
           </nav>
         )}
 
         {isWindows && navigationGroup === 'collection' && activePageTab === 'ai-conversation' && (
-          <nav className="workspace-page-tabs" aria-label="对话采集分页面">
+          <nav className="workspace-page-tabs" aria-label={ht("对话采集分页面")}>
             <button
               type="button"
               className={activeSection === 'conversation' ? 'workspace-page-tab active' : 'workspace-page-tab'}
               onClick={() => openWorkspaceTab('collection', 'ai-conversation', 'conversation')}
             >
-              对话分享资料箱
-            </button>
+              {hs("对话分享资料箱", false, false)}</button>
             <button
               type="button"
               className={activeSection === 'capture' ? 'workspace-page-tab active' : 'workspace-page-tab'}
               onClick={() => openWorkspaceTab('collection', 'ai-conversation', 'capture')}
             >
-              Agent会话自动采集
-            </button>
+              {hs("Agent会话自动采集", false, false)}</button>
           </nav>
         )}
 
@@ -17330,7 +17363,7 @@ ${JSON.stringify(items, null, 2)}
           <div className="background-work-banner" role="status" aria-live="polite">
             <RefreshCw size={16} />
             <strong>{activeBackgroundWork}</strong>
-            <span>任务在后台继续，您可以切换到其他页面。</span>
+            <span>{hs("任务在后台继续，您可以切换到其他页面。", false, false)}</span>
           </div>
         )}
 
@@ -17348,11 +17381,11 @@ ${JSON.stringify(items, null, 2)}
                 const tool = getAgentToolProfile(baseTool.id);
                 return (
                   <article className="install-option" key={tool.id}>
-                    <strong>{tool.name}</strong>
-                    <span>{tool.supportsScheduledTask ? '推荐默认工具，支持本机目录、Agent 创建和定时资料消化。' : '可使用同一个 Windows 本机知识库目录，资料消化按手动指令执行。'}</span>
+                    <strong>{ht(tool.name)}</strong>
+                    <span>{tool.supportsScheduledTask ? ht("推荐默认工具，支持本机目录、Agent 创建和定时资料消化。") : ht("可使用同一个 Windows 本机知识库目录，资料消化按手动指令执行。")}</span>
                     <button className={tool.id === 'workbuddy' ? 'primary' : 'secondary'} onClick={() => openToolDownload(tool.id)}>
                       <ExternalLink size={18} />
-                      {t('install.download')} {tool.name}
+                      {t('install.download')} {ht(tool.name)}
                     </button>
                   </article>
                 );
@@ -17364,7 +17397,7 @@ ${JSON.stringify(items, null, 2)}
                 {t('install.redetect')}
               </button>
             </div>
-            {installMessage && <div className="notice">{installMessage}</div>}
+            {installMessage && <div className="notice">{ht(installMessage)}</div>}
           </section>
         )}
 
@@ -17378,13 +17411,12 @@ ${JSON.stringify(items, null, 2)}
               <KeyRound size={24} />
             </div>
             <div className="status-grid">
-              <InfoPanel icon={<KeyRound />} title="当前授权" value={licenseLabel(effectiveLicenseStatus)} />
+              <InfoPanel icon={<KeyRound />} title={ht("当前授权")} value={licenseLabel(effectiveLicenseStatus)} />
               <InfoPanel icon={<BookOpen />} title={t('license.available')} value={t('license.readOnly')} />
-              <InfoPanel icon={<FileDown />} title="正式功能" value="激活后开放" />
+              <InfoPanel icon={<FileDown />} title={ht("正式功能")} value={ht("激活后开放")} />
             </div>
             <div className="notice muted">
-              未激活或许可证过期时，禁止新建学生、初始化知识库、接管目录、导入资料、启动主机服务、绑定平板、写入智能体知识和提交资料消化任务。
-            </div>
+              {hs("未激活或许可证过期时，禁止新建学生、初始化知识库、接管目录、导入资料、启动主机服务、绑定平板、写入智能体知识和提交资料消化任务。", false, false)}</div>
             <div className="actions">
               <button className="primary" onClick={() => setActiveSection('settings')}>
                 <KeyRound size={18} />
@@ -17392,24 +17424,22 @@ ${JSON.stringify(items, null, 2)}
               </button>
               <button className="secondary" onClick={() => setActiveSection('archive')}>
                 <BookOpen size={18} />
-                查看已有档案
-              </button>
+                {hs("查看已有档案", false, false)}</button>
               <button className="secondary" onClick={() => setActiveSection('home')}>
                 <Home size={18} />
-                返回学情工作台
-              </button>
+                {hs("返回学情工作台", false, false)}</button>
             </div>
           </section>
         )}
 
-        {!shouldBlockForAgentInstall && activeSection === 'home' && isWindows && <FirstRunGuide api={bridge() || {}} licenseActive={windowsLicenseActive} studentCount={students.length}
+        {!shouldBlockForAgentInstall && activeSection === 'home' && isWindows && <><FirstRunGuide api={bridge() || {}} licenseActive={windowsLicenseActive} studentCount={students.length}
           onDownloadWorkBuddy={() => void openToolDownload('workbuddy')} onAgentSettings={openAgentControl}
           onConnectorSettings={() => { setNavigationGroup('settings'); setSettingsSubmenu('agent-qa'); setAgentSettingsTab('connection'); setActiveSection('settings'); }}
           onStudent={() => setActiveSection('init')} onInbox={() => setActiveSection('inbox')}
           onTasks={() => setActiveSection('tasks')}
-          onHostSettings={() => setActiveSection('settings')} />}
+          onHostSettings={() => setActiveSection('settings')} /><a className="secondary compact" href="./windows-host-guide-en.html" target="_blank" rel="noreferrer">English Windows host guide</a></>}
         {!shouldBlockForAgentInstall && activeSection === 'home' && isWindows && learningWorkbenchAvailable && (
-          <React.Suspense fallback={<section className="panel">正在加载学情工作台…</section>}>
+          <React.Suspense fallback={<section className="panel">{hs("正在加载学情工作台…", false, false)}</section>}>
             <LearningWorkbenchPanel api={bridge() || {}} studentId={String(selectedStudent?.id || '')} studentName={selectedStudent?.name || ''}
               onPrimaryAction={runHomePrimaryAction}
               onProject={(projectId) => openProjectDetail(projectId)}
@@ -17422,23 +17452,23 @@ ${JSON.stringify(items, null, 2)}
           <>
             <section className="panel home-student-hero">
               <div className="home-student-hero-copy">
-                <span className="eyebrow">当前学生 · 今日工作台</span>
-                <h2>{selectedStudent ? `${selectedStudent.name}，从资料到行动都在这里` : '先建立学生档案，再开始长期成长记录'}</h2>
-                <p>{selectedStudent?.goal || '收集真实资料、形成学情依据，并把项目与规划建议连接起来。'}</p>
+                <span className="eyebrow">{hs("当前学生 · 今日工作台", false, false)}</span>
+                <h2>{selectedStudent ? hf("{0}，从资料到行动都在这里", [selectedStudent.name]) : ht("先建立学生档案，再开始长期成长记录")}</h2>
+                <p>{selectedStudent?.goal || ht("收集真实资料、形成学情依据，并把项目与规划建议连接起来。")}</p>
               </div>
               <div className="home-student-context">
                 <span className="large-avatar">{selectedStudent?.name.slice(0, 1) || '?'}</span>
-                <div><strong>{selectedStudent?.name || '尚未选择学生'}</strong><small>{selectedStudent ? `${selectedStudent.grade} · ${selectedStudent.currentRegion || selectedStudent.school || '地区待补充'}` : '可从左下角学生面板选择'}</small></div>
-                <button className="secondary compact" type="button" onClick={() => setStudentPanelOpen(true)}>切换/编辑档案</button>
+                <div><strong>{selectedStudent?.name || ht("尚未选择学生")}</strong><small>{selectedStudent ? `${selectedStudent.grade} · ${selectedStudent.currentRegion || selectedStudent.school || ht("地区待补充")}` : ht("可从左下角学生面板选择")}</small></div>
+                <button className="secondary compact" type="button" onClick={() => setStudentPanelOpen(true)}>{hs("切换/编辑档案", false, false)}</button>
               </div>
-              <div className="home-quick-entry-grid" aria-label="学情工作台快捷入口">
+              <div className="home-quick-entry-grid" aria-label={ht("学情工作台快捷入口")}>
                 {homeEntryCatalog.map((entry) => (
                   <button type="button" key={entry.id} onClick={() => navigateHomeEntry(entry.id)}>
                     {entry.id === 'weekly-actions' ? <ListChecks size={22} />
                       : entry.id === 'daily-routine' ? <Clock3 size={22} />
                         : entry.id === 'project-progress' ? <FolderOpen size={22} />
                           : entry.id === 'topic-recommendations' ? <Sparkles size={22} /> : <Star size={22} />}
-                    <span><strong>{entry.title}</strong><small>{entry.description}</small></span>
+                    <span><strong>{ht(entry.title)}</strong><small>{ht(entry.description)}</small></span>
                   </button>
                 ))}
               </div>
@@ -17446,56 +17476,55 @@ ${JSON.stringify(items, null, 2)}
             <section className="panel home-workflow-panel">
               <div className="home-workflow-heading">
                 <div>
-                  <span className="eyebrow">今日教育资料闭环</span>
-                  <h2>{homePrimaryAction.label}</h2>
-                  <p>{homePrimaryAction.detail}</p>
+                  <span className="eyebrow">{hs("今日教育资料闭环", false, false)}</span>
+                  <h2>{ht(homePrimaryAction.label)}</h2>
+                  <p>{ht(homePrimaryAction.detail)}</p>
                 </div>
                 <button className="primary home-primary-action" onClick={runHomePrimaryAction} disabled={!windowsLicenseActive && isWindows}>
                   {homePrimaryAction.icon}
-                  {homePrimaryAction.label}
+                  {ht(homePrimaryAction.label)}
                 </button>
               </div>
-              <div className="home-flow-steps" aria-label="教育资料处理进度">
+              <div className="home-flow-steps" aria-label={ht("教育资料处理进度")}>
                 <button className="home-flow-step" onClick={() => setActiveSection('inbox')}>
-                  <span>1</span><strong>添加资料</strong><em>{homePendingTotal} 份当前待整理</em>
+                  <span>1</span><strong>{hs("添加资料", false, false)}</strong><em>{homePendingTotal} {hs("份当前待整理", true, false)}</em>
                 </button>
                 <button className={homePendingTotal || homeWaitingTotal ? 'home-flow-step attention' : 'home-flow-step done'} onClick={() => setActiveSection('inbox')}>
-                  <span>2</span><strong>处理中</strong><em>{homePendingTotal} 待处理 · {homeWaitingTotal} 处理中</em>
+                  <span>2</span><strong>{hs("处理中", false, false)}</strong><em>{homePendingTotal} {hs("待处理 ·", true, true)}{homeWaitingTotal} {hs("处理中", true, false)}</em>
                 </button>
                 <button className={homeNeedsSupplementTotal ? 'home-flow-step attention' : 'home-flow-step done'} onClick={() => { setProjectDashboardFocus('risks'); setProjectPageMode('list'); setActiveSection('projects-existing'); }}>
-                  <span>3</span><strong>需要补充</strong><em>{homeNeedsSupplementTotal} 项</em>
+                  <span>3</span><strong>{hs("需要补充", false, false)}</strong><em>{homeNeedsSupplementTotal} {hs("项", true, false)}</em>
                 </button>
                 <button className="home-flow-step" onClick={() => setActiveSection('assets')}>
-                  <span>4</span><strong>知识资产</strong><em>{homeAssetStatistics?.total ?? homeKnowledgeUpdateTotal} 份已登记</em>
+                  <span>4</span><strong>{hs("知识资产", false, false)}</strong><em>{homeAssetStatistics?.total ?? homeKnowledgeUpdateTotal} {hs("份已登记", true, false)}</em>
                 </button>
                 <button className="home-flow-step" onClick={() => setActiveSection(isWindows ? 'growth' : 'archive')}>
-                  <span>5</span><strong>成长变化</strong><em>{growthIndex && growthLoadedStudentId.current === selectedStudent?.id ? `${homeGrowthChangeTotal} 条已确认` : '查看已确认成长证据'}</em>
+                  <span>5</span><strong>{hs("成长变化", false, false)}</strong><em>{growthIndex && growthLoadedStudentId.current === selectedStudent?.id ? hf("{0} 条已确认", [homeGrowthChangeTotal]) : ht("查看已确认成长证据")}</em>
                 </button>
                 <button className="home-flow-step" onClick={() => setActiveSection('reports')}>
-                  <span>6</span><strong>报告与档案</strong><em>{homeReportUpdateTotal ? `${homeReportUpdateTotal} 份已更新` : '按变化和周期更新'}</em>
+                  <span>6</span><strong>{hs("报告与档案", false, false)}</strong><em>{homeReportUpdateTotal ? hf("{0} 份已更新", [homeReportUpdateTotal]) : ht("按变化和周期更新")}</em>
                 </button>
               </div>
             </section>
             <div className="home-grid compact-home-grid">
-              <InfoPanel icon={<Bot />} title="学生档案" value={`${students.length} 个`} />
-              <InfoPanel icon={<Archive />} title="待处理资料" value={`${homePendingTotal + homeProjectPendingTotal} 份`} />
-              <InfoPanel icon={<RefreshCw />} title="处理中" value={`${homeWaitingTotal} 份`} />
-              <InfoPanel icon={<CircleAlert />} title="需要补充" value={`${homeNeedsSupplementTotal} 项`} />
-              <InfoPanel icon={<Sparkles />} title="知识资产" value={`${homeAssetStatistics?.total ?? homeKnowledgeUpdateTotal} 份`} />
-              <InfoPanel icon={<TrendingUp />} title="成长变化" value={growthIndex && growthLoadedStudentId.current === selectedStudent?.id ? `${homeGrowthChangeTotal} 条已确认` : '前往查看'} />
-              <InfoPanel icon={<FileText />} title="报告与档案" value={homeReportUpdateTotal ? `${homeReportUpdateTotal} 份已更新` : '按周期更新'} />
-              {isWindows && <InfoPanel icon={<KeyRound />} title="主机状态" value={hostServiceStatus?.running ? '终端服务运行中' : homeMode === 'host' ? '终端服务未启动' : '本机使用'} />}
+              <InfoPanel icon={<Bot />} title={ht("学生档案")} value={hf("{0} 个", [students.length])} />
+              <InfoPanel icon={<Archive />} title={ht("待处理资料")} value={hf("{0} 份", [homePendingTotal + homeProjectPendingTotal])} />
+              <InfoPanel icon={<RefreshCw />} title={ht("处理中")} value={hf("{0} 份", [homeWaitingTotal])} />
+              <InfoPanel icon={<CircleAlert />} title={ht("需要补充")} value={hf("{0} 项", [homeNeedsSupplementTotal])} />
+              <InfoPanel icon={<Sparkles />} title={ht("知识资产")} value={hf("{0} 份", [homeAssetStatistics?.total ?? homeKnowledgeUpdateTotal])} />
+              <InfoPanel icon={<TrendingUp />} title={ht("成长变化")} value={growthIndex && growthLoadedStudentId.current === selectedStudent?.id ? hf("{0} 条已确认", [homeGrowthChangeTotal]) : ht("前往查看")} />
+              <InfoPanel icon={<FileText />} title={ht("报告与档案")} value={homeReportUpdateTotal ? hf("{0} 份已更新", [homeReportUpdateTotal]) : ht("按周期更新")} />
+              {isWindows && <InfoPanel icon={<KeyRound />} title={ht("主机状态")} value={hostServiceStatus?.running ? ht("终端服务运行中") : homeMode === 'host' ? ht("终端服务未启动") : ht("本机使用")} />}
             </div>
             {isWindows && (students.length === 0 || (homeMode === 'host' && (!hostServiceStatus?.running || !(hostServiceStatus?.devices ?? []).some((device) => !device.revoked)))) && (
               <section className="panel tool-home-panel">
                 <div className="panel-heading">
                   <div>
-                    <h2>当前使用模式</h2>
-                    <p>{homeMode === 'host' ? '主机-终端模式：可接收 Android/Windows 学生终端资料。' : '主机模式：仅在本机管理与处理教育资料。'}</p>
+                    <h2>{hs("当前使用模式", false, false)}</h2>
+                    <p>{homeMode === 'host' ? ht("主机-终端模式：可接收 Android/Windows 学生终端资料。") : ht("主机模式：仅在本机管理与处理教育资料。")}</p>
                   </div>
                   <button className="secondary compact" onClick={() => setActiveSection('settings')}>
-                    <Settings size={17} />管理使用模式
-                  </button>
+                    <Settings size={17} />{hs("管理使用模式", false, false)}</button>
                 </div>
               </section>
             )}
@@ -17503,59 +17532,58 @@ ${JSON.stringify(items, null, 2)}
               <section className="panel tool-home-panel">
                 <div className="panel-heading">
                   <div>
-                    <h2>首次使用清单</h2>
-                    <p>按顺序完成后，平板即可上传资料到主机，所选 Agent 可消化原始资料并沉淀档案。</p>
+                    <h2>{hs("首次使用清单", false, false)}</h2>
+                    <p>{hs("按顺序完成后，平板即可上传资料到主机，所选 Agent 可消化原始资料并沉淀档案。", false, false)}</p>
                   </div>
                   <ListChecks size={22} />
                 </div>
                 <div className="checklist">
                   <div className={students.length > 0 ? 'check-row done' : 'check-row'}>
                     <CheckCircle2 size={17} />
-                    <span>1. 创建至少一个学生知识库</span>
-                    <button className="secondary compact" onClick={() => setActiveSection('init')} disabled={!windowsLicenseActive}>去初始化</button>
+                    <span>{hs("1. 创建至少一个学生知识库", false, false)}</span>
+                    <button className="secondary compact" onClick={() => setActiveSection('init')} disabled={!windowsLicenseActive}>{hs("去初始化", false, false)}</button>
                   </div>
                   <div className={hostServiceStatus?.running ? 'check-row done' : 'check-row'}>
                     <CheckCircle2 size={17} />
-                    <span>2. 需要学生终端协作时启动主机服务</span>
-                    <button className="secondary compact" onClick={() => setActiveSection('settings')}>打开系统设置</button>
+                    <span>{hs("2. 需要学生终端协作时启动主机服务", false, false)}</span>
+                    <button className="secondary compact" onClick={() => setActiveSection('settings')}>{hs("打开系统设置", false, false)}</button>
                   </div>
                   <div className={(hostServiceStatus?.devices ?? []).some((device) => !device.revoked) ? 'check-row done' : 'check-row'}>
                     <CheckCircle2 size={17} />
-                    <span>3. 绑定学生终端并设置个人终端或共享终端</span>
-                    <button className="secondary compact" onClick={copyHostConnectionInfo} disabled={!windowsLicenseActive}>复制连接信息</button>
+                    <span>{hs("3. 绑定学生终端并设置个人终端或共享终端", false, false)}</span>
+                    <button className="secondary compact" onClick={copyHostConnectionInfo} disabled={!windowsLicenseActive}>{hs("复制连接信息", false, false)}</button>
                   </div>
                   <div className={(hostServiceStatus?.recentUploads?.length || 0) > 0 ? 'check-row done' : 'check-row'}>
                     <CheckCircle2 size={17} />
-                    <span>4. 学生终端上传资料后，在上传记录中确认状态</span>
-                    <button className="secondary compact" onClick={() => { setSettingsSubmenu('connection'); setActiveSection('settings'); }}>查看上传记录</button>
+                    <span>{hs("4. 学生终端上传资料后，在上传记录中确认状态", false, false)}</span>
+                    <button className="secondary compact" onClick={() => { setSettingsSubmenu('connection'); setActiveSection('settings'); }}>{hs("查看上传记录", false, false)}</button>
                   </div>
                 </div>
               </section>
             )}
             {!isWindows && <details className="home-advanced-tools">
-              <summary>高级工具与版本</summary>
+              <summary>{hs("高级工具与版本", false, false)}</summary>
               <div className="home-advanced-tools-body">
             <section className="panel update-panel">
               <div className="panel-heading">
                 <div>
-                  <h2>版本检查与更新</h2>
-                <p>{isWindows ? '下载新版 Windows 包，并打开下载页面。' : '从 greatbg.com/download 下载新版 APK，并调起安卓系统安装界面。'}</p>
+                  <h2>{hs("版本检查与更新", false, false)}</h2>
+                <p>{isWindows ? ht("下载新版 Windows 包，并打开下载页面。") : ht("从 greatbg.com/download 下载新版 APK，并调起安卓系统安装界面。")}</p>
                 </div>
                 <button className="secondary" onClick={checkUpdate} disabled={checkingUpdate}>
                   <RefreshCw size={18} />
-                  {checkingUpdate ? '检查中' : '检查更新'}
+                  {checkingUpdate ? ht("检查中") : ht("检查更新")}
                 </button>
               </div>
               {updateInfo && (
                 <div className={updateInfo.hasUpdate ? 'notice' : 'notice muted'}>
                   {updateInfo.hasUpdate
-                    ? `发现新版本 v${updateInfo.versionName || updateInfo.versionCode}`
-                    : updateInfo.message || '当前已是最新版本'}
+                    ? hf("发现新版本 v{0}", [updateInfo.versionName || updateInfo.versionCode])
+                    : ht(updateInfo.message) || ht("当前已是最新版本")}
                   {updateInfo.notes && <p>{updateInfo.notes}</p>}
                   {updateInfo.hasUpdate && (
                     <button className="primary inline-action" onClick={installUpdate}>
-                      下载并安装更新
-                    </button>
+                      {hs("下载并安装更新", false, false)}</button>
                   )}
                 </div>
               )}
@@ -17568,103 +17596,103 @@ ${JSON.stringify(items, null, 2)}
         {!shouldBlockForAgentInstall && activeSection === 'home' && students.length > 1 && (
           <section className="panel home-student-overview-entry">
             <div className="panel-heading">
-              <div><h2>多学生摘要</h2><p>在同一路由查看授权范围内的只读摘要，不切换全局当前学生。</p></div>
-              <button className="secondary compact" onClick={() => { setActivePageTab('student-overview'); setActiveSection('student-overview'); }}><UserRound size={17} />打开学生总览</button>
+              <div><h2>{hs("多学生摘要", false, false)}</h2><p>{hs("在同一路由查看授权范围内的只读摘要，不切换全局当前学生。", false, false)}</p></div>
+              <button className="secondary compact" onClick={() => { setActivePageTab('student-overview'); setActiveSection('student-overview'); }}><UserRound size={17} />{hs("打开学生总览", false, false)}</button>
             </div>
           </section>
         )}
 
         {!shouldBlockForAgentInstall && !isLicenseRestrictedSection && activeSection === 'student-overview' && (
           <section className="panel planning-panel">
-            <div className="panel-heading"><div><h2>学生总览</h2><p>仅汇总授权范围内的学生、项目与资料处理状态；不会改变当前学生。</p></div><button className="secondary compact" onClick={() => void loadStudentOverview()}><RefreshCw size={16} />刷新摘要</button></div>
+            <div className="panel-heading"><div><h2>{hs("学生总览", false, false)}</h2><p>{hs("仅汇总授权范围内的学生、项目与资料处理状态；不会改变当前学生。", false, false)}</p></div><button className="secondary compact" onClick={() => void loadStudentOverview()}><RefreshCw size={16} />{hs("刷新摘要", false, false)}</button></div>
             <div className="student-overview-grid">
               {studentOverview.map((student) => (
                 <article className="student-overview-card" key={student.id}>
                   <span className="avatar">{student.name.slice(0, 1)}</span>
-                  <div><strong>{student.name}</strong><small>{student.grade || '年级待补充'} · {student.school || '学校待补充'}</small></div>
-                  <dl><div><dt>地区</dt><dd>{student.currentRegion || '待补充'}</dd></div><div><dt>目标阶段</dt><dd>{student.targetStage || '待补充'}</dd></div><div><dt>项目</dt><dd>{student.projectCount} 个</dd></div><div><dt>待处理资料</dt><dd>{student.pendingDigestCount} 份</dd></div></dl>
+                  <div><strong>{student.name}</strong><small>{student.grade || ht("年级待补充")} · {student.school || ht("学校待补充")}</small></div>
+                  <dl><div><dt>{hs("地区", false, false)}</dt><dd>{student.currentRegion || ht("待补充")}</dd></div><div><dt>{hs("目标阶段", false, false)}</dt><dd>{student.targetStage || ht("待补充")}</dd></div><div><dt>{hs("项目", false, false)}</dt><dd>{student.projectCount} {hs("个", true, false)}</dd></div><div><dt>{hs("待处理资料", false, false)}</dt><dd>{student.pendingDigestCount} {hs("份", true, false)}</dd></div></dl>
                 </article>
               ))}
-              {!studentOverview.length && <div className="empty-state">当前授权范围内没有可显示的学生摘要。</div>}
+              {!studentOverview.length && <div className="empty-state">{hs("当前授权范围内没有可显示的学生摘要。", false, false)}</div>}
             </div>
           </section>
         )}
 
         {!shouldBlockForAgentInstall && !isLicenseRestrictedSection && activeSection === 'share-capture' && (
-          <React.Suspense fallback={<section className="panel">正在加载资料收件箱…</section>}><DownloadInboxPanel studentId={String(selectedStudent?.id || '')} openSharesRequest={quickSharesRequest}
+          <React.Suspense fallback={<section className="panel">{hs("正在加载资料收件箱…", false, false)}</section>}><DownloadInboxPanel studentId={String(selectedStudent?.id || '')} openSharesRequest={quickSharesRequest}
             onOpenAgentControl={openAgentControl}
             students={students.filter(student => student.archived !== true && student.status !== 'archived').map(student => ({ id: String(student.id), name: student.name }))}
             projects={projects.map(project => ({ id: String(project.id), name: project.name, studentIds: (project.studentIds || []).map(String), status: project.status }))}
             api={bridge() as DownloadInboxApi} /></React.Suspense>
         )}
         {!shouldBlockForAgentInstall && !isLicenseRestrictedSection && ['photo-upload', 'audio-capture'].includes(activeSection) && selectedStudent && (
-          <React.Suspense fallback={<section className="panel">正在加载采集收件箱…</section>}><CaptureInboxPanel key={`${selectedStudent.id}:${activeSection}`} studentId={selectedStudent.id}
+          <React.Suspense fallback={<section className="panel">{hs("正在加载采集收件箱…", false, false)}</section>}><CaptureInboxPanel key={`${selectedStudent.id}:${activeSection}`} studentId={selectedStudent.id}
             mode={activeSection === 'photo-upload' ? 'photo' : activeSection === 'audio-capture' ? 'audio' : 'share'} api={bridge() as CaptureApi}
             projects={projects.filter(project => (project.studentIds || []).map(String).includes(String(selectedStudent.id)) && project.status !== 'sealed').map(project => ({ id: String(project.id), name: project.name }))} /></React.Suspense>
         )}
         {!shouldBlockForAgentInstall && !isLicenseRestrictedSection && activeSection === 'learning-cards' && selectedStudent && (
-          <React.Suspense fallback={<section className="panel">正在加载学习卡片…</section>}><PracticeCardsPanel key={selectedStudent.id} initialPublication={publicationEdit} onPublicationConsumed={()=>setPublicationEdit(null)} studentId={selectedStudent.id} languageRevision={`${selectedStudent.languageProfile?.primaryLanguage || ''}:${selectedStudent.languageProfile?.supportLanguage || ''}`} onOpenStudentProfile={() => { setNavigationGroup('home'); setActivePageTab('student-profile'); setActiveSection('archive'); }} api={bridge() as PracticeApi} /></React.Suspense>
+          <React.Suspense fallback={<section className="panel">{hs("正在加载学习卡片…", false, false)}</section>}><PracticeCardsPanel key={selectedStudent.id} initialPublication={publicationEdit} onPublicationConsumed={()=>setPublicationEdit(null)} studentId={selectedStudent.id} languageRevision={`${selectedStudent.languageProfile?.primaryLanguage || ''}:${selectedStudent.languageProfile?.supportLanguage || ''}`} onOpenStudentProfile={() => { setNavigationGroup('home'); setActivePageTab('student-profile'); setActiveSection('archive'); }} api={bridge() as PracticeApi} /></React.Suspense>
         )}
         {activeSection === 'learning-companion' && bridge()?.openLearningMode && (
-          <section className="panel"><h2>专注模式</h2><p>在本机配置游戏与网站限制，保护学习采集。</p><button type="button" className="primary" onClick={() => void bridge()?.openLearningMode?.()}>打开专注模式</button></section>
+          <section className="panel"><h2>{hs("专注模式", false, false)}</h2><p>{hs("在本机配置游戏与网站限制，保护学习采集。", false, false)}</p><button type="button" className="primary" onClick={() => void bridge()?.openLearningMode?.()}>{hs("打开专注模式", false, false)}</button></section>
         )}
         {!shouldBlockForAgentInstall && !isLicenseRestrictedSection && activeSection === 'learning-companion' && selectedStudent && (
-          <React.Suspense fallback={<section className="panel">正在加载学习模式…</section>}><LearningCompanionPanel key={selectedStudent.id} studentId={selectedStudent.id} studentName={selectedStudent.name} api={bridge() || {}} /></React.Suspense>
+          <React.Suspense fallback={<section className="panel">{hs("正在加载学习模式…", false, false)}</section>}><LearningCompanionPanel key={selectedStudent.id} studentId={selectedStudent.id} studentName={selectedStudent.name} api={bridge() || {}} /></React.Suspense>
         )}
         {!shouldBlockForAgentInstall && !isLicenseRestrictedSection && ['photo-upload', 'audio-capture', 'learning-cards', 'learning-companion'].includes(activeSection) && !selectedStudent && (
           <section className="panel feature-under-construction">
             <div className="construction-icon"><Sparkles size={28} /></div>
             <h2>{sectionTitle(activeSection)}</h2>
-            <p>请先选择或新建学生档案</p>
-            <span>采集与练习记录按学生独立保存。没有选定学生时不提供操作按钮。</span>
+            <p>{hs("请先选择或新建学生档案", false, false)}</p>
+            <span>{hs("采集与练习记录按学生独立保存。没有选定学生时不提供操作按钮。", false, false)}</span>
           </section>
         )}
 
         {!shouldBlockForAgentInstall && !isLicenseRestrictedSection && activeSection === 'topic-suggestions' && selectedStudent && (
-          <React.Suspense fallback={<section className="panel">正在加载选题建议…</section>}><TopicSuggestionsPanel key={selectedStudent.id} studentId={selectedStudent.id} studentName={selectedStudent.name}
-            current={topicSuggestionSet} busy={topicSuggestionBusy} message={topicSuggestionMessage} api={bridge()}
+          <React.Suspense fallback={<section className="panel">{hs("正在加载选题建议…", false, false)}</section>}><TopicSuggestionsPanel key={selectedStudent.id} studentId={selectedStudent.id} studentName={selectedStudent.name}
+            current={topicSuggestionSet} busy={topicSuggestionBusy} message={ht(topicSuggestionMessage)} api={bridge()}
             onRefresh={() => void refreshTopicSuggestionPage(true)} onAdopt={(suggestion, versionId) => adoptTopicSuggestion(suggestion, versionId)} onProfile={() => setStudentPanelOpen(true)} /></React.Suspense>
         )}
 
         {!shouldBlockForAgentInstall && !isLicenseRestrictedSection && activeSection === 'competition-recommendations' && selectedStudent && (
-          <React.Suspense fallback={<section className="panel">正在加载比赛推荐…</section>}><CompetitionRecommendationsPanel key={selectedStudent.id} studentId={selectedStudent.id} api={bridge()} /></React.Suspense>
+          <React.Suspense fallback={<section className="panel">{hs("正在加载比赛推荐…", false, false)}</section>}><CompetitionRecommendationsPanel key={selectedStudent.id} studentId={selectedStudent.id} api={bridge()} /></React.Suspense>
         )}
 
         {!shouldBlockForAgentInstall && !isLicenseRestrictedSection && activeSection === 'guidance' && selectedStudent && (
           <section className="panel planning-panel guidance-panel">
             <div className="panel-heading">
-              <div><h2>{guidanceTab === 'overview' ? '规划总览' : guidanceTab === 'pathways' ? '升学路径' : guidanceTab === 'schools' ? '择校建议' : guidanceTab === 'majors' ? '专业探索' : guidanceTab === 'careers' ? '职业发展' : '更新记录与设置'}</h2><p>只生成建议版本，不自动报名、申请、建项目或修改学生目标。</p></div>
-              <div><button className="primary compact" onClick={() => void refreshGuidancePage()} disabled={guidanceBusy}><RefreshCw size={16} />{guidanceBusy ? '研究任务执行中（最多约5分钟）…' : '手动更新'}</button>{guidanceBusy && <button className="secondary compact" onClick={() => void bridge()?.cancelGuidanceResearch?.(selectedStudent.id).then(raw => setGuidanceMessage(JSON.parse(raw).message)).catch(() => setGuidanceMessage('取消请求未确认，请稍后刷新研究记录。'))}>取消研究</button>}{guidanceTab === 'overview' && <React.Suspense fallback={null}><PlanningShareButton key={selectedStudent.id} studentId={selectedStudent.id} kind="guidance" api={bridge()} disabled={!guidancePlan || Boolean(guidanceConfigurationWarning)} /></React.Suspense>}</div>
+              <div><h2>{guidanceTab === 'overview' ? ht("规划总览") : guidanceTab === 'pathways' ? ht("升学路径") : guidanceTab === 'schools' ? ht("择校建议") : guidanceTab === 'majors' ? ht("专业探索") : guidanceTab === 'careers' ? ht("职业发展") : ht("更新记录与设置")}</h2><p>{hs("只生成建议版本，不自动报名、申请、建项目或修改学生目标。", false, false)}</p></div>
+              <div><button className="primary compact" onClick={() => void refreshGuidancePage()} disabled={guidanceBusy}><RefreshCw size={16} />{guidanceBusy ? ht("研究任务执行中（最多约5分钟）…") : ht("手动更新")}</button>{guidanceBusy && <button className="secondary compact" onClick={() => void bridge()?.cancelGuidanceResearch?.(selectedStudent.id).then(raw => setGuidanceMessage(JSON.parse(raw).message)).catch(() => setGuidanceMessage('取消请求未确认，请稍后刷新研究记录。'))}>{hs("取消研究", false, false)}</button>}{guidanceTab === 'overview' && <React.Suspense fallback={null}><PlanningShareButton key={selectedStudent.id} studentId={selectedStudent.id} kind="guidance" api={bridge()} disabled={!guidancePlan || Boolean(guidanceConfigurationWarning)} /></React.Suspense>}</div>
             </div>
             <details className="guidance-advanced" key={selectedStudent.id}>
-              <summary>高级<span>联网状态、研究流程与 Agent 执行器</span></summary>
+              <summary>{hs("高级", false, false)}<span>{hs("联网状态、研究流程与 Agent 执行器", false, false)}</span></summary>
               <div className={researchCapability?.available ? 'research-capability-banner available' : 'research-capability-banner unavailable'}>
-              <ShieldCheck size={19} /><div><strong>{researchCapability?.available ? '可发起 Agent 联网研究' : '规划研究尚未就绪'}</strong><span>{researchCapability?.available ? researchCapability.message : '当前没有可用的联网研究执行器。请查看下方具体原因；连接可用后点击“手动更新”。每次生成时都会检查网页来源与返回结果。'}</span></div>
+              <ShieldCheck size={19} /><div><strong>{researchCapability?.available ? ht("可发起 Agent 联网研究") : ht("规划研究尚未就绪")}</strong><span>{researchCapability?.available ? ht(researchCapability.message) : ht("当前没有可用的联网研究执行器。请查看下方具体原因；连接可用后点击“手动更新”。每次生成时都会检查网页来源与返回结果。")}</span></div>
             </div>
-            <section className="guidance-research-flow" aria-label="规划研究运行逻辑">
-              <div><span>1</span><strong>建立本地证据快照</strong><small>基础档案、正式学情报告、学习资料索引、已确认成长证据和项目活动</small></div>
-              <div><span>2</span><strong>形成去标识研究策略</strong><small>只发送年级、地区、路径、兴趣与证据摘要，不发送姓名、电话、原始截图或对话全文</small></div>
-              <div><span>3</span><strong>启动可用 Agent</strong><small>当前使用 Codex CLI 联网查找并打开公开来源，返回来源网址和研究结论</small></div>
-              <div><span>4</span><strong>校验来源并生成版本</strong><small>来源不足、断网或失败时保留上一有效版本，并明确标记未完成最新核验</small></div>
+            <section className="guidance-research-flow" aria-label={ht("规划研究运行逻辑")}>
+              <div><span>1</span><strong>{hs("建立本地证据快照", false, false)}</strong><small>{hs("基础档案、正式学情报告、学习资料索引、已确认成长证据和项目活动", false, false)}</small></div>
+              <div><span>2</span><strong>{hs("形成去标识研究策略", false, false)}</strong><small>{hs("只发送年级、地区、路径、兴趣与证据摘要，不发送姓名、电话、原始截图或对话全文", false, false)}</small></div>
+              <div><span>3</span><strong>{hs("启动可用 Agent", false, false)}</strong><small>{hs("当前使用 Codex CLI 联网查找并打开公开来源，返回来源网址和研究结论", false, false)}</small></div>
+              <div><span>4</span><strong>{hs("校验来源并生成版本", false, false)}</strong><small>{hs("来源不足、断网或失败时保留上一有效版本，并明确标记未完成最新核验", false, false)}</small></div>
             </section>
             <div className="research-provider-list">
-              {(researchCapability?.providers || []).map((provider) => <div className={provider.available && provider.authorized && provider.webResearch && provider.structuredResult ? 'research-provider ready' : 'research-provider'} key={provider.id}><strong>{provider.label}</strong><span>{provider.available ? '已检测' : '未检测到'} · {provider.authorized ? '已授权' : '未授权'} · {provider.webResearch && provider.structuredResult ? '可发起联网研究' : '尚未接通联网研究'}</span><small>{provider.healthMessage}</small></div>)}
-              <button className="secondary compact" type="button" onClick={() => { setNavigationGroup('settings'); setSettingsSubmenu('agent-qa'); setAgentSettingsTab('tools'); setAgentControlSubtab('tool-control'); setActivePageTab('settings-agent'); setActiveSection('settings'); }}>前往 Agent 工具控制</button>
+              {(researchCapability?.providers || []).map((provider) => <div className={provider.available && provider.authorized && provider.webResearch && provider.structuredResult ? 'research-provider ready' : 'research-provider'} key={provider.id}><strong>{ht(provider.label)}</strong><span>{provider.available ? ht("已检测") : ht("未检测到")} · {provider.authorized ? ht("已授权") : ht("未授权")} · {provider.webResearch && provider.structuredResult ? ht("可发起联网研究") : ht("尚未接通联网研究")}</span><small>{ht(provider.healthMessage)}</small></div>)}
+              <button className="secondary compact" type="button" onClick={() => { setNavigationGroup('settings'); setSettingsSubmenu('agent-qa'); setAgentSettingsTab('tools'); setAgentControlSubtab('tool-control'); setActivePageTab('settings-agent'); setActiveSection('settings'); }}>{hs("前往 Agent 工具控制", false, false)}</button>
             </div>
             </details>
-            {guidanceConfigurationWarning && <div className="notice warning-notice" role="status">{guidanceConfigurationWarning}</div>}
-            {guidanceMessage && <div className="notice warning-notice" role="status">{guidanceMessage}</div>}
+            {guidanceConfigurationWarning && <div className="notice warning-notice" role="status">{ht(guidanceConfigurationWarning)}</div>}
+            {guidanceMessage && <div className="notice warning-notice" role="status">{ht(guidanceMessage)}</div>}
             {guidanceTab === 'history' ? (
               <div className="guidance-history-layout">
-                <section className="material-source-panel"><div className="mini-heading"><strong>更新记录</strong><span>输入与来源无实质变化时只记录检查回执。</span></div><div className="download-list">{guidanceChecks.slice(0, 20).map((item) => <div className="download-item" key={item.id}><span><strong>{item.status}</strong><small>{item.checkedAt ? new Date(item.checkedAt).toLocaleString() : '时间待记录'}</small><small>{item.message || '检查完成'}</small></span></div>)}{!guidanceChecks.length && <div className="empty-state compact">暂无更新检查记录。</div>}</div></section>
-                <section className="material-source-panel"><div className="mini-heading"><strong>自动更新设置</strong><span>每个自然月在日常任务时间后的首次可用调度检查一次。</span></div><p>规划路径和目标地区以学生档案为准；档案未填写时才沿用历史设置。</p><div className="guidance-route-grid">{(['domestic', 'hongkong_macau', 'international'] as const).filter((route) => guidancePreferences.routes[route]).map((route) => <span key={route}>{route === 'domestic' ? '境内路径' : route === 'hongkong_macau' ? '港澳路径' : '国际路径'}</span>)}</div><p>目标地区：{guidancePreferences.targetRegions.join('、') || '待补充'}</p><button className="secondary compact" type="button" onClick={() => { setNavigationGroup('home'); setActivePageTab('student-profile'); setActiveSection('archive'); }}>查看编辑当前学生档案</button><label className="checkbox-line"><input type="checkbox" checked={guidancePreferences.automaticMonthlyCheck} onChange={(event) => setGuidancePreferences((current) => ({ ...current, automaticMonthlyCheck: event.target.checked }))} /><span>启用每月来源检查</span></label><button className="primary compact" onClick={() => void saveGuidancePagePreferences()}>保存设置</button></section>
+                <section className="material-source-panel"><div className="mini-heading"><strong>{hs("更新记录", false, false)}</strong><span>{hs("输入与来源无实质变化时只记录检查回执。", false, false)}</span></div><div className="download-list">{guidanceChecks.slice(0, 20).map((item) => <div className="download-item" key={item.id}><span><strong>{item.status}</strong><small>{item.checkedAt ? new Date(item.checkedAt).toLocaleString() : ht("时间待记录")}</small><small>{ht(item.message) || ht("检查完成")}</small></span></div>)}{!guidanceChecks.length && <div className="empty-state compact">{hs("暂无更新检查记录。", false, false)}</div>}</div></section>
+                <section className="material-source-panel"><div className="mini-heading"><strong>{hs("自动更新设置", false, false)}</strong><span>{hs("每个自然月在日常任务时间后的首次可用调度检查一次。", false, false)}</span></div><p>{hs("规划路径和目标地区以学生档案为准；档案未填写时才沿用历史设置。", false, false)}</p><div className="guidance-route-grid">{(['domestic', 'hongkong_macau', 'international'] as const).filter((route) => guidancePreferences.routes[route]).map((route) => <span key={route}>{route === 'domestic' ? ht("境内路径") : route === 'hongkong_macau' ? ht("港澳路径") : ht("国际路径")}</span>)}</div><p>{hs("目标地区：", false, true)}{guidancePreferences.targetRegions.join('、') || ht("待补充")}</p><button className="secondary compact" type="button" onClick={() => { setNavigationGroup('home'); setActivePageTab('student-profile'); setActiveSection('archive'); }}>{hs("查看编辑当前学生档案", false, false)}</button><label className="checkbox-line"><input type="checkbox" checked={guidancePreferences.automaticMonthlyCheck} onChange={(event) => setGuidancePreferences((current) => ({ ...current, automaticMonthlyCheck: event.target.checked }))} /><span>{hs("启用每月来源检查", false, false)}</span></label><button className="primary compact" onClick={() => void saveGuidancePagePreferences()}>{hs("保存设置", false, false)}</button></section>
               </div>
             ) : guidancePlan ? (
               <>
-                <React.Suspense fallback={<p>正在加载独立规划结果…</p>}><GuidanceContentPanel plan={guidancePlan} tab={guidanceTab} onTab={setGuidanceTab} /></React.Suspense>
+                <React.Suspense fallback={<p>{hs("正在加载独立规划结果…", false, false)}</p>}><GuidanceContentPanel plan={guidancePlan} tab={guidanceTab} onTab={setGuidanceTab} /></React.Suspense>
               </>
             ) : (
-              <div className="empty-state planning-empty-state"><strong>尚无完成联网核验的规划版本</strong><span>本地学生档案和历史内容仍可浏览。连接已支持的 Codex CLI 后，点击“手动更新”发起研究。首次更新需要联网；失败原因会显示在上方，已有版本会保留。</span></div>
+              <div className="empty-state planning-empty-state"><strong>{hs("尚无完成联网核验的规划版本", false, false)}</strong><span>{hs("本地学生档案和历史内容仍可浏览。连接已支持的 Codex CLI 后，点击“手动更新”发起研究。首次更新需要联网；失败原因会显示在上方，已有版本会保留。", false, false)}</span></div>
             )}
           </section>
         )}
@@ -17674,96 +17702,94 @@ ${JSON.stringify(items, null, 2)}
             <section className="panel course-catalog-hero">
               <div>
                 <span className="eyebrow">
-                  {courseSubmenu === 'learning' ? '安全打开 · 主动学习 · 受限浏览' : '平台课程包 · 机构精选课程 · 三端一致'}
+                  {courseSubmenu === 'learning' ? ht("安全打开 · 主动学习 · 受限浏览") : ht("平台课程包 · 机构精选课程 · 三端一致")}
                 </span>
                 <h2>
                   {courseBrowser.open
-                    ? `正在浏览：${courseBrowser.name || '精选课程'}`
-                    : courseSubmenu === 'learning' ? '课程学习' : '课程管理'}
+                    ? hf("正在浏览：{0}", [courseBrowser.name || ht("精选课程")])
+                    : courseSubmenu === 'learning' ? ht("课程学习") : ht("课程管理")}
                 </h2>
                 <p>
                   {courseSubmenu === 'learning'
-                    ? '选择已启用的课程并在隔离浏览器中学习。第三方提供方负责课程内容、账号与服务条款；打开页面或采集资料不代表课程完成率、正确率或学情结论。'
-                    : '机构精选课程仍可在本机维护；平台精选课程由云端发布管理同步到本机。本机可设置启用、顺序、年级与学生分配。'}
+                    ? ht("选择已启用的课程并在隔离浏览器中学习。第三方提供方负责课程内容、账号与服务条款；打开页面或采集资料不代表课程完成率、正确率或学情结论。")
+                    : ht("机构精选课程仍可在本机维护；平台精选课程由云端发布管理同步到本机。本机可设置启用、顺序、年级与学生分配。")}
                 </p>
                 {courseSubmenu === 'management' && courseManagementAllowed ? (
-                  <small className="course-package-permission-note">平台精选课程由云端课程发布管理维护；Windows 主机只负责安全同步、课程预览和学生分配。</small>
+                  <small className="course-package-permission-note">{hs("平台精选课程由云端课程发布管理维护；Windows 主机只负责安全同步、课程预览和学生分配。", false, false)}</small>
                 ) : null}
               </div>
               <div className="actions compact-actions">
-                {courseBrowser.open ? <button className="secondary course-fullscreen-toggle" onClick={() => { const next = !courseFullscreen; setCourseFullscreen(next); setSidebarCollapsed(next); }}>{courseFullscreen ? <Minimize2 size={17} /> : <Maximize2 size={17} />}{courseFullscreen ? '退出全屏（Esc）' : '全屏学习'}</button> : null}
-                {courseBrowser.open ? <button className="secondary" onClick={closeHostCourse}><X size={17} />退出课程</button> : null}
-                <button className="secondary" onClick={refreshCourseCatalog}><RefreshCw size={17} />刷新目录</button>
+                {courseBrowser.open ? <button className="secondary course-fullscreen-toggle" onClick={() => { const next = !courseFullscreen; setCourseFullscreen(next); setSidebarCollapsed(next); }}>{courseFullscreen ? <Minimize2 size={17} /> : <Maximize2 size={17} />}{courseFullscreen ? ht("退出全屏（Esc）") : ht("全屏学习")}</button> : null}
+                {courseBrowser.open ? <button className="secondary" onClick={closeHostCourse}><X size={17} />{hs("退出课程", false, false)}</button> : null}
+                <button className="secondary" onClick={refreshCourseCatalog}><RefreshCw size={17} />{hs("刷新目录", false, false)}</button>
                 {courseSubmenu === 'management' && courseManagementAllowed ? (
                   <>
-                    <button className="secondary" onClick={exportCustomCourseTemplate}><FileDown size={17} />下载Excel模板</button>
+                    <button className="secondary" onClick={exportCustomCourseTemplate}><FileDown size={17} />{hs("下载Excel模板", false, false)}</button>
                     <button
                       className="secondary"
                       onClick={importCustomCourseExcel}
                       disabled={!courseCatalogState?.customImport?.allowed}
-                      title={courseCatalogState?.customImport?.message}
+                      title={ht(courseCatalogState?.customImport?.message)}
                     >
-                      <FileDown size={17} />导入自选课程Excel
-                    </button>
-                    <button className="secondary" onClick={importCourseCatalog}><ShieldCheck size={17} />导入平台课程包</button>
+                      <FileDown size={17} />{hs("导入自选课程Excel", false, false)}</button>
+                    <button className="secondary" onClick={importCourseCatalog}><ShieldCheck size={17} />{hs("导入平台课程包", false, false)}</button>
                     {LOCAL_PLATFORM_COURSE_AUTHORING_VISIBLE && platformCoursePublishAllowed ? (
-                      <button className="secondary" onClick={generateOrExportPlatformCoursePackage} disabled={platformPublishing} title="有待发布修改时生成新版；没有修改时重新导出当前已发布版本">
-                        <FileDown size={17} />生成/导出平台课程包
-                      </button>
+                      <button className="secondary" onClick={generateOrExportPlatformCoursePackage} disabled={platformPublishing} title={ht("有待发布修改时生成新版；没有修改时重新导出当前已发布版本")}>
+                        <FileDown size={17} />{hs("生成/导出平台课程包", false, false)}</button>
                     ) : null}
-                    <button className="primary" onClick={saveCoursePolicy} disabled={!courseCatalogState?.policy}><ShieldCheck size={17} />保存并下发</button>
+                    <button className="primary" onClick={saveCoursePolicy} disabled={!courseCatalogState?.policy}><ShieldCheck size={17} />{hs("保存并下发", false, false)}</button>
                   </>
                 ) : null}
               </div>
             </section>
 
             {isWindows && courseBrowser.open && !captureCenter.activeSession ? (
-              <section className="course-capture-start-strip" aria-label="课程屏幕资料采集">
+              <section className="course-capture-start-strip" aria-label={ht("课程屏幕资料采集")}>
                 <div className="course-capture-state">
-                  <span className="status warn">待开始</span>
+                  <span className="status warn">{hs("待开始", false, false)}</span>
                   <div>
-                    <strong>课程资料采集</strong>
-                    <small>主动选择归属和屏幕后开始；打开课程不会自动采集。</small>
+                    <strong>{hs("课程资料采集", false, false)}</strong>
+                    <small>{hs("主动选择归属和屏幕后开始；打开课程不会自动采集。", false, false)}</small>
                   </div>
                 </div>
                 <label>
-                  <span>学生</span>
+                  <span>{hs("学生", false, false)}</span>
                   <select value={courseCaptureStudent?.id || ''} onChange={(event) => setCourseCaptureStudentId(event.target.value)}>
                     {students.map((student) => <option key={student.id} value={student.id}>{student.name}</option>)}
                   </select>
                 </label>
                 <label>
-                  <span>项目（可选）</span>
+                  <span>{hs("项目（可选）", false, false)}</span>
                   <select value={courseCaptureProjectId} onChange={(event) => setCourseCaptureProjectId(event.target.value)}>
-                    <option value="">学生原始资料</option>
+                    <option value="">{hs("学生原始资料", false, false)}</option>
                     {courseCaptureProjects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
                   </select>
                 </label>
                 <label className="course-capture-source">
-                  <span>屏幕或窗口</span>
+                  <span>{hs("屏幕或窗口", false, false)}</span>
                   <select value={courseCaptureSourceId} onChange={(event) => setCourseCaptureSourceId(event.target.value)}>
-                    {!captureSources.length ? <option value="">没有可用来源</option> : null}
-                    {captureSources.map((source) => <option key={source.id} value={source.id} disabled={source.blocked}>{source.type === 'screen' ? '屏幕' : '窗口'} · {source.name}{source.blocked ? '（已保护）' : ''}</option>)}
+                    {!captureSources.length ? <option value="">{hs("没有可用来源", false, false)}</option> : null}
+                    {captureSources.map((source) => <option key={source.id} value={source.id} disabled={source.blocked}>{source.type === 'screen' ? ht("屏幕") : ht("窗口")} · {source.name}{source.blocked ? ht("（已保护）") : ''}</option>)}
                   </select>
                 </label>
-                <button className="ghost compact course-capture-refresh" type="button" onClick={() => void refreshCaptureSources()} aria-label="刷新屏幕来源">
+                <button className="ghost compact course-capture-refresh" type="button" onClick={() => void refreshCaptureSources()} aria-label={ht("刷新屏幕来源")}>
                   <RefreshCw size={16} />
                 </button>
                 <button className="primary compact" type="button" onClick={() => void startCourseCapture()} disabled={courseCaptureBusy || !courseCaptureStudent || !courseCaptureSourceId}>
-                  <Camera size={17} />{courseCaptureBusy ? '正在开始…' : '开始采集'}
+                  <Camera size={17} />{courseCaptureBusy ? ht("正在开始…") : ht("开始采集")}
                 </button>
-                {courseCaptureMessage ? <span className="course-capture-message">{courseCaptureMessage}</span> : null}
+                {courseCaptureMessage ? <span className="course-capture-message">{ht(courseCaptureMessage)}</span> : null}
               </section>
             ) : null}
 
-            {!courseBrowser.open && courseSubmenu === 'management' && courseManagementAllowed && isWindows ? <React.Suspense fallback={<p>正在加载发布管理…</p>}><PublicationManager onEdit={editPublication} key={selectedStudent?.id} platformDrafts={LOCAL_PLATFORM_COURSE_AUTHORING_VISIBLE && platformCoursePublishAllowed&&Boolean(courseCatalogState?.platformDrafts?.length||courseCatalogState?.platformDeletions?.length)} studentId={selectedStudent?.id||''} action={(id,name,input)=>(bridge() as any).publicationAction(id,name,input)}/></React.Suspense> : null}
+            {!courseBrowser.open && courseSubmenu === 'management' && courseManagementAllowed && isWindows ? <React.Suspense fallback={<p>{hs("正在加载发布管理…", false, false)}</p>}><PublicationManager onEdit={editPublication} key={selectedStudent?.id} platformDrafts={LOCAL_PLATFORM_COURSE_AUTHORING_VISIBLE && platformCoursePublishAllowed&&Boolean(courseCatalogState?.platformDrafts?.length||courseCatalogState?.platformDeletions?.length)} studentId={selectedStudent?.id||''} action={(id,name,input)=>(bridge() as any).publicationAction(id,name,input)}/></React.Suspense> : null}
             {!courseBrowser.open ? (
               courseSubmenu === 'learning' ? (
                 <>
                   <div className="course-catalog-status">
-                    <span className="status ok">可学习课程 {courseLearningEntries.length} 门</span>
-                    <span>目录版本 {courseCatalogState?.catalog?.catalogVersion || '—'}</span>
-                    <span>课程页面将在隔离浏览器中打开</span>
+                    <span className="status ok">{hs("可学习课程", false, true)}{courseLearningEntries.length} {hs("门", true, false)}</span>
+                    <span>{hs("目录版本", false, true)}{courseCatalogState?.catalog?.catalogVersion || '—'}</span>
+                    <span>{hs("课程页面将在隔离浏览器中打开", false, false)}</span>
                   </div>
                   <div className="course-learning-grid">
                     {courseLearningEntries.map(({ course, rule }) => (
@@ -17772,64 +17798,63 @@ ${JSON.stringify(items, null, 2)}
                         <div className="course-learning-main">
                           <span className="eyebrow">{course.provider}</span>
                           <h3>{course.name}</h3>
-                          <span className="course-source-badge">{course.type === 'tenant_custom' ? '机构自选' : '平台精选'}</span>
+                          <span className="course-source-badge">{course.type === 'tenant_custom' ? ht("机构自选") : ht("平台精选")}</span>
                           <p>{course.summary}</p>
                           <small>{course.accountRequirement}</small>
                           <div className="course-learning-meta">
-                            <span>{rule.gradeRange.length ? `适用年级：${rule.gradeRange.join('、')}` : '适用年级：不限'}</span>
-                            <span>{rule.studentIds.length ? `已分配 ${rule.studentIds.length} 位学生` : '学生范围：全部'}</span>
+                            <span>{rule.gradeRange.length ? hf("适用年级：{0}", [rule.gradeRange.join('、')]) : ht("适用年级：不限")}</span>
+                            <span>{rule.studentIds.length ? hf("已分配 {0} 位学生", [rule.studentIds.length]) : ht("学生范围：全部")}</span>
                           </div>
                           <button className="primary" onClick={() => openHostCourse(course)}>
-                            <ExternalLink size={17} />打开课程
-                          </button>
+                            <ExternalLink size={17} />{hs("打开课程", false, false)}</button>
                         </div>
                       </article>
                     ))}
                     {!courseLearningEntries.length ? (
-                      <section className="panel empty-state">当前没有已启用且可学习的课程。专业版或机构版用户可在“课程管理”中导入、启用并分配课程。</section>
+                      <section className="panel empty-state">{hs("当前没有已启用且可学习的课程。专业版或机构版用户可在“课程管理”中导入、启用并分配课程。", false, false)}</section>
                     ) : null}
                   </div>
                 </>
               ) : courseManagementAllowed ? (
                 <>
                   <div className="course-catalog-status">
-                    <span className={courseCatalogState?.platformCatalog ? 'status ok' : 'status warn'}>{courseCatalogState?.platformCatalog ? '平台课程包版本与完整性校验通过' : '没有可用的平台课程包'}</span>
-                    <span>目录版本 {courseCatalogState?.catalog?.catalogVersion || '—'}</span>
-                    <span>最低主机版本 {courseCatalogState?.catalog?.minHostVersion || '—'}</span>
-                    <span>机构自选 {courseCatalogState?.customCatalog?.courses?.length || 0} 门</span>
+                    <span className={courseCatalogState?.platformCatalog ? 'status ok' : 'status warn'}>{courseCatalogState?.platformCatalog ? ht("平台课程包版本与完整性校验通过") : ht("没有可用的平台课程包")}</span>
+                    <span>{hs("目录版本", false, true)}{courseCatalogState?.catalog?.catalogVersion || '—'}</span>
+                    <span>{hs("最低主机版本", false, true)}{courseCatalogState?.catalog?.minHostVersion || '—'}</span>
+                    <span>{hs("机构自选", false, true)}{courseCatalogState?.customCatalog?.courses?.length || 0} {hs("门", true, false)}</span>
                   </div>
                   <section className="panel course-custom-import-panel">
                     <div>
-                      <span className="eyebrow">机构精选课程 · 专业版 / 机构版 / 平台版</span>
-                      <h3>四字段 Excel 导入</h3>
-                      <p>表格只需填写“课程名称、课程图片、课程简介、课程链接”。这些课程保存在本机并只下发给本机构学生，不会进入平台课程包。图片网址和课程链接优先使用 HTTPS；确实不支持 HTTPS 时可使用 HTTP。</p>
+                      <span className="eyebrow">{hs("机构精选课程 · 专业版 / 机构版 / 平台版", false, false)}</span>
+                      <h3>{hs("四字段 Excel 导入", false, false)}</h3>
+                      <p>{hs("表格只需填写“课程名称、课程图片、课程简介、课程链接”。这些课程保存在本机并只下发给本机构学生，不会进入平台课程包。图片网址和课程链接优先使用 HTTPS；确实不支持 HTTPS 时可使用 HTTP。", false, false)}</p>
                     </div>
                     <span className={courseCatalogState?.customImport?.allowed ? 'status ok' : 'status warn'}>
-                      {courseCatalogState?.customImport?.allowed ? `${courseCatalogState.customImport.planLabel}可导入` : '当前授权不可导入'}
+                      {courseCatalogState?.customImport?.allowed ? hf("{0}可导入", [ht(courseCatalogState.customImport.planLabel)]) : ht("当前授权不可导入")}
                     </span>
                   </section>
                   <section className="panel course-direct-upload-panel" aria-labelledby="direct-course-title">
                     <div className="course-direct-upload-heading">
                       <div>
-                        <span className="eyebrow">{editingDirectCourseId ? '已有课程 · 编辑' : '单门课程 · 直接上传'}</span>
-                        <h3 id="direct-course-title">{editingDirectCourseId ? '编辑机构精选课程' : '新增一门机构精选课程'}</h3>
+                        <span className="eyebrow">{editingDirectCourseId ? ht("已有课程 · 编辑") : ht("单门课程 · 直接上传")}</span>
+                        <h3 id="direct-course-title">{editingDirectCourseId ? ht("编辑机构精选课程") : ht("新增一门机构精选课程")}</h3>
                         <p>{editingDirectCourseId
-                          ? '可修改课程名称、课程简介、课程图片和课程链接；不重新上传图片时保留当前图片，课程 ID 和原有分配关系保持不变。'
-                          : '填写三项课程信息，选择一张课程图片后保存。课程链接相同时会更新原课程，不会重复创建。'}</p>
+                          ? ht("可修改课程名称、课程简介、课程图片和课程链接；不重新上传图片时保留当前图片，课程 ID 和原有分配关系保持不变。")
+                          : ht("填写三项课程信息，选择一张课程图片后保存。课程链接相同时会更新原课程，不会重复创建。")}</p>
                       </div>
-                      <span className="status ok">{courseCatalogState?.customImport?.planLabel || '专业版 / 机构版'}可用</span>
+                      <span className="status ok">{ht(courseCatalogState?.customImport?.planLabel) || ht("专业版 / 机构版")}{hs("可用", true, false)}</span>
                     </div>
                     <div className="course-direct-upload-body">
                       <div className="course-direct-image-column">
                         <div className={`course-direct-image-preview${directCourseImage ? ' selected' : ''}`}>
                           {directCourseImage ? (
-                            <img src={directCourseImage.previewUrl} alt="已选择的课程图片预览" />
+                            <img src={directCourseImage.previewUrl} alt={ht("已选择的课程图片预览")} />
                           ) : (
-                            <div><ImageUp size={32} /><span>PNG、JPG/JPEG 或 WebP</span><small>单张不超过 5 MB</small></div>
+                            <div><ImageUp size={32} /><span>{hs("PNG、JPG/JPEG 或 WebP", false, false)}</span><small>{hs("单张不超过 5 MB", false, false)}</small></div>
                           )}
                         </div>
                         <button className="secondary" onClick={selectDirectCourseImage} disabled={directCourseSaving}>
-                          <ImageUp size={17} />{directCourseImage ? '重新选择课程图片' : '上传课程图片'}
+                          <ImageUp size={17} />{directCourseImage ? ht("重新选择课程图片") : ht("上传课程图片")}
                         </button>
                         {directCourseImage ? (
                           <small className="course-direct-image-name">
@@ -17840,36 +17865,36 @@ ${JSON.stringify(items, null, 2)}
                       </div>
                       <div className="course-direct-fields">
                         <label>
-                          <span>课程名称</span>
+                          <span>{hs("课程名称", false, false)}</span>
                           <input
                             value={directCourseDraft.name}
                             maxLength={120}
-                            placeholder="例如：小学英语自然拼读"
+                            placeholder={ht("例如：小学英语自然拼读")}
                             onChange={(event) => setDirectCourseDraft((current) => ({ ...current, name: event.target.value }))}
                           />
                           <small>{directCourseDraft.name.length}/120</small>
                         </label>
                         <label>
-                          <span>课程简介</span>
+                          <span>{hs("课程简介", false, false)}</span>
                           <textarea
                             value={directCourseDraft.summary}
                             maxLength={1200}
-                            placeholder="简要介绍课程内容、适用对象和学习方向"
+                            placeholder={ht("简要介绍课程内容、适用对象和学习方向")}
                             onChange={(event) => setDirectCourseDraft((current) => ({ ...current, summary: event.target.value }))}
                           />
                           <small>{directCourseDraft.summary.length}/1200</small>
                         </label>
                         <label>
-                          <span>课程链接</span>
+                          <span>{hs("课程链接", false, false)}</span>
                           <input
                             type="url"
                             value={directCourseDraft.url}
-                            placeholder="https://example.com/course 或 http://example.com/course"
+                            placeholder={ht("https://example.com/course 或 http://example.com/course")}
                             onChange={(event) => setDirectCourseDraft((current) => ({ ...current, url: event.target.value }))}
                             aria-invalid={Boolean(directCourseUrlIssue(directCourseDraft.url))}
                           />
                           <small className={directCourseUrlIssue(directCourseDraft.url) ? 'field-error' : ''}>
-                            {directCourseUrlIssue(directCourseDraft.url) || '优先使用 HTTPS；无 HTTPS 的课程可使用 HTTP。系统只允许访问登记域名，且网址不得包含用户名或密码。'}
+                            {directCourseUrlIssue(directCourseDraft.url) || ht("优先使用 HTTPS；无 HTTPS 的课程可使用 HTTP。系统只允许访问登记域名，且网址不得包含用户名或密码。")}
                           </small>
                         </label>
                         {directCourseFeedback.message ? (
@@ -17878,21 +17903,21 @@ ${JSON.stringify(items, null, 2)}
                             role="status"
                             aria-live="polite"
                           >
-                            {directCourseFeedback.message}
+                            {ht(directCourseFeedback.message)}
                           </div>
                         ) : null}
                         <div className="course-direct-save-row">
-                          <span>{editingDirectCourseId ? '保存修改不会改变课程 ID、启用状态、顺序、年级或学生分配。' : '保存后可在下方继续设置启用、顺序、年级和学生分配。'}</span>
+                          <span>{editingDirectCourseId ? ht("保存修改不会改变课程 ID、启用状态、顺序、年级或学生分配。") : ht("保存后可在下方继续设置启用、顺序、年级和学生分配。")}</span>
                           <div className="course-direct-save-actions">
                             {editingDirectCourseId ? (
-                              <button className="secondary" type="button" onClick={resetDirectCourseForm} disabled={directCourseSaving}>取消编辑</button>
+                              <button className="secondary" type="button" onClick={resetDirectCourseForm} disabled={directCourseSaving}>{hs("取消编辑", false, false)}</button>
                             ) : null}
                             <button
                               className="primary"
                               onClick={saveDirectCourse}
                               disabled={directCourseSaving || !directCourseDraft.name.trim() || !directCourseDraft.summary.trim() || !directCourseDraft.url.trim() || Boolean(directCourseUrlIssue(directCourseDraft.url)) || !directCourseImage}
                             >
-                              <Save size={17} />{directCourseSaving ? '正在保存…' : editingDirectCourseId ? '保存修改' : '保存课程'}
+                              <Save size={17} />{directCourseSaving ? ht("正在保存…") : editingDirectCourseId ? ht("保存修改") : ht("保存课程")}
                             </button>
                           </div>
                         </div>
@@ -17903,52 +17928,51 @@ ${JSON.stringify(items, null, 2)}
                     <section className="panel course-direct-upload-panel platform-course-authoring-panel" aria-labelledby="platform-course-authoring-title">
                       <div className="course-direct-upload-heading">
                         <div>
-                          <span className="eyebrow">平台精选课程 · 仅平台版</span>
-                          <h3 id="platform-course-authoring-title">平台精选课程发布</h3>
-                          <p>与机构精选课程使用相同的四字段录入；保存后形成平台草稿，点击发布即可生成可供其他主机导入的平台课程包。</p>
+                          <span className="eyebrow">{hs("平台精选课程 · 仅平台版", false, false)}</span>
+                          <h3 id="platform-course-authoring-title">{hs("平台精选课程发布", false, false)}</h3>
+                          <p>{hs("与机构精选课程使用相同的四字段录入；保存后形成平台草稿，点击发布即可生成可供其他主机导入的平台课程包。", false, false)}</p>
                         </div>
-                        <span className={platformCoursePublishAllowed ? 'status ok' : 'status warn'}>{platformCoursePublishAllowed ? '可编辑并发布' : '需要平台版授权'}</span>
+                        <span className={platformCoursePublishAllowed ? 'status ok' : 'status warn'}>{platformCoursePublishAllowed ? ht("可编辑并发布") : ht("需要平台版授权")}</span>
                       </div>
                       {courseCatalogState?.platformDrafts?.length ? (
                         <div className="course-catalog-status">
                           {courseCatalogState.platformDrafts.map((draft) => (
                             <span className={draft.validation?.ok ? 'status ok' : 'status warn'} key={draft.courseId}>
-                              {draft.course.name} · 草稿 r{draft.draftRevision} · {draft.validation?.ok ? '校验通过' : `${draft.validation?.issues?.length || 0} 项待处理`}
-                              <button className="ghost compact" type="button" onClick={() => editSavedPlatformDraft(draft)}>编辑</button>
-                              <button className="ghost compact" type="button" onClick={() => removePlatformCourseDraft(draft.courseId)}>删除草稿</button>
+                              {draft.course.name} {hs("· 草稿 r", true, true)}{draft.draftRevision} · {draft.validation?.ok ? ht("校验通过") : hf("{0} 项待处理", [draft.validation?.issues?.length || 0])}
+                              <button className="ghost compact" type="button" onClick={() => editSavedPlatformDraft(draft)}>{hs("编辑", false, false)}</button>
+                              <button className="ghost compact" type="button" onClick={() => removePlatformCourseDraft(draft.courseId)}>{hs("删除草稿", false, false)}</button>
                             </span>
                           ))}
                         </div>
-                      ) : <div className="notice muted">当前没有平台课程草稿。可点击下方平台课程卡片的“编辑平台课程”，或直接新增课程。</div>}
+                      ) : <div className="notice muted">{hs("当前没有平台课程草稿。可点击下方平台课程卡片的“编辑平台课程”，或直接新增课程。", false, false)}</div>}
                       {courseCatalogState?.platformDeletions?.length ? (
-                        <div className="course-catalog-status" aria-label="待删除平台课程">
+                        <div className="course-catalog-status" aria-label={ht("待删除平台课程")}>
                           {courseCatalogState.platformDeletions.map((deletion) => (
                             <span className="status warn" key={deletion.courseId}>
-                              {deletion.name} · 待删除
-                              <button className="ghost compact" type="button" onClick={() => cancelPlatformCourseDeletion(deletion.courseId)}>取消删除</button>
+                              {deletion.name} {hs("· 待删除", true, false)}<button className="ghost compact" type="button" onClick={() => cancelPlatformCourseDeletion(deletion.courseId)}>{hs("取消删除", false, false)}</button>
                             </span>
                           ))}
                         </div>
                       ) : null}
                       {platformCoursePublishAllowed ? (
                         <div className="platform-course-release-box">
-                          <div className="notice muted">平台版 License 是唯一发布条件；“发布并导出”会生成新版课程包、保存到指定位置并同步应用到本机。课程包保留版本、文件哈希和完整性校验，不再配置发布凭据。</div>
+                          <div className="notice muted">{hs("平台版 License 是唯一发布条件；“发布并导出”会生成新版课程包、保存到指定位置并同步应用到本机。课程包保留版本、文件哈希和完整性校验，不再配置发布凭据。", false, false)}</div>
                           <label>
-                            <span>发布说明</span>
-                            <textarea maxLength={2000} value={platformReleaseNotes} onChange={(event) => setPlatformReleaseNotes(event.target.value)} placeholder="说明本次新增、调整或撤回的课程（可选）" />
+                            <span>{hs("发布说明", false, false)}</span>
+                            <textarea maxLength={2000} value={platformReleaseNotes} onChange={(event) => setPlatformReleaseNotes(event.target.value)} placeholder={ht("说明本次新增、调整或撤回的课程（可选）")} />
                           </label>
                           <div className="course-direct-save-row">
-                            <span className="status ok">平台版可直接发布</span>
+                            <span className="status ok">{hs("平台版可直接发布", false, false)}</span>
                             <div className="course-direct-save-actions">
-                              {courseCatalogState?.platformAuthoring?.canRollback ? <button className="secondary" type="button" onClick={rollbackPlatformCourseCatalog} disabled={platformPublishing}><Archive size={17} />从课程包恢复</button> : null}
-                              {courseCatalogState?.currentPlatformPackage?.canReExport ? <button className="secondary" type="button" onClick={reExportPlatformCourseCatalog} disabled={platformPublishing}><FileDown size={17} />重新导出当前版本</button> : null}
+                              {courseCatalogState?.platformAuthoring?.canRollback ? <button className="secondary" type="button" onClick={rollbackPlatformCourseCatalog} disabled={platformPublishing}><Archive size={17} />{hs("从课程包恢复", false, false)}</button> : null}
+                              {courseCatalogState?.currentPlatformPackage?.canReExport ? <button className="secondary" type="button" onClick={reExportPlatformCourseCatalog} disabled={platformPublishing}><FileDown size={17} />{hs("重新导出当前版本", false, false)}</button> : null}
                               <button
                                 className="primary"
                                 type="button"
                                 onClick={publishPlatformCourseCatalog}
                                 disabled={platformPublishing || (!(courseCatalogState?.platformDrafts?.length) && !(courseCatalogState?.platformDeletions?.length)) || Boolean(courseCatalogState?.platformDrafts?.some((draft) => !draft.validation?.ok))}
                               >
-                                <ShieldCheck size={17} />{platformPublishing ? '正在校验并发布…' : '发布并导出平台课程包'}
+                                <ShieldCheck size={17} />{platformPublishing ? ht("正在校验并发布…") : ht("发布并导出平台课程包")}
                               </button>
                             </div>
                           </div>
@@ -17957,23 +17981,23 @@ ${JSON.stringify(items, null, 2)}
                       <div className="course-direct-upload-body">
                         <div className="course-direct-image-column">
                           <div className={`course-direct-image-preview${platformCourseImage ? ' selected' : ''}`}>
-                            {platformCourseImage ? <img src={platformCourseImage.previewUrl} alt="平台课程图片预览" /> : <div><ImageUp size={32} /><span>平台课程封面</span><small>PNG、JPG/JPEG 或 WebP，最大 5 MB</small></div>}
+                            {platformCourseImage ? <img src={platformCourseImage.previewUrl} alt={ht("平台课程图片预览")} /> : <div><ImageUp size={32} /><span>{hs("平台课程封面", false, false)}</span><small>{hs("PNG、JPG/JPEG 或 WebP，最大 5 MB", false, false)}</small></div>}
                           </div>
                           <button className="secondary" type="button" onClick={selectPlatformCourseImage} disabled={platformCourseSaving}>
-                            <ImageUp size={17} />{platformCourseImage ? '重新选择平台课程图片' : '上传平台课程图片'}
+                            <ImageUp size={17} />{platformCourseImage ? ht("重新选择平台课程图片") : ht("上传平台课程图片")}
                           </button>
                           {platformCourseImage ? <small className="course-direct-image-name">{platformCourseImage.filename}</small> : null}
                         </div>
                         <div className="course-direct-fields">
-                          <label><span>课程名称</span><input maxLength={120} value={platformCourseDraft.name} onChange={(event) => setPlatformCourseDraft((current) => ({ ...current, name: event.target.value }))} placeholder="例如：平台精选数学课程" /><small>{platformCourseDraft.name.length}/120</small></label>
-                          <label><span>课程简介</span><textarea maxLength={1200} value={platformCourseDraft.summary} onChange={(event) => setPlatformCourseDraft((current) => ({ ...current, summary: event.target.value }))} placeholder="简要介绍课程内容、适用对象和学习方向" /><small>{platformCourseDraft.summary.length}/1200</small></label>
-                          <label><span>课程链接</span><input type="url" value={platformCourseDraft.url} onChange={(event) => setPlatformCourseDraft((current) => ({ ...current, url: event.target.value }))} placeholder="https://example.com/course 或 http://example.com/course" /><small>优先使用 HTTPS；确实没有 HTTPS 的课程可填写 HTTP，系统仍限制在登记域名内访问。</small></label>
+                          <label><span>{hs("课程名称", false, false)}</span><input maxLength={120} value={platformCourseDraft.name} onChange={(event) => setPlatformCourseDraft((current) => ({ ...current, name: event.target.value }))} placeholder={ht("例如：平台精选数学课程")} /><small>{platformCourseDraft.name.length}/120</small></label>
+                          <label><span>{hs("课程简介", false, false)}</span><textarea maxLength={1200} value={platformCourseDraft.summary} onChange={(event) => setPlatformCourseDraft((current) => ({ ...current, summary: event.target.value }))} placeholder={ht("简要介绍课程内容、适用对象和学习方向")} /><small>{platformCourseDraft.summary.length}/1200</small></label>
+                          <label><span>{hs("课程链接", false, false)}</span><input type="url" value={platformCourseDraft.url} onChange={(event) => setPlatformCourseDraft((current) => ({ ...current, url: event.target.value }))} placeholder={ht("https://example.com/course 或 http://example.com/course")} /><small>{hs("优先使用 HTTPS；确实没有 HTTPS 的课程可填写 HTTP，系统仍限制在登记域名内访问。", false, false)}</small></label>
                           <div className="course-direct-save-row">
-                            <span>{platformCourseDraft.courseId ? `编辑 ${platformCourseDraft.courseId}；保存只更新草稿。` : '新增课程将在首次保存时生成稳定 platform: ID。'}</span>
+                            <span>{platformCourseDraft.courseId ? hf("编辑 {0}；保存只更新草稿。", [platformCourseDraft.courseId]) : ht("新增课程将在首次保存时生成稳定 platform: ID。")}</span>
                             <div className="course-direct-save-actions">
-                              {platformCourseDraft.courseId || platformCourseDraft.name ? <button className="secondary" type="button" onClick={resetPlatformCourseForm} disabled={platformCourseSaving}>清空表单</button> : null}
+                              {platformCourseDraft.courseId || platformCourseDraft.name ? <button className="secondary" type="button" onClick={resetPlatformCourseForm} disabled={platformCourseSaving}>{hs("清空表单", false, false)}</button> : null}
                               <button className="primary" type="button" onClick={savePlatformCourseDraft} disabled={platformCourseSaving || !platformCourseDraft.name.trim() || !platformCourseDraft.summary.trim() || !platformCourseDraft.url.trim() || (!platformCourseDraft.courseId && !platformCourseImage)}>
-                                <Save size={17} />{platformCourseSaving ? '正在保存…' : '保存平台草稿'}
+                                <Save size={17} />{platformCourseSaving ? ht("正在保存…") : ht("保存平台草稿")}
                               </button>
                             </div>
                           </div>
@@ -17991,18 +18015,18 @@ ${JSON.stringify(items, null, 2)}
                           <div className="course-admin-main">
                             <span className="eyebrow">{course.provider}</span>
                             <h3>{course.name}</h3>
-                            <span className="course-source-badge">{course.type === 'tenant_custom' ? '机构自选' : '平台精选'}</span>
-                            {pendingPlatformDeletion ? <span className="status warn">待发布删除</span> : null}
+                            <span className="course-source-badge">{course.type === 'tenant_custom' ? ht("机构自选") : ht("平台精选")}</span>
+                            {pendingPlatformDeletion ? <span className="status warn">{hs("待发布删除", false, false)}</span> : null}
                             <p>{course.summary}</p>
                             <small>{course.accountRequirement}</small>
-                            <details><summary>法律声明与允许域名</summary><p>{course.legalNotice}</p><code>{course.allowedHosts.join(' · ')}</code></details>
+                            <details><summary>{hs("法律声明与允许域名", false, false)}</summary><p>{course.legalNotice}</p><code>{course.allowedHosts.join(' · ')}</code></details>
                           </div>
                           <div className="course-policy-controls">
-                            <label className="switch-row"><input type="checkbox" checked={rule.enabled} onChange={(event) => updateCourseRule(course.courseId, { enabled: event.target.checked })} /><span>向学生端启用</span></label>
-                            <label><span>显示顺序</span><input type="number" min="0" value={rule.order ?? index} onChange={(event) => updateCourseRule(course.courseId, { order: Math.max(0, Number(event.target.value) || 0) })} /></label>
-                            <label><span>适用年级（逗号分隔，留空表示不限）</span><input value={rule.gradeRange.join(', ')} onChange={(event) => updateCourseRule(course.courseId, { gradeRange: event.target.value.split(/[,，]/).map((item) => item.trim()).filter(Boolean) })} /></label>
+                            <label className="switch-row"><input type="checkbox" checked={rule.enabled} onChange={(event) => updateCourseRule(course.courseId, { enabled: event.target.checked })} /><span>{hs("向学生端启用", false, false)}</span></label>
+                            <label><span>{hs("显示顺序", false, false)}</span><input type="number" min="0" value={rule.order ?? index} onChange={(event) => updateCourseRule(course.courseId, { order: Math.max(0, Number(event.target.value) || 0) })} /></label>
+                            <label><span>{hs("适用年级（逗号分隔，留空表示不限）", false, false)}</span><input value={rule.gradeRange.join(', ')} onChange={(event) => updateCourseRule(course.courseId, { gradeRange: event.target.value.split(/[,，]/).map((item) => item.trim()).filter(Boolean) })} /></label>
                             <fieldset>
-                              <legend>学生分配（留空表示所有学生）</legend>
+                              <legend>{hs("学生分配（留空表示所有学生）", false, false)}</legend>
                               {students.map((student) => (
                                 <label className="course-student-check" key={student.id}>
                                   <input
@@ -18020,46 +18044,41 @@ ${JSON.stringify(items, null, 2)}
                               {course.type === 'tenant_custom' ? (
                                 <>
                                   <button className="secondary" type="button" onClick={() => editCustomCourse(course)}>
-                                    <Pencil size={17} />编辑课程
-                                  </button>
+                                    <Pencil size={17} />{hs("编辑课程", false, false)}</button>
                                   <button className="danger-soft" type="button" onClick={() => deleteCustomCourse(course)}>
-                                    <Trash2 size={17} />删除课程
-                                  </button>
+                                    <Trash2 size={17} />{hs("删除课程", false, false)}</button>
                                 </>
                               ) : LOCAL_PLATFORM_COURSE_AUTHORING_VISIBLE && platformCourseEditAllowed ? (
                                 pendingPlatformDeletion ? (
-                                  <button className="secondary" type="button" onClick={() => cancelPlatformCourseDeletion(course.courseId)}>取消待删除</button>
+                                  <button className="secondary" type="button" onClick={() => cancelPlatformCourseDeletion(course.courseId)}>{hs("取消待删除", false, false)}</button>
                                 ) : (
                                   <>
                                     <button className="secondary" type="button" onClick={() => editPlatformCourse(course)}>
-                                      <Pencil size={17} />编辑平台课程
-                                    </button>
+                                      <Pencil size={17} />{hs("编辑平台课程", false, false)}</button>
                                     <button className="danger-soft" type="button" onClick={() => queuePlatformCourseDeletion(course)}>
-                                      <Trash2 size={17} />删除平台课程
-                                    </button>
+                                      <Trash2 size={17} />{hs("删除平台课程", false, false)}</button>
                                   </>
                                 )
-                              ) : <span className="inline-hint">平台精选课程由云端课程发布管理维护；本机只提供预览、启用和学生分配。</span>}
+                              ) : <span className="inline-hint">{hs("平台精选课程由云端课程发布管理维护；本机只提供预览、启用和学生分配。", false, false)}</span>}
                               <button className="primary" onClick={() => openHostCourse(course)}>
-                                <ExternalLink size={17} />预览课程
-                              </button>
+                                <ExternalLink size={17} />{hs("预览课程", false, false)}</button>
                             </div>
                           </div>
                         </article>
                       );
                     })}
-                    {!courseCatalogCourses.length ? <section className="panel empty-state">当前没有可管理的课程。平台目录校验失败时会保留最后可用版本；也可使用四字段 Excel 导入机构自选课程。</section> : null}
+                    {!courseCatalogCourses.length ? <section className="panel empty-state">{hs("当前没有可管理的课程。平台目录校验失败时会保留最后可用版本；也可使用四字段 Excel 导入机构自选课程。", false, false)}</section> : null}
                   </div>
                 </>
               ) : (
                 <section className="panel empty-state">
                   <KeyRound size={22} />
-                  <strong>课程管理仅向专业版、机构版和平台版开放</strong>
-                  <span>当前授权仍可使用“课程学习”；升级并激活专业版、机构版或平台版后，可导入、启用、排序和分配课程。</span>
+                  <strong>{hs("课程管理仅向专业版、机构版和平台版开放", false, false)}</strong>
+                  <span>{hs("当前授权仍可使用“课程学习”；升级并激活专业版、机构版或平台版后，可导入、启用、排序和分配课程。", false, false)}</span>
                 </section>
               )
             ) : null}
-            {courseCatalogMessage ? <div className="notice">{courseCatalogMessage}</div> : null}
+            {courseCatalogMessage ? <div className="notice">{ht(courseCatalogMessage)}</div> : null}
           </div>
         )}
 
@@ -18076,16 +18095,14 @@ ${JSON.stringify(items, null, 2)}
               </div>
 
               <div className="info-strip">
-                <span>当前模板：{templateCenter?.activeTemplate === 'custom' ? '自定义模板' : '系统默认'}</span>
-                <span>{templateCenter?.templateRoot || '模板库将在 Windows 端自动创建'}</span>
+                <span>{hs("当前模板：", false, true)}{templateCenter?.activeTemplate === 'custom' ? ht("自定义模板") : ht("系统默认")}</span>
+                <span>{templateCenter?.templateRoot || ht("模板库将在 Windows 端自动创建")}</span>
                 <button className="secondary compact" onClick={saveCurrentTemplates}>
-                  保存为当前模板
-                </button>
+                  {hs("保存为当前模板", false, false)}</button>
                 <button className="secondary compact" onClick={restoreDefaultTemplates}>
-                  恢复默认模板
-                </button>
+                  {hs("恢复默认模板", false, false)}</button>
               </div>
-              {templateMessage && <p className="inline-message">{templateMessage}</p>}
+              {templateMessage && <p className="inline-message">{ht(templateMessage)}</p>}
 
               <AgentToolCompactSelector
                 value={draft.agentTool}
@@ -18097,7 +18114,7 @@ ${JSON.stringify(items, null, 2)}
               />
 
               <div className="tool-selector">
-                <span>创建方式</span>
+                <span>{hs("创建方式", false, false)}</span>
                 <div className="tool-options">
                   <button
                     className={createMode === 'standard' ? 'tool-option active' : 'tool-option'}
@@ -18106,8 +18123,8 @@ ${JSON.stringify(items, null, 2)}
                       setSelectedInitStep('full');
                     }}
                   >
-                    <strong>创建标准新知识库</strong>
-                    <small>按默认根目录创建新学生知识库</small>
+                    <strong>{hs("创建标准新知识库", false, false)}</strong>
+                    <small>{hs("按默认根目录创建新学生知识库", false, false)}</small>
                   </button>
                   <button
                     className={createMode === 'adopted' ? 'tool-option active' : 'tool-option'}
@@ -18116,8 +18133,8 @@ ${JSON.stringify(items, null, 2)}
                       setSelectedInitStep('full');
                     }}
                   >
-                    <strong>接管已有知识库</strong>
-                    <small>登记旧目录，不移动、不复制、不删除</small>
+                    <strong>{hs("接管已有知识库", false, false)}</strong>
+                    <small>{hs("登记旧目录，不移动、不复制、不删除", false, false)}</small>
                   </button>
                 </div>
               </div>
@@ -18126,12 +18143,12 @@ ${JSON.stringify(items, null, 2)}
                 <div className="checklist">
                   <div className="checklist-title">
                     <ListChecks size={18} />
-                    <strong>初始化进度清单</strong>
+                    <strong>{hs("初始化进度清单", false, false)}</strong>
                   </div>
                   {initChecklist.map((item) => (
                     <div className={item.done ? 'check-row done' : 'check-row'} key={item.label}>
                       <CheckCircle2 size={17} />
-                      <span>{item.label}</span>
+                      <span>{ht(item.label)}</span>
                     </div>
                   ))}
                 </div>
@@ -18139,63 +18156,50 @@ ${JSON.stringify(items, null, 2)}
 
               <div className="field-grid">
                 <label>
-                  学生姓名
-                  <input value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
+                  {hs("学生姓名", false, false)}<input value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
                 </label>
                 <label>
-                  年级
-                  <input value={draft.grade} onChange={(event) => setDraft({ ...draft, grade: event.target.value })} />
+                  {hs("年级", false, false)}<input value={draft.grade} onChange={(event) => setDraft({ ...draft, grade: event.target.value })} />
                 </label>
                 <label>
-                  学校
-                  <input value={draft.school} onChange={(event) => setDraft({ ...draft, school: event.target.value })} />
+                  {hs("学校", false, false)}<input value={draft.school} onChange={(event) => setDraft({ ...draft, school: event.target.value })} />
                 </label>
                 <label>
-                  联系电话
-                  <input value={draft.phone ?? ''} onChange={(event) => setDraft({ ...draft, phone: event.target.value })} placeholder="家长或学生联系电话" />
+                  {hs("联系电话", false, false)}<input value={draft.phone ?? ''} onChange={(event) => setDraft({ ...draft, phone: event.target.value })} placeholder={ht("家长或学生联系电话")} />
                 </label>
                 <label>
-                  邮箱
-                  <input type="email" value={draft.email ?? ''} onChange={(event) => setDraft({ ...draft, email: event.target.value })} placeholder="用于接收报告或联系" />
+                  {hs("邮箱", false, false)}<input type="email" value={draft.email ?? ''} onChange={(event) => setDraft({ ...draft, email: event.target.value })} placeholder={ht("用于接收报告或联系")} />
                 </label>
                 <label>
-                  每日消化时间
-                  <input type="time" value={draft.digestTime} onChange={(event) => setDraft({ ...draft, digestTime: event.target.value })} />
+                  {hs("每日消化时间", false, false)}<input type="time" value={draft.digestTime} onChange={(event) => setDraft({ ...draft, digestTime: event.target.value })} />
                 </label>
                 <label className="wide">
-                  当前目标
-                  <textarea value={draft.goal} onChange={(event) => setDraft({ ...draft, goal: event.target.value })} />
+                  {hs("当前目标", false, false)}<textarea value={draft.goal} onChange={(event) => setDraft({ ...draft, goal: event.target.value })} />
                 </label>
                 <label>
-                  出生日期（可选）
-                  <input type="date" value={draft.birthDate || ''} onChange={(event) => setDraft({ ...draft, birthDate: event.target.value })} />
-                  <small className="inline-hint">{ageFromBirthDate(draft.birthDate) === null ? '未填写时使用人工年龄段，不按年级猜测精确年龄。' : `当前动态计算：${ageFromBirthDate(draft.birthDate)} 岁`}</small>
+                  {hs("出生日期（可选）", false, false)}<input type="date" value={draft.birthDate || ''} onChange={(event) => setDraft({ ...draft, birthDate: event.target.value })} />
+                  <small className="inline-hint">{ageFromBirthDate(draft.birthDate) === null ? ht("未填写时使用人工年龄段，不按年级猜测精确年龄。") : hf("当前动态计算：{0} 岁", [ageFromBirthDate(draft.birthDate)])}</small>
                 </label>
                 <label>
-                  人工年龄段（可选）
-                  <input value={draft.manualAgeBand || ''} onChange={(event) => setDraft({ ...draft, manualAgeBand: event.target.value })} placeholder="例如：12—14岁" disabled={Boolean(draft.birthDate)} />
+                  {hs("人工年龄段（可选）", false, false)}<input value={draft.manualAgeBand || ''} onChange={(event) => setDraft({ ...draft, manualAgeBand: event.target.value })} placeholder={ht("例如：12—14岁")} disabled={Boolean(draft.birthDate)} />
                 </label>
                 <label>
-                  当前地区
-                  <input value={draft.currentRegion || ''} onChange={(event) => setDraft({ ...draft, currentRegion: event.target.value })} placeholder="省/市或国家/地区" />
+                  {hs("当前地区", false, false)}<input value={draft.currentRegion || ''} onChange={(event) => setDraft({ ...draft, currentRegion: event.target.value })} placeholder={ht("省/市或国家/地区")} />
                 </label>
                 <label>
-                  意向地区/国家
-                  <input value={(draft.targetRegions || []).join('、')} onChange={(event) => setDraft({ ...draft, targetRegions: event.target.value.split(/[、,，]/).map((item) => item.trim()).filter(Boolean) })} placeholder="可填写多个，用顿号分隔" />
+                  {hs("意向地区/国家", false, false)}<input value={(draft.targetRegions || []).join('、')} onChange={(event) => setDraft({ ...draft, targetRegions: event.target.value.split(/[、,，]/).map((item) => item.trim()).filter(Boolean) })} placeholder={ht("可填写多个，用顿号分隔")} />
                 </label>
                 <label>
-                  目标阶段
-                  <input value={draft.targetStage || ''} onChange={(event) => setDraft({ ...draft, targetStage: event.target.value })} placeholder="例如：高中、本科、研究生" />
+                  {hs("目标阶段", false, false)}<input value={draft.targetStage || ''} onChange={(event) => setDraft({ ...draft, targetStage: event.target.value })} placeholder={ht("例如：高中、本科、研究生")} />
                 </label>
                 <label>
-                  规划偏好
-                  <input value={(draft.planningPreferences || []).join('、')} onChange={(event) => setDraft({ ...draft, planningPreferences: event.target.value.split(/[、,，]/).map((item) => item.trim()).filter(Boolean) })} placeholder="学术、科创、地域、预算等" />
+                  {hs("规划偏好", false, false)}<input value={(draft.planningPreferences || []).join('、')} onChange={(event) => setDraft({ ...draft, planningPreferences: event.target.value.split(/[、,，]/).map((item) => item.trim()).filter(Boolean) })} placeholder={ht("学术、科创、地域、预算等")} />
                 </label>
-                <label>个人兴趣<input value={(draft.interests || []).join('、')} onChange={(event) => setDraft({ ...draft, interests: event.target.value.split(/[、,，]/).map((item) => item.trim()).filter(Boolean) })} placeholder="例如：机器人、生态、写作" /></label>
-                <label>学科特长<input value={(draft.subjectStrengths || []).join('、')} onChange={(event) => setDraft({ ...draft, subjectStrengths: event.target.value.split(/[、,，]/).map((item) => item.trim()).filter(Boolean) })} placeholder="只填写有资料依据的优势" /></label>
-                <label>职业方向<input value={(draft.careerDirections || []).join('、')} onChange={(event) => setDraft({ ...draft, careerDirections: event.target.value.split(/[、,，]/).map((item) => item.trim()).filter(Boolean) })} placeholder="例如：工程、医学、设计（可为空）" /></label>
+                <label>{hs("个人兴趣", false, false)}<input value={(draft.interests || []).join('、')} onChange={(event) => setDraft({ ...draft, interests: event.target.value.split(/[、,，]/).map((item) => item.trim()).filter(Boolean) })} placeholder={ht("例如：机器人、生态、写作")} /></label>
+                <label>{hs("学科特长", false, false)}<input value={(draft.subjectStrengths || []).join('、')} onChange={(event) => setDraft({ ...draft, subjectStrengths: event.target.value.split(/[、,，]/).map((item) => item.trim()).filter(Boolean) })} placeholder={ht("只填写有资料依据的优势")} /></label>
+                <label>{hs("职业方向", false, false)}<input value={(draft.careerDirections || []).join('、')} onChange={(event) => setDraft({ ...draft, careerDirections: event.target.value.split(/[、,，]/).map((item) => item.trim()).filter(Boolean) })} placeholder={ht("例如：工程、医学、设计（可为空）")} /></label>
                 {isWindows && <PracticeLanguageFields value={draft.languageProfile} onChange={(languageProfile) => setDraft({ ...draft, languageProfile })} />}
-                <fieldset className="wide planning-route-fieldset"><legend>规划路径</legend>{([['domestic', '境内'], ['hongkong_macau', '港澳'], ['international', '国际']] as const).map(([route, label]) => <label className="checkbox-line" key={route}><input type="checkbox" checked={(draft.planningRoutes || []).includes(route)} onChange={(event) => setDraft({ ...draft, planningRoutes: event.target.checked ? [...new Set([...(draft.planningRoutes || []), route])] : (draft.planningRoutes || []).filter((item) => item !== route) })} /><span>{label}</span></label>)}</fieldset>
+                <fieldset className="wide planning-route-fieldset"><legend>{hs("规划路径", false, false)}</legend>{([['domestic', '境内'], ['hongkong_macau', '港澳'], ['international', '国际']] as const).map(([route, label]) => <label className="checkbox-line" key={route}><input type="checkbox" checked={(draft.planningRoutes || []).includes(route)} onChange={(event) => setDraft({ ...draft, planningRoutes: event.target.checked ? [...new Set([...(draft.planningRoutes || []), route])] : (draft.planningRoutes || []).filter((item) => item !== route) })} /><span>{ht(label)}</span></label>)}</fieldset>
               </div>
 
               <div className="path-preview">
@@ -18206,60 +18210,52 @@ ${JSON.stringify(items, null, 2)}
               {createMode === 'adopted' && (
                 <section className="adopt-panel">
                   <div className="mini-heading">
-                    <strong>接管已有知识库 + 绑定已有 Agent 工具</strong>
-                    <span>只登记真实路径，不迁移、不覆盖旧目录。</span>
+                    <strong>{hs("接管已有知识库 + 绑定已有 Agent 工具", false, false)}</strong>
+                    <span>{hs("只登记真实路径，不迁移、不覆盖旧目录。", false, false)}</span>
                   </div>
                   <div className="field-grid">
                     <label className="wide">
-                      已有知识库根目录
-                      <div className="inline-field">
-                        <input value={adoptRootPath} onChange={(event) => setAdoptRootPath(event.target.value)} placeholder="例如 D:\\学生资料\\李四知识库" />
+                      {hs("已有知识库根目录", false, false)}<div className="inline-field">
+                        <input value={adoptRootPath} onChange={(event) => setAdoptRootPath(event.target.value)} placeholder={ht("例如 D:\\\\学生资料\\\\李四知识库")} />
                         <button className="secondary compact" onClick={selectAdoptRoot}>
-                          选择目录
-                        </button>
+                          {hs("选择目录", false, false)}</button>
                       </div>
                     </label>
                     <label>
-                      Agent 类型
-                      <select
+                      {hs("Agent 类型", false, false)}<select
                         value={agentBindingMode}
                         onChange={(event) => setAgentBindingMode(event.target.value as AgentBindingMode)}
                       >
-                        <option value="subAgent" disabled={!selectedTool.supportsSubAgent}>子 Agent</option>
-                        <option value="mainChat">主对话 / 普通对话</option>
+                        <option value="subAgent" disabled={!selectedTool.supportsSubAgent}>{hs("子 Agent", false, false)}</option>
+                        <option value="mainChat">{hs("主对话 / 普通对话", false, false)}</option>
                       </select>
                     </label>
                     <label>
-                      Agent 名称或会话备注
-                      <input value={agentNameDraft} onChange={(event) => setAgentNameDraft(event.target.value)} placeholder={`${sanitizeName(draft.name)} AI教育管家`} />
+                      {hs("Agent 名称或会话备注", false, false)}<input value={agentNameDraft} onChange={(event) => setAgentNameDraft(event.target.value)} placeholder={hf("{0} AI教育管家", [sanitizeName(draft.name)])} />
                     </label>
                     <label className="wide">
-                      绑定备注
-                      <input value={agentNoteDraft} onChange={(event) => setAgentNoteDraft(event.target.value)} placeholder="例如：学生 Agent 已存在，仅更新 Soul 工作规则" />
+                      {hs("绑定备注", false, false)}<input value={agentNoteDraft} onChange={(event) => setAgentNoteDraft(event.target.value)} placeholder={ht("例如：学生 Agent 已存在，仅更新 Soul 工作规则")} />
                     </label>
                   </div>
                   <div className="actions compact-actions">
                     <button className="secondary" onClick={scanAdoptKnowledgeBase}>
                       <RefreshCw size={18} />
-                      扫描目录
-                    </button>
+                      {hs("扫描目录", false, false)}</button>
                     <button className="secondary" onClick={() => ensureAdoptedWorkspace(false)}>
                       <FolderOpen size={18} />
-                      补齐缺失项
-                    </button>
+                      {hs("补齐缺失项", false, false)}</button>
                     <button className="secondary danger" onClick={() => ensureAdoptedWorkspace(true)}>
-                      写入标准 AGENT.md
-                    </button>
+                      {hs("写入标准 AGENT.md", false, false)}</button>
                   </div>
                   <div className="checklist adopt-checklist">
                     <div className="checklist-title">
                       <ListChecks size={18} />
-                      <strong>已有知识库扫描结果</strong>
+                      <strong>{hs("已有知识库扫描结果", false, false)}</strong>
                     </div>
                     {adoptChecklist.map((item) => (
                       <div className={item.status.includes('已') ? 'check-row done' : 'check-row'} key={item.label}>
                         <CheckCircle2 size={17} />
-                        <span>{item.label}：{item.status}</span>
+                        <span>{ht(item.label)}：{item.status}</span>
                       </div>
                     ))}
                   </div>
@@ -18269,61 +18265,57 @@ ${JSON.stringify(items, null, 2)}
                       <input value={adoptPaths.agentPath} onChange={(event) => setAdoptPaths({ ...adoptPaths, agentPath: event.target.value })} />
                     </label>
                     <label className="wide">
-                      原始资料库
-                      <input value={adoptPaths.rawPath} onChange={(event) => setAdoptPaths({ ...adoptPaths, rawPath: event.target.value })} />
+                      {hs("原始资料库", false, false)}<input value={adoptPaths.rawPath} onChange={(event) => setAdoptPaths({ ...adoptPaths, rawPath: event.target.value })} />
                     </label>
                     <label className="wide">
-                      学情分析汇总
-                      <input value={adoptPaths.summaryPath} onChange={(event) => setAdoptPaths({ ...adoptPaths, summaryPath: event.target.value })} />
+                      {hs("学情分析汇总", false, false)}<input value={adoptPaths.summaryPath} onChange={(event) => setAdoptPaths({ ...adoptPaths, summaryPath: event.target.value })} />
                     </label>
                     <label className="wide">
-                      输出结果
-                      <input value={adoptPaths.outputPath} onChange={(event) => setAdoptPaths({ ...adoptPaths, outputPath: event.target.value })} />
+                      {hs("输出结果", false, false)}<input value={adoptPaths.outputPath} onChange={(event) => setAdoptPaths({ ...adoptPaths, outputPath: event.target.value })} />
                     </label>
                   </div>
-                  {adoptMessage && <div className="notice muted">{adoptMessage}</div>}
+                  {adoptMessage && <div className="notice muted">{ht(adoptMessage)}</div>}
                 </section>
               )}
 
               <div className="actions">
                 <button className="primary" onClick={addStudent}>
                   <CheckCircle2 size={18} />
-                  {createMode === 'adopted' ? '确认接管' : '保存学生档案并初始化'}
+                  {createMode === 'adopted' ? ht("确认接管") : ht("保存学生档案并初始化")}
                 </button>
                 <button className="secondary" onClick={exportBundle}>
                   <FileDown size={18} />
-                  {exported ? '已导出初始化包' : '导出初始化包'}
+                  {exported ? ht("已导出初始化包") : ht("导出初始化包")}
                 </button>
                 <button className="secondary" onClick={() => selectedToolAdapter.open(openExternal)}>
                   <ExternalLink size={18} />
                   {selectedTool.openLabel}
                 </button>
               </div>
-              {studentSaveMessage && <div className="notice">{studentSaveMessage}</div>}
+              {studentSaveMessage && <div className="notice">{ht(studentSaveMessage)}</div>}
             </section>
 
             <section className="panel prompt-panel">
               <div className="panel-heading">
                 <div>
-                  <h2>{selectedTool.name} 工具连接（可选）</h2>
-                  <p>知识库本机初始化由“保存学生档案并初始化”一次完成；这里只处理外部 Agent 的连接和使用方式。</p>
+                  <h2>{selectedTool.name} {hs("工具连接（可选）", true, false)}</h2>
+                  <p>{hs("知识库本机初始化由“保存学生档案并初始化”一次完成；这里只处理外部 Agent 的连接和使用方式。", false, false)}</p>
                 </div>
                 <div className="heading-actions">
                   <button
                     className={advancedPromptOpen ? 'secondary compact active advanced-toggle' : 'secondary compact advanced-toggle'}
                     onClick={() => setAdvancedPromptOpen((value) => !value)}
                     aria-pressed={advancedPromptOpen}
-                    title={advancedPromptOpen ? '收起高级指令' : '显示高级指令'}
+                    title={advancedPromptOpen ? ht("收起高级指令") : ht("显示高级指令")}
                   >
-                    高级
-                  </button>
+                    {hs("高级", false, false)}</button>
                 </div>
               </div>
               <div className="notice muted">
-                <strong>一键初始化内容</strong>
-                <p>创建知识库目录、写入 AGENT.md、补齐知识目录、索引、日志和基础学情报告，无需再次交给 Agent 执行。</p>
+                <strong>{hs("一键初始化内容", false, false)}</strong>
+                <p>{hs("创建知识库目录、写入 AGENT.md、补齐知识目录、索引、日志和基础学情报告，无需再次交给 Agent 执行。", false, false)}</p>
               </div>
-              {agentConnectionMessage && <div className="notice success">{agentConnectionMessage}</div>}
+              {agentConnectionMessage && <div className="notice success">{ht(agentConnectionMessage)}</div>}
               <div className="step-command-layout">
                 <div className="step-command-list">
                   {agentConnectionSteps.map((step) => (
@@ -18331,14 +18323,14 @@ ${JSON.stringify(items, null, 2)}
                       className={step.id === activeAgentConnectionStepId ? 'step-command active' : 'step-command'}
                       key={step.id}
                       onClick={() => copyAgentConnectionStep(step)}
-                      title={`选择并复制“${step.title}”指令`}
+                      title={hf("选择并复制“{0}”指令", [step.title])}
                     >
                       <span className="step-command-heading">
                         <strong>{step.title}</strong>
                         <Clipboard size={16} aria-hidden="true" />
                       </span>
                       <span>{step.description}</span>
-                      <small>{copiedAgentConnectionStepId === step.id ? '已复制，可直接粘贴' : '点击复制该步骤指令'}</small>
+                      <small>{copiedAgentConnectionStepId === step.id ? ht("已复制，可直接粘贴") : ht("点击复制该步骤指令")}</small>
                     </button>
                   ))}
                 </div>
@@ -18346,8 +18338,8 @@ ${JSON.stringify(items, null, 2)}
                   {advancedPromptOpen ? (
                     <>
                       <div className="mini-heading">
-                        <strong>{activeAgentConnectionStep?.title ?? '当前步骤'}指令</strong>
-                        <span>可直接编辑，复制当前步骤时会使用这里的内容。</span>
+                        <strong>{activeAgentConnectionStep?.title ?? ht("当前步骤")}{hs("指令", true, false)}</strong>
+                        <span>{hs("可直接编辑，复制当前步骤时会使用这里的内容。", false, false)}</span>
                       </div>
                       <textarea
                         className="command-textarea"
@@ -18368,19 +18360,18 @@ ${JSON.stringify(items, null, 2)}
           <section className="panel inbox-panel">
             <div className="panel-heading">
               <div>
-                <h2>{activePageTab === 'screen-capture' ? '屏幕采集' : activePageTab === 'materials-import' ? '资料导入' : '收集与整理'}</h2>
-                <p>{activePageTab === 'screen-capture' ? '采集屏幕或指定应用窗口，结束后自动整理到当前学生或关联项目。' : activePageTab === 'materials-import' ? '只处理本机文件与来源目录；导入前请确认当前学生和目标资料库。' : '选择一种采集方式；所有资料都按当前学生隔离，并在进入正式档案前保留来源。'}</p>
+                <h2>{activePageTab === 'screen-capture' ? ht("屏幕采集") : activePageTab === 'materials-import' ? ht("资料导入") : ht("收集与整理")}</h2>
+                <p>{activePageTab === 'screen-capture' ? ht("采集屏幕或指定应用窗口，结束后自动整理到当前学生或关联项目。") : activePageTab === 'materials-import' ? ht("只处理本机文件与来源目录；导入前请确认当前学生和目标资料库。") : ht("选择一种采集方式；所有资料都按当前学生隔离，并在进入正式档案前保留来源。")}</p>
               </div>
               {isWindows && activePageTab === 'collection-overview' && (
                 <button className="secondary compact" type="button" disabled={!windowsLicenseActive || !bridge()?.showQuickCapture}
                   onClick={() => { setQuickCaptureMessage('正在定位快捷采集工具条…'); void bridge()?.showQuickCapture?.().then((raw) => { try { const result = JSON.parse(raw); setQuickCaptureMessage(result.ok ? '快捷采集工具条已显示在教育管家主窗口上方区域。' : result.message || '快捷采集工具条暂不可用。'); } catch { setQuickCaptureMessage('快捷采集工具条启动结果无法解析。'); } }).catch(() => setQuickCaptureMessage('快捷采集工具条启动失败，请重试。')); }}>
-                  显示／定位快捷采集工具条
-                </button>
+                  {hs("显示／定位快捷采集工具条", false, false)}</button>
               )}
               <FileDown size={22} />
             </div>
-            {activePageTab === 'collection-overview' && quickCaptureMessage && <div className="notice" role="status">{quickCaptureMessage}</div>}
-            {activePageTab === 'collection-overview' && <><div className="collection-channel-grid" aria-label="资料采集方式">
+            {activePageTab === 'collection-overview' && quickCaptureMessage && <div className="notice" role="status">{ht(quickCaptureMessage)}</div>}
+            {activePageTab === 'collection-overview' && <><div className="collection-channel-grid" aria-label={ht("资料采集方式")}>
               {[
                 { id: 'materials-import', label: '资料导入', Icon: FolderInput, detail: '本机文件与来源目录' },
                 { id: 'photo-upload', label: '拍照上传', Icon: Camera, detail: '调用摄像头拍照' },
@@ -18392,12 +18383,12 @@ ${JSON.stringify(items, null, 2)}
               ].map(({ id, label, Icon, detail }) => <button className="collection-channel-card" type="button" key={id} onClick={() => {
                 const tab = workspaceTabs.collection?.find((item) => item.id === id);
                 if (tab) openWorkspaceTab('collection', tab.id, tab.section, tab.action);
-              }}><Icon size={24} /><span><strong>{label}</strong><small>{detail}</small></span><ChevronRight size={18} /></button>)}
+              }}><Icon size={24} /><span><strong>{ht(label)}</strong><small>{ht(detail)}</small></span><ChevronRight size={18} /></button>)}
             </div><div className="archive-grid">
-              <InfoPanel icon={<UserRound />} title="当前学生" value={`${selectedStudent.name} · ${selectedStudentTool.name}`} />
-              <InfoPanel icon={<Archive />} title="待提交消化" value={`${pendingDigestValue(selectedStudent)} 个`} />
-              <InfoPanel icon={<Clock3 />} title="处理中" value={`${submittedDigestValue(selectedStudent)} 个`} />
-              <InfoPanel icon={<FolderOpen />} title="分享收件箱" value={`${sharedInboxCount} 个待归档`} />
+              <InfoPanel icon={<UserRound />} title={ht("当前学生")} value={`${selectedStudent.name} · ${selectedStudentTool.name}`} />
+              <InfoPanel icon={<Archive />} title={ht("待提交消化")} value={hf("{0} 个", [pendingDigestValue(selectedStudent)])} />
+              <InfoPanel icon={<Clock3 />} title={ht("处理中")} value={hf("{0} 个", [submittedDigestValue(selectedStudent)])} />
+              <InfoPanel icon={<FolderOpen />} title={ht("分享收件箱")} value={hf("{0} 个待归档", [sharedInboxCount])} />
             </div>
             <StudentToolSelector
               value={selectedStudent.agentTool}
@@ -18418,9 +18409,9 @@ ${JSON.stringify(items, null, 2)}
               onSelectMaterialPath={(materialId) => selectStudentMaterialPathFromPage(selectedStudent, materialId)}
               onRemoveMaterial={(materialId, fileName) => removeStudentMaterialFromDigest(selectedStudent, materialId, fileName)}
               advancedActions={<>
-                <button className="secondary compact" onClick={() => copyDigestWorkflowCommandFromPage('student', selectedStudent.id)}><Clipboard size={16} />复制当前批次指令</button>
-                <button className="secondary compact" onClick={() => markDigestSubmitted(selectedStudent)}><CheckCircle2 size={16} />仅登记批次</button>
-                {isWindows && <button className="secondary compact" onClick={() => syncDigestResult(selectedStudent)}><RefreshCw size={16} />立即检查结果</button>}
+                <button className="secondary compact" onClick={() => copyDigestWorkflowCommandFromPage('student', selectedStudent.id)}><Clipboard size={16} />{hs("复制当前批次指令", false, false)}</button>
+                <button className="secondary compact" onClick={() => markDigestSubmitted(selectedStudent)}><CheckCircle2 size={16} />{hs("仅登记批次", false, false)}</button>
+                {isWindows && <button className="secondary compact" onClick={() => syncDigestResult(selectedStudent)}><RefreshCw size={16} />{hs("立即检查结果", false, false)}</button>}
               </>}
             />}</>}
             {activePageTab === 'materials-import' && <div className="actions material-import-only-actions">
@@ -18431,91 +18422,82 @@ ${JSON.stringify(items, null, 2)}
                     onClick={() => takePhotoForStudent(selectedStudent)}
                   >
                     <FileDown size={18} />
-                    拍照导入
-                  </button>
+                    {hs("拍照导入", false, false)}</button>
                   <button className="primary" onClick={() => importImagesForStudent(selectedStudent)}>
                     <FileDown size={18} />
-                    导入图片
-                  </button>
+                    {hs("导入图片", false, false)}</button>
                 </>
               )}
               {isWindows && (
                 <label className="compact-field material-import-target">
-                  <span>导入位置</span>
+                  <span>{hs("导入位置", false, false)}</span>
                   <select value={normalizedMaterialImportTargetKey(selectedStudent)} onChange={(event) => { setMaterialImportTargetKey(event.target.value); setMaterialImportRecords([]); setSelectedMaterialImportRecordIds([]); }}>
-                    <option value="student">学生原始资料库 · {selectedStudent.name}</option>
+                    <option value="student">{hs("学生原始资料库 ·", false, true)}{selectedStudent.name}</option>
                     {availableImportProjectsForStudent(selectedStudent.id).map((project) => (
-                      <option value={project.id} key={project.id}>项目原始资料库 · {project.name}</option>
+                      <option value={project.id} key={project.id}>{hs("项目原始资料库 ·", false, true)}{project.name}</option>
                     ))}
                   </select>
                 </label>
               )}
               <button className={pendingDigestValue(selectedStudent) === 0 && submittedDigestValue(selectedStudent) === 0 ? 'secondary workflow-action next' : 'secondary workflow-action optional'} onClick={() => importFilesForStudent(selectedStudent)}>
                 <FileDown size={18} />
-                {isWindows ? '1. 导入本机资料' : '1. 导入下载文件'}
+                {isWindows ? ht("1. 导入本机资料") : ht("1. 导入下载文件")}
               </button>
               {!isWindows && (
                 <>
                   <button className="secondary" onClick={scanDownloadsRecent}>
                     <RefreshCw size={18} />
-                    扫描 Downloads 最近文件
-                  </button>
+                    {hs("扫描 Downloads 最近文件", false, false)}</button>
                   <button className="secondary" onClick={() => consumeSharedForStudent(selectedStudent)} disabled={sharedInboxCount === 0}>
                     <Archive size={18} />
-                    接收分享资料
-                  </button>
+                    {hs("接收分享资料", false, false)}</button>
                 </>
               )}
               {isWindows && (
                 <button className="secondary" onClick={() => void openImportTarget(selectedStudent)}>
                   <FolderOpen size={18} />
-                  打开所选导入位置
-                </button>
+                  {hs("打开所选导入位置", false, false)}</button>
               )}
             </div>}
             {isWindows && activePageTab === 'collection-overview' && (
               <details className="digest-audit-panel digest-advanced-audit">
-                <summary>高级：消化质量复核与逐文件诊断</summary>
+                <summary>{hs("高级：消化质量复核与逐文件诊断", false, false)}</summary>
                 <div className="digest-audit-heading">
                   <div>
-                    <span className="section-kicker">消化质量复核</span>
-                    <h3>消化覆盖审计</h3>
-                    <p>按文件核对 Agent 是否实际读取并沉淀内容，尤其检查大量图片中的漏识别、低置信度和无逐文件回执资料。</p>
+                    <span className="section-kicker">{hs("消化质量复核", false, false)}</span>
+                    <h3>{hs("消化覆盖审计", false, false)}</h3>
+                    <p>{hs("按文件核对 Agent 是否实际读取并沉淀内容，尤其检查大量图片中的漏识别、低置信度和无逐文件回执资料。", false, false)}</p>
                   </div>
-                  <button className="icon-button" onClick={() => refreshDigestAudit(selectedStudent)} aria-label="刷新消化覆盖审计">
+                  <button className="icon-button" onClick={() => refreshDigestAudit(selectedStudent)} aria-label={ht("刷新消化覆盖审计")}>
                     <RefreshCw size={18} />
                   </button>
                 </div>
 
                 <div className="digest-audit-summary">
-                  <div><span>本批资料</span><strong>{digestAudit?.totalCount ?? 0}</strong></div>
-                  <div><span>图片资料</span><strong>{digestAudit?.imageCount ?? 0}</strong></div>
-                  <div><span>完整覆盖</span><strong>{digestAudit?.coveredCount ?? 0}</strong></div>
-                  <div><span>需要复核</span><strong>{digestAudit?.reviewCount ?? 0}</strong></div>
-                  <div><span>覆盖率</span><strong>{digestAudit ? `${digestAudit.coverageRate}%` : '--'}</strong></div>
+                  <div><span>{hs("本批资料", false, false)}</span><strong>{digestAudit?.totalCount ?? 0}</strong></div>
+                  <div><span>{hs("图片资料", false, false)}</span><strong>{digestAudit?.imageCount ?? 0}</strong></div>
+                  <div><span>{hs("完整覆盖", false, false)}</span><strong>{digestAudit?.coveredCount ?? 0}</strong></div>
+                  <div><span>{hs("需要复核", false, false)}</span><strong>{digestAudit?.reviewCount ?? 0}</strong></div>
+                  <div><span>{hs("覆盖率", false, false)}</span><strong>{digestAudit ? `${digestAudit.coverageRate}%` : '--'}</strong></div>
                 </div>
 
                 <div className="digest-audit-actions">
                   <button className="primary" onClick={() => generateDigestAudit(selectedStudent)}>
-                    <Gauge size={18} />生成覆盖审计
-                  </button>
+                    <Gauge size={18} />{hs("生成覆盖审计", false, false)}</button>
                   <button
                     className="secondary"
                     onClick={() => setSelectedDigestAuditIds(digestAudit?.items.filter((item) => !['covered', 'skipped'].includes(item.coverageStatus)).map((item) => item.id) || [])}
                     disabled={!digestAudit?.items.length}
                   >
-                    <ListChecks size={18} />选择待复核
-                  </button>
+                    <ListChecks size={18} />{hs("选择待复核", false, false)}</button>
                   <button className="secondary" onClick={() => copyDigestAuditCommand(selectedStudent)} disabled={Boolean(digestAudit && selectedDigestAuditIds.length === 0 && digestAudit.reviewCount > 0)}>
-                    <Clipboard size={18} />复制二次核对指令
-                  </button>
+                    <Clipboard size={18} />{hs("复制二次核对指令", false, false)}</button>
                   <button className="secondary" onClick={() => syncDigestAudit(selectedStudent)}>
-                    <RefreshCw size={18} />同步复核结果
-                  </button>
+                    <RefreshCw size={18} />{hs("同步复核结果", false, false)}</button>
                 </div>
 
                 {digestAudit?.items.length ? (
-                  <div className="digest-audit-list" aria-label="逐文件消化覆盖状态">
+                  <div className="digest-audit-list" aria-label={ht("逐文件消化覆盖状态")}>
                     {digestAudit.items.map((item) => (
                       <label className={`digest-audit-row status-${item.coverageStatus}`} key={item.id}>
                         <input
@@ -18525,28 +18507,28 @@ ${JSON.stringify(items, null, 2)}
                         />
                         <span className="digest-audit-file">
                           <strong>{item.fileName}</strong>
-                          <small>{item.isImage ? '图片' : '文件'}{item.notes ? ` · ${item.notes}` : ''}</small>
+                          <small>{item.isImage ? ht("图片") : ht("文件")}{item.notes ? ` · ${item.notes}` : ''}</small>
                         </span>
-                        <span className="digest-audit-status">{digestAuditStatusLabel(item.coverageStatus)}</span>
+                        <span className="digest-audit-status">{ht(digestAuditStatusLabel(item.coverageStatus))}</span>
                         <span className="digest-audit-confidence">{item.confidence == null ? '--' : `${Math.round(item.confidence * 100)}%`}</span>
                       </label>
                     ))}
                   </div>
                 ) : (
-                  <div className="digest-audit-empty">点击“生成覆盖审计”，系统会建立逐文件清单，并找出需要让 Agent 二次核对的资料。</div>
+                  <div className="digest-audit-empty">{hs("点击“生成覆盖审计”，系统会建立逐文件清单，并找出需要让 Agent 二次核对的资料。", false, false)}</div>
                 )}
-                {digestAuditMessage && <div className="notice muted">{digestAuditMessage}</div>}
+                {digestAuditMessage && <div className="notice muted">{ht(digestAuditMessage)}</div>}
               </details>
             )}
             {isWindows && activePageTab === 'screen-capture' && (
               <section className="screen-capture-panel">
                 <div className="screen-capture-heading">
                   <div>
-                    <span className="section-kicker">连续采集</span>
-                    <h3>屏幕资料采集</h3>
-                    <p>在限定时间内采集屏幕或指定应用窗口，自动跳过重复画面；结束后自动晋升资料包，完成消化后展示时间线与行为统计。无需逐张检查或确认晋升。</p>
+                    <span className="section-kicker">{hs("连续采集", false, false)}</span>
+                    <h3>{hs("屏幕资料采集", false, false)}</h3>
+                    <p>{hs("在限定时间内采集屏幕或指定应用窗口，自动跳过重复画面；结束后自动晋升资料包，完成消化后展示时间线与行为统计。无需逐张检查或确认晋升。", false, false)}</p>
                   </div>
-                  <button className="icon-button" onClick={() => { refreshCaptureCenter(); void refreshCaptureSources(); }} aria-label="刷新屏幕来源">
+                  <button className="icon-button" onClick={() => { refreshCaptureCenter(); void refreshCaptureSources(); }} aria-label={ht("刷新屏幕来源")}>
                     <RefreshCw size={18} />
                   </button>
                 </div>
@@ -18559,7 +18541,7 @@ ${JSON.stringify(items, null, 2)}
                       else { setCaptureMessage(result.message || '截图视觉授权已更新。'); refreshCaptureCenter(); }
                     } catch { setCaptureMessage('截图视觉授权更新失败。'); }
                   }} />
-                  <span><strong>授权已联通的视觉 Agent 或 LLM API 识别学习截图</strong><small>仅处理今后已授权采集的代表图；系统按“AI接入与调度中心”的顺序选择已联通且通过视觉只读合同的执行器，并记录实际执行器与处理位置。可随时关闭，关闭后停止新提交。</small></span>
+                  <span><strong>{hs("授权已联通的视觉 Agent 或 LLM API 识别学习截图", false, false)}</strong><small>{hs("仅处理今后已授权采集的代表图；系统按“AI接入与调度中心”的顺序选择已联通且通过视觉只读合同的执行器，并记录实际执行器与处理位置。可随时关闭，关闭后停止新提交。", false, false)}</small></span>
                 </label>
 
                 {captureCenter.activeSession ? (
@@ -18567,111 +18549,103 @@ ${JSON.stringify(items, null, 2)}
                     <div className="capture-live-status">
                       <span className={captureCenter.activeSession.status === 'paused' ? 'capture-dot paused' : 'capture-dot'} />
                       <div>
-                        <strong>{captureCenter.activeSession.status === 'paused' ? '采集已暂停' : '正在采集'}</strong>
+                        <strong>{captureCenter.activeSession.status === 'paused' ? ht("采集已暂停") : ht("正在采集")}</strong>
                         <span>{captureCenter.activeSession.sourceName} · {captureCenter.activeSession.studentName}{captureCenter.activeSession.projectName ? ` · ${captureCenter.activeSession.projectName}` : ''}</span>
                       </div>
                     </div>
                     <div className="capture-live-stats">
-                      <span>检测 {captureCenter.activeSession.candidateFrameCount}</span>
-                      <span>保留 {captureCenter.activeSession.screenshotCount}</span>
-                      <span>去重 {captureCenter.activeSession.deduplicatedCount}</span>
-                      <span>重点 {captureCenter.activeSession.highlightedCount}</span>
+                      <span>{hs("检测", false, true)}{captureCenter.activeSession.candidateFrameCount}</span>
+                      <span>{hs("保留", false, true)}{captureCenter.activeSession.screenshotCount}</span>
+                      <span>{hs("去重", false, true)}{captureCenter.activeSession.deduplicatedCount}</span>
+                      <span>{hs("重点", false, true)}{captureCenter.activeSession.highlightedCount}</span>
                     </div>
                     <div className="capture-controls">
                       <button className="secondary compact" onClick={() => runCaptureControl('highlight', captureCenter.activeSession!.id)} disabled={captureBusy}>
-                        <Star size={16} />重点截取
-                      </button>
+                        <Star size={16} />{hs("重点截取", false, false)}</button>
                       {captureCenter.activeSession.status === 'paused' ? (
                         <button className="secondary compact" onClick={() => runCaptureControl('resume', captureCenter.activeSession!.id)} disabled={captureBusy}>
-                          <Play size={16} />继续
-                        </button>
+                          <Play size={16} />{hs("继续", false, false)}</button>
                       ) : (
                         <button className="secondary compact" onClick={() => runCaptureControl('pause', captureCenter.activeSession!.id)} disabled={captureBusy}>
-                          <Pause size={16} />暂停
-                        </button>
+                          <Pause size={16} />{hs("暂停", false, false)}</button>
                       )}
                       <button className="danger compact" onClick={() => runCaptureControl('stop', captureCenter.activeSession!.id)} disabled={captureBusy}>
-                        <Square size={16} />结束并整理
-                      </button>
+                        <Square size={16} />{hs("结束并整理", false, false)}</button>
                     </div>
                   </div>
                 ) : (
                   <div className="capture-setup-grid">
                     <label>
-                      <span>采集来源</span>
+                      <span>{hs("采集来源", false, false)}</span>
                       <select value={captureSourceId} onChange={(event) => setCaptureSourceId(event.target.value)}>
-                        {captureSources.length === 0 && <option value="">没有可用来源</option>}
-                        {captureSources.map((source) => <option key={source.id} value={source.id} disabled={source.blocked}>{source.type === 'screen' ? '屏幕' : '窗口'} · {source.name}{source.blocked ? '（已保护）' : ''}</option>)}
+                        {captureSources.length === 0 && <option value="">{hs("没有可用来源", false, false)}</option>}
+                        {captureSources.map((source) => <option key={source.id} value={source.id} disabled={source.blocked}>{source.type === 'screen' ? ht("屏幕") : ht("窗口")} · {source.name}{source.blocked ? ht("（已保护）") : ''}</option>)}
                       </select>
                     </label>
                     <label>
-                      <span>采集策略</span>
+                      <span>{hs("采集策略", false, false)}</span>
                       <select value={captureMode} onChange={(event) => setCaptureMode(event.target.value as 'smart' | 'change' | 'interval')}>
-                        <option value="smart">智能混合（推荐）</option>
-                        <option value="change">内容变化</option>
-                        <option value="interval">固定间隔</option>
+                        <option value="smart">{hs("智能混合（推荐）", false, false)}</option>
+                        <option value="change">{hs("内容变化", false, false)}</option>
+                        <option value="interval">{hs("固定间隔", false, false)}</option>
                       </select>
                     </label>
                     <label>
-                      <span>最长时间</span>
+                      <span>{hs("最长时间", false, false)}</span>
                       <select value={captureDuration} onChange={(event) => setCaptureDuration(Number(event.target.value))}>
-                        {[15, 30, 45, 60, 90, 120].map((minutes) => <option value={minutes} key={minutes}>{minutes} 分钟</option>)}
+                        {[15, 30, 45, 60, 90, 120].map((minutes) => <option value={minutes} key={minutes}>{minutes} {hs("分钟", true, false)}</option>)}
                       </select>
                     </label>
                     <label>
-                      <span>关联学习项目（可选）</span>
+                      <span>{hs("关联学习项目（可选）", false, false)}</span>
                       <select value={captureProjectId} onChange={(event) => setCaptureProjectId(event.target.value)}>
-                        <option value="">不关联项目</option>
+                        <option value="">{hs("不关联项目", false, false)}</option>
                         {projects.filter((project) => (project.studentIds || []).includes(selectedStudent.id)).map((project) => (
                           <option value={project.id} key={project.id}>{project.name}</option>
                         ))}
                       </select>
                     </label>
                     <button className="primary capture-start-button" onClick={() => startScreenCapture(selectedStudent)} disabled={captureBusy || !captureSourceId}>
-                      <Camera size={18} />开始连续采集
-                    </button>
+                      <Camera size={18} />{hs("开始连续采集", false, false)}</button>
                   </div>
                 )}
 
                 <div className="capture-shortcuts">
-                  <span><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>1</kbd> 立即截取</span>
-                  <span><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>2</kbd> 暂停/继续</span>
-                  <span><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>3</kbd> 标记重点</span>
+                  <span><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>1</kbd> {hs("立即截取", false, false)}</span>
+                  <span><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>2</kbd> {hs("暂停/继续", false, false)}</span>
+                  <span><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>3</kbd> {hs("标记重点", false, false)}</span>
                   <button className="secondary compact" onClick={async () => await bridge()?.openCaptureInbox?.(captureCenter.activeSession?.id || '')}>
-                    <FolderOpen size={16} />打开采集箱
-                  </button>
+                    <FolderOpen size={16} />{hs("打开采集箱", false, false)}</button>
                 </div>
 
-                <div className="capture-view-tabs" role="tablist" aria-label="屏幕采集视图">
+                <div className="capture-view-tabs" role="tablist" aria-label={ht("屏幕采集视图")}>
                   <button className={captureView === 'sessions' ? 'active' : ''} onClick={() => setCaptureView('sessions')} role="tab" aria-selected={captureView === 'sessions'}>
-                    采集会话
-                  </button>
+                    {hs("采集会话", false, false)}</button>
                   <button className={captureView === 'timeline' ? 'active' : ''} onClick={() => setCaptureView('timeline')} role="tab" aria-selected={captureView === 'timeline'}>
-                    学习时间线
-                  </button>
+                    {hs("学习时间线", false, false)}</button>
                 </div>
 
-                {captureMessage && <div className="inline-notice">{captureMessage}</div>}
+                {captureMessage && <div className="inline-notice">{ht(captureMessage)}</div>}
 
                 {captureView === 'sessions' && captureCenter.sessions.filter((session) => session.studentId === selectedStudent.id).length > 0 && (
                   <div className="capture-session-list">
                     <div className="mini-heading">
-                      <strong>最近采集会话</strong>
-                      <span>采集结束后自动生成资料包并排队消化；有可信证据的活动观察会进入学习报告。</span>
+                      <strong>{hs("最近采集会话", false, false)}</strong>
+                      <span>{hs("采集结束后自动生成资料包并排队消化；有可信证据的活动观察会进入学习报告。", false, false)}</span>
                     </div>
                     {captureCenter.sessions.filter((session) => session.studentId === selectedStudent.id).slice(0, 5).map((session) => (
                       <div className="capture-session-row" key={session.id}>
                         <Monitor size={17} />
                         <div>
                           <strong>{session.sourceName}</strong>
-                          <span>{new Date(session.startedAt).toLocaleString('zh-CN')} · 保留 {session.screenshotCount} 张 · 去重 {session.deduplicatedCount} 张{session.promotionTargetName ? ` · 已进入${session.archiveStatus === 'project_raw' ? '项目' : '学生'}：${session.promotionTargetName}` : ''}</span>
-                          {session.visionStatus && <span>视觉整理：{session.visionStatus === 'running' ? '后台处理中' : session.visionStatus === 'completed' ? (session.visionObservationCount ? `已完成 · ${session.visionObservationCount} 段观察` : '已处理，暂无可靠观察') : session.visionStatus === 'degraded' ? `部分降级 · ${session.visionObservationCount || 0} 段观察` : session.visionStatus === 'execution_unknown' ? '提交结果未知，已停止自动切换；等待核对' : session.visionStatus === 'waiting_visual_capability' ? '视觉服务暂不可用；已按需尝试本机 OCR，后台等待恢复' : session.visionStatus === 'waiting_resource' ? '采集期间暂停；结束后自动续接' : session.visionStatus === 'retry_scheduled' ? '等待自动重试' : session.visionStatus === 'waiting_idle' ? '等待设备空闲' : '等待采集结束'}{session.visionProviders?.length ? ` · 执行器 ${session.visionProviders.join(' / ')}` : ''}{session.visionProcessingLocations?.length ? ` · 位置 ${session.visionProcessingLocations.join(' / ')}` : ''}{session.visionFailedBatchCount ? ` · ${session.visionFailedBatchCount} 批证据不足` : ''}</span>}
+                          <span>{new Date(session.startedAt).toLocaleString('zh-CN')} {hs("· 保留", true, true)}{session.screenshotCount} {hs("张 · 去重", true, true)}{session.deduplicatedCount} {hs("张", true, true)}{session.promotionTargetName ? hf(" · 已进入{0}：{1}", [session.archiveStatus === 'project_raw' ? ht("项目") : ht("学生"), session.promotionTargetName]) : ''}</span>
+                          {session.visionStatus && <span>{hs("视觉整理：", false, true)}{session.visionStatus === 'running' ? ht("后台处理中") : session.visionStatus === 'completed' ? (session.visionObservationCount ? hf("已完成 · {0} 段观察", [session.visionObservationCount]) : ht("已处理，暂无可靠观察")) : session.visionStatus === 'degraded' ? hf("部分降级 · {0} 段观察", [session.visionObservationCount || 0]) : session.visionStatus === 'execution_unknown' ? ht("提交结果未知，已停止自动切换；等待核对") : session.visionStatus === 'waiting_visual_capability' ? ht("视觉服务暂不可用；已按需尝试本机 OCR，后台等待恢复") : session.visionStatus === 'waiting_resource' ? ht("采集期间暂停；结束后自动续接") : session.visionStatus === 'retry_scheduled' ? ht("等待自动重试") : session.visionStatus === 'waiting_idle' ? ht("等待设备空闲") : ht("等待采集结束")}{session.visionProviders?.length ? hf(" · 执行器 {0}", [session.visionProviders.join(' / ')]) : ''}{session.visionProcessingLocations?.length ? hf(" · 位置 {0}", [session.visionProcessingLocations.join(' / ')]) : ''}{session.visionFailedBatchCount ? hf(" · {0} 批证据不足", [session.visionFailedBatchCount]) : ''}</span>}
                         </div>
-                        <span className={`status-badge ${session.status}`}>{session.status === 'promoted' ? `已整理${session.activitySegmentCount ? ` · ${session.activitySegmentCount} 段` : ''}` : session.status === 'completed' ? '后台自动整理中' : session.status === 'interrupted' ? '已中断' : session.status}</span>
-                        <button className="icon-button" onClick={async () => await bridge()?.openCaptureInbox?.(session.id)} aria-label="打开该会话采集箱"><FolderOpen size={17} /></button>
-                        {session.status === 'completed' && <small>系统将在空闲时自动处理；失败会自动恢复，不需要人工重试。</small>}
+                        <span className={`status-badge ${session.status}`}>{session.status === 'promoted' ? hf("已整理{0}", [session.activitySegmentCount ? hf(" · {0} 段", [session.activitySegmentCount]) : '']) : session.status === 'completed' ? ht("后台自动整理中") : session.status === 'interrupted' ? ht("已中断") : session.status}</span>
+                        <button className="icon-button" onClick={async () => await bridge()?.openCaptureInbox?.(session.id)} aria-label={ht("打开该会话采集箱")}><FolderOpen size={17} /></button>
+                        {session.status === 'completed' && <small>{hs("系统将在空闲时自动处理；失败会自动恢复，不需要人工重试。", false, false)}</small>}
                         {!['capturing', 'paused'].includes(session.status) && (
-                          <button className="icon-button danger" onClick={() => deleteCapture(session)} disabled={captureBusy} aria-label={`删除采集会话 ${session.sourceName}`} title="删除采集会话"><Trash2 size={17} /></button>
+                          <button className="icon-button danger" onClick={() => deleteCapture(session)} disabled={captureBusy} aria-label={hf("删除采集会话 {0}", [session.sourceName])} title={ht("删除采集会话")}><Trash2 size={17} /></button>
                         )}
                       </div>
                     ))}
@@ -18681,16 +18655,16 @@ ${JSON.stringify(items, null, 2)}
                   <div className="capture-timeline-panel">
                     <div className="capture-timeline-toolbar">
                       <label>
-                        <span>日期</span>
+                        <span>{hs("日期", false, false)}</span>
                         <select value={captureTimelineDate} onChange={(event) => { setCaptureTimelineDate(event.target.value); setCaptureTimelineSessionId(''); setCaptureTimelineSegmentId(''); }}>
-                          {captureTimelineDates.length === 0 && <option value="">暂无采集日期</option>}
-                          {captureTimelineDates.map((item) => <option value={item.date} key={item.date}>{item.date} · {item.eventCount} 张</option>)}
+                          {captureTimelineDates.length === 0 && <option value="">{hs("暂无采集日期", false, false)}</option>}
+                          {captureTimelineDates.map((item) => <option value={item.date} key={item.date}>{item.date} · {item.eventCount} {hs("张", true, false)}</option>)}
                         </select>
                       </label>
                       <label>
-                        <span>采集会话</span>
+                        <span>{hs("采集会话", false, false)}</span>
                         <select value={captureTimelineSessionId} onChange={(event) => { setCaptureTimelineSessionId(event.target.value); setCaptureTimelineSegmentId(''); }}>
-                          <option value="">全部会话</option>
+                          <option value="">{hs("全部会话", false, false)}</option>
                           {(captureTimelineDates.find((item) => item.date === captureTimelineDate)?.sessionIds || []).map((sessionId) => {
                             const session = captureCenter.sessions.find((item) => item.id === sessionId);
                             return <option value={sessionId} key={sessionId}>{session?.sourceName || sessionId}</option>;
@@ -18698,112 +18672,111 @@ ${JSON.stringify(items, null, 2)}
                         </select>
                       </label>
                       <label>
-                        <span>学习活动</span>
+                        <span>{hs("学习活动", false, false)}</span>
                         <select value={captureTimelineCategory} onChange={(event) => setCaptureTimelineCategory(event.target.value)}>
-                          <option value="">全部活动</option>
-                          <option value="reading">阅读与学习</option>
-                          <option value="practice">练习与订正</option>
-                          <option value="coding">编程与调试</option>
-                          <option value="writing">写作与产出</option>
-                          <option value="agent_assisted">智能体辅助学习</option>
+                          <option value="">{hs("全部活动", false, false)}</option>
+                          <option value="reading">{hs("阅读与学习", false, false)}</option>
+                          <option value="practice">{hs("练习与订正", false, false)}</option>
+                          <option value="coding">{hs("编程与调试", false, false)}</option>
+                          <option value="writing">{hs("写作与产出", false, false)}</option>
+                          <option value="agent_assisted">{hs("智能体辅助学习", false, false)}</option>
                         </select>
                       </label>
                       <label className="capture-timeline-search">
-                        <span>搜索记忆</span>
-                        <input value={captureTimelineQuery} onChange={(event) => setCaptureTimelineQuery(event.target.value)} placeholder="主题、OCR文字或知识概念" />
+                        <span>{hs("搜索记忆", false, false)}</span>
+                        <input value={captureTimelineQuery} onChange={(event) => setCaptureTimelineQuery(event.target.value)} placeholder={ht("主题、OCR文字或知识概念")} />
                       </label>
                       <label>
-                        <span>归档状态</span>
+                        <span>{hs("归档状态", false, false)}</span>
                         <select value={captureTimelineArchiveStatus} onChange={(event) => setCaptureTimelineArchiveStatus(event.target.value)}>
-                          <option value="">全部状态</option>
-                          <option value="candidate">候选资料</option>
-                          <option value="project_raw">项目资料库</option>
-                          <option value="student_raw">学生资料库</option>
+                          <option value="">{hs("全部状态", false, false)}</option>
+                          <option value="candidate">{hs("候选资料", false, false)}</option>
+                          <option value="project_raw">{hs("项目资料库", false, false)}</option>
+                          <option value="student_raw">{hs("学生资料库", false, false)}</option>
                         </select>
                       </label>
                       <label>
-                        <span>知识状态</span>
+                        <span>{hs("知识状态", false, false)}</span>
                         <select value={captureTimelineKnowledgeState} onChange={(event) => setCaptureTimelineKnowledgeState(event.target.value)}>
-                          <option value="">全部状态</option>
-                          <option value="formal_knowledge_linked">已形成正式知识</option>
-                          <option value="candidate_observation">候选观察</option>
+                          <option value="">{hs("全部状态", false, false)}</option>
+                          <option value="formal_knowledge_linked">{hs("已形成正式知识", false, false)}</option>
+                          <option value="candidate_observation">{hs("候选观察", false, false)}</option>
                         </select>
                       </label>
                       <button className="secondary compact" onClick={() => void refreshCaptureTimelineDates(selectedStudent, true)} disabled={captureTimelineLoading}>
-                        <RefreshCw size={16} />补齐旧记录
-                      </button>
+                        <RefreshCw size={16} />{hs("补齐旧记录", false, false)}</button>
                     </div>
                     <div className="capture-timeline-summary">
-                      <strong>{captureTimelineDate || '未选择日期'}</strong>
+                      <strong>{captureTimelineDate || ht("未选择日期")}</strong>
                       {captureTimelineMode === 'semantic' ? (
                         <>
-                          <span>{captureTimelineMemory?.candidateSummary || `已显示 ${captureTimelineSegments.length} / ${captureTimelineTotal} 个学习活动段。`}</span>
-                          {(captureTimelineMemory?.topics || []).length > 0 && <small>主题：{captureTimelineMemory?.topics?.join('、')}</small>}
+                          <span>{captureTimelineMemory?.candidateSummary || hf("已显示 {0} / {1} 个学习活动段。", [captureTimelineSegments.length, captureTimelineTotal])}</span>
+                          {(captureTimelineMemory?.topics || []).length > 0 && <small>{hs("主题：", false, true)}{captureTimelineMemory?.topics?.join('、')}</small>}
                           {(Number(captureTimelineMemory?.formalKnowledgeCount || 0) > 0 || Number(captureTimelineMemory?.guidanceResponseCount || 0) > 0) && (
-                            <small>正式知识 {captureTimelineMemory?.formalKnowledgeCount || 0} 段 · 指导响应 {captureTimelineMemory?.guidanceResponseCount || 0} 条</small>
+                            <small>{hs("正式知识", false, true)}{captureTimelineMemory?.formalKnowledgeCount || 0} {hs("段 · 指导响应", true, true)}{captureTimelineMemory?.guidanceResponseCount || 0} {hs("条", true, false)}</small>
                           )}
                         </>
-                      ) : <span>AI 正在后台识别和归纳，暂显示 {captureTimelineEvents.length} / {captureTimelineTotal} 个事实证据；完成后会自动切换为活动段。</span>}
+                      ) : <span>{hs("AI 正在后台识别和归纳，暂显示", false, true)}{captureTimelineEvents.length} / {captureTimelineTotal} {hs("个事实证据；完成后会自动切换为活动段。", true, false)}</span>}
                     </div>
                     {captureTimelineReports?.day && (
                       <div className="capture-learning-reports">
                         <section className="capture-learning-report">
-                          <strong>当日学习时间线报告</strong>
-                          <p>已核验观察 {captureTimelineReports.day.timelineReport?.observedCount || 0} 段；未知或待补齐 {captureTimelineReports.day.timelineReport?.unknownCount || 0} 段。</p>
-                          {(captureTimelineReports.day.timelineReport?.topics || []).length > 0 && <p>主题：{captureTimelineReports.day.timelineReport!.topics!.join('、')}</p>}
+                          <strong>{hs("当日学习时间线报告", false, false)}</strong>
+                          <p>{hs("已核验观察", false, true)}{captureTimelineReports.day.timelineReport?.observedCount || 0} {hs("段；未知或待补齐", true, true)}{captureTimelineReports.day.timelineReport?.unknownCount || 0} {hs("段。", true, false)}</p>
+                          {(captureTimelineReports.day.timelineReport?.topics || []).length > 0 && <p>{hs("主题：", false, true)}{captureTimelineReports.day.timelineReport!.topics!.join('、')}</p>}
                           {(['attempts', 'obstacles', 'changes', 'outcomes'] as const).map((kind) => {
                             const label = { attempts: '尝试', obstacles: '障碍', changes: '变化', outcomes: '产出' }[kind];
                             return (captureTimelineReports.day?.timelineReport?.[kind] || []).slice(0, 6).map((item, index) => (
-                              <button className="capture-learning-report-link" key={`${kind}-${item.segmentId}-${index}`} onClick={() => setCaptureTimelineSegmentId(item.segmentId)}>{item.projectId ? `项目 ${item.projectId} · ` : ''}{label}：{item.text} · 查看证据</button>
+                              <button className="capture-learning-report-link" key={`${kind}-${item.segmentId}-${index}`} onClick={() => setCaptureTimelineSegmentId(item.segmentId)}>{item.projectId ? hf("项目 {0} · ", [item.projectId]) : ''}{ht(label)}: {item.text} {hs("· 查看证据", true, false)}</button>
                             ));
                           })}
                           {(captureTimelineReports.day.timelineReport?.guidance || []).slice(0, 4).map((item, index) => (
-                            <button className="capture-learning-report-link" key={`guidance-${item.segmentId}-${index}`} onClick={() => setCaptureTimelineSegmentId(item.segmentId)}>下一步：{item.text} · 查看依据</button>
+                            <button className="capture-learning-report-link" key={`guidance-${item.segmentId}-${index}`} onClick={() => setCaptureTimelineSegmentId(item.segmentId)}>{hs("下一步：", false, true)}{item.text} {hs("· 查看依据", true, false)}</button>
                           ))}
                         </section>
                         <section className="capture-learning-report">
-                          <strong>按时间统计的学习行为报告</strong>
-                          <p>采集截图 {captureTimelineReports.day.behaviorReport?.screenshotCount || 0} 张，代表证据 {captureTimelineReports.day.behaviorReport?.representativeCount || 0} 张。</p>
-                          <p>活动分类：{Object.entries(captureTimelineReports.day.behaviorReport?.activitySegmentCounts || {}).map(([category, count]) => `${captureTimelineCategoryLabel(category)} ${count} 段`).join(' · ') || '尚无可分类活动段'}</p>
-                          <p>{(captureTimelineReports.day.behaviorReport?.hours || []).map((item) => `${String(item.hour).padStart(2, '0')}时 ${item.segmentCount || 0} 段活动 / ${item.screenshotCount} 张证据`).join(' · ') || '暂无可统计的采集时段'}</p>
+                          <strong>{hs("按时间统计的学习行为报告", false, false)}</strong>
+                          <p>{hs("采集截图", false, true)}{captureTimelineReports.day.behaviorReport?.screenshotCount || 0} {hs("张，代表证据", true, true)}{captureTimelineReports.day.behaviorReport?.representativeCount || 0} {hs("张。", true, false)}</p>
+                          <p>{hs("活动分类：", false, true)}{Object.entries(captureTimelineReports.day.behaviorReport?.activitySegmentCounts || {}).map(([category, count]) => `${captureTimelineCategoryLabel(category)} ${count} 段`).join(' · ') || ht("尚无可分类活动段")}</p>
+                          <p>{(captureTimelineReports.day.behaviorReport?.hours || []).map((item) => `${String(item.hour).padStart(2, '0')}时 ${item.segmentCount || 0} 段活动 / ${item.screenshotCount} 张证据`).join(' · ') || ht("暂无可统计的采集时段")}</p>
                           {captureTimelineReports.day.behaviorReport?.durationEstimate && (
                             <div className="capture-activity-estimate">
-                              <strong>屏幕证据活动时长推定</strong>
-                              <span>覆盖 {captureMinutesLabel(captureTimelineReports.day.behaviorReport.durationEstimate.coveredMinutes)} · 可观察 {captureMinutesLabel(captureTimelineReports.day.behaviorReport.durationEstimate.observedMinutes)} · 推定补齐 {captureMinutesLabel(captureTimelineReports.day.behaviorReport.durationEstimate.inferredMinutes)}</span>
-                              <span>未观察 {captureMinutesLabel(captureTimelineReports.day.behaviorReport.durationEstimate.unobservedMinutes)} · 重复采样 {captureTimelineReports.day.behaviorReport.durationEstimate.duplicateSampleCount || 0} 次 · {captureConfidenceLabel(captureTimelineReports.day.behaviorReport.durationEstimate.confidence)}</span>
+                              <strong>{hs("屏幕证据活动时长推定", false, false)}</strong>
+                              <span>{hs("覆盖", false, true)}{ht(captureMinutesLabel(captureTimelineReports.day.behaviorReport.durationEstimate.coveredMinutes))} {hs("· 可观察", true, true)}{ht(captureMinutesLabel(captureTimelineReports.day.behaviorReport.durationEstimate.observedMinutes))} {hs("· 推定补齐", true, true)}{ht(captureMinutesLabel(captureTimelineReports.day.behaviorReport.durationEstimate.inferredMinutes))}</span>
+                              <span>{hs("未观察", false, true)}{ht(captureMinutesLabel(captureTimelineReports.day.behaviorReport.durationEstimate.unobservedMinutes))} {hs("· 重复采样", true, true)}{captureTimelineReports.day.behaviorReport.durationEstimate.duplicateSampleCount || 0} {hs("次 ·", true, true)}{ht(captureConfidenceLabel(captureTimelineReports.day.behaviorReport.durationEstimate.confidence))}</span>
                             </div>
                           )}
                           <div className="capture-activity-visuals">
-                            <div className="capture-activity-visual-block"><strong>活动时间线</strong><CaptureActivityTimeline activities={captureTimelineReports.day.behaviorReport?.timelineActivities || []} selectedSegmentId={captureTimelineSegmentId} onSelect={setCaptureTimelineSegmentId} /></div>
-                            <div className="capture-activity-visual-block"><strong>活动时长占比</strong><CaptureActivityPie shares={captureTimelineReports.day.behaviorReport?.activityShares || []} /></div>
+                            <div className="capture-activity-visual-block"><strong>{hs("活动时间线", false, false)}</strong><CaptureActivityTimeline activities={captureTimelineReports.day.behaviorReport?.timelineActivities || []} selectedSegmentId={captureTimelineSegmentId} onSelect={setCaptureTimelineSegmentId} /></div>
+                            <div className="capture-activity-visual-block"><strong>{hs("活动时长占比", false, false)}</strong><CaptureActivityPie shares={captureTimelineReports.day.behaviorReport?.activityShares || []} /></div>
                           </div>
-                          <small>仅反映屏幕可见内容的合理推定；不等于有效学习时长、专注时长或学习效果证明。</small>
+                          <small>{hs("仅反映屏幕可见内容的合理推定；不等于有效学习时长、专注时长或学习效果证明。", false, false)}</small>
                         </section>
                         {captureTimelineSessionId && captureTimelineReports.session && (
                           <section className="capture-learning-report">
-                            <strong>所选会话回顾</strong>
-                            <p>已核验观察 {captureTimelineReports.session.timelineReport?.observedCount || 0} 段；未知 {captureTimelineReports.session.timelineReport?.unknownCount || 0} 段。</p>
-                            {(captureTimelineReports.session.timelineReport?.topics || []).length > 0 && <p>主题：{captureTimelineReports.session.timelineReport!.topics!.join('、')}</p>}
-                            {captureTimelineReports.session.behaviorReport?.durationEstimate && <p>本会话覆盖 {captureMinutesLabel(captureTimelineReports.session.behaviorReport.durationEstimate.coveredMinutes)} · 未观察 {captureMinutesLabel(captureTimelineReports.session.behaviorReport.durationEstimate.unobservedMinutes)} · {captureConfidenceLabel(captureTimelineReports.session.behaviorReport.durationEstimate.confidence)}</p>}
+                            <strong>{hs("所选会话回顾", false, false)}</strong>
+                            <p>{hs("已核验观察", false, true)}{captureTimelineReports.session.timelineReport?.observedCount || 0} {hs("段；未知", true, true)}{captureTimelineReports.session.timelineReport?.unknownCount || 0} {hs("段。", true, false)}</p>
+                            {(captureTimelineReports.session.timelineReport?.topics || []).length > 0 && <p>{hs("主题：", false, true)}{captureTimelineReports.session.timelineReport!.topics!.join('、')}</p>}
+                            {captureTimelineReports.session.behaviorReport?.durationEstimate && <p>{hs("本会话覆盖", false, true)}{ht(captureMinutesLabel(captureTimelineReports.session.behaviorReport.durationEstimate.coveredMinutes))} {hs("· 未观察", true, true)}{ht(captureMinutesLabel(captureTimelineReports.session.behaviorReport.durationEstimate.unobservedMinutes))} · {ht(captureConfidenceLabel(captureTimelineReports.session.behaviorReport.durationEstimate.confidence))}</p>}
                             <div className="capture-activity-visuals">
-                              <div className="capture-activity-visual-block"><strong>会话活动时间线</strong><CaptureActivityTimeline activities={captureTimelineReports.session.behaviorReport?.timelineActivities || []} selectedSegmentId={captureTimelineSegmentId} onSelect={setCaptureTimelineSegmentId} /></div>
-                              <div className="capture-activity-visual-block"><strong>会话活动占比</strong><CaptureActivityPie shares={captureTimelineReports.session.behaviorReport?.activityShares || []} /></div>
+                              <div className="capture-activity-visual-block"><strong>{hs("会话活动时间线", false, false)}</strong><CaptureActivityTimeline activities={captureTimelineReports.session.behaviorReport?.timelineActivities || []} selectedSegmentId={captureTimelineSegmentId} onSelect={setCaptureTimelineSegmentId} /></div>
+                              <div className="capture-activity-visual-block"><strong>{hs("会话活动占比", false, false)}</strong><CaptureActivityPie shares={captureTimelineReports.session.behaviorReport?.activityShares || []} /></div>
                             </div>
                             {(captureTimelineReports.session.timelineReport?.outcomes || []).slice(0, 4).map((item, index) => (
-                              <button className="capture-learning-report-link" key={`${item.segmentId}-${index}`} onClick={() => setCaptureTimelineSegmentId(item.segmentId)}>产出：{item.text} · 查看证据</button>
+                              <button className="capture-learning-report-link" key={`${item.segmentId}-${index}`} onClick={() => setCaptureTimelineSegmentId(item.segmentId)}>{hs("产出：", false, true)}{item.text} {hs("· 查看证据", true, false)}</button>
                             ))}
                           </section>
                         )}
                         {captureTimelineReports.week && (
                           <section className="capture-learning-report capture-learning-report-week">
-                            <strong>本周变化概览</strong>
-                            <p>已核验观察 {captureTimelineReports.week.timelineReport?.observedCount || 0} 段；未知 {captureTimelineReports.week.timelineReport?.unknownCount || 0} 段；截图 {captureTimelineReports.week.behaviorReport?.screenshotCount || 0} 张。</p>
-                            {captureTimelineReports.week.behaviorReport?.durationEstimate && <p>本周覆盖 {captureMinutesLabel(captureTimelineReports.week.behaviorReport.durationEstimate.coveredMinutes)} · 未观察 {captureMinutesLabel(captureTimelineReports.week.behaviorReport.durationEstimate.unobservedMinutes)} · 活动占比按时长汇总，未绘制跨日时间线。</p>}
+                            <strong>{hs("本周变化概览", false, false)}</strong>
+                            <p>{hs("已核验观察", false, true)}{captureTimelineReports.week.timelineReport?.observedCount || 0} {hs("段；未知", true, true)}{captureTimelineReports.week.timelineReport?.unknownCount || 0} {hs("段；截图", true, true)}{captureTimelineReports.week.behaviorReport?.screenshotCount || 0} {hs("张。", true, false)}</p>
+                            {captureTimelineReports.week.behaviorReport?.durationEstimate && <p>{hs("本周覆盖", false, true)}{ht(captureMinutesLabel(captureTimelineReports.week.behaviorReport.durationEstimate.coveredMinutes))} {hs("· 未观察", true, true)}{ht(captureMinutesLabel(captureTimelineReports.week.behaviorReport.durationEstimate.unobservedMinutes))} {hs("· 活动占比按时长汇总，未绘制跨日时间线。", true, false)}</p>}
                             <p>{(captureTimelineReports.week.behaviorReport?.activityShares || []).map((item) => `${item.label} ${Math.round(item.share * 100)}%`).join(' · ')}</p>
                             <p>{(captureTimelineReports.week.behaviorReport?.days || []).map((item) => `${item.date.slice(5)} ${item.screenshotCount} 张`).join(' · ')}</p>
                             {(captureTimelineReports.week.timelineReport?.changes || []).slice(0, 4).map((item, index) => {
                               const ref = captureTimelineReports.week?.timelineReport?.segmentRefs?.find((entry) => entry.segmentId === item.segmentId);
-                              return <button className="capture-learning-report-link" key={`${item.segmentId}-${index}`} onClick={() => { if (ref?.date) setCaptureTimelineDate(ref.date); setCaptureTimelineSegmentId(item.segmentId); }}>{item.projectId ? `项目 ${item.projectId} · ` : ''}变化：{item.text} · 查看活动段</button>;
+                              return <button className="capture-learning-report-link" key={`${item.segmentId}-${index}`} onClick={() => { if (ref?.date) setCaptureTimelineDate(ref.date); setCaptureTimelineSegmentId(item.segmentId); }}>{item.projectId ? hf("项目 {0} · ", [item.projectId]) : ''}{hs("变化：", true, true)}{item.text} {hs("· 查看活动段", true, false)}</button>;
                             })}
                           </section>
                         )}
@@ -18822,11 +18795,11 @@ ${JSON.stringify(items, null, 2)}
                         ))}
                       </div>
                     ) : (
-                      <div className="capture-timeline-empty">{captureTimelineLoading ? '正在读取学习记忆…' : '当前日期和筛选条件下暂无学习活动。'}</div>
+                      <div className="capture-timeline-empty">{captureTimelineLoading ? ht("正在读取学习记忆…") : ht("当前日期和筛选条件下暂无学习活动。")}</div>
                     )}
                     {captureTimelineCursor && (
                       <button className="secondary capture-timeline-more" onClick={() => void loadCaptureTimeline(selectedStudent, captureTimelineDate, true)} disabled={captureTimelineLoading}>
-                        {captureTimelineLoading ? '正在加载…' : '加载更多'}
+                        {captureTimelineLoading ? ht("正在加载…") : ht("加载更多")}
                       </button>
                     )}
                   </div>
@@ -18835,23 +18808,22 @@ ${JSON.stringify(items, null, 2)}
             )}
             {isWindows && activePageTab === 'materials-import' && (
               <section className="material-source-panel">
-                <div className="actions"><button className="secondary compact" onClick={() => void refreshMaterialImportRecords(selectedStudent)}>刷新导入记录</button></div>
-                {materialImportRecords.length === 0 && <div className="empty-state compact">所选位置暂无上传记录。</div>}
+                <div className="actions"><button className="secondary compact" onClick={() => void refreshMaterialImportRecords(selectedStudent)}>{hs("刷新导入记录", false, false)}</button></div>
+                {materialImportRecords.length === 0 && <div className="empty-state compact">{hs("所选位置暂无上传记录。", false, false)}</div>}
                 {materialImportRecords.length > 0 && (
                   <div className="material-import-records">
                     <div className="mini-heading">
-                      <strong>新上传资料</strong>
-                      <span>{normalizedMaterialImportTargetKey(selectedStudent) === 'student' ? '显示学生原始资料库的上传记录；可移除尚未进入消化批次的记录。' : '显示当前学生手动导入此项目的资料；处理状态以项目资料页面为准。'}</span>
+                      <strong>{hs("新上传资料", false, false)}</strong>
+                      <span>{normalizedMaterialImportTargetKey(selectedStudent) === 'student' ? ht("显示学生原始资料库的上传记录；可移除尚未进入消化批次的记录。") : ht("显示当前学生手动导入此项目的资料；处理状态以项目资料页面为准。")}</span>
                     </div>
                     <div className="actions compact-actions">
                       {normalizedMaterialImportTargetKey(selectedStudent) === 'student' && <button
                         className="secondary compact"
                         onClick={() => setSelectedMaterialImportRecordIds(materialImportRecords.filter(removableMaterialImportRecord).map((record) => record.id))}
                       >
-                        <ListChecks size={16} />选择可移除资料
-                      </button>}
+                        <ListChecks size={16} />{hs("选择可移除资料", false, false)}</button>}
                       {normalizedMaterialImportTargetKey(selectedStudent) === 'student' && <button className="danger-soft compact" onClick={() => removeSelectedMaterialImportRecords(selectedStudent)} disabled={selectedMaterialImportRecordIds.length === 0}>
-                        <Trash2 size={16} />从列表移除 ({selectedMaterialImportRecordIds.length})
+                        <Trash2 size={16} />{hs("从列表移除 (", false, true)}{selectedMaterialImportRecordIds.length})
                       </button>}
                     </div>
                     <div className="record-list compact-record-list">
@@ -18865,8 +18837,8 @@ ${JSON.stringify(items, null, 2)}
                           />}
                           <span>
                             <strong>{record.fileName}</strong>
-                            <small>{record.sourceName || '未知来源'} → {record.targetPath || '原始资料库'}</small>
-                            <em>{record.importedAt ? new Date(record.importedAt).toLocaleString('zh-CN') : '未知时间'} · {formatFileSize(record.fileSize)} · {record.status === 'pending_digest' || record.status === 'pending' ? '待处理' : record.status === 'processed' ? '已完成' : record.status === 'submitted' || record.status === 'digesting' ? '已进入消化批次' : record.status}</em>
+                            <small>{record.sourceName || ht("未知来源")} → {record.targetPath || ht("原始资料库")}</small>
+                            <em>{record.importedAt ? new Date(record.importedAt).toLocaleString('zh-CN') : ht("未知时间")} · {ht(formatFileSize(record.fileSize))} · {record.status === 'pending_digest' || record.status === 'pending' ? ht("待处理") : record.status === 'processed' ? ht("已完成") : record.status === 'submitted' || record.status === 'digesting' ? ht("已进入消化批次") : record.status}</em>
                           </span>
                         </label>
                       ))}
@@ -18878,8 +18850,8 @@ ${JSON.stringify(items, null, 2)}
             {!isWindows && downloadFiles.length > 0 && (
               <section className="download-scan">
                 <div className="mini-heading">
-                  <strong>Downloads 最近文件</strong>
-                  <span>默认显示最近 50 个可导入资料文件，勾选后复制到当前学生原始资料库。</span>
+                  <strong>{hs("Downloads 最近文件", false, false)}</strong>
+                  <span>{hs("默认显示最近 50 个可导入资料文件，勾选后复制到当前学生原始资料库。", false, false)}</span>
                 </div>
                 <div className="download-list">
                   {downloadFiles.map((file) => (
@@ -18893,7 +18865,7 @@ ${JSON.stringify(items, null, 2)}
                       <span>
                         <strong>{file.name}</strong>
                         <small>
-                          {file.type} · {formatFileSize(file.size)} · {file.modified ? new Date(file.modified).toLocaleString('zh-CN') : '未知时间'}
+                          {file.type} · {ht(formatFileSize(file.size))} · {file.modified ? new Date(file.modified).toLocaleString('zh-CN') : ht("未知时间")}
                         </small>
                       </span>
                     </label>
@@ -18902,31 +18874,29 @@ ${JSON.stringify(items, null, 2)}
                 <div className="actions">
                   <button className="primary" onClick={() => importSelectedDownloads(selectedStudent)}>
                     <FileDown size={18} />
-                    导入选中文件
-                  </button>
+                    {hs("导入选中文件", false, false)}</button>
                   <button className="secondary" onClick={() => setSelectedDownloadPaths(downloadFiles.filter((file) => file.importable).map((file) => file.path))}>
-                    全选可导入
-                  </button>
+                    {hs("全选可导入", false, false)}</button>
                 </div>
               </section>
             )}
             {activePageTab === 'materials-import' && <div className="notice muted">
               {isWindows
-                ? `本机知识库目录：${selectedStudentPaths.root}；资料将复制到上方所选的学生或项目原始资料库，并进入对应消化流程。`
-                : `公开资料目录：${selectedStudentPaths.root}；导入资料会复制到 ${selectedStudentPaths.raw}。${selectedStudentTool.supportsLocalFiles ? '' : `${selectedStudentTool.name} 通常不会自动读取安卓本机目录，需把资料或消化指令复制/分享给 ${selectedStudentTool.name} 后执行。`}`}
+                ? hf("本机知识库目录：{0}；资料将复制到上方所选的学生或项目原始资料库，并进入对应消化流程。", [selectedStudentPaths.root])
+                : hf("公开资料目录：{0}；导入资料会复制到 {1}。{2}", [selectedStudentPaths.root, selectedStudentPaths.raw, selectedStudentTool.supportsLocalFiles ? '' : hf("{0} 通常不会自动读取安卓本机目录，需把资料或消化指令复制/分享给 {1} 后执行。", [selectedStudentTool.name, selectedStudentTool.name])])}
             </div>}
             {activePageTab === 'collection-overview' && <div className="notice muted">
-              消化状态：{digestStatusText(selectedStudent)}
+              {hs("消化状态：", false, true)}{ht(digestStatusText(selectedStudent))}
             </div>}
-            {activePageTab === 'materials-import' && inboxMessage && <div className="notice">{inboxMessage}</div>}
-            {activePageTab === 'materials-import' && downloadsMessage && <div className="notice">{downloadsMessage}</div>}
-            {activePageTab === 'materials-import' && importMessage && <div className="notice" role="status" aria-live="polite">{importMessage}</div>}
-            {activePageTab === 'collection-overview' && digestMessage && <div className="notice">{digestMessage}</div>}
+            {activePageTab === 'materials-import' && inboxMessage && <div className="notice">{ht(inboxMessage)}</div>}
+            {activePageTab === 'materials-import' && downloadsMessage && <div className="notice">{ht(downloadsMessage)}</div>}
+            {activePageTab === 'materials-import' && importMessage && <div className="notice" role="status" aria-live="polite">{ht(importMessage)}</div>}
+            {activePageTab === 'collection-overview' && digestMessage && <div className="notice">{ht(digestMessage)}</div>}
           </section>
         )}
 
         {!shouldBlockForAgentInstall && !isLicenseRestrictedSection && isWindows && activeSection === 'assets' && (
-          <React.Suspense fallback={<section className="panel">正在加载文件资产中心…</section>}>
+          <React.Suspense fallback={<section className="panel">{hs("正在加载文件资产中心…", false, false)}</section>}>
             <AssetCenterPanel
               model={{
                 students, assetIndex, assetQueryActive, assetScopeFiltersActive, assetScopedDuplicateGroups,
@@ -18999,55 +18969,55 @@ ${JSON.stringify(items, null, 2)}
 
         {!shouldBlockForAgentInstall && !isLicenseRestrictedSection && isWindows && (activeSection === 'projects-new' || activeSection === 'projects-existing') && (
           <section className={`panel projects-panel ${activeSection === 'projects-new' ? 'projects-mode-new' : `projects-mode-existing project-view-${projectPageMode}`}`}>
-            {projectAuditLocateTarget && <div className="project-locate-toast" role="status"><CheckCircle2 size={17} />已选中 {projects.find((project) => project.id === projectAuditLocateTarget.projectId)?.name || '项目'}，正在定位处理区域…</div>}
+            {projectAuditLocateTarget && <div className="project-locate-toast" role="status"><CheckCircle2 size={17} />{hs("已选中", false, true)}{projects.find((project) => project.id === projectAuditLocateTarget.projectId)?.name || ht("项目")}{hs("，正在定位处理区域…", true, false)}</div>}
             <div className="panel-heading">
               <div>
                 <h2>{activeSection === 'projects-new' ? t('nav.projects.new') : projectPageMode === 'detail' && selectedProject ? selectedProject.name : t('nav.projects.existing')}</h2>
-                <p>{activeSection === 'projects-new' ? '创建新的项目工作空间和独立项目知识空间，也可以直接绑定本机已有项目文件夹。' : projectPageMode === 'detail' ? '独立处理当前项目的资料、知识消化、审核与归档贡献。' : '先按学生筛选并选择项目，再进入独立项目详情页。'}</p>
+                <p>{activeSection === 'projects-new' ? ht("创建新的项目工作空间和独立项目知识空间，也可以直接绑定本机已有项目文件夹。") : projectPageMode === 'detail' ? ht("独立处理当前项目的资料、知识消化、审核与归档贡献。") : ht("先按学生筛选并选择项目，再进入独立项目详情页。")}</p>
               </div>
               {activeSection === 'projects-existing' && projectPageMode === 'detail' ? (
-                <button className="secondary compact" onClick={backToProjectList}><ChevronRight className="project-back-icon" size={17} />返回项目列表</button>
+                <button className="secondary compact" onClick={backToProjectList}><ChevronRight className="project-back-icon" size={17} />{hs("返回项目列表", false, false)}</button>
               ) : <FolderOpen size={22} />}
             </div>
-            {projectListError && <div className="notice" role="alert"><AlertTriangle size={17} />{projectListError.message}</div>}
+            {projectListError && <div className="notice" role="alert"><AlertTriangle size={17} />{ht(projectListError.message)}</div>}
             <div className="archive-grid projects-existing-only">
-              <InfoPanel icon={<FolderOpen />} title="项目数量" value={projectListError ? '未加载' : `${projects.length} 个`} />
-              <InfoPanel icon={<Archive />} title="当前项目资产" value={`${projectAssetStatistics?.total ?? selectedProject?.assetIds?.length ?? 0} 个`} />
-              <InfoPanel icon={<UserRound />} title="绑定学生" value={selectedProject?.studentNames?.join('、') || '未选择项目'} />
+              <InfoPanel icon={<FolderOpen />} title={ht("项目数量")} value={projectListError ? ht("未加载") : hf("{0} 个", [projects.length])} />
+              <InfoPanel icon={<Archive />} title={ht("当前项目资产")} value={hf("{0} 个", [projectAssetStatistics?.total ?? selectedProject?.assetIds?.length ?? 0])} />
+              <InfoPanel icon={<UserRound />} title={ht("绑定学生")} value={selectedProject?.studentNames?.join('、') || ht("未选择项目")} />
             </div>
             <section className="material-source-panel projects-existing-only staging-entry-guide">
               <div className="mini-heading">
-                <strong>{selectedProject?.materialStorageMode === 'workspace-v1' ? '项目资料待整理与采用' : '暂存资料进入项目原始资料库'}</strong>
-                <span>{selectedProject?.materialStorageMode === 'workspace-v1' ? '新资料保存在项目工作空间；待整理和已采用是同一份原件的不同状态。确认采用后才进入知识消化队列，原件不移动。' : '在下方“研究暂存层”导入资料，选择资料并完成“接受并应用保存策略”，再点击“晋升为正式资产”。晋升后资料会进入项目知识空间的原始资料库，并加入待消化清单。'}</span>
+                <strong>{selectedProject?.materialStorageMode === 'workspace-v1' ? ht("项目资料待整理与采用") : ht("暂存资料进入项目原始资料库")}</strong>
+                <span>{selectedProject?.materialStorageMode === 'workspace-v1' ? ht("新资料保存在项目工作空间；待整理和已采用是同一份原件的不同状态。确认采用后才进入知识消化队列，原件不移动。") : ht("在下方“研究暂存层”导入资料，选择资料并完成“接受并应用保存策略”，再点击“晋升为正式资产”。晋升后资料会进入项目知识空间的原始资料库，并加入待消化清单。")}</span>
               </div>
               <div className="actions compact-actions">
                 <button className="primary compact" disabled={!selectedProject} onClick={() => {
                   const target = document.querySelector('[data-project-action-target="assets"]');
                   target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                   (target as HTMLElement | null)?.focus({ preventScroll: true });
-                }}><Inbox size={16} />定位到研究暂存层</button>
-                <button className="secondary compact" disabled={!selectedProject} onClick={() => openSelectedProjectSpace('knowledge')}><BookOpen size={16} />打开项目知识空间</button>
+                }}><Inbox size={16} />{hs("定位到研究暂存层", false, false)}</button>
+                <button className="secondary compact" disabled={!selectedProject} onClick={() => openSelectedProjectSpace('knowledge')}><BookOpen size={16} />{hs("打开项目知识空间", false, false)}</button>
               </div>
             </section>
-            {projectMentorAvailable && projectPageMode === 'detail' && selectedProject && <section className="material-source-panel project-mentor-entry" aria-label="项目导师入口">
+            {projectMentorAvailable && projectPageMode === 'detail' && selectedProject && <section className="material-source-panel project-mentor-entry" aria-label={ht("项目导师入口")}>
               <div className="mini-heading">
-                <strong><Bot size={18} />项目导师</strong>
-                <span>按定义问题、方案比较、制定计划、研究与原型、阶段复盘、成果展示交流六个阶段，选择 24 项指导动作；只复制提示词，不自动调用 Agent 或写回项目。</span>
+                <strong><Bot size={18} />{hs("项目导师", false, false)}</strong>
+                <span>{hs("按定义问题、方案比较、制定计划、研究与原型、阶段复盘、成果展示交流六个阶段，选择 24 项指导动作；只复制提示词，不自动调用 Agent 或写回项目。", false, false)}</span>
               </div>
               <div className="project-mentor-entry-summary">
-                <span>当前项目：<strong>{selectedProject.name}</strong></span>
-                <span>当前学生：<strong>{selectedStudent?.name || '未选择'}</strong></span>
-                <span>状态：<strong>{projectStatusLabel(selectedProject.status)}</strong></span>
+                <span>{hs("当前项目：", false, false)}<strong>{selectedProject.name}</strong></span>
+                <span>{hs("当前学生：", false, false)}<strong>{selectedStudent?.name || ht("未选择")}</strong></span>
+                <span>{hs("状态：", false, false)}<strong>{ht(projectStatusLabel(selectedProject.status))}</strong></span>
               </div>
               <button
                 className="primary compact"
                 type="button"
                 disabled={!selectedStudent || selectedProject.status === 'sealed' || !(selectedProject.studentIds || []).includes(selectedStudent.id)}
-                title={selectedProject.status === 'sealed' ? '封存项目不能使用项目导师' : !(selectedProject.studentIds || []).includes(selectedStudent?.id || '') ? '当前项目未绑定所选学生' : '锁定当前项目并打开项目导师'}
+                title={selectedProject.status === 'sealed' ? ht("封存项目不能使用项目导师") : !(selectedProject.studentIds || []).includes(selectedStudent?.id || '') ? ht("当前项目未绑定所选学生") : ht("锁定当前项目并打开项目导师")}
                 onClick={() => void openProjectMentor()}
-              ><Bot size={16} />打开项目导师</button>
+              ><Bot size={16} />{hs("打开项目导师", false, false)}</button>
             </section>}
-            {projectPageMode === 'detail' && selectedProject && <div className="project-detail-tabs" role="tablist" aria-label="项目详情视图">
+            {projectPageMode === 'detail' && selectedProject && <div className="project-detail-tabs" role="tablist" aria-label={ht("项目详情视图")}>
               <button
                 id="project-report-tab"
                 className="project-detail-tab"
@@ -19056,7 +19026,7 @@ ${JSON.stringify(items, null, 2)}
                 aria-selected={projectDetailTab === 'report'}
                 aria-controls="project-report-panel"
                 onClick={() => setProjectDetailTab('report')}
-              ><FileText size={18} />项目综合报告</button>
+              ><FileText size={18} />{hs("项目综合报告", false, false)}</button>
               <button
                 id="project-materials-tab"
                 className="project-detail-tab"
@@ -19065,58 +19035,58 @@ ${JSON.stringify(items, null, 2)}
                 aria-selected={projectDetailTab === 'materials'}
                 aria-controls="project-materials-panel"
                 onClick={() => setProjectDetailTab('materials')}
-              ><FolderOpen size={18} />项目资料中心</button>
+              ><FolderOpen size={18} />{hs("项目资料中心", false, false)}</button>
             </div>}
             {projectPageMode === 'detail' && selectedProject && projectDetailTab === 'report' && <section id="project-report-panel" className="project-detail-tab-panel" role="tabpanel" aria-labelledby="project-report-tab">
-              <React.Suspense fallback={<section className="material-source-panel">正在加载项目阶段摘要…</section>}>
+              <React.Suspense fallback={<section className="material-source-panel">{hs("正在加载项目阶段摘要…", false, false)}</section>}>
                 <ProjectOverallReportPanel project={selectedProject} onAddMaterials={openProjectMaterialsView} />
               </React.Suspense>
             </section>}
             {projectPageMode === 'detail' && selectedProject && projectDetailTab === 'materials' && <section id="project-materials-panel" className="project-detail-tab-panel" role="tabpanel" aria-labelledby="project-materials-tab">
-              <React.Suspense fallback={<section className="material-source-panel">正在加载项目资料…</section>}><ProjectMaterialsPanel project={selectedProject} /></React.Suspense>
+              <React.Suspense fallback={<section className="material-source-panel">{hs("正在加载项目资料…", false, false)}</section>}><ProjectMaterialsPanel project={selectedProject} /></React.Suspense>
             </section>}
             <section className="material-source-panel project-dashboard projects-existing-only">
               <div className="mini-heading">
-                <strong>项目仪表盘</strong>
-                <span>汇总资料整理、知识更新、处理进度、项目贡献与需要补充的内容。</span>
+                <strong>{hs("项目仪表盘", false, false)}</strong>
+                <span>{hs("汇总资料整理、知识更新、处理进度、项目贡献与需要补充的内容。", false, false)}</span>
               </div>
               <div className="archive-grid compact-dashboard-grid">
-                <InfoPanel icon={<Gauge />} title="进行中" value={`${projectDashboardStats.active} 个`} actionLabel="查看项目" onClick={() => focusProjectDashboard('active')} />
-                <InfoPanel icon={<Inbox />} title="待治理资料" value={`${projectDashboardStats.pendingMaterials} 份`} actionLabel="查看待治理项目" onClick={() => focusProjectDashboard('materials')} />
-                <InfoPanel icon={<ListChecks />} title="待整理知识" value={`${projectDashboardStats.pendingKnowledge} 条`} actionLabel="查看待整理项目" onClick={() => focusProjectDashboard('knowledge')} />
-                <InfoPanel icon={<Share2 />} title="待发布贡献" value={`${projectDashboardStats.readyContributions} 个`} actionLabel="查看贡献清单" onClick={() => focusProjectDashboard('contributions')} />
-                <InfoPanel icon={<AlertTriangle />} title="需要补充" value={`${projectDashboardStats.risks} 项`} actionLabel="查看需要补充的项目" onClick={() => focusProjectDashboard('risks')} />
-                <InfoPanel icon={<Bot />} title="人工消化" value={`${projectDashboardStats.pendingDigest} 个待处理`} actionLabel="查看待消化项目" onClick={() => focusProjectDashboard('digest')} />
+                <InfoPanel icon={<Gauge />} title={ht("进行中")} value={hf("{0} 个", [projectDashboardStats.active])} actionLabel={ht("查看项目")} onClick={() => focusProjectDashboard('active')} />
+                <InfoPanel icon={<Inbox />} title={ht("待治理资料")} value={hf("{0} 份", [projectDashboardStats.pendingMaterials])} actionLabel={ht("查看待治理项目")} onClick={() => focusProjectDashboard('materials')} />
+                <InfoPanel icon={<ListChecks />} title={ht("待整理知识")} value={hf("{0} 条", [projectDashboardStats.pendingKnowledge])} actionLabel={ht("查看待整理项目")} onClick={() => focusProjectDashboard('knowledge')} />
+                <InfoPanel icon={<Share2 />} title={ht("待发布贡献")} value={hf("{0} 个", [projectDashboardStats.readyContributions])} actionLabel={ht("查看贡献清单")} onClick={() => focusProjectDashboard('contributions')} />
+                <InfoPanel icon={<AlertTriangle />} title={ht("需要补充")} value={hf("{0} 项", [projectDashboardStats.risks])} actionLabel={ht("查看需要补充的项目")} onClick={() => focusProjectDashboard('risks')} />
+                <InfoPanel icon={<Bot />} title={ht("人工消化")} value={hf("{0} 个待处理", [projectDashboardStats.pendingDigest])} actionLabel={ht("查看待消化项目")} onClick={() => focusProjectDashboard('digest')} />
               </div>
               <div className="actions compact-actions">
-                <button className="secondary compact" onClick={() => void refreshProjects()}><RefreshCw size={16} />刷新仪表盘</button>
-                <button className="primary compact" onClick={() => void generateCrossProjectKnowledgeLinks()} disabled={Boolean(projectBusyAction)}><LinkIcon size={16} />{projectBusyAction === 'cross-project-index' ? '正在关联…' : '生成跨项目知识关联'}</button>
+                <button className="secondary compact" onClick={() => void refreshProjects()}><RefreshCw size={16} />{hs("刷新仪表盘", false, false)}</button>
+                <button className="primary compact" onClick={() => void generateCrossProjectKnowledgeLinks()} disabled={Boolean(projectBusyAction)}><LinkIcon size={16} />{projectBusyAction === 'cross-project-index' ? ht("正在关联…") : ht("生成跨项目知识关联")}</button>
               </div>
               <div className="audit-filter-row">
                 {[
                   ['all', `全部 ${projectDashboardStats.total}`], ['active', `进行中 ${projectDashboardStats.active}`], ['materials', `待治理资料 ${projectDashboardStats.pendingMaterials}`],
                   ['knowledge', `待整理知识 ${projectDashboardStats.pendingKnowledge}`], ['contributions', `待发布 ${projectDashboardStats.readyContributions}`],
                   ['risks', `需要补充 ${projectDashboardStats.risks}`], ['digest', `待处理 ${projectDashboardStats.pendingDigest}`],
-                ].map(([key, label]) => <button className={projectDashboardFocus === key ? 'chip-button active' : 'chip-button'} key={key} onClick={() => focusProjectDashboard(key as ProjectDashboardFocus)}>{label}</button>)}
+                ].map(([key, label]) => <button className={projectDashboardFocus === key ? 'chip-button active' : 'chip-button'} key={key} onClick={() => focusProjectDashboard(key as ProjectDashboardFocus)}>{ht(label)}</button>)}
               </div>
               <div className="project-dashboard-table" data-project-dashboard-results tabIndex={-1}>
                 {projectDashboardRows.slice(0, 12).map((project) => (
                   <button className="project-dashboard-row" key={project.id} onClick={() => openProjectFromDashboard(project)}>
-                    <strong>{project.name}</strong><span>{projectStatusLabel(project.status)}</span>
-                    <span>资料 {project.dashboard?.pendingStagingCount || 0}</span><span>待整理 {project.dashboard?.pendingKnowledgeCount || 0}</span>
-                    <span>覆盖 {project.dashboard?.knowledgeCoverage || 0}%</span><span title={project.dashboard?.riskReasons?.join('；') || (project.dashboard?.riskCount ? '存在待补充项，进入详情查看' : '无需补充')}>需补充 {project.dashboard?.riskCount || 0}</span><em>自动处理</em><span className="dashboard-view-label">查看 <ChevronRight size={14} /></span>
+                    <strong>{project.name}</strong><span>{ht(projectStatusLabel(project.status))}</span>
+                    <span>{hs("资料", false, true)}{project.dashboard?.pendingStagingCount || 0}</span><span>{hs("待整理", false, true)}{project.dashboard?.pendingKnowledgeCount || 0}</span>
+                    <span>{hs("覆盖", false, true)}{project.dashboard?.knowledgeCoverage || 0}%</span><span title={project.dashboard?.riskReasons?.join('；') || (project.dashboard?.riskCount ? ht("存在待补充项，进入详情查看") : ht("无需补充"))}>{hs("需补充", false, true)}{project.dashboard?.riskCount || 0}</span><em>{hs("自动处理", false, false)}</em><span className="dashboard-view-label">{hs("查看", false, false)}<ChevronRight size={14} /></span>
                   </button>
                 ))}
-                {!projectDashboardRows.length && <div className="empty-state compact">当前筛选下没有项目。</div>}
+                {!projectDashboardRows.length && <div className="empty-state compact">{hs("当前筛选下没有项目。", false, false)}</div>}
               </div>
-              {crossProjectKnowledgeMessage && <div className="notice muted">{crossProjectKnowledgeMessage}</div>}
+              {crossProjectKnowledgeMessage && <div className="notice muted">{ht(crossProjectKnowledgeMessage)}</div>}
               {crossProjectKnowledgeGroups.length > 0 && (
                 <div className="download-list cross-project-list">
                   {crossProjectKnowledgeGroups.slice(0, 12).map((group) => (
                     <div className="download-item" key={group.id}>
                       <span>
                         <strong>{group.canonicalName}</strong>
-                        <small>{group.kind === 'concept' ? '概念' : group.kind === 'entity' ? '实体' : '能力证据'} · {group.projects.length} 个项目</small>
+                        <small>{group.kind === 'concept' ? ht("概念") : group.kind === 'entity' ? ht("实体") : ht("能力证据")} · {group.projects.length} {hs("个项目", true, false)}</small>
                         <small>{group.projects.map((project) => project.projectName).join('、')}</small>
                       </span>
                     </div>
@@ -19126,68 +19096,64 @@ ${JSON.stringify(items, null, 2)}
             </section>
             <section className="material-source-panel projects-existing-only project-portfolio-audit">
               <div className="mini-heading">
-                <strong>知识关系图与项目贡献审计</strong>
-                <span>生成学生、项目、资产、研究暂存和成长沉淀之间的可追溯关系报告。</span>
+                <strong>{hs("知识关系图与项目贡献审计", false, false)}</strong>
+                <span>{hs("生成学生、项目、资产、研究暂存和成长沉淀之间的可追溯关系报告。", false, false)}</span>
               </div>
               <div className="workflow-rail">
                 <div className="workflow-step">
                   <span className="workflow-index">1</span>
-                  <strong>学生</strong>
-                  <em>{students.length} 个</em>
-                  <small>作为长期成长模型和主档案入口</small>
+                  <strong>{hs("学生", false, false)}</strong>
+                  <em>{students.length} {hs("个", true, false)}</em>
+                  <small>{hs("作为长期成长模型和主档案入口", false, false)}</small>
                 </div>
                 <div className="workflow-step">
                   <span className="workflow-index">2</span>
-                  <strong>项目</strong>
-                  <em>{projects.length} 个</em>
-                  <small>作为独立知识生产空间</small>
+                  <strong>{hs("项目", false, false)}</strong>
+                  <em>{projects.length} {hs("个", true, false)}</em>
+                  <small>{hs("作为独立知识生产空间", false, false)}</small>
                 </div>
                 <div className="workflow-step">
                   <span className="workflow-index">3</span>
-                  <strong>资产</strong>
-                  <em>{assetIndex.total ?? 0} 个</em>
-                  <small>记录文件来源、SHA-1 和引用关系</small>
+                  <strong>{hs("资产", false, false)}</strong>
+                  <em>{assetIndex.total ?? 0} {hs("个", true, false)}</em>
+                  <small>{hs("记录文件来源、SHA-1 和引用关系", false, false)}</small>
                 </div>
                 <div className="workflow-step">
                   <span className="workflow-index">4</span>
-                  <strong>贡献</strong>
-                  <em>{projects.filter((project) => project.publishedAt || project.status === 'published').length} 个</em>
-                  <small>发布后进入学生综合汇总或成长模型</small>
+                  <strong>{hs("贡献", false, false)}</strong>
+                  <em>{projects.filter((project) => project.publishedAt || project.status === 'published').length} {hs("个", true, false)}</em>
+                  <small>{hs("发布后进入学生综合汇总或成长模型", false, false)}</small>
                 </div>
               </div>
               <div className="actions">
                 <button className="primary" onClick={generateKnowledgeArchitectureReport}>
                   <Share2 size={18} />
-                  生成知识关系图
-                </button>
+                  {hs("生成知识关系图", false, false)}</button>
                 {knowledgeGraphPreview && (
                   <button className="secondary" onClick={() => copyText(knowledgeGraphPreview, '已复制知识关系图与项目贡献审计报告。')}>
                     <Clipboard size={18} />
-                    复制审计报告
-                  </button>
+                    {hs("复制审计报告", false, false)}</button>
                 )}
               </div>
               {knowledgeGraphNodes.length > 0 && (
                 <div className="material-source-panel compact-panel">
                   <div className="mini-heading compact-heading">
-                    <strong>关系图节点定位</strong>
+                    <strong>{hs("关系图节点定位", false, false)}</strong>
                     <span>
-                      学生 {knowledgeGraphStats.student} · 项目 {knowledgeGraphStats.project} · 资产 {knowledgeGraphStats.asset} · 成长 {knowledgeGraphStats.growth}
+                      {hs("学生", false, true)}{knowledgeGraphStats.student} {hs("· 项目", true, true)}{knowledgeGraphStats.project} {hs("· 资产", true, true)}{knowledgeGraphStats.asset} {hs("· 成长", true, true)}{knowledgeGraphStats.growth}
                     </span>
                   </div>
                   <div className="form-grid compact-grid">
                     <label>
-                      搜索节点
-                      <input value={knowledgeGraphSearch} onChange={(event) => setKnowledgeGraphSearch(event.target.value)} placeholder="学生、项目、资产或节点 ID" />
+                      {hs("搜索节点", false, false)}<input value={knowledgeGraphSearch} onChange={(event) => setKnowledgeGraphSearch(event.target.value)} placeholder={ht("学生、项目、资产或节点 ID")} />
                     </label>
                     <label>
-                      节点类型
-                      <select value={knowledgeGraphTypeFilter} onChange={(event) => setKnowledgeGraphTypeFilter(event.target.value as typeof knowledgeGraphTypeFilter)}>
-                        <option value="all">全部节点</option>
-                        <option value="student">学生</option>
-                        <option value="project">项目</option>
-                        <option value="asset">文件资产</option>
-                        <option value="growth">成长沉淀</option>
+                      {hs("节点类型", false, false)}<select value={knowledgeGraphTypeFilter} onChange={(event) => setKnowledgeGraphTypeFilter(event.target.value as typeof knowledgeGraphTypeFilter)}>
+                        <option value="all">{hs("全部节点", false, false)}</option>
+                        <option value="student">{hs("学生", false, false)}</option>
+                        <option value="project">{hs("项目", false, false)}</option>
+                        <option value="asset">{hs("文件资产", false, false)}</option>
+                        <option value="growth">{hs("成长沉淀", false, false)}</option>
                       </select>
                     </label>
                   </div>
@@ -19200,20 +19166,19 @@ ${JSON.stringify(items, null, 2)}
                           <small>{node.entityId}</small>
                         </div>
                         <button className="secondary compact" onClick={() => openKnowledgeGraphNode(node)}>
-                          定位
-                        </button>
+                          {hs("定位", false, false)}</button>
                       </div>
                     ))}
-                    {filteredKnowledgeGraphNodes.length === 0 && <div className="empty-state compact">当前筛选下没有节点。</div>}
+                    {filteredKnowledgeGraphNodes.length === 0 && <div className="empty-state compact">{hs("当前筛选下没有节点。", false, false)}</div>}
                   </div>
-                  {filteredKnowledgeGraphNodes.length > 20 && <div className="notice muted">仅显示前 20 个节点，请继续搜索缩小范围。</div>}
+                  {filteredKnowledgeGraphNodes.length > 20 && <div className="notice muted">{hs("仅显示前 20 个节点，请继续搜索缩小范围。", false, false)}</div>}
                 </div>
               )}
               {projectAuditItems.length > 0 && (
                 <div className="project-audit-board">
                   <div className="mini-heading compact-heading">
-                    <strong>可操作审计项</strong>
-                    <span>按风险类型筛选后，可直接定位到对应学习项目继续处理。</span>
+                    <strong>{hs("可操作审计项", false, false)}</strong>
+                    <span>{hs("按风险类型筛选后，可直接定位到对应学习项目继续处理。", false, false)}</span>
                   </div>
                   <div className="audit-filter-row">
                     {[
@@ -19229,7 +19194,7 @@ ${JSON.stringify(items, null, 2)}
                         key={item.key}
                         onClick={() => setProjectAuditFilter(item.key as typeof projectAuditFilter)}
                       >
-                        {item.label}
+                        {ht(item.label)}
                       </button>
                     ))}
                   </div>
@@ -19239,22 +19204,21 @@ ${JSON.stringify(items, null, 2)}
                         <div>
                           <strong>{item.title}</strong>
                           <span>{item.projectName}</span>
-                          <small>{item.message}</small>
+                          <small>{ht(item.message)}</small>
                           {item.suggestedAction && <em>{item.suggestedAction}</em>}
                         </div>
                         <button className="secondary compact" onClick={() => handleProjectAuditAction(item)}>
-                          定位处理
-                        </button>
+                          {hs("定位处理", false, false)}</button>
                       </div>
                     ))}
-                    {filteredProjectAuditItems.length === 0 && <div className="empty-state compact">当前筛选下没有审计项。</div>}
+                    {filteredProjectAuditItems.length === 0 && <div className="empty-state compact">{hs("当前筛选下没有审计项。", false, false)}</div>}
                   </div>
                 </div>
               )}
               {knowledgeGraphPreview && (
                 <div className="markdown-reader learning-report-reader">
                   <div className="reader-toolbar">
-                    <span>知识关系图与审计索引预览</span>
+                    <span>{hs("知识关系图与审计索引预览", false, false)}</span>
                   </div>
                   <MarkdownView content={knowledgeGraphPreview} onMermaidNodeClick={handleKnowledgeGraphNodeClick} />
                 </div>
@@ -19262,82 +19226,74 @@ ${JSON.stringify(items, null, 2)}
             </section>
             <section className="material-source-panel projects-new-only">
               <div className="mini-heading">
-                <strong>新建项目</strong>
-                <span>会同时创建用户项目空间和项目知识空间；项目资料默认不污染学生主档案。</span>
+                <strong>{hs("新建项目", false, false)}</strong>
+                <span>{hs("会同时创建用户项目空间和项目知识空间；项目资料默认不污染学生主档案。", false, false)}</span>
               </div>
               <div className="form-grid compact-grid">
                 <label>
-                  项目名称
-                  <input value={projectDraft.name} onChange={(event) => setProjectDraft((current) => ({ ...current, name: event.target.value }))} placeholder="例如：AI创意大赛" />
+                  {hs("项目名称", false, false)}<input value={projectDraft.name} onChange={(event) => setProjectDraft((current) => ({ ...current, name: event.target.value }))} placeholder={ht("例如：AI创意大赛")} />
                 </label>
                 <label>
-                  项目类型
-                  <input value={projectDraft.type} onChange={(event) => setProjectDraft((current) => ({ ...current, type: event.target.value }))} placeholder="学习项目 / 竞赛 / 升学 / 学科专题" />
+                  {hs("项目类型", false, false)}<input value={projectDraft.type} onChange={(event) => setProjectDraft((current) => ({ ...current, type: event.target.value }))} placeholder={ht("学习项目 / 竞赛 / 升学 / 学科专题")} />
                 </label>
                 <label className="wide-field">
-                  项目说明
-                  <input value={projectDraft.description} onChange={(event) => setProjectDraft((current) => ({ ...current, description: event.target.value }))} placeholder="项目背景、参与对象或使用边界" />
+                  {hs("项目说明", false, false)}<input value={projectDraft.description} onChange={(event) => setProjectDraft((current) => ({ ...current, description: event.target.value }))} placeholder={ht("项目背景、参与对象或使用边界")} />
                 </label>
                 <label className="wide-field">
-                  项目目标
-                  <input value={projectDraft.objective} onChange={(event) => setProjectDraft((current) => ({ ...current, objective: event.target.value }))} placeholder="项目希望完成什么" />
+                  {hs("项目目标", false, false)}<input value={projectDraft.objective} onChange={(event) => setProjectDraft((current) => ({ ...current, objective: event.target.value }))} placeholder={ht("项目希望完成什么")} />
                 </label>
                 <label>
-                  工作空间来源
-                  <select value={projectDraft.workspaceMode} onChange={(event) => setProjectDraft((current) => ({ ...current, workspaceMode: event.target.value as 'managed' | 'linked', workspacePath: event.target.value === 'managed' ? '' : current.workspacePath }))}>
-                    <option value="managed">新建工作空间</option>
-                    <option value="linked">使用已有项目文件夹</option>
+                  {hs("工作空间来源", false, false)}<select value={projectDraft.workspaceMode} onChange={(event) => setProjectDraft((current) => ({ ...current, workspaceMode: event.target.value as 'managed' | 'linked', workspacePath: event.target.value === 'managed' ? '' : current.workspacePath }))}>
+                    <option value="managed">{hs("新建工作空间", false, false)}</option>
+                    <option value="linked">{hs("使用已有项目文件夹", false, false)}</option>
                   </select>
-                  <small className="inline-hint">已有文件夹采用原地绑定，不移动、不删除原文件。</small>
+                  <small className="inline-hint">{hs("已有文件夹采用原地绑定，不移动、不删除原文件。", false, false)}</small>
                 </label>
                 {projectDraft.workspaceMode === 'linked' && (
                   <div className="wide-field">
-                    <span>已有项目文件夹</span>
+                    <span>{hs("已有项目文件夹", false, false)}</span>
                     <div className="path-picker-row">
-                      <input readOnly value={projectDraft.workspacePath} placeholder="请选择本机已有项目文件夹" />
+                      <input readOnly value={projectDraft.workspacePath} placeholder={ht("请选择本机已有项目文件夹")} />
                       <button className="secondary compact" onClick={pickExistingProjectWorkspace} type="button">
                         <FolderOpen size={16} />
-                        选择文件夹
-                      </button>
+                        {hs("选择文件夹", false, false)}</button>
                     </div>
                     <label className="checkbox-line">
                       <input type="checkbox" checked={projectDraft.scanExistingWorkspace} onChange={(event) => setProjectDraft((current) => ({ ...current, scanExistingWorkspace: event.target.checked }))} />
-                      <span>创建后立即扫描已有资料（只登记到研究暂存，不自动晋升或消化）</span>
+                      <span>{hs("创建后立即扫描已有资料（只登记到研究暂存，不自动晋升或消化）", false, false)}</span>
                     </label>
                   </div>
                 )}
                 <label>
-                  项目知识空间来源
-                  <select value={projectDraft.knowledgeMode} onChange={(event) => {
+                  {hs("项目知识空间来源", false, false)}<select value={projectDraft.knowledgeMode} onChange={(event) => {
                     const mode = event.target.value as 'managed' | 'adopted';
                     setProjectDraft((current) => ({ ...current, knowledgeMode: mode, knowledgeRootPath: mode === 'managed' ? '' : current.knowledgeRootPath }));
                     if (mode === 'managed') setProjectKnowledgeAdoptionPreview(null);
                   }}>
-                    <option value="managed">创建新知识空间</option>
-                    <option value="adopted">接管已有项目知识库</option>
+                    <option value="managed">{hs("创建新知识空间", false, false)}</option>
+                    <option value="adopted">{hs("接管已有项目知识库", false, false)}</option>
                   </select>
-                  <small className="inline-hint">知识空间与工作空间始终分开；接管不会覆盖原 AGENT.md。</small>
+                  <small className="inline-hint">{hs("知识空间与工作空间始终分开；接管不会覆盖原 AGENT.md。", false, false)}</small>
                 </label>
                 {projectDraft.knowledgeMode === 'adopted' && (
                   <div className="wide-field project-knowledge-adoption">
-                    <span>已有项目知识空间</span>
+                    <span>{hs("已有项目知识空间", false, false)}</span>
                     <div className="path-picker-row">
-                      <input readOnly value={projectDraft.knowledgeRootPath} placeholder="请选择包含原始资料库、概念库、实体库、摘要库等目录的知识空间" />
-                      <button className="secondary compact" onClick={pickExistingProjectKnowledgeBase} type="button"><BookOpen size={16} />选择并检查</button>
+                      <input readOnly value={projectDraft.knowledgeRootPath} placeholder={ht("请选择包含原始资料库、概念库、实体库、摘要库等目录的知识空间")} />
+                      <button className="secondary compact" onClick={pickExistingProjectKnowledgeBase} type="button"><BookOpen size={16} />{hs("选择并检查", false, false)}</button>
                     </div>
                     {projectKnowledgeAdoptionPreview && <div className={`notice ${projectKnowledgeAdoptionPreview.ok ? 'muted' : 'danger'}`}>
-                      <strong>{projectKnowledgeAdoptionPreview.ok ? '只读检查通过' : '暂不能接管'}</strong>
-                      <span>知识空间 ID：{projectKnowledgeAdoptionPreview.knowledgeSpaceId || '未识别'}；文件 {projectKnowledgeAdoptionPreview.inventory?.fileCount ?? 0} 份；旧绝对路径 {projectKnowledgeAdoptionPreview.absolutePathCount ?? 0} 处。</span>
+                      <strong>{projectKnowledgeAdoptionPreview.ok ? ht("只读检查通过") : ht("暂不能接管")}</strong>
+                      <span>{hs("知识空间 ID：", false, true)}{projectKnowledgeAdoptionPreview.knowledgeSpaceId || ht("未识别")}{hs("；文件", true, true)}{projectKnowledgeAdoptionPreview.inventory?.fileCount ?? 0} {hs("份；旧绝对路径", true, true)}{projectKnowledgeAdoptionPreview.absolutePathCount ?? 0} {hs("处。", true, false)}</span>
                       {projectKnowledgeAdoptionPreview.warnings?.map((warning) => <small key={warning}>{warning}</small>)}
-                      {projectKnowledgeAdoptionPreview.errors?.map((error) => <small key={error}>{error}</small>)}
+                      {projectKnowledgeAdoptionPreview.errors?.map((error) => <small key={error}>{ht(error)}</small>)}
                     </div>}
                   </div>
                 )}
                 {projectDraft.workspaceMode === 'managed' && (
                   <>
                 <label>
-                  项目工作空间模板
-                  <select
+                  {hs("项目工作空间模板", false, false)}<select
                     value={projectDraft.workspaceTemplateId}
                     onChange={(event) => {
                       const template = projectWorkspaceTemplateForUi(event.target.value);
@@ -19352,57 +19308,52 @@ ${JSON.stringify(items, null, 2)}
                     }}
                   >
                     {availableProjectWorkspaceTemplates.map((template) => (
-                      <option value={template.id} key={template.id}>{template.name}</option>
+                      <option value={template.id} key={template.id}>{projectWorkspaceTemplates.includes(template) ? ht(template.name) : template.name}</option>
                     ))}
                   </select>
                   <small className="inline-hint">{projectWorkspaceTemplateForUi(projectDraft.workspaceTemplateId).description}</small>
                 </label>
                 <label className="wide-field">
-                  工作空间文件夹
-                  <textarea
+                  {hs("工作空间文件夹", false, false)}<textarea
                     rows={4}
                     value={projectDraft.workspaceFoldersText}
                     onChange={(event) => setProjectDraft((current) => ({ ...current, workspaceFoldersText: event.target.value }))}
-                    placeholder="每行一个项目工作空间文件夹"
+                    placeholder={ht("每行一个项目工作空间文件夹")}
                   />
-                  <small className="inline-hint">这里的模板只影响“项目工作空间”。“项目知识空间”仍固定使用项目原始资料库、概念库、实体库、摘要库、问答精华库、综合汇总库等 LLM Wiki schema。</small>
+                  <small className="inline-hint">{hs("这里的模板只影响“项目工作空间”。“项目知识空间”仍固定使用项目原始资料库、概念库、实体库、摘要库、问答精华库、综合汇总库等 LLM Wiki schema。", false, false)}</small>
                 </label>
                 <label className="wide-field">
-                  知识加工策略
-                  <textarea rows={3} value={projectDraft.knowledgeStrategy} onChange={(event) => setProjectDraft((current) => ({ ...current, knowledgeStrategy: event.target.value }))} />
+                  {hs("知识加工策略", false, false)}<textarea rows={3} value={projectDraft.knowledgeStrategy} onChange={(event) => setProjectDraft((current) => ({ ...current, knowledgeStrategy: event.target.value }))} />
                 </label>
                 <label className="wide-field">
-                  成长与报告策略
-                  <textarea rows={3} value={projectDraft.growthStrategy} onChange={(event) => setProjectDraft((current) => ({ ...current, growthStrategy: event.target.value }))} />
+                  {hs("成长与报告策略", false, false)}<textarea rows={3} value={projectDraft.growthStrategy} onChange={(event) => setProjectDraft((current) => ({ ...current, growthStrategy: event.target.value }))} />
                 </label>
                 <label className="wide-field">
-                  预期成果（每行一项）
-                  <textarea rows={3} value={projectDraft.deliverablesText} onChange={(event) => setProjectDraft((current) => ({ ...current, deliverablesText: event.target.value }))} />
+                  {hs("预期成果（每行一项）", false, false)}<textarea rows={3} value={projectDraft.deliverablesText} onChange={(event) => setProjectDraft((current) => ({ ...current, deliverablesText: event.target.value }))} />
                 </label>
                 <div className="wide-field workspace-folder-preview">
-                  <span>创建预览 · {projectDraftFolderList.length} 个文件夹</span>
+                  <span>{hs("创建预览 ·", false, true)}{projectDraftFolderList.length} {hs("个文件夹", true, false)}</span>
                   <div className="chip-row">
                     {projectDraftFolderList.map((folder) => <em className="status-chip" key={folder}>{folder}</em>)}
-                    {projectDraftFolderList.length === 0 && <small className="inline-hint">未设置自定义文件夹。</small>}
+                    {projectDraftFolderList.length === 0 && <small className="inline-hint">{hs("未设置自定义文件夹。", false, false)}</small>}
                   </div>
                   {projectDraftFolderErrors.length > 0 && <small className="field-error">{projectDraftFolderErrors.join('；')}</small>}
                   <button className="secondary compact" type="button" onClick={() => {
                     const template = projectWorkspaceTemplateForUi(projectDraft.workspaceTemplateId);
                     setProjectDraft((current) => ({ ...current, workspaceFoldersText: projectWorkspaceFoldersText(template.folders) }));
-                  }}>恢复模板默认目录</button>
-                  <button className="secondary compact" type="button" onClick={saveProjectWorkspaceTemplate}>保存为我的目录方案</button>
+                  }}>{hs("恢复模板默认目录", false, false)}</button>
+                  <button className="secondary compact" type="button" onClick={saveProjectWorkspaceTemplate}>{hs("保存为我的目录方案", false, false)}</button>
                 </div>
                   </>
                 )}
                 <label>
-                  项目消化 Agent
-                  <select value={projectDraft.agentTool} onChange={(event) => setProjectDraft((current) => ({ ...current, agentTool: event.target.value as AgentToolId }))}>
-                    {agentToolOptions.map((tool) => <option value={tool.id} key={tool.id}>{tool.name}</option>)}
+                  {hs("项目消化 Agent", false, false)}<select value={projectDraft.agentTool} onChange={(event) => setProjectDraft((current) => ({ ...current, agentTool: event.target.value as AgentToolId }))}>
+                    {agentToolOptions.map((tool) => <option value={tool.id} key={tool.id}>{ht(tool.name)}</option>)}
                   </select>
-                  <small className="inline-hint">开始处理后，控制台会自动调用可用通道并持续扫描 Agent 输出、回执和知识更新；普通用户不需要复制或粘贴结果。</small>
+                  <small className="inline-hint">{hs("开始处理后，控制台会自动调用可用通道并持续扫描 Agent 输出、回执和知识更新；普通用户不需要复制或粘贴结果。", false, false)}</small>
                 </label>
                 <div className="wide-field">
-                  <span>绑定学生（可多选）</span>
+                  <span>{hs("绑定学生（可多选）", false, false)}</span>
                   <div className="student-checkbox-list compact">
                     {students.map((student) => (
                       <label className="student-checkbox" key={student.id}>
@@ -19410,25 +19361,23 @@ ${JSON.stringify(items, null, 2)}
                         <span>{student.name}</span>
                       </label>
                     ))}
-                    {students.length === 0 && <div className="empty-state compact">请先创建学生档案。</div>}
+                    {students.length === 0 && <div className="empty-state compact">{hs("请先创建学生档案。", false, false)}</div>}
                   </div>
-                  <small className="inline-hint">已选 {projectDraft.studentIds.length} 个学生；项目完成后可分别发布贡献到每个学生主档案。</small>
+                  <small className="inline-hint">{hs("已选", false, true)}{projectDraft.studentIds.length} {hs("个学生；项目完成后可分别发布贡献到每个学生主档案。", true, false)}</small>
                 </div>
               </div>
               <div className="actions">
                 <button className="primary" onClick={createLearningProject} disabled={projectDraftFolderErrors.length > 0 || (projectDraft.workspaceMode === 'linked' && !projectDraft.workspacePath) || (projectDraft.knowledgeMode === 'adopted' && !projectKnowledgeAdoptionPreview?.ok)}>
                   <Plus size={18} />
-                  创建学习项目
-                </button>
+                  {hs("创建学习项目", false, false)}</button>
                 <button className="secondary" onClick={() => void refreshProjects()}>
                   <RefreshCw size={18} />
-                  刷新项目
-                </button>
-                <button className="secondary" onClick={importLearningProject}><FileDown size={18} />导入项目包</button>
-                <button className="secondary" onClick={loadRemovedProjectRecords}><Archive size={18} />已删除项目</button>
+                  {hs("刷新项目", false, false)}</button>
+                <button className="secondary" onClick={importLearningProject}><FileDown size={18} />{hs("导入项目包", false, false)}</button>
+                <button className="secondary" onClick={loadRemovedProjectRecords}><Archive size={18} />{hs("已删除项目", false, false)}</button>
               </div>
               {removedProjects.length > 0 && <div className="download-list removed-project-list">
-                {removedProjects.map((item) => <div className="download-item" key={item.snapshotPath}><span><strong>{item.project.name}</strong><small>删除时间：{item.deletedAt || item.removedAt ? new Date(item.deletedAt || item.removedAt || '').toLocaleString('zh-CN') : '未知'}</small><small>文件保留位置：{item.project.projectRootPath}</small></span><button className="primary compact" onClick={() => restoreProjectRecord(item.snapshotPath)}>恢复项目</button></div>)}
+                {removedProjects.map((item) => <div className="download-item" key={item.snapshotPath}><span><strong>{item.project.name}</strong><small>{hs("删除时间：", false, true)}{item.deletedAt || item.removedAt ? new Date(item.deletedAt || item.removedAt || '').toLocaleString('zh-CN') : ht("未知")}</small><small>{hs("文件保留位置：", false, true)}{item.project.projectRootPath}</small></span><button className="primary compact" onClick={() => restoreProjectRecord(item.snapshotPath)}>{hs("恢复项目", false, false)}</button></div>)}
               </div>}
             </section>
 
@@ -19436,33 +19385,33 @@ ${JSON.stringify(items, null, 2)}
               <section className="projects-existing-only project-index-page">
                 <div className="project-index-toolbar">
                   <div className="project-student-filter">
-                    <label htmlFor="project-student-filter">按学生筛选</label>
-                    <select id="project-student-filter" aria-label="按学生筛选项目" value={projectStudentFilterId}
+                    <label htmlFor="project-student-filter">{hs("按学生筛选", false, false)}</label>
+                    <select id="project-student-filter" aria-label={ht("按学生筛选项目")} value={projectStudentFilterId}
                       onChange={(event) => setProjectStudentFilterId(event.target.value)}>
-                      <option value="all">全部学生与未绑定项目</option>
+                      <option value="all">{hs("全部学生与未绑定项目", false, false)}</option>
                       {students.map((student) => <option value={student.id} key={student.id}>{student.name}</option>)}
                     </select>
                   </div>
                   <div className="project-index-summary">
-                    <strong>{studentFilteredProjects.length} 个项目</strong>
-                    <span>{projectStudentFilterId === 'all' ? '显示全部项目' : `仅显示 ${students.find((student) => student.id === projectStudentFilterId)?.name || '所选学生'} 参与的项目`}</span>
+                    <strong>{studentFilteredProjects.length} {hs("个项目", true, false)}</strong>
+                    <span>{projectStudentFilterId === 'all' ? ht("显示全部项目") : hf("仅显示 {0} 参与的项目", [students.find((student) => student.id === projectStudentFilterId)?.name || ht("所选学生")])}</span>
                   </div>
-                  <button className="secondary compact" onClick={() => void refreshProjects()}><RefreshCw size={16} />刷新列表</button>
+                  <button className="secondary compact" onClick={() => void refreshProjects()}><RefreshCw size={16} />{hs("刷新列表", false, false)}</button>
                 </div>
                 <div className="project-index-grid">
                   {studentFilteredProjects.map((project) => (
                     <button className="project-index-card" key={project.id} onClick={() => openProjectDetail(project.id)}>
                       <span className="project-index-card-heading">
                         <strong>{project.name}</strong>
-                        <em>{projectStatusLabel(project.status)}</em>
+                        <em>{ht(projectStatusLabel(project.status))}</em>
                       </span>
                       <span>{project.type}</span>
-                      <small><UserRound size={14} />{project.studentNames?.join('、') || '未绑定学生'}</small>
-                      <small><Archive size={14} />原始资料 {project.dashboard?.rawMaterialCount || 0} · 待消化 {project.digestState?.pendingCount || 0} · 知识文件 {project.dashboard?.knowledgeCount || 0}</small>
-                      <span className="project-index-enter">进入项目详情 <ChevronRight size={16} /></span>
+                      <small><UserRound size={14} />{project.studentNames?.join('、') || ht("未绑定学生")}</small>
+                      <small><Archive size={14} />{hs("原始资料", false, true)}{project.dashboard?.rawMaterialCount || 0} {hs("· 待消化", true, true)}{project.digestState?.pendingCount || 0} {hs("· 知识文件", true, true)}{project.dashboard?.knowledgeCount || 0}</small>
+                      <span className="project-index-enter">{hs("进入项目详情", false, false)}<ChevronRight size={16} /></span>
                     </button>
                   ))}
-                  {studentFilteredProjects.length === 0 && <div className="empty-state project-index-empty">当前学生筛选下没有学习项目。</div>}
+                  {studentFilteredProjects.length === 0 && <div className="empty-state project-index-empty">{hs("当前学生筛选下没有学习项目。", false, false)}</div>}
                 </div>
               </section>
             ) : projectDetailTab === 'materials' ? (
@@ -19475,76 +19424,73 @@ ${JSON.stringify(items, null, 2)}
                       <div className="reader-actions">
                         <button className="secondary compact" onClick={() => setProjectEditOpen((open) => !open)}>
                           <Pencil size={15} />
-                          编辑项目
-                        </button>
+                          {hs("编辑项目", false, false)}</button>
                         <button className="secondary compact" onClick={duplicateSelectedProject}>
                           <Copy size={15} />
-                          复制项目
-                        </button>
-                        <button className="secondary compact" onClick={() => rebindSelectedProjectDirectory('root')} title="修改项目根目录逻辑绑定；不移动或删除原文件"><FolderOpen size={15} />更换项目根目录</button>
-                        {selectedProject.materialStorageMode !== 'workspace-v1' && <button className="secondary compact" onClick={() => rebindSelectedProjectDirectory('raw')} title="修改项目原始资料库逻辑绑定；不移动或删除原文件"><Archive size={15} />更换原始资料库</button>}
-                        <button className="secondary compact" onClick={relocateSelectedProjectWorkspace} title="修改该项目绑定的工作空间来源目录；不移动原文件或项目知识空间"><FolderOpen size={15} />更换工作空间</button>
-                        <button className="secondary compact" onClick={rebindSelectedProjectKnowledge} title="绑定本机已有项目知识空间；不移动工作空间或知识文件"><BookOpen size={15} />绑定知识空间</button>
-                        <button className="secondary compact" onClick={exportSelectedProject}><FileDown size={15} />导出项目</button>
+                          {hs("复制项目", false, false)}</button>
+                        <button className="secondary compact" onClick={() => rebindSelectedProjectDirectory('root')} title={ht("修改项目根目录逻辑绑定；不移动或删除原文件")}><FolderOpen size={15} />{hs("更换项目根目录", false, false)}</button>
+                        {selectedProject.materialStorageMode !== 'workspace-v1' && <button className="secondary compact" onClick={() => rebindSelectedProjectDirectory('raw')} title={ht("修改项目原始资料库逻辑绑定；不移动或删除原文件")}><Archive size={15} />{hs("更换原始资料库", false, false)}</button>}
+                        <button className="secondary compact" onClick={relocateSelectedProjectWorkspace} title={ht("修改该项目绑定的工作空间来源目录；不移动原文件或项目知识空间")}><FolderOpen size={15} />{hs("更换工作空间", false, false)}</button>
+                        <button className="secondary compact" onClick={rebindSelectedProjectKnowledge} title={ht("绑定本机已有项目知识空间；不移动工作空间或知识文件")}><BookOpen size={15} />{hs("绑定知识空间", false, false)}</button>
+                        <button className="secondary compact" onClick={exportSelectedProject}><FileDown size={15} />{hs("导出项目", false, false)}</button>
                         <button
                           className="primary compact"
                           onClick={() => void publishSelectedProjectToPeer()}
                           disabled={projectPublicationBusy}
-                          title="通过局域网优先、Tailscale 备用的内置直传，将项目原始资料和已确认知识发布给协作主机；不发送工作空间目录本身"
+                          title={ht("通过局域网优先、Tailscale 备用的内置直传，将项目原始资料和已确认知识发布给协作主机；不发送工作空间目录本身")}
                         >
                           <Share2 size={15} />
-                          {projectPublicationBusy ? '正在发布…' : '发布项目'}
+                          {projectPublicationBusy ? ht("正在发布…") : ht("发布项目")}
                         </button>
-                        <button className="danger-soft compact" onClick={deleteSelectedProject} title="从项目列表安全删除，物理文件保持不变并可恢复">
+                        <button className="danger-soft compact" onClick={deleteSelectedProject} title={ht("从项目列表安全删除，物理文件保持不变并可恢复")}>
                           <Trash2 size={15} />
-                          删除项目
-                        </button>
+                          {hs("删除项目", false, false)}</button>
                       </div>
                     </div>
-                    {projectPublicationMessage && <div className="notice project-publication-notice" role="status">{projectPublicationMessage}</div>}
+                    {projectPublicationMessage && <div className="notice project-publication-notice" role="status">{ht(projectPublicationMessage)}</div>}
                     {projectEditOpen && (
                       <section className="material-source-panel project-edit-panel project-order-edit">
                         <div className="mini-heading">
-                          <strong>编辑项目信息</strong>
-                          <span>只修改项目元数据；项目根目录、工作空间和知识空间的物理路径保持不变。</span>
+                          <strong>{hs("编辑项目信息", false, false)}</strong>
+                          <span>{hs("只修改项目元数据；项目根目录、工作空间和知识空间的物理路径保持不变。", false, false)}</span>
                         </div>
                         <div className="form-grid compact-grid">
-                          <label>项目名称<input value={projectEditDraft.name} onChange={(event) => setProjectEditDraft((current) => ({ ...current, name: event.target.value }))} /></label>
-                          <label>项目类型<input value={projectEditDraft.type} onChange={(event) => setProjectEditDraft((current) => ({ ...current, type: event.target.value }))} /></label>
-                          <label className="wide-field">项目说明<textarea rows={2} value={projectEditDraft.description} onChange={(event) => setProjectEditDraft((current) => ({ ...current, description: event.target.value }))} /></label>
-                          <label className="wide-field">项目目标<textarea rows={2} value={projectEditDraft.objective} onChange={(event) => setProjectEditDraft((current) => ({ ...current, objective: event.target.value }))} /></label>
-                          <label className="wide-field">知识策略<textarea rows={2} value={projectEditDraft.knowledgeStrategy} onChange={(event) => setProjectEditDraft((current) => ({ ...current, knowledgeStrategy: event.target.value }))} /></label>
-                          <label className="wide-field">成长策略<textarea rows={2} value={projectEditDraft.growthStrategy} onChange={(event) => setProjectEditDraft((current) => ({ ...current, growthStrategy: event.target.value }))} /></label>
+                          <label>{hs("项目名称", false, false)}<input value={projectEditDraft.name} onChange={(event) => setProjectEditDraft((current) => ({ ...current, name: event.target.value }))} /></label>
+                          <label>{hs("项目类型", false, false)}<input value={projectEditDraft.type} onChange={(event) => setProjectEditDraft((current) => ({ ...current, type: event.target.value }))} /></label>
+                          <label className="wide-field">{hs("项目说明", false, false)}<textarea rows={2} value={projectEditDraft.description} onChange={(event) => setProjectEditDraft((current) => ({ ...current, description: event.target.value }))} /></label>
+                          <label className="wide-field">{hs("项目目标", false, false)}<textarea rows={2} value={projectEditDraft.objective} onChange={(event) => setProjectEditDraft((current) => ({ ...current, objective: event.target.value }))} /></label>
+                          <label className="wide-field">{hs("知识策略", false, false)}<textarea rows={2} value={projectEditDraft.knowledgeStrategy} onChange={(event) => setProjectEditDraft((current) => ({ ...current, knowledgeStrategy: event.target.value }))} /></label>
+                          <label className="wide-field">{hs("成长策略", false, false)}<textarea rows={2} value={projectEditDraft.growthStrategy} onChange={(event) => setProjectEditDraft((current) => ({ ...current, growthStrategy: event.target.value }))} /></label>
                         </div>
                         <div className="actions compact-actions">
-                          <button className="primary compact" onClick={saveSelectedProjectMetadata}><CheckCircle2 size={16} />保存项目信息</button>
-                          <button className="secondary compact" onClick={() => setProjectEditOpen(false)}>取消</button>
+                          <button className="primary compact" onClick={saveSelectedProjectMetadata}><CheckCircle2 size={16} />{hs("保存项目信息", false, false)}</button>
+                          <button className="secondary compact" onClick={() => setProjectEditOpen(false)}>{hs("取消", false, false)}</button>
                         </div>
                       </section>
                     )}
                     <section className="project-overview-panel">
                       <div className="mini-heading compact-heading">
-                        <strong>项目概况</strong>
-                        <span>先确认项目路径、参与学生和当前状态，再按下方流程逐步处理。</span>
+                        <strong>{hs("项目概况", false, false)}</strong>
+                        <span>{hs("先确认项目路径、参与学生和当前状态，再按下方流程逐步处理。", false, false)}</span>
                       </div>
                       <div className="archive-grid">
-                        <InfoPanel icon={<FolderOpen />} title="项目根目录" value={selectedProject.projectRootPath} actionLabel="打开文件夹" onClick={() => openSelectedProjectSpace('root')} />
-                        <InfoPanel icon={<FolderOpen />} title="项目工作空间" value={selectedProject.workspacePath} actionLabel="打开文件夹" onClick={() => openSelectedProjectSpace('workspace')} />
-                        <InfoPanel icon={<Archive />} title="项目原始资料库" value={selectedProject.rawPath} actionLabel="打开文件夹" onClick={() => openSelectedProjectSpace('raw')} />
-                        <InfoPanel icon={<ListChecks />} title="项目状态" value={projectStatusLabel(selectedProject.status)} />
-                        <InfoPanel icon={<UserRound />} title="绑定学生" value={selectedProject.studentNames?.join('、') || '未绑定'} />
-                        <InfoPanel icon={<Clock3 />} title="最近更新" value={selectedProject.updatedAt ? new Date(selectedProject.updatedAt).toLocaleString('zh-CN') : '暂无记录'} />
+                        <InfoPanel icon={<FolderOpen />} title={ht("项目根目录")} value={selectedProject.projectRootPath} actionLabel={ht("打开文件夹")} onClick={() => openSelectedProjectSpace('root')} />
+                        <InfoPanel icon={<FolderOpen />} title={ht("项目工作空间")} value={selectedProject.workspacePath} actionLabel={ht("打开文件夹")} onClick={() => openSelectedProjectSpace('workspace')} />
+                        <InfoPanel icon={<Archive />} title={ht("项目原始资料库")} value={selectedProject.rawPath} actionLabel={ht("打开文件夹")} onClick={() => openSelectedProjectSpace('raw')} />
+                        <InfoPanel icon={<ListChecks />} title={ht("项目状态")} value={projectStatusLabel(selectedProject.status)} />
+                        <InfoPanel icon={<UserRound />} title={ht("绑定学生")} value={selectedProject.studentNames?.join('、') || ht("未绑定")} />
+                        <InfoPanel icon={<Clock3 />} title={ht("最近更新")} value={selectedProject.updatedAt ? new Date(selectedProject.updatedAt).toLocaleString('zh-CN') : ht("暂无记录")} />
                       </div>
                     </section>
                     <section className="material-source-panel project-knowledge-browser-panel">
                       <div className="mini-heading">
-                        <strong>查看项目知识空间</strong>
-                        <span>按知识类别浏览 Agent 已沉淀的 Markdown，阅读器不会修改原文件。</span>
+                        <strong>{hs("查看项目知识空间", false, false)}</strong>
+                        <span>{hs("按知识类别浏览 Agent 已沉淀的 Markdown，阅读器不会修改原文件。", false, false)}</span>
                       </div>
                       <div className="actions compact-actions">
-                        <button className="secondary compact" onClick={() => refreshProjectKnowledgeBrowser()}><RefreshCw size={16} />刷新知识</button>
-                        <button className="secondary compact" onClick={() => openSelectedProjectSpace('knowledge')}><FolderOpen size={16} />打开知识空间目录</button>
-                        {isWindows && <button className="secondary compact" disabled={!windowsLicenseActive || selectedProject.status === 'sealed'} onClick={() => void openKnowledgeObsidian('project')}><BookOpen size={16} />打开Obsidian查看</button>}
+                        <button className="secondary compact" onClick={() => refreshProjectKnowledgeBrowser()}><RefreshCw size={16} />{hs("刷新知识", false, false)}</button>
+                        <button className="secondary compact" onClick={() => openSelectedProjectSpace('knowledge')}><FolderOpen size={16} />{hs("打开知识空间目录", false, false)}</button>
+                        {isWindows && <button className="secondary compact" disabled={!windowsLicenseActive || selectedProject.status === 'sealed'} onClick={() => void openKnowledgeObsidian('project')}><BookOpen size={16} />{hs("打开Obsidian查看", false, false)}</button>}
                       </div>
                       <div className="category-tabs project-knowledge-tabs">
                         {projectKnowledgeCategories.map((category) => (
@@ -19560,7 +19506,7 @@ ${JSON.stringify(items, null, 2)}
                               setProjectKnowledgeContent('');
                             }}
                           >
-                            {category.label}
+                            {ht(category.label)}
                             <small>{category.id === 'all' ? projectKnowledgeFiles.length : projectKnowledgeFiles.filter((file) => file.category === category.id).length}</small>
                           </button>
                         ))}
@@ -19571,122 +19517,120 @@ ${JSON.stringify(items, null, 2)}
                             <button className={selectedProjectKnowledgeFileId === file.id ? 'markdown-item active' : 'markdown-item'} key={file.id} onClick={() => openProjectKnowledgeDocument(file)}>
                               <strong>{file.name}</strong>
                               <span>{file.path}</span>
-                              {file.modified && <small>更新：{new Date(file.modified).toLocaleString('zh-CN')}</small>}
+                              {file.modified && <small>{hs("更新：", false, true)}{new Date(file.modified).toLocaleString('zh-CN')}</small>}
                             </button>
                           ))}
-                          {filteredProjectKnowledgeFiles.length === 0 && <div className="empty-state compact">该分类下暂无 Markdown 知识文档。</div>}
+                          {filteredProjectKnowledgeFiles.length === 0 && <div className="empty-state compact">{hs("该分类下暂无 Markdown 知识文档。", false, false)}</div>}
                         </aside>
                         <div className="project-knowledge-reader">
                           <div className="reader-toolbar">
-                            <span>{filteredProjectKnowledgeFiles.find((file) => file.id === selectedProjectKnowledgeFileId)?.name || '项目知识阅读器'}</span>
+                            <span>{filteredProjectKnowledgeFiles.find((file) => file.id === selectedProjectKnowledgeFileId)?.name || ht("项目知识阅读器")}</span>
                             <button className="secondary compact" disabled={!selectedProjectKnowledgeFileId || !selectedStudent} onClick={() => void openKnowledgeTimeline(selectedProjectKnowledgeFileId)}>
-                              <Clock3 size={15} />学习时间线来源
-                            </button>
+                              <Clock3 size={15} />{hs("学习时间线来源", false, false)}</button>
                             <button className="secondary compact" disabled={!projectKnowledgeContent} onClick={() => setProjectKnowledgeViewMode(projectKnowledgeViewMode === 'rendered' ? 'source' : 'rendered')}>
-                              {projectKnowledgeViewMode === 'rendered' ? '查看原文' : '阅读模式'}
+                              {projectKnowledgeViewMode === 'rendered' ? ht("查看原文") : ht("阅读模式")}
                             </button>
                           </div>
-                          {currentProjectKnowledgeRead?.provenance && <section className="notice muted" aria-label="项目知识固定来源">
-                            <strong>原文依据（固定版本）</strong>
-                            <p>{currentProjectKnowledgeRead.message}</p>
+                          {currentProjectKnowledgeRead?.provenance && <section className="notice muted" aria-label={ht("项目知识固定来源")}>
+                            <strong>{hs("原文依据（固定版本）", false, false)}</strong>
+                            <p>{ht(currentProjectKnowledgeRead.message)}</p>
                             {(currentProjectKnowledgeRead.sources || []).map((source, index) => <div className="actions compact-actions" key={`${source.materialId || 'restricted'}:${source.version || index}`}>
-                              <span>{source.name}{source.version ? ` · 引用 v${source.version}` : ''}
-                                {source.status === 'updated' ? ` · 当前已更新至 v${source.currentVersion}` : source.status === 'withdrawn' ? ' · 已撤回采用，历史引用待复核' : source.status === 'missing' ? ' · 来源版本未登记' : ''}</span>
+                              <span>{source.name}{source.version ? hf(" · 引用 v{0}", [source.version]) : ''}
+                                {source.status === 'updated' ? hf(" · 当前已更新至 v{0}", [source.currentVersion]) : source.status === 'withdrawn' ? ht(" · 已撤回采用，历史引用待复核") : source.status === 'missing' ? ht(" · 来源版本未登记") : ''}</span>
                               {source.exportAllowed && <button className="secondary compact" disabled={projectKnowledgeExportBusy || !bridge()?.exportProjectKnowledgeSource}
-                                onClick={() => void exportProjectKnowledgeSource(source)}>导出并查看引用版本</button>}
+                                onClick={() => void exportProjectKnowledgeSource(source)}>{hs("导出并查看引用版本", false, false)}</button>}
                             </div>)}
-                            {currentProjectKnowledgeRead.provenance === 'linked' && <small>原文是否仍可读取会在导出时核验；导出的是副本，修改不会自动回传。历史版本缺失时不会打开最新版本代替。</small>}
+                            {currentProjectKnowledgeRead.provenance === 'linked' && <small>{hs("原文是否仍可读取会在导出时核验；导出的是副本，修改不会自动回传。历史版本缺失时不会打开最新版本代替。", false, false)}</small>}
                           </section>}
                           {projectKnowledgeContent && currentProjectKnowledgeRead ? (
                             projectKnowledgeViewMode === 'rendered' ? <MarkdownView content={projectKnowledgeContent} /> : <pre className="markdown-raw">{projectKnowledgeContent}</pre>
-                          ) : <div className="empty-state">从左侧选择概念、实体、摘要、问答精华或综合汇总文档。</div>}
+                          ) : <div className="empty-state">{hs("从左侧选择概念、实体、摘要、问答精华或综合汇总文档。", false, false)}</div>}
                         </div>
                       </div>
-                      {projectKnowledgeBrowserMessage && <div className="notice muted">{projectKnowledgeBrowserMessage}</div>}
+                      {projectKnowledgeBrowserMessage && <div className="notice muted">{ht(projectKnowledgeBrowserMessage)}</div>}
                     </section>
                     {selectedProject.status === 'sealed' && (
-                      <div className="notice muted project-sealed-notice">项目已封存并进入只读状态。恢复为“进行中”后才能修改资料、绑定、知识和归档内容。{selectedProject.sealedSnapshotPath ? ` 快照：${selectedProject.sealedSnapshotPath}` : ''}</div>
+                      <div className="notice muted project-sealed-notice">{hs("项目已封存并进入只读状态。恢复为“进行中”后才能修改资料、绑定、知识和归档内容。", false, true)}{selectedProject.sealedSnapshotPath ? hf(" 快照：{0}", [selectedProject.sealedSnapshotPath]) : ''}</div>
                     )}
                     {selectedProjectDigestState.message && (
                       <div className="notice muted project-digest-notice">
-                        项目消化：{selectedProjectDigestState.message}
-                        {selectedProjectDigestState.lastDigestAt ? ` 最近完成：${new Date(selectedProjectDigestState.lastDigestAt).toLocaleString('zh-CN')}` : ''}
-                        {selectedProjectDigestState.digestSubmittedAt ? ` 提交时间：${new Date(selectedProjectDigestState.digestSubmittedAt).toLocaleString('zh-CN')}` : ''}
+                        {hs("项目消化：", false, true)}{ht(selectedProjectDigestState.message)}
+                        {selectedProjectDigestState.lastDigestAt ? hf(" 最近完成：{0}", [new Date(selectedProjectDigestState.lastDigestAt).toLocaleString('zh-CN')]) : ''}
+                        {selectedProjectDigestState.digestSubmittedAt ? hf(" 提交时间：{0}", [new Date(selectedProjectDigestState.digestSubmittedAt).toLocaleString('zh-CN')]) : ''}
                       </div>
                     )}
                     {selectedProjectNextStep && (
                       <section className="project-next-step" aria-live="polite">
                         <div>
-                          <span>系统建议下一步</span>
+                          <span>{hs("系统建议下一步", false, false)}</span>
                           <strong>{selectedProjectNextStep.title}</strong>
-                          <small>{selectedProjectNextStep.detail}</small>
+                          <small>{ht(selectedProjectNextStep.detail)}</small>
                         </div>
                         <button className="primary workflow-action next" onClick={runSelectedProjectNextStep}>
                           {selectedProjectNextStep.action === 'complete' ? <CheckCircle2 size={18} /> : <ChevronRight size={18} />}
-                          {selectedProjectNextStep.action === 'add' ? '扫描新增资料' : selectedProjectNextStep.action === 'digest' ? '开始知识消化' : '继续处理'}
+                          {selectedProjectNextStep.action === 'add' ? ht("扫描新增资料") : selectedProjectNextStep.action === 'digest' ? ht("开始知识消化") : ht("继续处理")}
                         </button>
                       </section>
                     )}
                     {projectUnifiedReview && (
-                      <section className="project-unified-review" aria-label="项目统一审核包">
+                      <section className="project-unified-review" aria-label={ht("项目统一审核包")}>
                         <div>
-                          <strong>自动处理与异常清单</strong>
-                          <span>{projectUnifiedReview.message}</span>
+                          <strong>{hs("自动处理与异常清单", false, false)}</strong>
+                          <span>{ht(projectUnifiedReview.message)}</span>
                         </div>
                         <div className="project-review-summary">
-                          <span>待系统自动处理 <b>{projectUnifiedReview.ready.count}</b></span>
-                          <span>需要关注 <b>{projectUnifiedReview.attention.count}</b></span>
-                          <span>待消化 <b>{projectUnifiedReview.pendingDigest}</b></span>
+                          <span>{hs("待系统自动处理", false, false)}<b>{projectUnifiedReview.ready.count}</b></span>
+                          <span>{hs("需要关注", false, false)}<b>{projectUnifiedReview.attention.count}</b></span>
+                          <span>{hs("待消化", false, false)}<b>{projectUnifiedReview.pendingDigest}</b></span>
                         </div>
-                        <small>{projectUnifiedReview.attention.count > 0 ? '低风险资料和知识已自动处理；这里只保留冲突、来源缺失、低置信度或个人归属不明确的项目。' : '本批低风险资料和知识已全部自动处理，无需人工确认。'}</small>
+                        <small>{projectUnifiedReview.attention.count > 0 ? ht("低风险资料和知识已自动处理；这里只保留冲突、来源缺失、低置信度或个人归属不明确的项目。") : ht("本批低风险资料和知识已全部自动处理，无需人工确认。")}</small>
                       </section>
                     )}
-                    <nav className="project-flow-nav" aria-label="学习项目工作流">
+                    <nav className="project-flow-nav" aria-label={ht("学习项目工作流")}>
                       {selectedProjectWorkflowSteps.map((step, index) => (
                         <button type="button" className={`project-flow-step ${(selectedProjectNextStep?.target === step.target || (selectedProjectNextStep?.target === 'knowledge' && step.target === 'digest')) ? 'recommended' : ''} ${index < Math.max(0, selectedProjectWorkflowSteps.findIndex((item) => item.target === (selectedProjectNextStep?.target === 'knowledge' ? 'digest' : selectedProjectNextStep?.target))) ? 'done' : ''}`} key={step.title} onClick={() => focusSelectedProjectWorkflowStage(step.target)} aria-current={(selectedProjectNextStep?.target === step.target || (selectedProjectNextStep?.target === 'knowledge' && step.target === 'digest')) ? 'step' : undefined}>
                           <span className="workflow-index">{index + 1}</span>
-                          <span><strong>{step.title}</strong><em>{step.value}</em><small>{step.detail}</small></span>
+                          <span><strong>{step.title}</strong><em>{step.value}</em><small>{ht(step.detail)}</small></span>
                           <ChevronRight size={17} />
                         </button>
                       ))}
                     </nav>
                     <section className={`material-source-panel project-workspace-panel ${projectAuditLocateTarget?.target === 'workspace' ? 'audit-locate-highlight' : ''}`} data-project-action-target="workspace" tabIndex={-1}>
                       <div className="mini-heading">
-                        <strong>1. 工作空间与资料入口</strong>
-                        <span>{selectedProject.materialStorageMode === 'workspace-v1' ? '在工作空间保存或创建项目文件；扫描会原位登记，明确采用的资料进入知识消化队列。' : '在工作空间开展项目，扫描候选资料；确认价值明确的核心文件也可以直接进入项目原始资料库。'}</span>
+                        <strong>{hs("1. 工作空间与资料入口", false, false)}</strong>
+                        <span>{selectedProject.materialStorageMode === 'workspace-v1' ? ht("在工作空间保存或创建项目文件；扫描会原位登记，明确采用的资料进入知识消化队列。") : ht("在工作空间开展项目，扫描候选资料；确认价值明确的核心文件也可以直接进入项目原始资料库。")}</span>
                       </div>
                       <div className="actions compact-actions project-workspace-actions">
-                        <button className="secondary compact" onClick={() => openSelectedProjectSpace('workspace')}><FolderOpen size={16} />打开项目工作空间</button>
-                        <button className="secondary compact" onClick={() => openSelectedProjectSpace('knowledge')}><BookOpen size={16} />打开项目知识空间</button>
-                        <button className={selectedProjectNextStep?.target === 'workspace' ? 'primary compact workflow-action next' : 'primary compact workflow-action optional'} onClick={() => setProjectMaterialEntryOpen((current) => !current)}><FileDown size={16} />添加资料</button>
-                        <button className="secondary compact" onClick={() => setActiveSection('conversation')}><MessageCircle size={16} />从对话资料箱添加</button>
+                        <button className="secondary compact" onClick={() => openSelectedProjectSpace('workspace')}><FolderOpen size={16} />{hs("打开项目工作空间", false, false)}</button>
+                        <button className="secondary compact" onClick={() => openSelectedProjectSpace('knowledge')}><BookOpen size={16} />{hs("打开项目知识空间", false, false)}</button>
+                        <button className={selectedProjectNextStep?.target === 'workspace' ? 'primary compact workflow-action next' : 'primary compact workflow-action optional'} onClick={() => setProjectMaterialEntryOpen((current) => !current)}><FileDown size={16} />{hs("添加资料", false, false)}</button>
+                        <button className="secondary compact" onClick={() => setActiveSection('conversation')}><MessageCircle size={16} />{hs("从对话资料箱添加", false, false)}</button>
                       </div>
-                      {projectStageFeedback.workspace && <div className="project-stage-feedback" role="status"><span>{projectStageFeedback.workspace}</span><button className="secondary compact" onClick={() => focusSelectedProjectWorkflowStage('assets')}>查看暂存资料</button></div>}
+                      {projectStageFeedback.workspace && <div className="project-stage-feedback" role="status"><span>{projectStageFeedback.workspace}</span><button className="secondary compact" onClick={() => focusSelectedProjectWorkflowStage('assets')}>{hs("查看暂存资料", false, false)}</button></div>}
                       {projectMaterialEntryOpen && (
                         <div className="project-material-entry-menu">
-                          <button className="secondary" onClick={() => void importFilesToProjectStaging()} disabled={Boolean(projectBusyAction)}><Inbox size={18} /><span><strong>{projectBusyAction === 'import-staging' ? '正在添加…' : selectedProject.materialStorageMode === 'workspace-v1' ? '添加并稍后整理' : '添加到研究暂存'}</strong><small>论文、网页、截图、草稿等先评估再采用</small></span></button>
-                          <button className="secondary" onClick={() => void importRawFilesToProject()} disabled={Boolean(projectBusyAction)}><Archive size={18} /><span><strong>{projectBusyAction === 'import-raw' ? '正在添加资料…' : '核心资料直接采用'}</strong><small>官方文件、原始数据、教师反馈和最终成果</small></span></button>
-                          <button className="secondary" onClick={() => { setProjectMaterialEntryOpen(false); document.querySelector('.project-asset-center-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}><FolderOpen size={18} /><span><strong>复用已有正式资产</strong><small>从文件资产中心加入，不重复保存</small></span></button>
+                          <button className="secondary" onClick={() => void importFilesToProjectStaging()} disabled={Boolean(projectBusyAction)}><Inbox size={18} /><span><strong>{projectBusyAction === 'import-staging' ? ht("正在添加…") : selectedProject.materialStorageMode === 'workspace-v1' ? ht("添加并稍后整理") : ht("添加到研究暂存")}</strong><small>{hs("论文、网页、截图、草稿等先评估再采用", false, false)}</small></span></button>
+                          <button className="secondary" onClick={() => void importRawFilesToProject()} disabled={Boolean(projectBusyAction)}><Archive size={18} /><span><strong>{projectBusyAction === 'import-raw' ? ht("正在添加资料…") : ht("核心资料直接采用")}</strong><small>{hs("官方文件、原始数据、教师反馈和最终成果", false, false)}</small></span></button>
+                          <button className="secondary" onClick={() => { setProjectMaterialEntryOpen(false); document.querySelector('.project-asset-center-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}><FolderOpen size={18} /><span><strong>{hs("复用已有正式资产", false, false)}</strong><small>{hs("从文件资产中心加入，不重复保存", false, false)}</small></span></button>
                         </div>
                       )}
                       <details className="project-advanced-tools">
-                        <summary>工作空间扫描与模板设置</summary>
+                        <summary>{hs("工作空间扫描与模板设置", false, false)}</summary>
                         <div className="actions compact-actions">
-                          <button className="secondary compact" onClick={() => void scanSelectedProjectWorkspace()} disabled={selectedProject.status === 'sealed' || projectBusyAction === 'scan-workspace'}><RefreshCw size={16} />{projectBusyAction === 'scan-workspace' ? `正在扫描 ${projectWorkspaceScanProgress?.percent ?? 0}%` : selectedProject.materialStorageMode === 'workspace-v1' && (selectedProject.workspaceScanCursor || selectedProject.legacyStagingScanCursor) ? '继续扫描剩余资料' : '扫描工作空间资料'}</button>
-                          {selectedProject.materialStorageMode === 'workspace-v1' && (selectedProject.workspaceScanCursor || selectedProject.legacyStagingScanCursor) && <button className="secondary compact" onClick={() => void scanSelectedProjectWorkspace(selectedProject.id, true)} disabled={Boolean(projectBusyAction)}>从头重新扫描</button>}
-                          {projectBusyAction === 'scan-workspace' && <button className="danger compact" onClick={() => void cancelSelectedProjectWorkspaceScan()}>取消扫描</button>}
-                          {selectedProject.materialStorageMode === 'workspace-v1' && selectedProject.workspaceScanCoverage === 'partial' && <span className="inline-hint">本轮仅完成 {selectedProject.workspaceScanPageCount || 1} 页，目录尚未枚举到底。</span>}
-                          {selectedProject.materialStorageMode === 'workspace-v1' && selectedProject.legacyStagingScanCoverage === 'partial' && <span className="inline-hint">旧研究暂存目录仍有未接管文件，可继续扫描；原件不会搬移。</span>}
-                          {selectedProject.materialStorageMode === 'workspace-v1' && selectedProject.legacyStagingScanCoverage === 'incomplete' && <span className="inline-hint">旧研究暂存目录有不可读或变化中的来源，覆盖不完整，请稍后重新扫描。</span>}
-                          {selectedProject.materialStorageMode === 'workspace-v1' && selectedProject.workspaceScanCoverage === 'incomplete' && <span className="inline-hint">上次扫描有不可读或变化中的来源，覆盖不完整，请稍后重新扫描。</span>}
-                          {selectedProject.workspaceRebindHistory?.some((item: { status?: string }) => item.status === 'active') && <button className="secondary compact" onClick={rollbackSelectedProjectWorkspace}>回滚工作空间绑定</button>}
+                          <button className="secondary compact" onClick={() => void scanSelectedProjectWorkspace()} disabled={selectedProject.status === 'sealed' || projectBusyAction === 'scan-workspace'}><RefreshCw size={16} />{projectBusyAction === 'scan-workspace' ? hf("正在扫描 {0}%", [projectWorkspaceScanProgress?.percent ?? 0]) : selectedProject.materialStorageMode === 'workspace-v1' && (selectedProject.workspaceScanCursor || selectedProject.legacyStagingScanCursor) ? ht("继续扫描剩余资料") : ht("扫描工作空间资料")}</button>
+                          {selectedProject.materialStorageMode === 'workspace-v1' && (selectedProject.workspaceScanCursor || selectedProject.legacyStagingScanCursor) && <button className="secondary compact" onClick={() => void scanSelectedProjectWorkspace(selectedProject.id, true)} disabled={Boolean(projectBusyAction)}>{hs("从头重新扫描", false, false)}</button>}
+                          {projectBusyAction === 'scan-workspace' && <button className="danger compact" onClick={() => void cancelSelectedProjectWorkspaceScan()}>{hs("取消扫描", false, false)}</button>}
+                          {selectedProject.materialStorageMode === 'workspace-v1' && selectedProject.workspaceScanCoverage === 'partial' && <span className="inline-hint">{hs("本轮仅完成", false, true)}{selectedProject.workspaceScanPageCount || 1} {hs("页，目录尚未枚举到底。", true, false)}</span>}
+                          {selectedProject.materialStorageMode === 'workspace-v1' && selectedProject.legacyStagingScanCoverage === 'partial' && <span className="inline-hint">{hs("旧研究暂存目录仍有未接管文件，可继续扫描；原件不会搬移。", false, false)}</span>}
+                          {selectedProject.materialStorageMode === 'workspace-v1' && selectedProject.legacyStagingScanCoverage === 'incomplete' && <span className="inline-hint">{hs("旧研究暂存目录有不可读或变化中的来源，覆盖不完整，请稍后重新扫描。", false, false)}</span>}
+                          {selectedProject.materialStorageMode === 'workspace-v1' && selectedProject.workspaceScanCoverage === 'incomplete' && <span className="inline-hint">{hs("上次扫描有不可读或变化中的来源，覆盖不完整，请稍后重新扫描。", false, false)}</span>}
+                          {selectedProject.workspaceRebindHistory?.some((item: { status?: string }) => item.status === 'active') && <button className="secondary compact" onClick={rollbackSelectedProjectWorkspace}>{hs("回滚工作空间绑定", false, false)}</button>}
                         </div>
-                        {projectWorkspaceScanProgress?.projectId === selectedProject.id && projectBusyAction === 'scan-workspace' && <div className="project-scan-progress"><progress max="100" value={projectWorkspaceScanProgress.percent ?? 0} /><span>{projectWorkspaceScanProgress.message || '正在扫描...'}</span></div>}
-                      <div className="stage-subheading"><strong>工作空间目录模板</strong><span>模板只补建人工工作目录，不改变项目知识空间的 LLM Wiki schema。</span></div>
+                        {projectWorkspaceScanProgress?.projectId === selectedProject.id && projectBusyAction === 'scan-workspace' && <div className="project-scan-progress"><progress max="100" value={projectWorkspaceScanProgress.percent ?? 0} /><span>{ht(projectWorkspaceScanProgress.message) || ht("正在扫描...")}</span></div>}
+                      <div className="stage-subheading"><strong>{hs("工作空间目录模板", false, false)}</strong><span>{hs("模板只补建人工工作目录，不改变项目知识空间的 LLM Wiki schema。", false, false)}</span></div>
                       <div className="form-grid compact-grid">
                         <label>
-                          模板
-                          <select
+                          {hs("模板", false, false)}<select
                             value={projectWorkspaceTemplateEdit.templateId}
                             onChange={(event) => {
                               const template = projectWorkspaceTemplateForUi(event.target.value);
@@ -19697,48 +19641,45 @@ ${JSON.stringify(items, null, 2)}
                             }}
                           >
                             {availableProjectWorkspaceTemplates.map((template) => (
-                              <option value={template.id} key={template.id}>{template.name}</option>
+                              <option value={template.id} key={template.id}>{projectWorkspaceTemplates.includes(template) ? ht(template.name) : template.name}</option>
                             ))}
                           </select>
                           <small className="inline-hint">{projectWorkspaceTemplateForUi(projectWorkspaceTemplateEdit.templateId).description}</small>
                         </label>
                         <label className="wide-field">
-                          工作空间文件夹
-                          <textarea
+                          {hs("工作空间文件夹", false, false)}<textarea
                             rows={4}
                             value={projectWorkspaceTemplateEdit.foldersText}
                             onChange={(event) => setProjectWorkspaceTemplateEdit((current) => ({ ...current, foldersText: event.target.value }))}
-                            placeholder="每行一个项目工作空间文件夹"
+                            placeholder={ht("每行一个项目工作空间文件夹")}
                           />
                           <small className="inline-hint">
-                            {selectedProject.materialStorageMode === 'workspace-v1' ? '待整理是资料状态，不另建暂存文件副本；旧研究暂存目录只用于兼容接管。' : `系统会自动保留“研究暂存”作为独立暂存层；这里的文件夹会创建在 ${selectedProject.workspacePath} 下。`}
+                            {selectedProject.materialStorageMode === 'workspace-v1' ? ht("待整理是资料状态，不另建暂存文件副本；旧研究暂存目录只用于兼容接管。") : hf("系统会自动保留“研究暂存”作为独立暂存层；这里的文件夹会创建在 {0} 下。", [selectedProject.workspacePath])}
                           </small>
                         </label>
                       </div>
                       <div className="actions compact-actions">
                         <button className="secondary compact" onClick={applySelectedProjectWorkspaceTemplate} disabled={selectedProject.status === 'sealed' || selectedProject.workspaceMode === 'linked'}>
                           <FolderOpen size={16} />
-                          应用到项目工作空间
-                        </button>
-                        {selectedProject.workspaceMode === 'linked' && <span className="inline-hint">该项目原地绑定已有文件夹，不自动补建模板目录。</span>}
+                          {hs("应用到项目工作空间", false, false)}</button>
+                        {selectedProject.workspaceMode === 'linked' && <span className="inline-hint">{hs("该项目原地绑定已有文件夹，不自动补建模板目录。", false, false)}</span>}
                       </div>
                       <div className="template-v2-summary">
-                        <div><strong>知识加工策略</strong><span>{selectedProject.knowledgeStrategy || selectedProjectWorkspaceTemplate.knowledgeStrategy}</span></div>
-                        <div><strong>成长与报告策略</strong><span>{selectedProject.growthStrategy || selectedProjectWorkspaceTemplate.growthStrategy}</span></div>
-                        <div><strong>预期成果</strong><span>{(selectedProject.deliverables?.length ? selectedProject.deliverables : selectedProjectWorkspaceTemplate.deliverables).join('、')}</span></div>
+                        <div><strong>{hs("知识加工策略", false, false)}</strong><span>{selectedProject.knowledgeStrategy || selectedProjectWorkspaceTemplate.knowledgeStrategy}</span></div>
+                        <div><strong>{hs("成长与报告策略", false, false)}</strong><span>{selectedProject.growthStrategy || selectedProjectWorkspaceTemplate.growthStrategy}</span></div>
+                        <div><strong>{hs("预期成果", false, false)}</strong><span>{(selectedProject.deliverables?.length ? selectedProject.deliverables : selectedProjectWorkspaceTemplate.deliverables).join('、')}</span></div>
                       </div>
                       </details>
                     </section>
                     {(promotionConflicts.length > 0 || promotionRuns.length > 0) && (
                       <div className="notice muted project-promotion-notice">
-                        贡献审计：冲突提醒 {promotionConflicts.length} 条，执行记录 {promotionRuns.length} 条。重复发布前建议先核对冲突目标文件。
-                      </div>
+                        {hs("贡献审计：冲突提醒", false, true)}{promotionConflicts.length} {hs("条，执行记录", true, true)}{promotionRuns.length} {hs("条。重复发布前建议先核对冲突目标文件。", true, false)}</div>
                     )}
                     {promotionRuns.length > 0 && (
                       <section className="material-source-panel project-promotion-runs">
                         <div className="mini-heading compact-heading">
-                          <strong>贡献执行记录与安全回滚</strong>
-                          <span>回滚只做安全标记并回退成长证据候选，不自动删除物理文件。</span>
+                          <strong>{hs("贡献执行记录与安全回滚", false, false)}</strong>
+                          <span>{hs("回滚只做安全标记并回退成长证据候选，不自动删除物理文件。", false, false)}</span>
                         </div>
                         <div className="download-list">
                           {promotionRuns.slice(0, 12).map((run) => (
@@ -19746,11 +19687,11 @@ ${JSON.stringify(items, null, 2)}
                               <span>
                                 <strong>{run.type} · {run.status}</strong>
                                 <small>{run.at ? new Date(run.at).toLocaleString('zh-CN') : ''}</small>
-                                <small>{run.rollbackHint || '无回滚提示'}</small>
-                                {run.rolledBackAt && <em>已回滚：{new Date(run.rolledBackAt).toLocaleString('zh-CN')}</em>}
+                                <small>{run.rollbackHint || ht("无回滚提示")}</small>
+                                {run.rolledBackAt && <em>{hs("已回滚：", false, true)}{new Date(run.rolledBackAt).toLocaleString('zh-CN')}</em>}
                               </span>
                               <button className="secondary compact" onClick={() => rollbackPromotionRun(run)} disabled={run.status === 'rolled_back'}>
-                                {run.status === 'rolled_back' ? '已回滚' : '安全回滚'}
+                                {run.status === 'rolled_back' ? ht("已回滚") : ht("安全回滚")}
                               </button>
                             </div>
                           ))}
@@ -19759,32 +19700,27 @@ ${JSON.stringify(items, null, 2)}
                     )}
                     <div className="form-grid compact-grid project-meta-grid">
                       <label>
-                        项目状态
-                        <select value={selectedProject.status || 'active'} onChange={(event) => updateSelectedProjectStatus(event.target.value)}>
-                          <option value="draft">草稿</option>
-                          <option value="active">进行中</option>
-                          <option value="pending_review">待审核</option>
-                          <option value="pending_archive">待归档</option>
-                          <option value="archived">已归档</option>
-                          <option value="published">已发布</option>
-                          <option value="sealed">已封存</option>
+                        {hs("项目状态", false, false)}<select value={selectedProject.status || 'active'} onChange={(event) => updateSelectedProjectStatus(event.target.value)}>
+                          <option value="draft">{hs("草稿", false, false)}</option>
+                          <option value="active">{hs("进行中", false, false)}</option>
+                          <option value="pending_review">{hs("待审核", false, false)}</option>
+                          <option value="pending_archive">{hs("待归档", false, false)}</option>
+                          <option value="archived">{hs("已归档", false, false)}</option>
+                          <option value="published">{hs("已发布", false, false)}</option>
+                          <option value="sealed">{hs("已封存", false, false)}</option>
                         </select>
                       </label>
                       <label>
-                        归档时间
-                        <input readOnly value={selectedProject.archivedAt ? new Date(selectedProject.archivedAt).toLocaleString('zh-CN') : '尚未归档'} />
+                        {hs("归档时间", false, false)}<input readOnly value={selectedProject.archivedAt ? new Date(selectedProject.archivedAt).toLocaleString('zh-CN') : '尚未归档'} />
                       </label>
                       <label>
-                        工作空间模式
-                        <input readOnly value={selectedProject.workspaceMode === 'linked' ? '原地绑定已有文件夹' : '教育管家新建工作空间'} />
+                        {hs("工作空间模式", false, false)}<input readOnly value={selectedProject.workspaceMode === 'linked' ? '原地绑定已有文件夹' : '教育管家新建工作空间'} />
                       </label>
                       <label>
-                        知识空间模式
-                        <input readOnly value={selectedProject.knowledgeMode === 'adopted' ? `原地接管 · ${selectedProject.knowledgeSpaceId || '兼容身份'}` : '教育管家新建知识空间'} />
+                        {hs("知识空间模式", false, false)}<input readOnly value={selectedProject.knowledgeMode === 'adopted' ? `原地接管 · ${selectedProject.knowledgeSpaceId || '兼容身份'}` : '教育管家新建知识空间'} />
                       </label>
                       <label>
-                        发布时间
-                        <input readOnly value={selectedProject.publishedAt ? new Date(selectedProject.publishedAt).toLocaleString('zh-CN') : '尚未发布'} />
+                        {hs("发布时间", false, false)}<input readOnly value={selectedProject.publishedAt ? new Date(selectedProject.publishedAt).toLocaleString('zh-CN') : '尚未发布'} />
                       </label>
                     </div>
                     <ProjectStudentBindingEditor
@@ -19798,37 +19734,37 @@ ${JSON.stringify(items, null, 2)}
                     />
                     <section className={`material-source-panel project-staging-panel ${projectAuditLocateTarget?.target === 'assets' ? 'audit-locate-highlight' : ''}`} data-project-action-target="assets" tabIndex={-1}>
                       <div className="mini-heading">
-                        <strong>2. AI 整理与资料确认</strong>
-                        <span>AI先识别重复和资料价值；你只需确认需要采用、排除或保留观察的资料。</span>
+                        <strong>{hs("2. AI 整理与资料确认", false, false)}</strong>
+                        <span>{hs("AI先识别重复和资料价值；你只需确认需要采用、排除或保留观察的资料。", false, false)}</span>
                       </div>
-                      <div className="project-staging-scroll" tabIndex={0} aria-label="研究暂存层操作与资料列表">
+                      <div className="project-staging-scroll" tabIndex={0} aria-label={ht("研究暂存层操作与资料列表")}>
                       <div className="archive-grid">
-                        <InfoPanel icon={<Inbox />} title="暂存资料" value={`${projectStagingSummary.total || projectStagingTotal} 份`} />
-                        <InfoPanel icon={<ListChecks />} title="已选" value={`${selectedProjectStagingItems.length} 份`} />
-                        <InfoPanel icon={<FolderOpen />} title={selectedProject.materialStorageMode === 'workspace-v1' ? '原件所在' : '暂存目录'} value={selectedProject.materialStorageMode === 'workspace-v1' ? selectedProject.workspacePath : selectedProject.stagingPath || `${selectedProject.workspacePath}\\研究暂存`} />
-                        <InfoPanel icon={<Archive />} title="需处理" value={`${projectStagingGovernanceStats.actionCount} 项`} />
-                        <InfoPanel icon={<ShieldCheck />} title="已晋升/已分析" value={`${projectStagingLifecycleStats.promoted + projectStagingLifecycleStats.analyzed} 份`} />
-                        <InfoPanel icon={<Clock3 />} title="候选/初筛" value={`${projectStagingLifecycleStats.selected + projectStagingLifecycleStats.screened} 份`} />
+                        <InfoPanel icon={<Inbox />} title={ht("暂存资料")} value={hf("{0} 份", [projectStagingSummary.total || projectStagingTotal])} />
+                        <InfoPanel icon={<ListChecks />} title={ht("已选")} value={hf("{0} 份", [selectedProjectStagingItems.length])} />
+                        <InfoPanel icon={<FolderOpen />} title={selectedProject.materialStorageMode === 'workspace-v1' ? ht("原件所在") : ht("暂存目录")} value={selectedProject.materialStorageMode === 'workspace-v1' ? selectedProject.workspacePath : selectedProject.stagingPath || `${selectedProject.workspacePath}\\研究暂存`} />
+                        <InfoPanel icon={<Archive />} title={ht("需处理")} value={hf("{0} 项", [projectStagingGovernanceStats.actionCount])} />
+                        <InfoPanel icon={<ShieldCheck />} title={ht("已晋升/已分析")} value={hf("{0} 份", [projectStagingLifecycleStats.promoted + projectStagingLifecycleStats.analyzed])} />
+                        <InfoPanel icon={<Clock3 />} title={ht("候选/初筛")} value={hf("{0} 份", [projectStagingLifecycleStats.selected + projectStagingLifecycleStats.screened])} />
                       </div>
                       <div className="project-organize-wizard">
                         <ol>
-                          <li className={projectStagingSummary.total ? 'done' : 'current'}><span>1</span><strong>收集候选</strong><small>{projectStagingSummary.total || projectStagingTotal} 份</small></li>
-                          <li className={projectStagingItems.some((item) => item.aiAction || item.governanceAction) ? 'done' : projectStagingItems.length ? 'current' : ''}><span>2</span><strong>AI 整理</strong><small>去重与价值判断</small></li>
-                          <li className={selectedProjectReviewableStagingIds.length ? 'current' : ''}><span>3</span><strong>人工确认</strong><small>已选 {selectedProjectReviewableStagingIds.length} 份</small></li>
-                          <li className={projectStagingLifecycleStats.promoted + projectStagingLifecycleStats.analyzed ? 'done' : ''}><span>4</span><strong>{selectedProject.materialStorageMode === 'workspace-v1' ? '已采用，待消化' : '加入知识库'}</strong><small>{projectStagingLifecycleStats.promoted + projectStagingLifecycleStats.analyzed} 份已采用/处理</small></li>
+                          <li className={projectStagingSummary.total ? 'done' : 'current'}><span>1</span><strong>{hs("收集候选", false, false)}</strong><small>{projectStagingSummary.total || projectStagingTotal} {hs("份", true, false)}</small></li>
+                          <li className={projectStagingItems.some((item) => item.aiAction || item.governanceAction) ? 'done' : projectStagingItems.length ? 'current' : ''}><span>2</span><strong>{hs("AI 整理", false, false)}</strong><small>{hs("去重与价值判断", false, false)}</small></li>
+                          <li className={selectedProjectReviewableStagingIds.length ? 'current' : ''}><span>3</span><strong>{hs("人工确认", false, false)}</strong><small>{hs("已选", false, true)}{selectedProjectReviewableStagingIds.length} {hs("份", true, false)}</small></li>
+                          <li className={projectStagingLifecycleStats.promoted + projectStagingLifecycleStats.analyzed ? 'done' : ''}><span>4</span><strong>{selectedProject.materialStorageMode === 'workspace-v1' ? ht("已采用，待消化") : ht("加入知识库")}</strong><small>{projectStagingLifecycleStats.promoted + projectStagingLifecycleStats.analyzed} {hs("份已采用/处理", true, false)}</small></li>
                         </ol>
                         <div className="actions compact-actions project-wizard-actions">
-                          <button className={projectStagingItems.length > 0 && !projectStagingItems.some((item) => item.aiAction || item.governanceAction) ? 'secondary compact workflow-action next' : 'secondary compact workflow-action optional'} onClick={prepareProjectStagingEvaluation} disabled={projectStagingItems.length === 0}>复制 Agent 评估指令</button>
-                          <button className={projectScreeningPasteOpen ? 'primary compact workflow-action next' : 'primary compact workflow-action optional'} onClick={openProjectScreeningPaste} disabled={projectStagingItems.length === 0}><Clipboard size={16} />粘贴 Agent 评估结果</button>
-                          <button className="secondary compact" onClick={importProjectStagingAiScreeningFromFile} disabled={projectStagingItems.length === 0}>从文件导入</button>
-                          {selectedProject.materialStorageMode !== 'workspace-v1' && <button className="secondary compact" onClick={applyRecommendedProjectSourceStrategy} disabled={selectedProjectReviewableStagingIds.length === 0}>应用建议保存策略</button>}
-                          <button className={selectedProjectReviewableStagingIds.length ? 'primary compact workflow-action next' : 'secondary compact workflow-action blocked'} onClick={approveAndPromoteSelectedProjectStagingItems} disabled={selectedProjectReviewableStagingIds.length === 0}>{selectedProject.materialStorageMode === 'workspace-v1' ? '确认采用并等待消化' : '确认并加入项目知识库'}</button>
+                          <button className={projectStagingItems.length > 0 && !projectStagingItems.some((item) => item.aiAction || item.governanceAction) ? 'secondary compact workflow-action next' : 'secondary compact workflow-action optional'} onClick={prepareProjectStagingEvaluation} disabled={projectStagingItems.length === 0}>{hs("复制 Agent 评估指令", false, false)}</button>
+                          <button className={projectScreeningPasteOpen ? 'primary compact workflow-action next' : 'primary compact workflow-action optional'} onClick={openProjectScreeningPaste} disabled={projectStagingItems.length === 0}><Clipboard size={16} />{hs("粘贴 Agent 评估结果", false, false)}</button>
+                          <button className="secondary compact" onClick={importProjectStagingAiScreeningFromFile} disabled={projectStagingItems.length === 0}>{hs("从文件导入", false, false)}</button>
+                          {selectedProject.materialStorageMode !== 'workspace-v1' && <button className="secondary compact" onClick={applyRecommendedProjectSourceStrategy} disabled={selectedProjectReviewableStagingIds.length === 0}>{hs("应用建议保存策略", false, false)}</button>}
+                          <button className={selectedProjectReviewableStagingIds.length ? 'primary compact workflow-action next' : 'secondary compact workflow-action blocked'} onClick={approveAndPromoteSelectedProjectStagingItems} disabled={selectedProjectReviewableStagingIds.length === 0}>{selectedProject.materialStorageMode === 'workspace-v1' ? ht("确认采用并等待消化") : ht("确认并加入项目知识库")}</button>
                         </div>
                         {projectScreeningPasteOpen && (
-                          <section className="project-screening-receipt-panel" aria-label="Agent 评估回执">
+                          <section className="project-screening-receipt-panel" aria-label={ht("Agent 评估回执")}>
                             <div className="mini-heading">
-                              <strong>Agent 评估回执</strong>
-                              <span>支持纯 JSON 或包含 JSON 代码块的 Markdown。预览不会修改项目。</span>
+                              <strong>{hs("Agent 评估回执", false, false)}</strong>
+                              <span>{hs("支持纯 JSON 或包含 JSON 代码块的 Markdown。预览不会修改项目。", false, false)}</span>
                             </div>
                             <textarea
                               value={projectScreeningRaw}
@@ -19837,27 +19773,27 @@ ${JSON.stringify(items, null, 2)}
                                 setProjectScreeningPreview(null);
                               }}
                               rows={9}
-                              placeholder="在此粘贴 Agent 返回的评估结果"
+                              placeholder={ht("在此粘贴 Agent 返回的评估结果")}
                             />
                             <div className="actions compact-actions">
-                              <button className={projectScreeningRaw.trim() && !projectScreeningPreview ? 'secondary compact workflow-action next' : 'secondary compact workflow-action optional'} onClick={previewPastedProjectStagingAiScreening} disabled={!projectScreeningRaw.trim()}>预览匹配</button>
-                              <button className={projectScreeningPreview?.matchedCount ? 'primary compact workflow-action next' : 'primary compact workflow-action blocked'} onClick={applyPastedProjectStagingAiScreening} disabled={!projectScreeningPreview?.matchedCount}>确认应用</button>
-                              <button className="secondary compact" onClick={() => { setProjectScreeningPasteOpen(false); setProjectScreeningRaw(''); setProjectScreeningPreview(null); }}>取消</button>
+                              <button className={projectScreeningRaw.trim() && !projectScreeningPreview ? 'secondary compact workflow-action next' : 'secondary compact workflow-action optional'} onClick={previewPastedProjectStagingAiScreening} disabled={!projectScreeningRaw.trim()}>{hs("预览匹配", false, false)}</button>
+                              <button className={projectScreeningPreview?.matchedCount ? 'primary compact workflow-action next' : 'primary compact workflow-action blocked'} onClick={applyPastedProjectStagingAiScreening} disabled={!projectScreeningPreview?.matchedCount}>{hs("确认应用", false, false)}</button>
+                              <button className="secondary compact" onClick={() => { setProjectScreeningPasteOpen(false); setProjectScreeningRaw(''); setProjectScreeningPreview(null); }}>{hs("取消", false, false)}</button>
                             </div>
                             {projectScreeningPreview && (
                               <div className="project-screening-preview" role="status">
                                 <div className="project-screening-metrics">
-                                  <span>解析 <strong>{projectScreeningPreview.parsedCount ?? 0}</strong></span>
-                                  <span>匹配 <strong>{projectScreeningPreview.matchedCount ?? 0}</strong></span>
-                                  <span>未匹配 <strong>{projectScreeningPreview.unmatchedCount ?? 0}</strong></span>
-                                  <span>解析器 <strong>{projectScreeningPreview.parserVersion || '未知'}</strong></span>
+                                  <span>{hs("解析", false, false)}<strong>{projectScreeningPreview.parsedCount ?? 0}</strong></span>
+                                  <span>{hs("匹配", false, false)}<strong>{projectScreeningPreview.matchedCount ?? 0}</strong></span>
+                                  <span>{hs("未匹配", false, false)}<strong>{projectScreeningPreview.unmatchedCount ?? 0}</strong></span>
+                                  <span>{hs("解析器", false, false)}<strong>{projectScreeningPreview.parserVersion || ht("未知")}</strong></span>
                                 </div>
                                 {(projectScreeningPreview.changes ?? []).length > 0 && (
                                   <div className="project-screening-change-list">
                                     {(projectScreeningPreview.changes ?? []).map((change) => (
                                       <div key={`${change.stagingId}-${change.filename}`}>
                                         <strong>{change.filename || change.stagingId}</strong>
-                                        <small>按 {change.matchBasis || '未知依据'} 匹配 · {projectStagingStatusLabel(change.fromStatus || '')} → {projectStagingStatusLabel(change.toStatus || '')}{change.toStrategy && change.toStrategy !== change.fromStrategy ? ` · 保存策略 ${change.fromStrategy || '未设置'} → ${change.toStrategy}` : ''}</small>
+                                        <small>{hs("按", false, true)}{change.matchBasis || ht("未知依据")} {hs("匹配 ·", true, true)}{ht(projectStagingStatusLabel(change.fromStatus || ''))} → {ht(projectStagingStatusLabel(change.toStatus || ''))}{change.toStrategy && change.toStrategy !== change.fromStrategy ? hf(" · 保存策略 {0} → {1}", [change.fromStrategy || ht("未设置"), change.toStrategy]) : ''}</small>
                                         {change.aiReason && <small>{change.aiReason}</small>}
                                       </div>
                                     ))}
@@ -19865,9 +19801,9 @@ ${JSON.stringify(items, null, 2)}
                                 )}
                                 {(projectScreeningPreview.unmatched ?? []).length > 0 && (
                                   <details>
-                                    <summary>查看未匹配项（{projectScreeningPreview.unmatched?.length}）</summary>
+                                    <summary>{hs("查看未匹配项（", false, true)}{projectScreeningPreview.unmatched?.length}）</summary>
                                     <div className="project-screening-unmatched-list">
-                                      {(projectScreeningPreview.unmatched ?? []).map((item) => <small key={`${item.index}-${item.id}-${item.filename}`}>{item.filename || item.id || item.path || `第 ${(item.index ?? 0) + 1} 项`}：{item.reason || '未匹配'}</small>)}
+                                      {(projectScreeningPreview.unmatched ?? []).map((item) => <small key={`${item.index}-${item.id}-${item.filename}`}>{item.filename || item.id || item.path || hf("第 {0} 项", [(item.index ?? 0) + 1])}：{item.reason || ht("未匹配")}</small>)}
                                     </div>
                                   </details>
                                 )}
@@ -19876,24 +19812,24 @@ ${JSON.stringify(items, null, 2)}
                           </section>
                         )}
                       </div>
-                      {projectStageFeedback.assets && <div className="project-stage-feedback" role="status"><span>{projectStageFeedback.assets}</span><button className="secondary compact" onClick={() => focusSelectedProjectWorkflowStage('digest')}>进入知识消化</button></div>}
+                      {projectStageFeedback.assets && <div className="project-stage-feedback" role="status"><span>{projectStageFeedback.assets}</span><button className="secondary compact" onClick={() => focusSelectedProjectWorkflowStage('digest')}>{hs("进入知识消化", false, false)}</button></div>}
                       <details className="project-advanced-tools">
-                        <summary>高级筛选、保存策略与批量操作</summary>
+                        <summary>{hs("高级筛选、保存策略与批量操作", false, false)}</summary>
                         <div className="form-grid compact-grid staging-filter-grid">
-                          <label>搜索暂存资料<input value={projectStagingSearch} onChange={(event) => setProjectStagingSearch(event.target.value)} placeholder="文件名、路径、AI建议或理由" /></label>
-                          <label>状态筛选<select value={projectStagingStatusFilter} onChange={(event) => setProjectStagingStatusFilter(event.target.value as 'all' | ProjectStagingStatus)}><option value="all">全部状态</option><option value="collected">已收集</option><option value="screened">已初筛</option><option value="selected">选入分析</option><option value="analyzed">已分析</option><option value="promoted">已晋升</option><option value="discarded">已归档/丢弃</option></select></label>
-                          {selectedProject.materialStorageMode !== 'workspace-v1' && <label>来源保存策略<select value={projectSourceStrategy} onChange={(event) => setProjectSourceStrategy(event.target.value as typeof projectSourceStrategy)}><option value="reference_only">仅来源记录</option><option value="snapshot">保存关键快照</option><option value="full_copy">保存完整副本</option></select></label>}
+                          <label>{hs("搜索暂存资料", false, false)}<input value={projectStagingSearch} onChange={(event) => setProjectStagingSearch(event.target.value)} placeholder={ht("文件名、路径、AI建议或理由")} /></label>
+                          <label>{hs("状态筛选", false, false)}<select value={projectStagingStatusFilter} onChange={(event) => setProjectStagingStatusFilter(event.target.value as 'all' | ProjectStagingStatus)}><option value="all">{hs("全部状态", false, false)}</option><option value="collected">{hs("已收集", false, false)}</option><option value="screened">{hs("已初筛", false, false)}</option><option value="selected">{hs("选入分析", false, false)}</option><option value="analyzed">{hs("已分析", false, false)}</option><option value="promoted">{hs("已晋升", false, false)}</option><option value="discarded">{hs("已归档/丢弃", false, false)}</option></select></label>
+                          {selectedProject.materialStorageMode !== 'workspace-v1' && <label>{hs("来源保存策略", false, false)}<select value={projectSourceStrategy} onChange={(event) => setProjectSourceStrategy(event.target.value as typeof projectSourceStrategy)}><option value="reference_only">{hs("仅来源记录", false, false)}</option><option value="snapshot">{hs("保存关键快照", false, false)}</option><option value="full_copy">{hs("保存完整副本", false, false)}</option></select></label>}
                         </div>
                         <div className="actions compact-actions">
-                          <button className="secondary compact" onClick={selectVisibleProjectStagingItems} disabled={filteredProjectStagingItems.length === 0}>选择当前筛选</button>
-                          <button className="secondary compact" onClick={selectProjectGovernanceCandidates} disabled={projectStagingGovernanceStats.governanceCandidateIds.length === 0}>选择治理候选</button>
-                          <button className="secondary compact" onClick={selectProjectPromotionCandidates} disabled={projectStagingGovernanceStats.promotionCandidateIds.length === 0}>选择待采用</button>
-                          <button className="secondary compact" onClick={() => setSelectedProjectStagingIds([])} disabled={selectedProjectStagingIds.length === 0}>清空选择</button>
-                          <button className="secondary compact danger-soft" onClick={() => updateSelectedProjectStagingStatus('discarded')} disabled={selectedProjectReviewableStagingIds.length === 0}>排除所选</button>
-                          {selectedProject.materialStorageMode === 'workspace-v1' && <button className="secondary compact" onClick={() => void updateSelectedProjectStagingStatus('collected')} disabled={!selectedProjectStagingItems.some((item) => item.status === 'discarded')}>重新纳入候选</button>}
+                          <button className="secondary compact" onClick={selectVisibleProjectStagingItems} disabled={filteredProjectStagingItems.length === 0}>{hs("选择当前筛选", false, false)}</button>
+                          <button className="secondary compact" onClick={selectProjectGovernanceCandidates} disabled={projectStagingGovernanceStats.governanceCandidateIds.length === 0}>{hs("选择治理候选", false, false)}</button>
+                          <button className="secondary compact" onClick={selectProjectPromotionCandidates} disabled={projectStagingGovernanceStats.promotionCandidateIds.length === 0}>{hs("选择待采用", false, false)}</button>
+                          <button className="secondary compact" onClick={() => setSelectedProjectStagingIds([])} disabled={selectedProjectStagingIds.length === 0}>{hs("清空选择", false, false)}</button>
+                          <button className="secondary compact danger-soft" onClick={() => updateSelectedProjectStagingStatus('discarded')} disabled={selectedProjectReviewableStagingIds.length === 0}>{hs("排除所选", false, false)}</button>
+                          {selectedProject.materialStorageMode === 'workspace-v1' && <button className="secondary compact" onClick={() => void updateSelectedProjectStagingStatus('collected')} disabled={!selectedProjectStagingItems.some((item) => item.status === 'discarded')}>{hs("重新纳入候选", false, false)}</button>}
                         </div>
                       </details>
-                      <small className="inline-hint">当前页 {projectStagingCursorHistory.length + 1} · 显示 {filteredProjectStagingItems.length} / {projectStagingTotal} 份；本页重复候选 {projectStagingGovernanceStats.duplicateCount} 份。AI只提供评估，最终采用或排除仍需人工确认。</small>
+                      <small className="inline-hint">{hs("当前页", false, true)}{projectStagingCursorHistory.length + 1} {hs("· 显示", true, true)}{filteredProjectStagingItems.length} / {projectStagingTotal} {hs("份；本页重复候选", true, true)}{projectStagingGovernanceStats.duplicateCount} {hs("份。AI只提供评估，最终采用或排除仍需人工确认。", true, false)}</small>
                       <div className="download-list project-staging-list">
                         {filteredProjectStagingItems.map((item) => (
                           <label className={item.status === 'discarded' ? 'download-item staging-item discarded' : 'download-item staging-item'} key={item.id}>
@@ -19901,66 +19837,65 @@ ${JSON.stringify(items, null, 2)}
                             <span>
                               <strong>{item.filename}</strong>
                               <small>
-                                <em className={`staging-status-pill ${String(item.status || 'collected')}`}>{projectStagingStatusLabel(item.status)}</em>
-                                {item.type || 'file'} · {formatFileSize(item.size ?? 0)}
+                                <em className={`staging-status-pill ${String(item.status || 'collected')}`}>{ht(projectStagingStatusLabel(item.status))}</em>
+                                {item.type || 'file'} · {ht(formatFileSize(item.size ?? 0))}
                               </small>
                               <small>{item.sourcePath || item.path}</small>
-                              {item.sourceAvailability === 'missing' && <small>原件已不在登记位置；历史记录保留，请重新定位或恢复文件后扫描。</small>}
-                              {item.sourceAvailability === 'unavailable' && <small>原件所在位置暂不可访问，请检查磁盘或目录授权。</small>}
+                              {item.sourceAvailability === 'missing' && <small>{hs("原件已不在登记位置；历史记录保留，请重新定位或恢复文件后扫描。", false, false)}</small>}
+                              {item.sourceAvailability === 'unavailable' && <small>{hs("原件所在位置暂不可访问，请检查磁盘或目录授权。", false, false)}</small>}
                               {selectedProject.materialStorageMode === 'workspace-v1'
                                 && ['missing', 'unavailable'].includes(item.sourceAvailability || '')
                                 && <button type="button" className="secondary compact"
                                   disabled={Boolean(projectBusyAction)}
                                   onClick={(event) => { event.preventDefault(); event.stopPropagation(); void relocateProjectStagingOriginal(item); }}>
-                                  为此资料重新定位原件
-                                </button>}
-                              {item.promotedAssetId && <small>资产编号：{item.promotedAssetId}</small>}
-                              {!projectStagingItemReviewable(item) && <small>该资料已加入知识库或完成分析，无需重复审核。</small>}
-                              {item.lifecycleRepairReason && <small>状态修复：{item.lifecycleRepairReason}</small>}
-                              <small>人工审核：{item.reviewStatus === 'accepted' ? '已接受' : item.reviewStatus === 'rejected' ? '已拒绝' : '待确认'}{selectedProject.materialStorageMode !== 'workspace-v1' && ` · 保存策略：${item.sourceStrategy === 'full_copy' ? '完整副本' : item.sourceStrategy === 'snapshot' ? '关键快照' : '仅来源记录'}`}</small>
-                              {item.reviewNote && <small>审核说明：{item.reviewNote}</small>}
+                                  {hs("为此资料重新定位原件", false, false)}</button>}
+                              {item.promotedAssetId && <small>{hs("资产编号：", false, true)}{item.promotedAssetId}</small>}
+                              {!projectStagingItemReviewable(item) && <small>{hs("该资料已加入知识库或完成分析，无需重复审核。", false, false)}</small>}
+                              {item.lifecycleRepairReason && <small>{hs("状态修复：", false, true)}{item.lifecycleRepairReason}</small>}
+                              <small>{hs("人工审核：", false, true)}{item.reviewStatus === 'accepted' ? ht("已接受") : item.reviewStatus === 'rejected' ? ht("已拒绝") : ht("待确认")}{selectedProject.materialStorageMode !== 'workspace-v1' && hf(" · 保存策略：{0}", [item.sourceStrategy === 'full_copy' ? ht("完整副本") : item.sourceStrategy === 'snapshot' ? ht("关键快照") : ht("仅来源记录")])}</small>
+                              {item.reviewNote && <small>{hs("审核说明：", false, true)}{item.reviewNote}</small>}
                               {item.aiAction && (
                                 <small className="staging-ai-note">
-                                  AI建议：{item.aiAction}{item.aiScore !== undefined && item.aiScore !== '' ? ` · 评分 ${item.aiScore}` : ''}
+                                  {hs("AI建议：", false, true)}{item.aiAction}{item.aiScore !== undefined && item.aiScore !== '' ? hf(" · 评分 {0}", [item.aiScore]) : ''}
                                 </small>
                               )}
-                              {item.aiReason && <small className="staging-ai-note">AI理由：{item.aiReason}</small>}
+                              {item.aiReason && <small className="staging-ai-note">{hs("AI理由：", false, true)}{item.aiReason}</small>}
                               {item.governanceAction && (
                                 <small className="staging-ai-note">
-                                  治理建议：{item.governanceAction}{Number(item.duplicateCount ?? 1) > 1 ? ` · 重复 ${item.duplicateCount} 份` : ''}{item.stagingAgeDays !== undefined && item.stagingAgeDays !== '' ? ` · 暂存 ${item.stagingAgeDays} 天` : ''}
+                                  {hs("治理建议：", false, true)}{item.governanceAction}{Number(item.duplicateCount ?? 1) > 1 ? hf(" · 重复 {0} 份", [item.duplicateCount]) : ''}{item.stagingAgeDays !== undefined && item.stagingAgeDays !== '' ? hf(" · 暂存 {0} 天", [item.stagingAgeDays]) : ''}
                                 </small>
                               )}
-                              {item.governanceReason && <small className="staging-ai-note">治理理由：{item.governanceReason}</small>}
+                              {item.governanceReason && <small className="staging-ai-note">{hs("治理理由：", false, true)}{item.governanceReason}</small>}
                             </span>
                           </label>
                         ))}
                         {filteredProjectStagingItems.length === 0 && (
                           <div className="empty-state">
                             {projectStagingItems.length === 0
-                              ? selectedProject.materialStorageMode === 'workspace-v1' ? '还没有待整理资料。可添加文件，或扫描工作空间中手工创建的文件。' : '还没有研究暂存资料。可先导入论文、网页快照、截图或候选资料，筛选后再晋升为正式资产。'
-                              : '当前筛选条件下没有暂存资料。'}
+                              ? selectedProject.materialStorageMode === 'workspace-v1' ? ht("还没有待整理资料。可添加文件，或扫描工作空间中手工创建的文件。") : ht("还没有研究暂存资料。可先导入论文、网页快照、截图或候选资料，筛选后再晋升为正式资产。")
+                              : ht("当前筛选条件下没有暂存资料。")}
                           </div>
                         )}
                       </div>
-                      <div className="actions compact-actions project-staging-pagination" aria-label="暂存资料分页">
-                        <button className="secondary compact" onClick={goPreviousProjectStagingPage} disabled={projectStagingLoading || projectStagingCursorHistory.length === 0}>上一页</button>
-                        <span>{projectStagingLoading ? '正在读取…' : `第 ${projectStagingCursorHistory.length + 1} 页`}</span>
-                        <button className="secondary compact" onClick={goNextProjectStagingPage} disabled={projectStagingLoading || !projectStagingNextCursor}>下一页</button>
+                      <div className="actions compact-actions project-staging-pagination" aria-label={ht("暂存资料分页")}>
+                        <button className="secondary compact" onClick={goPreviousProjectStagingPage} disabled={projectStagingLoading || projectStagingCursorHistory.length === 0}>{hs("上一页", false, false)}</button>
+                        <span>{projectStagingLoading ? ht("正在读取…") : hf("第 {0} 页", [projectStagingCursorHistory.length + 1])}</span>
+                        <button className="secondary compact" onClick={goNextProjectStagingPage} disabled={projectStagingLoading || !projectStagingNextCursor}>{hs("下一页", false, false)}</button>
                       </div>
                       </div>
                     </section>
                     <section className={`material-source-panel project-digest-panel ${projectAuditLocateTarget?.target === 'digest' ? 'audit-locate-highlight' : ''}`} data-project-action-target="digest" tabIndex={-1}>
                       <div className="mini-heading">
-                        <strong>3.1 Agent 知识消化</strong>
-                        <span>开始后由系统自动提交、等待和校验；普通情况下无需复制指令或检查回执。</span>
+                        <strong>{hs("3.1 Agent 知识消化", false, false)}</strong>
+                        <span>{hs("开始后由系统自动提交、等待和校验；普通情况下无需复制指令或检查回执。", false, false)}</span>
                       </div>
                       <div className="form-grid compact-grid">
-                        <label>使用 Agent<select value={selectedProject.agentTool || 'workbuddy'} onChange={async (event) => {
+                        <label>{hs("使用 Agent", false, false)}<select value={selectedProject.agentTool || 'workbuddy'} onChange={async (event) => {
                           const agentTool = event.target.value as AgentToolId;
                           setProjectEditDraft((current) => ({ ...current, agentTool } as typeof current & { agentTool: AgentToolId }));
                           const raw = await bridge()?.updateProjectMetadata?.(selectedProject.id, JSON.stringify({ ...projectEditDraft, agentTool }));
                           if (raw) try { const result = JSON.parse(raw) as { projects?: LearningProject[]; message?: string }; if (result.projects) setProjects(result.projects); setProjectMessage(result.message || '项目 Agent 已更新。'); } catch { setProjectMessage('项目 Agent 更新结果解析失败。'); }
-                        }}>{agentToolOptions.map((tool) => <option value={tool.id} key={tool.id}>{tool.name}</option>)}</select></label>
+                        }}>{agentToolOptions.map((tool) => <option value={tool.id} key={tool.id}>{ht(tool.name)}</option>)}</select></label>
                       </div>
                       {selectedProjectDigestWorkflow && <DigestStatusCard
                         status={selectedProjectDigestWorkflow}
@@ -19973,83 +19908,81 @@ ${JSON.stringify(items, null, 2)}
                         onPaste={() => importDigestWorkflowTextFromPage('project', selectedProject.id)}
                         onOpenKnowledge={() => openSelectedProjectSpace('knowledge')}
                         advancedActions={<>
-                          {selectedProject.materialStorageMode !== 'workspace-v1' && <button className="secondary compact" onClick={() => copyDigestWorkflowCommandFromPage('project', selectedProject.id)}><Clipboard size={16} />复制当前批次指令</button>}
-                          <button className="secondary compact" onClick={syncSelectedProjectDigestResult}>立即检查结果</button>
-                          <button className="secondary compact" onClick={() => setProjectDigestReceiptPasteOpen((open) => !open)}><Clipboard size={16} />导入历史结果（可选）</button>
+                          {selectedProject.materialStorageMode !== 'workspace-v1' && <button className="secondary compact" onClick={() => copyDigestWorkflowCommandFromPage('project', selectedProject.id)}><Clipboard size={16} />{hs("复制当前批次指令", false, false)}</button>}
+                          <button className="secondary compact" onClick={syncSelectedProjectDigestResult}>{hs("立即检查结果", false, false)}</button>
+                          <button className="secondary compact" onClick={() => setProjectDigestReceiptPasteOpen((open) => !open)}><Clipboard size={16} />{hs("导入历史结果（可选）", false, false)}</button>
                         </>}
                       />}
                       {projectDigestReceiptPasteOpen && (
-                        <section className="project-screening-receipt-panel" aria-label="项目消化 Agent 回执">
-                          <div className="mini-heading"><strong>导入旧版 Agent 结果</strong><span>仅用于迁移历史任务；当前流程会自动识别 JSON、Markdown、纯文本完成说明和知识产物更新。</span></div>
-                          <textarea value={projectDigestReceiptRaw} onChange={(event) => setProjectDigestReceiptRaw(event.target.value)} rows={9} placeholder="可粘贴旧版 JSON、Markdown 或 Agent 完成说明；批次号和缺失字段由系统自动匹配。" />
-                          <div className="actions compact-actions"><button className={projectDigestReceiptRaw.trim() ? 'primary compact workflow-action next' : 'primary compact workflow-action blocked'} onClick={applyPastedProjectDigestReceipt} disabled={!projectDigestReceiptRaw.trim()}>校验并同步</button><button className="secondary compact" onClick={() => { setProjectDigestReceiptPasteOpen(false); setProjectDigestReceiptRaw(''); }}>取消</button></div>
+                        <section className="project-screening-receipt-panel" aria-label={ht("项目消化 Agent 回执")}>
+                          <div className="mini-heading"><strong>{hs("导入旧版 Agent 结果", false, false)}</strong><span>{hs("仅用于迁移历史任务；当前流程会自动识别 JSON、Markdown、纯文本完成说明和知识产物更新。", false, false)}</span></div>
+                          <textarea value={projectDigestReceiptRaw} onChange={(event) => setProjectDigestReceiptRaw(event.target.value)} rows={9} placeholder={ht("可粘贴旧版 JSON、Markdown 或 Agent 完成说明；批次号和缺失字段由系统自动匹配。")} />
+                          <div className="actions compact-actions"><button className={projectDigestReceiptRaw.trim() ? 'primary compact workflow-action next' : 'primary compact workflow-action blocked'} onClick={applyPastedProjectDigestReceipt} disabled={!projectDigestReceiptRaw.trim()}>{hs("校验并同步", false, false)}</button><button className="secondary compact" onClick={() => { setProjectDigestReceiptPasteOpen(false); setProjectDigestReceiptRaw(''); }}>{hs("取消", false, false)}</button></div>
                         </section>
                       )}
-                      {projectStageFeedback.digest && <div className="project-stage-feedback" role="status"><span>{projectStageFeedback.digest}</span><button className="secondary compact" onClick={() => focusSelectedProjectWorkflowStage('knowledge')}>查看知识审核</button></div>}
+                      {projectStageFeedback.digest && <div className="project-stage-feedback" role="status"><span>{projectStageFeedback.digest}</span><button className="secondary compact" onClick={() => focusSelectedProjectWorkflowStage('knowledge')}>{hs("查看知识审核", false, false)}</button></div>}
                     </section>
                     <section className={`material-source-panel project-knowledge-panel ${projectAuditLocateTarget?.target === 'knowledge' ? 'audit-locate-highlight' : ''}`} data-project-action-target="knowledge" tabIndex={-1}>
                       <div className="mini-heading">
-                        <strong>3.2 项目知识资产审核</strong>
-                        <span>默认聚焦待确认、低置信度或缺少来源的风险知识；高质量结果无需逐条重复检查。</span>
+                        <strong>{hs("3.2 项目知识资产审核", false, false)}</strong>
+                        <span>{hs("默认聚焦待确认、低置信度或缺少来源的风险知识；高质量结果无需逐条重复检查。", false, false)}</span>
                       </div>
                       <div className="form-grid compact-grid staging-filter-grid">
                         <label>
-                          状态筛选
-                          <select value={projectKnowledgeStatusFilter} onChange={(event) => setProjectKnowledgeStatusFilter(event.target.value)}>
-                            <option value="all">全部状态</option>
-                            <option value="ai_generated">AI 生成</option>
-                            <option value="pending_review">待审核</option>
-                            <option value="verified">已确认</option>
-                            <option value="published">已发布</option>
-                            <option value="rejected">已驳回</option>
-                            <option value="invalid">已失效</option>
+                          {hs("状态筛选", false, false)}<select value={projectKnowledgeStatusFilter} onChange={(event) => setProjectKnowledgeStatusFilter(event.target.value)}>
+                            <option value="all">{hs("全部状态", false, false)}</option>
+                            <option value="ai_generated">{hs("AI 生成", false, false)}</option>
+                            <option value="pending_review">{hs("待审核", false, false)}</option>
+                            <option value="verified">{hs("已确认", false, false)}</option>
+                            <option value="published">{hs("已发布", false, false)}</option>
+                            <option value="rejected">{hs("已驳回", false, false)}</option>
+                            <option value="invalid">{hs("已失效", false, false)}</option>
                           </select>
                         </label>
                         <label className="project-risk-toggle">
-                          审核范围
-                          <span><input type="checkbox" checked={projectKnowledgeRiskOnly} onChange={(event) => setProjectKnowledgeRiskOnly(event.target.checked)} /> 仅显示风险知识</span>
+                          {hs("审核范围", false, false)}<span><input type="checkbox" checked={projectKnowledgeRiskOnly} onChange={(event) => setProjectKnowledgeRiskOnly(event.target.checked)} /> {hs("仅显示风险知识", false, false)}</span>
                         </label>
                       </div>
                       <div className="actions compact-actions">
-                        <button className="secondary compact" onClick={loadSelectedProjectKnowledgeReview}>刷新知识资产</button>
-                        <button className="secondary compact" onClick={() => setSelectedProjectKnowledgeIds(filteredProjectKnowledgeRecords.map((record) => record.id))} disabled={!filteredProjectKnowledgeRecords.length}>选择当前筛选</button>
-                        <button className="secondary compact" onClick={() => setSelectedProjectKnowledgeIds(projectKnowledgeHighConfidenceReady.map((record) => record.id))} disabled={!projectKnowledgeHighConfidenceReady.length}>选择高置信有来源</button>
-                        <button className={selectedProjectKnowledgeIds.length ? 'primary compact workflow-action next' : 'primary compact workflow-action blocked'} onClick={() => updateSelectedProjectKnowledgeReview('verified')} disabled={!selectedProjectKnowledgeIds.length}>确认知识</button>
-                        <button className="secondary compact danger-soft" onClick={() => updateSelectedProjectKnowledgeReview('rejected')} disabled={!selectedProjectKnowledgeIds.length}>驳回</button>
-                        <button className="secondary compact danger-soft" onClick={() => updateSelectedProjectKnowledgeReview('invalid')} disabled={!selectedProjectKnowledgeIds.length}>标记失效</button>
+                        <button className="secondary compact" onClick={loadSelectedProjectKnowledgeReview}>{hs("刷新知识资产", false, false)}</button>
+                        <button className="secondary compact" onClick={() => setSelectedProjectKnowledgeIds(filteredProjectKnowledgeRecords.map((record) => record.id))} disabled={!filteredProjectKnowledgeRecords.length}>{hs("选择当前筛选", false, false)}</button>
+                        <button className="secondary compact" onClick={() => setSelectedProjectKnowledgeIds(projectKnowledgeHighConfidenceReady.map((record) => record.id))} disabled={!projectKnowledgeHighConfidenceReady.length}>{hs("选择高置信有来源", false, false)}</button>
+                        <button className={selectedProjectKnowledgeIds.length ? 'primary compact workflow-action next' : 'primary compact workflow-action blocked'} onClick={() => updateSelectedProjectKnowledgeReview('verified')} disabled={!selectedProjectKnowledgeIds.length}>{hs("确认知识", false, false)}</button>
+                        <button className="secondary compact danger-soft" onClick={() => updateSelectedProjectKnowledgeReview('rejected')} disabled={!selectedProjectKnowledgeIds.length}>{hs("驳回", false, false)}</button>
+                        <button className="secondary compact danger-soft" onClick={() => updateSelectedProjectKnowledgeReview('invalid')} disabled={!selectedProjectKnowledgeIds.length}>{hs("标记失效", false, false)}</button>
                       </div>
-                      {projectStageFeedback.knowledge && <div className="project-stage-feedback" role="status"><span>{projectStageFeedback.knowledge}</span><button className="secondary compact" onClick={prepareProjectCompletion}>准备完成项目</button></div>}
+                      {projectStageFeedback.knowledge && <div className="project-stage-feedback" role="status"><span>{projectStageFeedback.knowledge}</span><button className="secondary compact" onClick={prepareProjectCompletion}>{hs("准备完成项目", false, false)}</button></div>}
                       <div className="download-list project-knowledge-review-list">
                         {filteredProjectKnowledgeRecords.map((record) => (
                           <label className="download-item" key={record.id}>
                             <input type="checkbox" checked={selectedProjectKnowledgeIds.includes(record.id)} onChange={() => setSelectedProjectKnowledgeIds((current) => current.includes(record.id) ? current.filter((id) => id !== record.id) : [...current, record.id])} />
                             <span>
-                              <strong>{record.title}{projectKnowledgeRisk(record) && <em className="knowledge-risk-tag">需关注</em>}</strong>
-                              <small>{record.kind} · {record.status} · 置信度 {record.confidence || 'medium'}</small>
+                              <strong>{record.title}{projectKnowledgeRisk(record) && <em className="knowledge-risk-tag">{hs("需关注", false, false)}</em>}</strong>
+                              <small>{record.kind} · {record.status} {hs("· 置信度", true, true)}{record.confidence || 'medium'}</small>
                               <small>{record.path}</small>
-                              <small>来源资产：{record.sourceAssets?.join('、') || '待补充'} · 模型：{record.model || '未记录'} · 提示词版本：{record.promptVersion || '未记录'}</small>
-                              {record.reviewNote && <small>审核说明：{record.reviewNote}</small>}
+                              <small>{hs("来源资产：", false, true)}{record.sourceAssets?.join('、') || ht("待补充")} {hs("· 模型：", true, true)}{record.model || ht("未记录")} {hs("· 提示词版本：", true, true)}{record.promptVersion || ht("未记录")}</small>
+                              {record.reviewNote && <small>{hs("审核说明：", false, true)}{record.reviewNote}</small>}
                             </span>
                           </label>
                         ))}
-                        {filteredProjectKnowledgeRecords.length === 0 && <div className="empty-state">当前知识空间还没有可审核的概念、实体、摘要、问答或综合文件。</div>}
+                        {filteredProjectKnowledgeRecords.length === 0 && <div className="empty-state">{hs("当前知识空间还没有可审核的概念、实体、摘要、问答或综合文件。", false, false)}</div>}
                       </div>
                     </section>
                     <section className="material-source-panel project-evidence-panel" data-project-action-target="evidence" tabIndex={-1}>
                       <div className="mini-heading">
-                        <strong>3.3 个人成长证据</strong>
-                        <span>{(selectedProject.studentIds || []).length === 1 ? '系统根据已确认知识自动生成单学生草稿；人工核对来源后确认。' : '项目知识共享，只需核对每名学生相对于共同项目的差异证据。'}</span>
+                        <strong>{hs("3.3 个人成长证据", false, false)}</strong>
+                        <span>{(selectedProject.studentIds || []).length === 1 ? ht("系统根据已确认知识自动生成单学生草稿；人工核对来源后确认。") : ht("项目知识共享，只需核对每名学生相对于共同项目的差异证据。")}</span>
                       </div>
                       <div className="actions compact-actions">
-                        <button className="secondary compact" onClick={copyProjectStudentEvidencePrompt} disabled={!(selectedProject.studentIds || []).length}><Clipboard size={16} />生成 AI 证据草稿</button>
-                        <button className="secondary compact" onClick={() => importProjectStudentEvidenceSuggestions()} disabled={!(selectedProject.studentIds || []).length}><RefreshCw size={16} />同步文件结果</button>
-                        <button className={projectStudentEvidencePasteOpen ? 'primary compact' : 'secondary compact'} onClick={() => setProjectStudentEvidencePasteOpen((value) => !value)} disabled={!(selectedProject.studentIds || []).length}><Clipboard size={16} />粘贴 Agent 结果</button>
+                        <button className="secondary compact" onClick={copyProjectStudentEvidencePrompt} disabled={!(selectedProject.studentIds || []).length}><Clipboard size={16} />{hs("生成 AI 证据草稿", false, false)}</button>
+                        <button className="secondary compact" onClick={() => importProjectStudentEvidenceSuggestions()} disabled={!(selectedProject.studentIds || []).length}><RefreshCw size={16} />{hs("同步文件结果", false, false)}</button>
+                        <button className={projectStudentEvidencePasteOpen ? 'primary compact' : 'secondary compact'} onClick={() => setProjectStudentEvidencePasteOpen((value) => !value)} disabled={!(selectedProject.studentIds || []).length}><Clipboard size={16} />{hs("粘贴 Agent 结果", false, false)}</button>
                       </div>
                       {projectStudentEvidencePasteOpen && <div className="project-inline-paste">
-                        <textarea rows={8} value={projectStudentEvidenceRaw} onChange={(event) => setProjectStudentEvidenceRaw(event.target.value)} placeholder="粘贴 JSON、JSON 代码块或结构化 Markdown。有效学生记录会继续导入，格式不完整的项目会单独提示。" />
+                        <textarea rows={8} value={projectStudentEvidenceRaw} onChange={(event) => setProjectStudentEvidenceRaw(event.target.value)} placeholder={ht("粘贴 JSON、JSON 代码块或结构化 Markdown。有效学生记录会继续导入，格式不完整的项目会单独提示。")} />
                         <div className="actions compact-actions">
-                          <button className="primary compact" onClick={() => importProjectStudentEvidenceSuggestions(projectStudentEvidenceRaw)} disabled={!projectStudentEvidenceRaw.trim()}>解析并同步草稿</button>
-                          <button className="secondary compact" onClick={() => { setProjectStudentEvidencePasteOpen(false); setProjectStudentEvidenceRaw(''); }}>取消</button>
+                          <button className="primary compact" onClick={() => importProjectStudentEvidenceSuggestions(projectStudentEvidenceRaw)} disabled={!projectStudentEvidenceRaw.trim()}>{hs("解析并同步草稿", false, false)}</button>
+                          <button className="secondary compact" onClick={() => { setProjectStudentEvidencePasteOpen(false); setProjectStudentEvidenceRaw(''); }}>{hs("取消", false, false)}</button>
                         </div>
                       </div>}
                       <div className="student-evidence-grid">
@@ -20060,35 +19993,34 @@ ${JSON.stringify(items, null, 2)}
                           return (
                             <div className="student-evidence-item" key={studentId}>
                               <strong>{student?.name || studentId}</strong>
-                              <label>能力维度<input value={draft.ability} disabled={projectStudentEvidenceBusyId === studentId} onChange={(event) => setProjectStudentEvidenceDrafts((current) => ({ ...current, [studentId]: { ...draft, ability: event.target.value } }))} placeholder="例如：数据分析、团队协作" /></label>
-                              <label>具体表现与证据<textarea rows={3} value={draft.observation} disabled={projectStudentEvidenceBusyId === studentId} onChange={(event) => setProjectStudentEvidenceDrafts((current) => ({ ...current, [studentId]: { ...draft, observation: event.target.value } }))} placeholder="核对 AI 草稿，保留该学生的具体表现和来源" /></label>
-                              <label>具体来源文件（每行一个项目内文件路径）<textarea rows={2} value={draft.sourcePathsText ?? (savedEvidence?.sourcePaths || []).join('\n')} disabled={projectStudentEvidenceBusyId === studentId} onChange={(event) => setProjectStudentEvidenceDrafts((current) => ({ ...current, [studentId]: { ...draft, sourcePathsText: event.target.value } }))} placeholder="已登记原文或有固定来源的知识文件；不接受目录作为证据" /></label>
-                              <label>证据状态<select value={draft.status} disabled={projectStudentEvidenceBusyId === studentId} onChange={(event) => setProjectStudentEvidenceDrafts((current) => ({ ...current, [studentId]: { ...draft, status: event.target.value } }))}>
-                                <option value="draft">草稿</option>
-                                <option value="verified">已确认</option>
-                                <option value="rejected">已驳回</option>
-                                {draft.status === 'published' && <option value="published">已发布</option>}
+                              <label>{hs("能力维度", false, false)}<input value={draft.ability} disabled={projectStudentEvidenceBusyId === studentId} onChange={(event) => setProjectStudentEvidenceDrafts((current) => ({ ...current, [studentId]: { ...draft, ability: event.target.value } }))} placeholder={ht("例如：数据分析、团队协作")} /></label>
+                              <label>{hs("具体表现与证据", false, false)}<textarea rows={3} value={draft.observation} disabled={projectStudentEvidenceBusyId === studentId} onChange={(event) => setProjectStudentEvidenceDrafts((current) => ({ ...current, [studentId]: { ...draft, observation: event.target.value } }))} placeholder={ht("核对 AI 草稿，保留该学生的具体表现和来源")} /></label>
+                              <label>{hs("具体来源文件（每行一个项目内文件路径）", false, false)}<textarea rows={2} value={draft.sourcePathsText ?? (savedEvidence?.sourcePaths || []).join('\n')} disabled={projectStudentEvidenceBusyId === studentId} onChange={(event) => setProjectStudentEvidenceDrafts((current) => ({ ...current, [studentId]: { ...draft, sourcePathsText: event.target.value } }))} placeholder={ht("已登记原文或有固定来源的知识文件；不接受目录作为证据")} /></label>
+                              <label>{hs("证据状态", false, false)}<select value={draft.status} disabled={projectStudentEvidenceBusyId === studentId} onChange={(event) => setProjectStudentEvidenceDrafts((current) => ({ ...current, [studentId]: { ...draft, status: event.target.value } }))}>
+                                <option value="draft">{hs("草稿", false, false)}</option>
+                                <option value="verified">{hs("已确认", false, false)}</option>
+                                <option value="rejected">{hs("已驳回", false, false)}</option>
+                                {draft.status === 'published' && <option value="published">{hs("已发布", false, false)}</option>}
                               </select></label>
-                              {savedEvidence?.sourcePaths?.length ? <small className="inline-hint">来源：{savedEvidence.sourcePaths.join('、')} · 置信度 {savedEvidence.confidence || '未记录'}</small> : <small className="inline-hint">尚未记录来源，不能默认发布。</small>}
-                              <button className="primary compact" onClick={() => saveProjectStudentEvidence(studentId)} disabled={projectStudentEvidenceBusyId === studentId}><CheckCircle2 size={15} />{projectStudentEvidenceBusyId === studentId ? '正在提交…' : draft.status === 'draft' ? '确认该学生证据' : draft.status === 'rejected' ? '保存驳回状态' : '保存证据修改'}</button>
-                              {projectStudentEvidenceFeedbacks[studentId] && <div className={`project-evidence-feedback ${projectStudentEvidenceFeedbacks[studentId].ok ? 'success' : 'error'}`} role="status">{projectStudentEvidenceFeedbacks[studentId].message}</div>}
+                              {savedEvidence?.sourcePaths?.length ? <small className="inline-hint">{hs("来源：", false, true)}{savedEvidence.sourcePaths.join('、')} {hs("· 置信度", true, true)}{savedEvidence.confidence || ht("未记录")}</small> : <small className="inline-hint">{hs("尚未记录来源，不能默认发布。", false, false)}</small>}
+                              <button className="primary compact" onClick={() => saveProjectStudentEvidence(studentId)} disabled={projectStudentEvidenceBusyId === studentId}><CheckCircle2 size={15} />{projectStudentEvidenceBusyId === studentId ? ht("正在提交…") : draft.status === 'draft' ? ht("确认该学生证据") : draft.status === 'rejected' ? ht("保存驳回状态") : ht("保存证据修改")}</button>
+                              {projectStudentEvidenceFeedbacks[studentId] && <div className={`project-evidence-feedback ${projectStudentEvidenceFeedbacks[studentId].ok ? 'success' : 'error'}`} role="status">{ht(projectStudentEvidenceFeedbacks[studentId].message)}</div>}
                             </div>
                           );
                         })}
-                        {!(selectedProject.studentIds || []).length && <div className="empty-state compact">请先绑定项目参与学生。</div>}
+                        {!(selectedProject.studentIds || []).length && <div className="empty-state compact">{hs("请先绑定项目参与学生。", false, false)}</div>}
                       </div>
                     </section>
                     <section className="material-source-panel project-asset-center-panel">
                       <div className="mini-heading">
-                        <strong>复用已有正式资产</strong>
-                        <span>从文件资产中心建立项目引用和来源记录，不复制原始文件，也不进入研究暂存。</span>
+                        <strong>{hs("复用已有正式资产", false, false)}</strong>
+                        <span>{hs("从文件资产中心建立项目引用和来源记录，不复制原始文件，也不进入研究暂存。", false, false)}</span>
                       </div>
                       <div className="form-grid compact-grid project-asset-search">
                         <label>
-                          搜索正式资产
-                          <input value={projectAssetSearch} onChange={(event) => setProjectAssetSearch(event.target.value)} placeholder="文件名、学生、来源、类型或 SHA-1" />
+                          {hs("搜索正式资产", false, false)}<input value={projectAssetSearch} onChange={(event) => setProjectAssetSearch(event.target.value)} placeholder={ht("文件名、学生、来源、类型或 SHA-1")} />
                         </label>
-                        <div className="inline-hint">匹配 {projectCandidateAssetMatches.length} 个 · 已选 {selectedProjectAssetIds.length} 个</div>
+                        <div className="inline-hint">{hs("匹配", false, true)}{projectCandidateAssetMatches.length} {hs("个 · 已选", true, true)}{selectedProjectAssetIds.length} {hs("个", true, false)}</div>
                       </div>
                       <div className="download-list project-asset-picker">
                         {projectCandidateAssets.map((asset) => (
@@ -20096,71 +20028,71 @@ ${JSON.stringify(items, null, 2)}
                             <input type="checkbox" checked={selectedProjectAssetIds.includes(asset.assetId)} onChange={() => toggleProjectAsset(asset.assetId)} />
                             <span>
                               <strong>{asset.filename}</strong>
-                              <small>{asset.ownerStudentName || '未绑定学生'} · {formatFileSize(asset.size ?? 0)}</small>
+                              <small>{asset.ownerStudentName || ht("未绑定学生")} · {ht(formatFileSize(asset.size ?? 0))}</small>
                               <small>{asset.path}</small>
                             </span>
                           </label>
                         ))}
-                        {projectCandidateAssets.length === 0 && <div className="empty-state">当前搜索没有可复用资产。可调整关键词，或先到“文件资产中心”补建索引。</div>}
+                        {projectCandidateAssets.length === 0 && <div className="empty-state">{hs("当前搜索没有可复用资产。可调整关键词，或先到“文件资产中心”补建索引。", false, false)}</div>}
                       </div>
-                      {projectCandidateAssetMatches.length > projectCandidateAssets.length && <div className="notice muted">匹配较多，当前显示前 {projectCandidateAssets.length} 个；可继续输入关键词缩小范围。</div>}
+                      {projectCandidateAssetMatches.length > projectCandidateAssets.length && <div className="notice muted">{hs("匹配较多，当前显示前", false, true)}{projectCandidateAssets.length} {hs("个；可继续输入关键词缩小范围。", true, false)}</div>}
                       <div className="actions compact-actions">
-                        <button className="primary compact" onClick={() => void importSelectedAssetsToProject()} disabled={selectedProjectAssetIds.length === 0 || Boolean(projectBusyAction)}><LinkIcon size={16} />{projectBusyAction === 'import-assets' ? '正在引用…' : '引用所选资产'}</button>
-                        <span className="inline-hint">已选 {selectedProjectAssetIds.length} 个</span>
+                        <button className="primary compact" onClick={() => void importSelectedAssetsToProject()} disabled={selectedProjectAssetIds.length === 0 || Boolean(projectBusyAction)}><LinkIcon size={16} />{projectBusyAction === 'import-assets' ? ht("正在引用…") : ht("引用所选资产")}</button>
+                        <span className="inline-hint">{hs("已选", false, true)}{selectedProjectAssetIds.length} {hs("个", true, false)}</span>
                       </div>
                     </section>
                     <section className="material-source-panel project-completion-panel" data-project-action-target="promotion" tabIndex={-1}>
                       <div className="mini-heading">
-                        <strong>4. 完成项目</strong>
-                        <span>一次生成知识贡献、冲突审计和智能归档建议；高风险写入仍进入任务中心等待批准。</span>
+                        <strong>{hs("4. 完成项目", false, false)}</strong>
+                        <span>{hs("一次生成知识贡献、冲突审计和智能归档建议；高风险写入仍进入任务中心等待批准。", false, false)}</span>
                       </div>
                       <div className="actions compact-actions">
-                        <button className="primary compact" onClick={prepareProjectCompletion}><Sparkles size={16} />开始完成项目</button>
-                        {projectCompletionOpen && <button className="secondary compact" onClick={() => setProjectCompletionOpen(false)}>收起完成面板</button>}
+                        <button className="primary compact" onClick={prepareProjectCompletion}><Sparkles size={16} />{hs("开始完成项目", false, false)}</button>
+                        {projectCompletionOpen && <button className="secondary compact" onClick={() => setProjectCompletionOpen(false)}>{hs("收起完成面板", false, false)}</button>}
                       </div>
                       {projectStageFeedback.promotion && <div className="project-stage-feedback" role="status"><span>{projectStageFeedback.promotion}</span></div>}
                       {projectCompletionOpen && (
                         <div className="project-completion-summary">
                           {projectCompletionBlockers.length > 0 && <div className="project-completion-blockers">
-                            {projectCompletionBlockers.map((item) => <button key={item.code} className={`completion-blocker ${item.severity}`} onClick={() => focusSelectedProjectWorkflowStage(item.target)}><strong>{item.title}</strong><span>{item.detail}</span><em>{item.blocking ? '定位处理' : '查看提醒'}</em></button>)}
+                            {projectCompletionBlockers.map((item) => <button key={item.code} className={`completion-blocker ${item.severity}`} onClick={() => focusSelectedProjectWorkflowStage(item.target)}><strong>{item.title}</strong><span>{ht(item.detail)}</span><em>{item.blocking ? ht("定位处理") : ht("查看提醒")}</em></button>)}
                           </div>}
                           <div className="archive-grid">
-                            <InfoPanel icon={<ListChecks />} title="风险知识" value={`${projectKnowledgeRecords.filter(projectKnowledgeRisk).length} 条`} />
-                            <InfoPanel icon={<UserRound />} title="已确认个人证据" value={`${(selectedProject.studentEvidence || []).filter((item) => ['verified', 'published'].includes(String(item.status))).length} 条`} />
-                            <InfoPanel icon={<ShieldCheck />} title="冲突提醒" value={`${promotionConflicts.length} 条`} />
-                            <InfoPanel icon={<Archive />} title="建议执行" value={`${promotionPlan?.items.filter((item) => item.action !== 'skip').length || 0} 项`} />
+                            <InfoPanel icon={<ListChecks />} title={ht("风险知识")} value={hf("{0} 条", [projectKnowledgeRecords.filter(projectKnowledgeRisk).length])} />
+                            <InfoPanel icon={<UserRound />} title={ht("已确认个人证据")} value={hf("{0} 条", [(selectedProject.studentEvidence || []).filter((item) => ['verified', 'published'].includes(String(item.status))).length])} />
+                            <InfoPanel icon={<ShieldCheck />} title={ht("冲突提醒")} value={hf("{0} 条", [promotionConflicts.length])} />
+                            <InfoPanel icon={<Archive />} title={ht("建议执行")} value={hf("{0} 项", [promotionPlan?.items.filter((item) => item.action !== 'skip').length || 0])} />
                           </div>
                           <div className="actions compact-actions">
-                            <button className="secondary compact" onClick={prepareProjectCompletion}><RefreshCw size={16} />刷新智能建议</button>
-                            <button className="primary compact" onClick={executeSelectedProjectPromotionPlan} disabled={!promotionPlan?.items.length}>提交归档任务</button>
-                            <button className="primary compact" onClick={publishSelectedProjectPromotion} disabled={!['archived', 'published'].includes(selectedProject.status)}>发布到成长模型</button>
+                            <button className="secondary compact" onClick={prepareProjectCompletion}><RefreshCw size={16} />{hs("刷新智能建议", false, false)}</button>
+                            <button className="primary compact" onClick={executeSelectedProjectPromotionPlan} disabled={!promotionPlan?.items.length}>{hs("提交归档任务", false, false)}</button>
+                            <button className="primary compact" onClick={publishSelectedProjectPromotion} disabled={!['archived', 'published'].includes(selectedProject.status)}>{hs("发布到成长模型", false, false)}</button>
                           </div>
-                          <small className="inline-hint">请先处理风险知识并确认每名学生的独立证据。归档任务审核通过后，才能发布到成长模型。</small>
+                          <small className="inline-hint">{hs("请先处理风险知识并确认每名学生的独立证据。归档任务审核通过后，才能发布到成长模型。", false, false)}</small>
                         </div>
                       )}
                     </section>
                     {projectCompletionOpen && promotionPlan && (
                       <section className="material-source-panel project-promotion-plan">
                         <div className="mini-heading">
-                          <strong>归档确认清单</strong>
-                          <span>逐项选择动作：引用只记录来源；发布写入学生汇总或成长模型；吸收会复制文件到学生原始资料库。</span>
+                          <strong>{hs("归档确认清单", false, false)}</strong>
+                          <span>{hs("逐项选择动作：引用只记录来源；发布写入学生汇总或成长模型；吸收会复制文件到学生原始资料库。", false, false)}</span>
                         </div>
                         <div className="archive-grid">
-                          <InfoPanel icon={<ListChecks />} title="清单条目" value={`${promotionPlan.items.length} 项`} />
-                          <InfoPanel icon={<UserRound />} title="目标学生" value={promotionPlan.students?.map((student) => student.name).join('、') || '未绑定'} />
-                          <InfoPanel icon={<Archive />} title="将执行" value={`${promotionPlan.items.filter((item) => item.action !== 'skip').length} 项`} />
-                          <InfoPanel icon={<FileText />} title="审核动作" value={`引用 ${promotionPlanStats.reference || 0} · 发布 ${promotionPlanStats.publish || 0} · 吸收 ${promotionPlanStats.absorb || 0} · 跳过 ${promotionPlanStats.skip || 0}`} />
-                          <InfoPanel icon={<Sparkles />} title="贡献类型" value={`文件 ${promotionPlanStats.files || 0} · 知识 ${promotionPlanStats.knowledge || 0} · 成长 ${promotionPlanStats.growth || 0}`} />
+                          <InfoPanel icon={<ListChecks />} title={ht("清单条目")} value={hf("{0} 项", [promotionPlan.items.length])} />
+                          <InfoPanel icon={<UserRound />} title={ht("目标学生")} value={promotionPlan.students?.map((student) => student.name).join('、') || ht("未绑定")} />
+                          <InfoPanel icon={<Archive />} title={ht("将执行")} value={hf("{0} 项", [promotionPlan.items.filter((item) => item.action !== 'skip').length])} />
+                          <InfoPanel icon={<FileText />} title={ht("审核动作")} value={hf("引用 {0} · 发布 {1} · 吸收 {2} · 跳过 {3}", [promotionPlanStats.reference || 0, promotionPlanStats.publish || 0, promotionPlanStats.absorb || 0, promotionPlanStats.skip || 0])} />
+                          <InfoPanel icon={<Sparkles />} title={ht("贡献类型")} value={hf("文件 {0} · 知识 {1} · 成长 {2}", [promotionPlanStats.files || 0, promotionPlanStats.knowledge || 0, promotionPlanStats.growth || 0])} />
                         </div>
                         <div className="actions compact-actions">
-                          <button className="secondary compact" onClick={() => setPromotionPlanBatchAction('files', 'reference')}>文件全部引用</button>
-                          <button className="secondary compact" onClick={() => setPromotionPlanBatchAction('files', 'absorb')}>文件全部吸收</button>
-                          <button className="secondary compact" onClick={() => setPromotionPlanBatchAction('knowledge', 'publish')}>知识全部发布</button>
-                          <button className="secondary compact" onClick={() => setPromotionPlanBatchAction('all', 'skip')}>全部跳过</button>
+                          <button className="secondary compact" onClick={() => setPromotionPlanBatchAction('files', 'reference')}>{hs("文件全部引用", false, false)}</button>
+                          <button className="secondary compact" onClick={() => setPromotionPlanBatchAction('files', 'absorb')}>{hs("文件全部吸收", false, false)}</button>
+                          <button className="secondary compact" onClick={() => setPromotionPlanBatchAction('knowledge', 'publish')}>{hs("知识全部发布", false, false)}</button>
+                          <button className="secondary compact" onClick={() => setPromotionPlanBatchAction('all', 'skip')}>{hs("全部跳过", false, false)}</button>
                         </div>
                         {promotionExecutionPreview && (
                           <div className="notice muted">
-                            <strong>执行前预览</strong>
+                            <strong>{hs("执行前预览", false, false)}</strong>
                             <pre className="inline-pre">{promotionExecutionPreview}</pre>
                           </div>
                         )}
@@ -20169,13 +20101,13 @@ ${JSON.stringify(items, null, 2)}
                             <div className="download-item" key={item.id}>
                               <span>
                                 <strong>{item.title}</strong>
-                                <small>{item.kind} · {item.targetHint || '目标待确认'}</small>
+                                <small>{item.kind} · {item.targetHint || ht("目标待确认")}</small>
                                 <small>{item.sourcePath || item.assetId || item.content}</small>
                               </span>
                               <select value={item.action} onChange={(event) => updatePromotionPlanItemAction(item.id, event.target.value as PromotionAction)}>
                                 {item.allowedActions.map((action) => (
                                   <option value={action} key={action}>
-                                    {promotionActionLabel(action)}
+                                    {ht(promotionActionLabel(action))}
                                   </option>
                                 ))}
                               </select>
@@ -20188,11 +20120,10 @@ ${JSON.stringify(items, null, 2)}
                     {projectCompletionOpen && promotionPreview && (
                       <div className="markdown-reader learning-report-reader project-promotion-preview">
                         <div className="reader-toolbar">
-                          <span>知识贡献申请预览</span>
+                          <span>{hs("知识贡献申请预览", false, false)}</span>
                           <button className="secondary compact" onClick={() => copyText(promotionPreview, '已复制项目知识贡献申请。')}>
                             <Clipboard size={16} />
-                            复制
-                          </button>
+                            {hs("复制", false, false)}</button>
                         </div>
                         <MarkdownView content={promotionPreview} />
                       </div>
@@ -20200,23 +20131,22 @@ ${JSON.stringify(items, null, 2)}
                     {projectCompletionOpen && promotionAuditPreview && (
                       <div className="markdown-reader learning-report-reader project-promotion-audit-preview">
                         <div className="reader-toolbar">
-                          <span>贡献冲突与回滚记录</span>
+                          <span>{hs("贡献冲突与回滚记录", false, false)}</span>
                           <button className="secondary compact" onClick={() => copyText(promotionAuditPreview, '已复制贡献冲突与回滚记录。')}>
                             <Clipboard size={16} />
-                            复制
-                          </button>
+                            {hs("复制", false, false)}</button>
                         </div>
                         <MarkdownView content={promotionAuditPreview} />
                       </div>
                     )}
                   </>
                 ) : (
-                  <div className="empty-state">选择或创建一个学习项目后，可绑定资产、生成项目知识贡献申请。</div>
+                  <div className="empty-state">{hs("选择或创建一个学习项目后，可绑定资产、生成项目知识贡献申请。", false, false)}</div>
                 )}
               </section>
             </div>
             ) : null}
-            {projectMessage && <div className="notice">{projectMessage}</div>}
+            {projectMessage && <div className="notice">{ht(projectMessage)}</div>}
           </section>
         )}
 
@@ -20224,80 +20154,74 @@ ${JSON.stringify(items, null, 2)}
           <section className="panel growth-model-panel">
             <div className="panel-heading">
               <div>
-                <h2>{selectedStudent.name} · {activeSection === 'knowledge-mastery' ? '知识点掌握' : '成长模型'}</h2>
-                <p>{activeSection === 'knowledge-mastery' ? '只展示有学生归属和可核对来源的知识轨迹，并支持按学科浏览。' : '查看能力画像、项目贡献和成长证据；知识轨迹已移至“学情与学习”。'}</p>
+                <h2>{selectedStudent.name} · {activeSection === 'knowledge-mastery' ? ht("知识点掌握") : ht("成长模型")}</h2>
+                <p>{activeSection === 'knowledge-mastery' ? ht("只展示有学生归属和可核对来源的知识轨迹，并支持按学科浏览。") : ht("查看能力画像、项目贡献和成长证据；知识轨迹已移至“学情与学习”。")}</p>
               </div>
               <Sparkles size={22} />
             </div>
-            {growthLoading && <div className="notice muted" role="status">正在后台读取成长模型，页面可继续操作…</div>}
+            {growthLoading && <div className="notice muted" role="status">{hs("正在后台读取成长模型，页面可继续操作…", false, false)}</div>}
             {activeSection === 'growth' && <div className="actions growth-primary-action">
-              <button className="secondary" onClick={() => void refreshSelectedGrowthModel(selectedStudent, true)} disabled={growthLoading}><RefreshCw size={18} />刷新成长模型</button>
+              <button className="secondary" onClick={() => void refreshSelectedGrowthModel(selectedStudent, true)} disabled={growthLoading}><RefreshCw size={18} />{hs("刷新成长模型", false, false)}</button>
             </div>}
             {activeSection === 'growth' && <details className="advanced-options growth-advanced-options">
-              <summary>高级选项</summary>
+              <summary>{hs("高级选项", false, false)}</summary>
             <div className="archive-grid">
-              <InfoPanel icon={<UserRound />} title="当前学生" value={`${selectedStudent.name} · ${selectedStudent.grade}`} />
-              <InfoPanel icon={<FolderOpen />} title="知识库目录" value={selectedStudentPaths.root} actionLabel="打开目录" onClick={async () => await bridge()?.openStudentRootDir?.(selectedStudent.id)} />
-              <InfoPanel icon={<Gauge />} title="成长模型目录" value={selectedStudentPaths.growthDir} actionLabel="打开目录" onClick={openSelectedGrowthModelDir} />
+              <InfoPanel icon={<UserRound />} title={ht("当前学生")} value={`${selectedStudent.name} · ${selectedStudent.grade}`} />
+              <InfoPanel icon={<FolderOpen />} title={ht("知识库目录")} value={selectedStudentPaths.root} actionLabel={ht("打开目录")} onClick={async () => await bridge()?.openStudentRootDir?.(selectedStudent.id)} />
+              <InfoPanel icon={<Gauge />} title={ht("成长模型目录")} value={selectedStudentPaths.growthDir} actionLabel={ht("打开目录")} onClick={openSelectedGrowthModelDir} />
             </div>
             <div className="actions">
               <button className="primary" onClick={ensureSelectedGrowthModel}>
                 <Sparkles size={18} />
-                补建成长模型
-              </button>
+                {hs("补建成长模型", false, false)}</button>
               <button className="secondary" onClick={rebuildSelectedGrowthIndex}>
                 <Share2 size={18} />
-                重建结构化索引
-              </button>
+                {hs("重建结构化索引", false, false)}</button>
               <button className="secondary" onClick={() => setActiveSection('reports')}>
                 <FileText size={18} />
-                查看学情报告
-              </button>
+                {hs("查看学情报告", false, false)}</button>
               <button className="secondary" onClick={() => setActiveSection('archive')}>
                 <BookOpen size={18} />
-                查看学情资料
-              </button>
+                {hs("查看学情资料", false, false)}</button>
             </div>
             <div className="notice muted">
-              成长模型 v2 是长期成长的权威数据层。能力判断必须能回到成长证据，项目贡献必须能回到学习项目；学情报告不会在这里重复展示。
-            </div>
+              {hs("成长模型 v2 是长期成长的权威数据层。能力判断必须能回到成长证据，项目贡献必须能回到学习项目；学情报告不会在这里重复展示。", false, false)}</div>
             <div className="growth-summary-grid">
-              <InfoPanel icon={<Sparkles />} title="能力维度" value={`${growthIndex?.summary?.abilityCount ?? 0} 个`} />
-              <InfoPanel icon={<FolderOpen />} title="项目贡献" value={`${growthIndex?.summary?.projectCount ?? 0} 个`} />
-              <InfoPanel icon={<ShieldCheck />} title="已确认证据" value={`${growthIndex?.summary?.confirmedCount ?? 0} 条`} />
-              <InfoPanel icon={<Clock3 />} title="系统自动处理" value={`${growthEvidenceRiskAssessment?.summary?.batchProcessable ?? 0} 条`} />
-              <InfoPanel icon={<ShieldCheck />} title="需单独处理" value={`${growthEvidenceRiskAssessment?.summary?.high ?? 0} 条`} />
-              <InfoPanel icon={<ShieldCheck />} title="历史待补审" value={`${legacyGrowthReviewQueue.length} 条`} />
+              <InfoPanel icon={<Sparkles />} title={ht("能力维度")} value={hf("{0} 个", [growthIndex?.summary?.abilityCount ?? 0])} />
+              <InfoPanel icon={<FolderOpen />} title={ht("项目贡献")} value={hf("{0} 个", [growthIndex?.summary?.projectCount ?? 0])} />
+              <InfoPanel icon={<ShieldCheck />} title={ht("已确认证据")} value={hf("{0} 条", [growthIndex?.summary?.confirmedCount ?? 0])} />
+              <InfoPanel icon={<Clock3 />} title={ht("系统自动处理")} value={hf("{0} 条", [growthEvidenceRiskAssessment?.summary?.batchProcessable ?? 0])} />
+              <InfoPanel icon={<ShieldCheck />} title={ht("需单独处理")} value={hf("{0} 条", [growthEvidenceRiskAssessment?.summary?.high ?? 0])} />
+              <InfoPanel icon={<ShieldCheck />} title={ht("历史待补审")} value={hf("{0} 条", [legacyGrowthReviewQueue.length])} />
             </div>
             <div className="notice muted">
-              系统会自动确认来源完整且归属明确的低风险证据，并把信息不足的普通记录转为继续观察。这里只保留高风险、冲突、敏感或来源不明的记录供逐条确认。
-            </div>
+              {hs("系统会自动确认来源完整且归属明确的低风险证据，并把信息不足的普通记录转为继续观察。这里只保留高风险、冲突、敏感或来源不明的记录供逐条确认。", false, false)}</div>
             </details>}
             <section className="growth-workbench">
-              {activeSection === 'growth' && <div className="growth-view-tabs" role="tablist" aria-label="成长模型视图">
-                <button className={growthView === 'abilities' ? 'active' : ''} onClick={() => setGrowthView('abilities')}><Gauge size={18} />能力画像</button>
-                <button className={growthView === 'projects' ? 'active' : ''} onClick={() => setGrowthView('projects')}><FolderOpen size={18} />项目贡献</button>
-                <button className={growthView === 'evidence' ? 'active' : ''} onClick={() => setGrowthView('evidence')}><ListChecks size={18} />成长证据</button>
+              {activeSection === 'growth' && <div className="growth-view-tabs" role="tablist" aria-label={ht("成长模型视图")}>
+                <button className={growthView === 'abilities' ? 'active' : ''} onClick={() => setGrowthView('abilities')}><Gauge size={18} />{hs("能力画像", false, false)}</button>
+                <button className={growthView === 'projects' ? 'active' : ''} onClick={() => setGrowthView('projects')}><FolderOpen size={18} />{hs("项目贡献", false, false)}</button>
+                <button className={growthView === 'evidence' ? 'active' : ''} onClick={() => setGrowthView('evidence')}><ListChecks size={18} />{hs("成长证据", false, false)}</button>
               </div>}
               <div className="growth-filters">
-                <input value={growthSearch} onChange={(event) => setGrowthSearch(event.target.value)} placeholder={growthView === 'learning' ? '搜索知识点名称或 ID' : '搜索能力、项目或证据'} />
-                {growthView === 'projects' && <select value={growthProjectStatusFilter} onChange={(event) => setGrowthProjectStatusFilter(event.target.value)}><option value="all">全部贡献状态</option><option value="published">已发布</option><option value="pending">待审核</option><option value="not_started">尚未形成</option></select>}
-                {growthView === 'evidence' && <select value={growthEvidenceStatusFilter} onChange={(event) => setGrowthEvidenceStatusFilter(event.target.value)}><option value="all">全部证据状态</option><option value="pending">待审核</option><option value="confirmed">已确认</option><option value="watching">观察中</option><option value="rejected">已驳回</option></select>}
-                {growthView === 'evidence' && <select value={growthEvidenceRiskFilter} onChange={(event) => setGrowthEvidenceRiskFilter(event.target.value as 'attention' | 'all' | 'low')}><option value="attention">默认：只看需关注</option><option value="low">低风险批量候选</option><option value="all">全部证据</option></select>}
-                {growthView === 'evidence' && <select value={growthAbilityFilter} onChange={(event) => setGrowthAbilityFilter(event.target.value)}><option value="all">全部能力</option>{(growthIndex?.abilities ?? []).map((ability) => <option key={ability.name} value={ability.name}>{ability.name}</option>)}</select>}
-                {growthView === 'learning' && <button className="secondary compact" type="button" onClick={() => void refreshLearningTrajectory()} disabled={learningBusy}><RefreshCw size={16} />刷新轨迹</button>}
+                <input value={growthSearch} onChange={(event) => setGrowthSearch(event.target.value)} placeholder={growthView === 'learning' ? ht("搜索知识点名称或 ID") : ht("搜索能力、项目或证据")} />
+                {growthView === 'projects' && <select value={growthProjectStatusFilter} onChange={(event) => setGrowthProjectStatusFilter(event.target.value)}><option value="all">{hs("全部贡献状态", false, false)}</option><option value="published">{hs("已发布", false, false)}</option><option value="pending">{hs("待审核", false, false)}</option><option value="not_started">{hs("尚未形成", false, false)}</option></select>}
+                {growthView === 'evidence' && <select value={growthEvidenceStatusFilter} onChange={(event) => setGrowthEvidenceStatusFilter(event.target.value)}><option value="all">{hs("全部证据状态", false, false)}</option><option value="pending">{hs("待审核", false, false)}</option><option value="confirmed">{hs("已确认", false, false)}</option><option value="watching">{hs("观察中", false, false)}</option><option value="rejected">{hs("已驳回", false, false)}</option></select>}
+                {growthView === 'evidence' && <select value={growthEvidenceRiskFilter} onChange={(event) => setGrowthEvidenceRiskFilter(event.target.value as 'attention' | 'all' | 'low')}><option value="attention">{hs("默认：只看需关注", false, false)}</option><option value="low">{hs("低风险批量候选", false, false)}</option><option value="all">{hs("全部证据", false, false)}</option></select>}
+                {growthView === 'evidence' && <select value={growthAbilityFilter} onChange={(event) => setGrowthAbilityFilter(event.target.value)}><option value="all">{hs("全部能力", false, false)}</option>{(growthIndex?.abilities ?? []).map((ability) => <option key={ability.name} value={ability.name}>{ability.name}</option>)}</select>}
+                {growthView === 'learning' && <button className="secondary compact" type="button" onClick={() => void refreshLearningTrajectory()} disabled={learningBusy}><RefreshCw size={16} />{hs("刷新轨迹", false, false)}</button>}
               </div>
 
               {growthView === 'learning' && <div className="learning-trajectory">
-                <div className="notice muted">知识点发现后直接登记。趋势区分“资料涉及”和学生实际活动；只有真实表现数据才计算掌握度。</div>
-                {learningBusy && <div className="notice muted" role="status">正在读取学习轨迹…</div>}
-                {learningTrajectory?.message && !learningTrajectory.ok && <div className="notice">{learningTrajectory.message}</div>}
+                <div className="notice muted">{hs("知识点发现后直接登记。趋势区分“资料涉及”和学生实际活动；只有真实表现数据才计算掌握度。", false, false)}</div>
+                {learningBusy && <div className="notice muted" role="status">{hs("正在读取学习轨迹…", false, false)}</div>}
+                {learningTrajectory?.message && !learningTrajectory.ok && <div className="notice">{ht(learningTrajectory.message)}</div>}
                 {learningTrajectory?.ok && <>
                   {learningTrajectory.activitySummary && <section className="growth-card learning-activity-summary">
-                    <div className="growth-card-heading"><strong>近 7 天知识活动</strong><span>{learningTrajectory.activitySummary.activityCount} 次 · {learningTrajectory.activitySummary.activeDays} 天</span></div>
-                    <small>学生实际活动 {learningTrajectory.activitySummary.studentActivityCount} 次 · 资料涉及 {learningTrajectory.activitySummary.materialExposureCount} 次</small>
-                    <div className="learning-activity-trend" aria-label="近7天知识活动趋势">
-                      {learningTrajectory.activitySummary.trend.map((day) => <span key={day.date} title={`${day.date}：${day.total} 次`}><i style={{ height: `${Math.max(4, Math.min(48, day.total * 8))}px` }} /><small>{day.date.slice(5)}</small></span>)}
+                    <div className="growth-card-heading"><strong>{hs("近 7 天知识活动", false, false)}</strong><span>{learningTrajectory.activitySummary.activityCount} {hs("次 ·", true, true)}{learningTrajectory.activitySummary.activeDays} {hs("天", true, false)}</span></div>
+                    <small>{hs("学生实际活动", false, true)}{learningTrajectory.activitySummary.studentActivityCount} {hs("次 · 资料涉及", true, true)}{learningTrajectory.activitySummary.materialExposureCount} {hs("次", true, false)}</small>
+                    <div className="learning-activity-trend" aria-label={ht("近7天知识活动趋势")}>
+                      {learningTrajectory.activitySummary.trend.map((day) => <span key={day.date} title={hf("{0}：{1} 次", [day.date, day.total])}><i style={{ height: `${Math.max(4, Math.min(48, day.total * 8))}px` }} /><small>{day.date.slice(5)}</small></span>)}
                     </div>
                   </section>}
                   <div className="learning-point-grid">
@@ -20305,81 +20229,81 @@ ${JSON.stringify(items, null, 2)}
                       <button className={`growth-card learning-point-card ${learningPointId === state.knowledgePoint.id ? 'selected' : ''}`} key={state.knowledgePoint.id} type="button" onClick={() => setLearningPointId(state.knowledgePoint.id)}>
                         <strong>{state.knowledgePoint.label}</strong>
                         <small>{state.knowledgePoint.id}</small>
-                        <span>状态：{learningStateLabel(state.state)} · 证据 {state.evidenceCount} 条</span>
-                        <small>近 7 天 {state.activity?.activityCount || 0} 次 · 涉及 {state.activity?.activeDays || 0} 天</small>
-                        <small>复测优先级 {reviewPriorityLabel(state.reviewPriority)} · 模型置信度 {Math.round(state.confidence * 100)}%</small>
+                        <span>{hs("状态：", false, true)}{ht(learningStateLabel(state.state))} {hs("· 证据", true, true)}{state.evidenceCount} {hs("条", true, false)}</span>
+                        <small>{hs("近 7 天", false, true)}{state.activity?.activityCount || 0} {hs("次 · 涉及", true, true)}{state.activity?.activeDays || 0} {hs("天", true, false)}</small>
+                        <small>{hs("复测优先级", false, true)}{ht(reviewPriorityLabel(state.reviewPriority))} {hs("· 模型置信度", true, true)}{Math.round(state.confidence * 100)}%</small>
                       </button>
                     ))}
                   </div>
-                  {!learningTrajectory.states.length && <div className="empty-state">暂无通过来源校验的知识点事件。完成有结构化回执的学习资料消化后再查看。</div>}
-                  {(learningTrajectory.rejections?.length || 0) > 0 && <details className="growth-index-details"><summary>异常回执 {learningTrajectory.rejections?.length} 条（需修正来源后重新提交）</summary><div className="download-list growth-list">{learningTrajectory.rejections?.slice(-20).reverse().map((item, index) => <div className="download-item" key={`${item.at}-${item.batchId}-${item.index}-${index}`}><span><strong>{item.code}</strong><small>{item.at} · 批次 {item.batchId || '未知'} · 项目序号 {item.index}</small></span></div>)}</div></details>}
+                  {!learningTrajectory.states.length && <div className="empty-state">{hs("暂无通过来源校验的知识点事件。完成有结构化回执的学习资料消化后再查看。", false, false)}</div>}
+                  {(learningTrajectory.rejections?.length || 0) > 0 && <details className="growth-index-details"><summary>{hs("异常回执", false, true)}{learningTrajectory.rejections?.length} {hs("条（需修正来源后重新提交）", true, false)}</summary><div className="download-list growth-list">{learningTrajectory.rejections?.slice(-20).reverse().map((item, index) => <div className="download-item" key={`${item.at}-${item.batchId}-${item.index}-${index}`}><span><strong>{item.code}</strong><small>{item.at} {hs("· 批次", true, true)}{item.batchId || ht("未知")} {hs("· 项目序号", true, true)}{item.index}</small></span></div>)}</div></details>}
                   {learningTrajectory.states.filter((state) => state.knowledgePoint.id === learningPointId).map((state) => <div className="learning-point-detail" key={state.knowledgePoint.id}>
-                    <h3>{state.knowledgePoint.label} · 历史证据</h3>
-                    <p>分维度证据估计：概念理解 {learningScoreLabel(state.scores?.conceptualUnderstanding)} · 程序熟练 {learningScoreLabel(state.scores?.proceduralFluency)} · 方法选择 {learningScoreLabel(state.scores?.methodSelection)} · 迁移 {learningScoreLabel(state.scores?.transfer)}。未知维度不按零分计算。</p>
-                    <p>{state.retentionNote || '保持情况需用后续独立表现核验。'}</p>
-                    <p>建议复测：{state.recommendedReviewAt ? new Date(state.recommendedReviewAt).toLocaleString('zh-CN') : '待补证据'}。请先核对来源，再由用户决定是否建立正式任务。</p>
-                    {state.errorPatterns.length > 0 && <p>观察到的错误：{state.errorPatterns.map((error) => `${error.description || error.id}（${error.count} 次）`).join('；')}</p>}
+                    <h3>{state.knowledgePoint.label} {hs("· 历史证据", true, false)}</h3>
+                    <p>{hs("分维度证据估计：概念理解", false, true)}{ht(learningScoreLabel(state.scores?.conceptualUnderstanding))} {hs("· 程序熟练", true, true)}{ht(learningScoreLabel(state.scores?.proceduralFluency))} {hs("· 方法选择", true, true)}{ht(learningScoreLabel(state.scores?.methodSelection))} {hs("· 迁移", true, true)}{ht(learningScoreLabel(state.scores?.transfer))}{hs("。未知维度不按零分计算。", true, false)}</p>
+                    <p>{state.retentionNote || ht("保持情况需用后续独立表现核验。")}</p>
+                    <p>{hs("建议复测：", false, true)}{state.recommendedReviewAt ? new Date(state.recommendedReviewAt).toLocaleString('zh-CN') : ht("待补证据")}{hs("。请先核对来源，再由用户决定是否建立正式任务。", true, false)}</p>
+                    {state.errorPatterns.length > 0 && <p>{hs("观察到的错误：", false, true)}{state.errorPatterns.map((error) => `${error.description || error.id}（${error.count} 次）`).join('；')}</p>}
                     <div className="download-list growth-list">
                       {learningTrajectory.events.filter((event) => event.knowledgePoint.id === state.knowledgePoint.id).map((event) => <div className="download-item" key={event.eventId}>
-                        <span><strong>{new Date(event.occurredAt).toLocaleString('zh-CN')} · {event.taskType || '学习互动'}</strong>
-                          <small>{event.evidence || '无简述；请回查来源。'}</small>
-                          <small>提示程度：{event.performance.hintLevel ?? '未知'} · 来源：{event.evidenceRefs.map((ref) => `${ref.sourceType}:${ref.sourceId}`).join('、')}</small>
-                          <small>事件 ID：{event.eventId}</small></span>
+                        <span><strong>{new Date(event.occurredAt).toLocaleString('zh-CN')} · {event.taskType || ht("学习互动")}</strong>
+                          <small>{event.evidence || ht("无简述；请回查来源。")}</small>
+                          <small>{hs("提示程度：", false, true)}{event.performance.hintLevel ?? ht("未知")} {hs("· 来源：", true, true)}{event.evidenceRefs.map((ref) => `${ref.sourceType}:${ref.sourceId}`).join('、')}</small>
+                          <small>{hs("事件 ID：", false, true)}{event.eventId}</small></span>
                       </div>)}
                     </div>
                   </div>)}
-                  {learningTrajectory.historyMarkdown && <details className="growth-index-details"><summary>历史变化报告候选（未发布）</summary><div className="actions compact-actions"><button className="secondary compact" onClick={() => copyText(learningTrajectory.historyMarkdown || '', '已复制历史变化候选。')}>复制候选</button></div><section className="markdown-reader"><MarkdownView content={learningTrajectory.historyMarkdown} /></section></details>}
+                  {learningTrajectory.historyMarkdown && <details className="growth-index-details"><summary>{hs("历史变化报告候选（未发布）", false, false)}</summary><div className="actions compact-actions"><button className="secondary compact" onClick={() => copyText(learningTrajectory.historyMarkdown || '', '已复制历史变化候选。')}>{hs("复制候选", false, false)}</button></div><section className="markdown-reader"><MarkdownView content={learningTrajectory.historyMarkdown} /></section></details>}
                 </>}
               </div>}
 
               {growthView === 'abilities' && <div className="growth-card-grid">
                 {filteredGrowthAbilities.map((ability) => (
                   <button className="growth-card" key={ability.abilityId || ability.name} onClick={() => { setGrowthAbilityFilter(ability.name); setGrowthView('evidence'); }}>
-                    <div className="growth-card-heading"><strong>{ability.name}</strong><span>{growthMaturityLabel(ability.maturity)}</span></div>
-                    <small>{growthTrendLabel(ability.trend)} · 已确认 {ability.confirmedCount}/{ability.evidenceCount}</small>
+                    <div className="growth-card-heading"><strong>{ability.name}</strong><span>{ht(growthMaturityLabel(ability.maturity))}</span></div>
+                    <small>{ht(growthTrendLabel(ability.trend))} {hs("· 已确认", true, true)}{ability.confirmedCount}/{ability.evidenceCount}</small>
                     <div className="growth-meter"><i style={{ width: `${ability.evidenceCount ? Math.round((ability.confirmedCount / ability.evidenceCount) * 100) : 0}%` }} /></div>
-                    <small>来源项目：{ability.projectNames?.join('、') || '暂无项目来源'}</small>
-                    <small>最近观察：{ability.lastObservedAt ? new Date(ability.lastObservedAt).toLocaleDateString('zh-CN') : '暂无'}</small>
+                    <small>{hs("来源项目：", false, true)}{ability.projectNames?.join('、') || ht("暂无项目来源")}</small>
+                    <small>{hs("最近观察：", false, true)}{ability.lastObservedAt ? new Date(ability.lastObservedAt).toLocaleDateString('zh-CN') : ht("暂无")}</small>
                   </button>
                 ))}
-                {filteredGrowthAbilities.length === 0 && <div className="empty-state">暂无能力画像。先确认成长证据，系统会自动汇总能力维度。</div>}
+                {filteredGrowthAbilities.length === 0 && <div className="empty-state">{hs("暂无能力画像。先确认成长证据，系统会自动汇总能力维度。", false, false)}</div>}
               </div>}
 
               {growthView === 'projects' && <div className="download-list growth-list">
                 {filteredGrowthProjects.map((project) => (
                   <button className="download-item growth-project-row" key={project.contributionId || project.projectId} onClick={() => openGrowthProject(project.projectId)}>
-                    <span><strong>{project.projectName}</strong><small>{projectStatusLabel(project.status)} · {contributionStatusLabel(project.reviewStatus)} · 证据 {project.evidenceCount} 条</small><small>贡献能力：{project.abilityNames?.join('、') || '尚未标注'} · 已确认 {project.confirmedEvidenceCount ?? 0} 条</small></span>
+                    <span><strong>{project.projectName}</strong><small>{ht(projectStatusLabel(project.status))} · {ht(contributionStatusLabel(project.reviewStatus))} {hs("· 证据", true, true)}{project.evidenceCount} {hs("条", true, false)}</small><small>{hs("贡献能力：", false, true)}{project.abilityNames?.join('、') || ht("尚未标注")} {hs("· 已确认", true, true)}{project.confirmedEvidenceCount ?? 0} {hs("条", true, false)}</small></span>
                     <ChevronRight size={18} />
                   </button>
                 ))}
-                {filteredGrowthProjects.length === 0 && <div className="empty-state">暂无项目贡献。项目完成知识审核并发布后，会在这里形成贡献记录。</div>}
+                {filteredGrowthProjects.length === 0 && <div className="empty-state">{hs("暂无项目贡献。项目完成知识审核并发布后，会在这里形成贡献记录。", false, false)}</div>}
               </div>}
 
               {growthView === 'evidence' && <div className="download-list growth-list">
                 {filteredGrowthEvidence.map((candidate) => (
                   <div className="download-item" key={candidate.id}>
-                    <span><strong>{candidate.title}</strong><small>{candidate.ability || '待标注'} · {candidate.projectName || '未关联项目'} · {candidate.status} · {candidate.confidence || '待确认'}</small>{(() => { const risk = growthEvidenceRiskAssessment?.assessments.find((item) => item.evidenceId === candidate.id); return risk ? <small>风险：{risk.label} · {risk.reasons.map((item) => item.label).join('、')}</small> : null; })()}<small>{candidate.sourcePath || candidate.content || '暂无来源'}</small>{candidate.migratedFrom && <small>兼容导入自：{candidate.migratedFrom}</small>}{legacyGrowthReviewQueue.some((item) => item.evidenceId === candidate.id) && <small>历史记录缺少审核人和时间，请重新确认、继续观察或不采用。</small>}{candidate.reviewedAt && <small>最近审核：{candidate.reviewerRole || candidate.review?.reviewerRole || '本机管理员'} · {new Date(candidate.reviewedAt).toLocaleString('zh-CN')}</small>}</span>
+                    <span><strong>{candidate.title}</strong><small>{candidate.ability || ht("待标注")} · {candidate.projectName || ht("未关联项目")} · {candidate.status} · {candidate.confidence || ht("待确认")}</small>{(() => { const risk = growthEvidenceRiskAssessment?.assessments.find((item) => item.evidenceId === candidate.id); return risk ? <small>{hs("风险：", false, true)}{ht(risk.label)} · {risk.reasons.map((item) => item.label).join('、')}</small> : null; })()}<small>{candidate.sourcePath || candidate.content || ht("暂无来源")}</small>{candidate.migratedFrom && <small>{hs("兼容导入自：", false, true)}{candidate.migratedFrom}</small>}{legacyGrowthReviewQueue.some((item) => item.evidenceId === candidate.id) && <small>{hs("历史记录缺少审核人和时间，请重新确认、继续观察或不采用。", false, false)}</small>}{candidate.reviewedAt && <small>{hs("最近审核：", false, true)}{candidate.reviewerRole || candidate.review?.reviewerRole || ht("本机管理员")} · {new Date(candidate.reviewedAt).toLocaleString('zh-CN')}</small>}</span>
                     <div className="inline-actions">
-                      {candidate.sourcePath ? <button className="secondary compact" onClick={() => void openKnowledgeTimeline(candidate.sourcePath!)}><Clock3 size={15} />时间线来源</button> : null}
-                      <button className="secondary compact workflow-action next" onClick={() => updateGrowthEvidence(candidate, 'confirmed')}>确认采用</button>
-                      <button className="secondary compact workflow-action optional" onClick={() => updateGrowthEvidence(candidate, 'watching')}>继续观察</button>
-                      <button className="secondary compact workflow-action optional" onClick={() => updateGrowthEvidence(candidate, 'rejected')}>不采用</button>
+                      {candidate.sourcePath ? <button className="secondary compact" onClick={() => void openKnowledgeTimeline(candidate.sourcePath!)}><Clock3 size={15} />{hs("时间线来源", false, false)}</button> : null}
+                      <button className="secondary compact workflow-action next" onClick={() => updateGrowthEvidence(candidate, 'confirmed')}>{hs("确认采用", false, false)}</button>
+                      <button className="secondary compact workflow-action optional" onClick={() => updateGrowthEvidence(candidate, 'watching')}>{hs("继续观察", false, false)}</button>
+                      <button className="secondary compact workflow-action optional" onClick={() => updateGrowthEvidence(candidate, 'rejected')}>{hs("不采用", false, false)}</button>
                     </div>
                   </div>
                 ))}
-                {filteredGrowthEvidence.length === 0 && <div className="empty-state">当前没有需要关注的成长证据。低风险候选默认隐藏，可切换筛选查看或使用“一键处理本批次”。</div>}
+                {filteredGrowthEvidence.length === 0 && <div className="empty-state">{hs("当前没有需要关注的成长证据。低风险候选默认隐藏，可切换筛选查看或使用“一键处理本批次”。", false, false)}</div>}
               </div>}
             </section>
             <details className="growth-index-details">
-              <summary>查看结构化索引说明</summary>
+              <summary>{hs("查看结构化索引说明", false, false)}</summary>
               <section className="markdown-reader"><MarkdownView content={growthIndexPreview || `# ${selectedStudent.name} 成长模型\n\n成长模型由能力画像、项目贡献和成长证据构成。确认后的数据可供学情报告引用；报告内容不反向写入成长模型。`} /></section>
             </details>
-            {growthMessage && <div className="notice">{growthMessage}</div>}
+            {growthMessage && <div className="notice">{ht(growthMessage)}</div>}
           </section>
         )}
 
         {!shouldBlockForAgentInstall && isWindows && activeSection === 'cloud-documents' && (
-          <><div className="actions"><button className="secondary" onClick={() => setActiveSection('reports')}>返回学情报告</button></div><React.Suspense fallback={<section className="panel">正在加载云端同步设置…</section>}><CloudDocumentsPanel api={bridge()} localStudents={students.map((student) => ({
+          <><div className="actions"><button className="secondary" onClick={() => setActiveSection('reports')}>{hs("返回学情报告", false, false)}</button></div><React.Suspense fallback={<section className="panel">{hs("正在加载云端同步设置…", false, false)}</section>}><CloudDocumentsPanel api={bridge()} localStudents={students.map((student) => ({
             id: student.id, name: student.name, grade: student.grade, school: student.school, goal: student.goal,
             currentRegion: student.currentRegion, phone: student.phone, email: student.email, birthDate: student.birthDate,
             address: student.address, guardian: student.guardian,
@@ -20387,7 +20311,7 @@ ${JSON.stringify(items, null, 2)}
         )}
 
         {!shouldBlockForAgentInstall && isWindows && (activeSection === 'cloud-reports' || activeSection === 'cloud-learning-materials') && (
-          <React.Suspense fallback={<section className="panel">正在加载云端资料…</section>}><CloudDocumentsPanel
+          <React.Suspense fallback={<section className="panel">{hs("正在加载云端资料…", false, false)}</section>}><CloudDocumentsPanel
             mode={activeSection === 'cloud-reports' ? 'reports' : 'materials'} api={bridge()} localStudents={students.map((student) => ({
               id: student.id, name: student.name, grade: student.grade, school: student.school, goal: student.goal,
               currentRegion: student.currentRegion, phone: student.phone, email: student.email, birthDate: student.birthDate,
@@ -20395,11 +20319,11 @@ ${JSON.stringify(items, null, 2)}
             }))} /></React.Suspense>
         )}
 
-        {!shouldBlockForAgentInstall && isWindows && activeSection === 'reports' && !selectedStudent && <section className="panel"><h2>{activePageTab === 'learning-state' ? '学习状态' : '学情报告'}</h2><p>本地内容需要先选择学生；所有读取和写入均绑定当前学生范围。</p>{activePageTab !== 'learning-state' && <button className="secondary" onClick={() => setActiveSection('cloud-documents')}>云端同步设置</button>}</section>}
+        {!shouldBlockForAgentInstall && isWindows && activeSection === 'reports' && !selectedStudent && <section className="panel"><h2>{activePageTab === 'learning-state' ? ht("学习状态") : ht("学情报告")}</h2><p>{hs("本地内容需要先选择学生；所有读取和写入均绑定当前学生范围。", false, false)}</p>{activePageTab !== 'learning-state' && <button className="secondary" onClick={() => setActiveSection('cloud-documents')}>{hs("云端同步设置", false, false)}</button>}</section>}
 
         {!shouldBlockForAgentInstall && activeSection === 'reports' && activePageTab === 'learning-state' && selectedStudent && (
           <section className="panel reports-panel learning-state-report-panel">
-            <React.Suspense fallback={<div className="notice muted">正在加载学习状态…</div>}>
+            <React.Suspense fallback={<div className="notice muted">{hs("正在加载学习状态…", false, false)}</div>}>
               <LearningStatePanel studentId={selectedStudent.id} studentName={selectedStudent.name} actionApi={bridge()?.learningStateAction} />
             </React.Suspense>
           </section>
@@ -20409,8 +20333,8 @@ ${JSON.stringify(items, null, 2)}
           <section className="panel reports-panel">
             <div className="panel-heading">
               <div>
-                <h2>{selectedStudent.name} · 学情报告</h2>
-                <p>给家长、学生和教师看的表达层报告；原始证据和完整文件树仍在“学情资料”。</p>
+                <h2>{selectedStudent.name} {hs("· 学情报告", true, false)}</h2>
+                <p>{hs("给家长、学生和教师看的表达层报告；原始证据和完整文件树仍在“学情资料”。", false, false)}</p>
               </div>
               <FileText size={22} />
             </div>
@@ -20423,49 +20347,42 @@ ${JSON.stringify(items, null, 2)}
               });
             }} />}
             <details className="advanced-options reports-advanced-options">
-              <summary>高级</summary>
+              <summary>{hs("高级", false, false)}</summary>
               <div className="archive-grid">
-              <InfoPanel icon={<UserRound />} title="当前学生" value={`${selectedStudent.name} · ${selectedStudent.grade}`} />
-              <InfoPanel icon={<BookOpen />} title="报告目录" value={learningReportFolder || selectedStudentPaths.reportDir} />
-              <InfoPanel icon={<Archive />} title="报告数量" value={`${learningReports.length || learningReportDefinitions.length} 份`} />
-              <InfoPanel icon={<ListChecks />} title="报告提醒" value={learningReportHealth?.message || '刷新后显示报告健康度'} />
+              <InfoPanel icon={<UserRound />} title={ht("当前学生")} value={`${selectedStudent.name} · ${selectedStudent.grade}`} />
+              <InfoPanel icon={<BookOpen />} title={ht("报告目录")} value={learningReportFolder || selectedStudentPaths.reportDir} />
+              <InfoPanel icon={<Archive />} title={ht("报告数量")} value={hf("{0} 份", [learningReports.length || learningReportDefinitions.length])} />
+              <InfoPanel icon={<ListChecks />} title={ht("报告提醒")} value={learningReportHealth?.warnings?.length ? hf("学情报告需要检查：{0}。", [learningReportHealth.warnings.map(ht).join("; ")]) : ht(learningReportHealth?.message) || ht("刷新后显示报告健康度")} />
               </div>
             </details>
             <div className="actions">
               <button className="primary" onClick={() => updateCurrentLearningReports(selectedStudent)} disabled={!windowsLicenseActive || learningReportUpdating}>
                 <RefreshCw size={18} className={learningReportUpdating ? 'spin' : ''} />
-                {learningReportUpdating ? '正在更新…' : '更新学情报告'}
+                {learningReportUpdating ? ht("正在更新…") : ht("更新学情报告")}
               </button>
               <button className="secondary" onClick={() => refreshLearningReports(selectedStudent)} disabled={learningReportUpdating}>
                 <RefreshCw size={18} />
-                重新读取
-              </button>
+                {hs("重新读取", false, false)}</button>
               <button className="secondary" onClick={() => ensureLearningReportTemplates(selectedStudent)} disabled={!windowsLicenseActive}>
                 <FileText size={18} />
-                补建报告目录
-              </button>
+                {hs("补建报告目录", false, false)}</button>
               <button className="secondary" onClick={() => { setTaskCenterSourceFilter('student'); setSelectedTaskId(''); setActiveSection('tasks'); window.setTimeout(refreshTaskCenter, 120); }}>
                 <ListChecks size={18} />
-                查看周期更新任务
-              </button>
+                {hs("查看周期更新任务", false, false)}</button>
               <button className="secondary" onClick={() => openStudentRoot(selectedStudent)} disabled={!windowsLicenseActive}>
                 <FolderOpen size={18} />
-                打开知识库目录
-              </button>
+                {hs("打开知识库目录", false, false)}</button>
               <button className="secondary" onClick={exportSelectedEducationArchive} disabled={!windowsLicenseActive}>
                 <FileDown size={18} />
-                导出完整档案
-              </button>
+                {hs("导出完整档案", false, false)}</button>
               <button className="secondary" onClick={() => setActiveSection('archive')}>
                 <BookOpen size={18} />
-                查看全部档案
-              </button>
-              {isWindows && <button className="secondary" onClick={() => setActiveSection('cloud-reports')}><FileDown size={18} />云端学情报告</button>}
+                {hs("查看全部档案", false, false)}</button>
+              {isWindows && <button className="secondary" onClick={() => setActiveSection('cloud-reports')}><FileDown size={18} />{hs("云端学情报告", false, false)}</button>}
             </div>
             {!windowsLicenseActive && (
               <div className="notice warning-notice">
-                未激活状态仅支持浏览已存在的学情报告；补建报告目录和打开本机知识库目录需激活后使用。
-              </div>
+                {hs("未激活状态仅支持浏览已存在的学情报告；补建报告目录和打开本机知识库目录需激活后使用。", false, false)}</div>
             )}
             <div className="learning-report-layout">
               <aside className="learning-report-list">
@@ -20477,15 +20394,15 @@ ${JSON.stringify(items, null, 2)}
                       key={definition.id}
                       onClick={() => openLearningReport(definition.id, selectedStudent)}
                     >
-                      <strong>{definition.title}</strong>
-                      <span>{definition.description}</span>
-                      <small>周期：{definition.cycle}</small>
-                      <small>{report?.updatedAt ? `更新：${new Date(report.updatedAt).toLocaleString('zh-CN')}` : report?.exists === false ? '模板待创建' : '待读取'}</small>
-                      <em>{report?.status || 'draft'} · {report?.summary || '待生成'}</em>
+                      <strong>{ht(definition.title)}</strong>
+                      <span>{ht(definition.description)}</span>
+                      <small>{hs("周期：", false, true)}{ht(definition.cycle)}</small>
+                      <small>{report?.updatedAt ? hf("更新：{0}", [new Date(report.updatedAt).toLocaleString('zh-CN')]) : report?.exists === false ? ht("模板待创建") : ht("待读取")}</small>
+                      <em>{report?.status || 'draft'} · {report?.summary || ht("待生成")}</em>
                       {report?.warnings && report.warnings.length > 0 ? (
-                        <small className="warning-text">{report.warnings.join('；')}</small>
+                        <small className="warning-text">{report.warnings.map(ht).join('; ')}</small>
                       ) : (
-                        <small className="success-text">{report?.exists ? '报告状态正常' : '等待创建报告模板'}</small>
+                        <small className="success-text">{report?.exists ? ht("报告状态正常") : ht("等待创建报告模板")}</small>
                       )}
                     </button>
                   );
@@ -20493,49 +20410,47 @@ ${JSON.stringify(items, null, 2)}
               </aside>
               <section className="markdown-reader learning-report-reader">
                 <div className="reader-toolbar">
-                  <span>{learningReports.find((item) => item.id === selectedLearningReportId)?.title ?? '学情报告'}</span>
+                  <span>{ht(learningReportDefinitions.find((item) => item.id === selectedLearningReportId)?.title) ?? ht("学情报告")}</span>
                   <div className="reader-actions">
                     <button className="secondary compact" onClick={toggleLearningReportEvidence} disabled={!learningReportContent}>
                       <LinkIcon size={16} />
-                      {learningReportEvidence ? '收起依据' : '查看依据'}
+                      {learningReportEvidence ? ht("收起依据") : ht("查看依据")}
                     </button>
                     <button className="secondary compact" onClick={() => setLearningReportViewMode(learningReportViewMode === 'rendered' ? 'source' : 'rendered')}>
-                      {learningReportViewMode === 'rendered' ? '查看原文' : '阅读模式'}
+                      {learningReportViewMode === 'rendered' ? ht("查看原文") : ht("阅读模式")}
                     </button>
                     <button className="secondary compact" onClick={() => copyText(learningReportContent, '已复制当前学情报告 Markdown。')} disabled={!learningReportContent}>
                       <Clipboard size={16} />
-                      复制正文
-                    </button>
+                      {hs("复制正文", false, false)}</button>
                     <button
                       className="primary compact"
                       onClick={() => openEducationPublishing('learning_report', selectedLearningReportId)}
                       disabled={!learningReportContent || Boolean(learningReportExporting) || !windowsLicenseActive}
                     >
                       <Share2 size={16} />
-                      导出与分享
-                    </button>
+                      {hs("导出与分享", false, false)}</button>
                   </div>
                 </div>
                 {learningReports.find((item) => item.id === selectedLearningReportId)?.substantive === false && (
                   <div className="notice warning-notice">
-                    <strong>当前文件是占位模板，不是正式学情报告</strong>
-                    <p>迁移资料中没有可直接显示的报告正文。请先确认成长模型与项目资料，再到“周期更新任务”生成正式报告；系统不会把占位内容当作已有结论。</p>
+                    <strong>{hs("当前文件是占位模板，不是正式学情报告", false, false)}</strong>
+                    <p>{hs("迁移资料中没有可直接显示的报告正文。请先确认成长模型与项目资料，再到“周期更新任务”生成正式报告；系统不会把占位内容当作已有结论。", false, false)}</p>
                   </div>
                 )}
                 {learningReportEvidence && (
-                  <section className="report-evidence-panel" aria-label="报告依据">
+                  <section className="report-evidence-panel" aria-label={ht("报告依据")}>
                     <div className="mini-heading">
-                      <strong>报告依据</strong>
-                      <span>{learningReportEvidence.message || '只读查看，不会修改报告或成长模型。'}</span>
+                      <strong>{hs("报告依据", false, false)}</strong>
+                      <span>{ht(learningReportEvidence.message) || ht("只读查看，不会修改报告或成长模型。")}</span>
                     </div>
                     {learningReportEvidence.cards.map((card) => (
                       <article className="report-evidence-card" key={card.evidenceId}>
                         <div>
                           <strong>{card.title}</strong>
-                          <p>{card.summary || '该结论引用了一条成长证据。'}</p>
+                          <p>{card.summary || ht("该结论引用了一条成长证据。")}</p>
                           <small>
                             {[card.ability, card.projectName, card.observedAt ? new Date(card.observedAt).toLocaleString('zh-CN') : '']
-                              .filter(Boolean).join(' · ') || '成长依据'}
+                              .filter(Boolean).join(' · ') || ht("成长依据")}
                           </small>
                         </div>
                         <div className="report-evidence-sources">
@@ -20548,22 +20463,21 @@ ${JSON.stringify(items, null, 2)}
                                 title={source.location}
                               >
                                 <FolderOpen size={15} />
-                                {source.available ? `定位 ${source.title}` : `${source.title} 暂不可用`}
+                                {source.available ? hf("定位 {0}", [source.title]) : hf("{0} 暂不可用", [source.title])}
                               </button>
                               {source.timelineRefs?.[0] && (
                                 <button className="secondary compact" onClick={() => openLearningReportTimeline(source.timelineRefs![0])}>
-                                  <Clock3 size={15} />查看学习时间线
-                                </button>
+                                  <Clock3 size={15} />{hs("查看学习时间线", false, false)}</button>
                               )}
                             </React.Fragment>
                           ))}
-                          {!card.sources.length && <small>来源尚未记录，系统将其视为需要补充。</small>}
+                          {!card.sources.length && <small>{hs("来源尚未记录，系统将其视为需要补充。", false, false)}</small>}
                         </div>
                       </article>
                     ))}
                     {!learningReportEvidence.cards.length && (
                       <div className="empty-state">
-                        {learningReportEvidence.legacy ? '历史报告没有证据 ID，可继续正常阅读。后续自动更新后将支持下钻。' : '当前报告没有可显示的依据。'}
+                        {learningReportEvidence.legacy ? ht("历史报告没有证据 ID，可继续正常阅读。后续自动更新后将支持下钻。") : ht("当前报告没有可显示的依据。")}
                       </div>
                     )}
                   </section>
@@ -20573,17 +20487,17 @@ ${JSON.stringify(items, null, 2)}
                     {learningReportViewMode === 'rendered' ? <MarkdownView content={learningReportContent} /> : <pre className="markdown-raw">{learningReportContent}</pre>}
                   </div>
                 ) : (
-                  <div className="empty-state">点击左侧报告卡片，可查看整体画像、历史变化、每周行动建议和阶段总结。</div>
+                  <div className="empty-state">{hs("点击左侧报告卡片，可查看整体画像、历史变化、每周行动建议和阶段总结。", false, false)}</div>
                 )}
               </section>
             </div>
             {learningReportHealth?.warnings && learningReportHealth.warnings.length > 0 && (
               <div className="notice warning-notice">
-                <strong>报告待完善</strong>
-                <p>{learningReportHealth.warnings.join('；')}</p>
+                <strong>{hs("报告待完善", false, false)}</strong>
+                <p>{learningReportHealth.warnings.map(ht).join('; ')}</p>
               </div>
             )}
-            {learningReportMessage && <div className="notice muted">{learningReportMessage}</div>}
+            {learningReportMessage && <div className="notice muted">{ht(learningReportMessage)}</div>}
           </section>
         )}
 
@@ -20600,25 +20514,24 @@ ${JSON.stringify(items, null, 2)}
               </div>
             </div>
             <div className="archive-grid">
-              <InfoPanel icon={<UserRound />} title="学生目标" value={selectedStudent.goal} />
+              <InfoPanel icon={<UserRound />} title={ht("学生目标")} value={selectedStudent.goal} />
               <InfoPanel
                 icon={<Clock3 />}
-                title="每日资料消化"
+                title={ht("每日资料消化")}
                 value={`${selectedStudent.digestTime} · ${
                   getAgentToolProfile(selectedStudent.agentTool).supportsScheduledTask
                     ? `${getAgentToolProfile(selectedStudent.agentTool).name} 定时执行`
                     : '手动复制执行'
                 }`}
               />
-              <InfoPanel icon={<BookOpen />} title="内置档案" value={selectedStudentPaths.summary} />
+              <InfoPanel icon={<BookOpen />} title={ht("内置档案")} value={selectedStudentPaths.summary} />
             </div>
             {!windowsLicenseActive && (
               <div className="notice warning-notice">
-                当前为未激活只读浏览模式。可查看已有档案，但不能更换资料根目录、删除学生、编辑学生资料或迁移知识库。
-              </div>
+                {hs("当前为未激活只读浏览模式。可查看已有档案，但不能更换资料根目录、删除学生、编辑学生资料或迁移知识库。", false, false)}</div>
             )}
             <details className="advanced-options archive-advanced-options" open={!isWindows}>
-              <summary>高级选项</summary>
+              <summary>{hs("高级选项", false, false)}</summary>
             <StudentToolSelector
               value={selectedStudent.agentTool}
               onChange={changeSelectedStudentTool}
@@ -20626,95 +20539,89 @@ ${JSON.stringify(items, null, 2)}
             />
             <div className="status-grid">
               <div className="status-card">
-                <span>初始化包版本</span>
+                <span>{hs("初始化包版本", false, false)}</span>
                 <strong>v{selectedStudent.schemaVersion ?? initSchemaVersion}</strong>
               </div>
               <div className="status-card">
-                <span>学生资料目录</span>
+                <span>{hs("学生资料目录", false, false)}</span>
                 <strong>{selectedStudentPaths.root}</strong>
               </div>
               <div className="status-card">
-                <span>原始资料库</span>
+                <span>{hs("原始资料库", false, false)}</span>
                 <strong>{selectedStudentPaths.raw}</strong>
               </div>
               <div className="status-card">
-                <span>学情分析汇总</span>
+                <span>{hs("学情分析汇总", false, false)}</span>
                 <strong>{selectedStudentPaths.summary}</strong>
               </div>
               <div className="status-card">
-                <span>知识库模式</span>
-                <strong>{selectedStudent.knowledgeBaseMode === 'adopted' ? '接管已有目录' : '标准知识库'}</strong>
+                <span>{hs("知识库模式", false, false)}</span>
+                <strong>{selectedStudent.knowledgeBaseMode === 'adopted' ? ht("接管已有目录") : ht("标准知识库")}</strong>
               </div>
               <div className="status-card">
                 <span>AGENT.md</span>
                 <strong>{selectedStudentPaths.agent}</strong>
               </div>
               <div className="status-card">
-                <span>最近导入资料</span>
-                <strong>{selectedStudent.lastImportAt ?? '暂无记录'}</strong>
+                <span>{hs("最近导入资料", false, false)}</span>
+                <strong>{selectedStudent.lastImportAt ?? ht("暂无记录")}</strong>
               </div>
               <div className="status-card">
-                <span>消化闭环状态</span>
-                <strong>{digestStatusText(selectedStudent)}</strong>
+                <span>{hs("消化闭环状态", false, false)}</span>
+                <strong>{ht(digestStatusText(selectedStudent))}</strong>
               </div>
             </div>
             {isWindows && (
               <section className="material-source-panel">
                 <div className="mini-heading">
-                  <strong>知识库路径核对</strong>
-                  <span>核对当前学生的知识库根目录、AGENT.md、原始资料库、学情汇总和规则文件中的旧主机绝对路径。</span>
+                  <strong>{hs("知识库路径核对", false, false)}</strong>
+                  <span>{hs("核对当前学生的知识库根目录、AGENT.md、原始资料库、学情汇总和规则文件中的旧主机绝对路径。", false, false)}</span>
                 </div>
                 <div className="actions compact-actions">
                   <button className="secondary compact" onClick={checkSelectedStudentPathHealth} disabled={!windowsLicenseActive}>
                     <RefreshCw size={16} />
-                    检查知识库路径
-                  </button>
+                    {hs("检查知识库路径", false, false)}</button>
                   {pathHealth?.pathmapPath && (
                     <button className="secondary compact" onClick={() => copyText(pathHealth.pathmapPath || '', '已复制 pathmap.json 路径。')}>
                       <Clipboard size={16} />
-                      复制 pathmap 路径
-                    </button>
+                      {hs("复制 pathmap 路径", false, false)}</button>
                   )}
                   {pathHealth?.reportPath && (
                     <button className="secondary compact" onClick={() => copyText(pathHealth.reportPath || '', '已复制健康报告路径。')}>
                       <Clipboard size={16} />
-                      复制报告路径
-                    </button>
+                      {hs("复制报告路径", false, false)}</button>
                   )}
                   <button className="secondary compact" onClick={() => selectedStudent && copyText(buildCurrentHostWorkRules(selectedStudent), '已复制当前主机工作规则。')} disabled={!selectedStudent}>
                     <Clipboard size={16} />
-                    复制当前主机工作规则
-                  </button>
+                    {hs("复制当前主机工作规则", false, false)}</button>
                   <button className="secondary compact" onClick={() => selectedStudent && copyText(buildLogicalAgentDraft(selectedStudent), '已复制逻辑路径版 AGENT 草稿。')} disabled={!selectedStudent}>
                     <FileText size={16} />
-                    复制逻辑路径版 AGENT 草稿
-                  </button>
+                    {hs("复制逻辑路径版 AGENT 草稿", false, false)}</button>
                   {(pathHealth?.stalePaths || []).length > 0 && (
                     <button className="secondary compact" onClick={repairSelectedStudentStalePaths} disabled={!windowsLicenseActive}>
                       <AlertTriangle size={16} />
-                      备份后修复旧路径
-                    </button>
+                      {hs("备份后修复旧路径", false, false)}</button>
                   )}
                 </div>
                 {pathHealthMessage && (
                   <div className={pathHealth?.status === 'error' ? 'notice warning-notice' : 'notice muted'}>
-                    {pathHealthMessage}
+                    {ht(pathHealthMessage)}
                   </div>
                 )}
                 {pathHealth && (
                   <>
                     <div className="archive-grid">
-                      <InfoPanel icon={<ShieldCheck />} title="检查状态" value={pathHealth.status === 'ok' ? '正常' : pathHealth.status === 'warning' ? '有提醒' : '需处理'} />
-                      <InfoPanel icon={<ListChecks />} title="缺失路径" value={`${pathHealth.summary?.missingCount ?? 0} 项`} />
-                      <InfoPanel icon={<AlertTriangle />} title="旧绝对路径" value={`${pathHealth.summary?.stalePathCount ?? 0} 条`} />
-                      <InfoPanel icon={<FileText />} title="健康报告" value={pathHealth.reportPath || '未生成'} />
+                      <InfoPanel icon={<ShieldCheck />} title={ht("检查状态")} value={pathHealth.status === 'ok' ? ht("正常") : pathHealth.status === 'warning' ? ht("有提醒") : ht("需处理")} />
+                      <InfoPanel icon={<ListChecks />} title={ht("缺失路径")} value={hf("{0} 项", [pathHealth.summary?.missingCount ?? 0])} />
+                      <InfoPanel icon={<AlertTriangle />} title={ht("旧绝对路径")} value={hf("{0} 条", [pathHealth.summary?.stalePathCount ?? 0])} />
+                      <InfoPanel icon={<FileText />} title={ht("健康报告")} value={pathHealth.reportPath || ht("未生成")} />
                     </div>
                     <div className="download-list">
                       {(pathHealth.checks || []).map((check) => (
                         <div className="download-item" key={`${check.label}-${check.path}`}>
                           <span>
-                            <strong>{check.label}</strong>
-                            <small>{check.exists ? '已找到' : '未找到'} · {check.insideRoot ? '位于当前知识库内' : '不在当前知识库内'} · {check.message || check.status}</small>
+                            <strong>{ht(check.label)}</strong>
+                            <small>{check.exists ? ht("已找到") : ht("未找到")} · {check.insideRoot ? ht("位于当前知识库内") : ht("不在当前知识库内")} · {ht(check.message) || check.status}</small>
                             <small>{check.path}</small>
                           </span>
                           <em className={`staging-status-pill ${check.status}`}>{check.status}</em>
@@ -20723,12 +20630,12 @@ ${JSON.stringify(items, null, 2)}
                     </div>
                     {(pathHealth.stalePaths || []).length > 0 && (
                       <div className="notice warning-notice">
-                        <strong>检测到疑似旧主机路径</strong>
-                        <p>建议先复制当前主机工作规则更新 Agent 工具中的 Soul / 角色设定 / 长期背景；需要直接修规则文件时，可使用“备份后修复旧路径”。</p>
+                        <strong>{hs("检测到疑似旧主机路径", false, false)}</strong>
+                        <p>{hs("建议先复制当前主机工作规则更新 Agent 工具中的 Soul / 角色设定 / 长期背景；需要直接修规则文件时，可使用“备份后修复旧路径”。", false, false)}</p>
                         <ul>
                           {(pathHealth.stalePaths || []).slice(0, 6).map((item) => (
                             <li key={`${item.filePath}-${item.detectedPath}`}>
-                              {item.detectedPath}（来源：{item.filePath}）
+                              {item.detectedPath}{hs("（来源：", true, true)}{item.filePath}）
                             </li>
                           ))}
                         </ul>
@@ -20742,112 +20649,92 @@ ${JSON.stringify(items, null, 2)}
             <div className="actions">
               {!isWindows && <button className="secondary" onClick={authorizeArchiveRoot}>
                 <FolderOpen size={18} />
-                授权 Obsidian Vault
-              </button>}
+                {hs("授权 Obsidian Vault", false, false)}</button>}
               <button className="secondary" onClick={() => refreshMarkdownFiles(selectedStudent)}>
                 <RefreshCw size={18} />
-                刷新档案
-              </button>
+                {hs("刷新档案", false, false)}</button>
               <button className="secondary" onClick={() => setArchiveListVisible((value) => !value)}>
                 {archiveListVisible ? <PanelLeftClose size={18} /> : <PanelLeftOpen size={18} />}
-                {archiveListVisible ? '隐藏文档列表' : '显示文档列表'}
+                {archiveListVisible ? ht("隐藏文档列表") : ht("显示文档列表")}
               </button>
               <button className="primary" onClick={() => openExternal('obsidian')}>
                 <ExternalLink size={18} />
-                打开 Obsidian
-              </button>
+                {hs("打开 Obsidian", false, false)}</button>
               <button className="secondary danger" onClick={() => deleteStudent(selectedStudent)} disabled={!windowsLicenseActive}>
-                删除学生记录
-              </button>
+                {hs("删除学生记录", false, false)}</button>
             </div>
             {studentEditDraft && (
               <section className="student-profile-editor">
                 <div className="mini-heading">
-                  <strong>学生资料编辑</strong>
-                  <span>用于调整姓名、年级、学校、联系方式和目标；保存资料不会自动移动本机知识库目录。</span>
+                  <strong>{hs("学生资料编辑", false, false)}</strong>
+                  <span>{hs("用于调整姓名、年级、学校、联系方式和目标；保存资料不会自动移动本机知识库目录。", false, false)}</span>
                 </div>
                 <div className="field-grid">
                   <label>
-                    学生姓名
-                    <input value={studentEditDraft.name} onChange={(event) => setStudentEditDraft({ ...studentEditDraft, name: event.target.value })} />
+                    {hs("学生姓名", false, false)}<input value={studentEditDraft.name} onChange={(event) => setStudentEditDraft({ ...studentEditDraft, name: event.target.value })} />
                   </label>
                   <label>
-                    年级
-                    <input value={studentEditDraft.grade} onChange={(event) => setStudentEditDraft({ ...studentEditDraft, grade: event.target.value })} />
+                    {hs("年级", false, false)}<input value={studentEditDraft.grade} onChange={(event) => setStudentEditDraft({ ...studentEditDraft, grade: event.target.value })} />
                   </label>
                   <label>
-                    学校
-                    <input value={studentEditDraft.school} onChange={(event) => setStudentEditDraft({ ...studentEditDraft, school: event.target.value })} />
+                    {hs("学校", false, false)}<input value={studentEditDraft.school} onChange={(event) => setStudentEditDraft({ ...studentEditDraft, school: event.target.value })} />
                   </label>
                   <label>
-                    联系电话
-                    <input value={studentEditDraft.phone ?? ''} onChange={(event) => setStudentEditDraft({ ...studentEditDraft, phone: event.target.value })} placeholder="家长或学生联系电话" />
+                    {hs("联系电话", false, false)}<input value={studentEditDraft.phone ?? ''} onChange={(event) => setStudentEditDraft({ ...studentEditDraft, phone: event.target.value })} placeholder={ht("家长或学生联系电话")} />
                   </label>
                   <label>
-                    邮箱
-                    <input type="email" value={studentEditDraft.email ?? ''} onChange={(event) => setStudentEditDraft({ ...studentEditDraft, email: event.target.value })} placeholder="用于接收报告或联系" />
+                    {hs("邮箱", false, false)}<input type="email" value={studentEditDraft.email ?? ''} onChange={(event) => setStudentEditDraft({ ...studentEditDraft, email: event.target.value })} placeholder={ht("用于接收报告或联系")} />
                   </label>
                   <label>
-                    每日消化时间
-                    <input type="time" value={studentEditDraft.digestTime} onChange={(event) => setStudentEditDraft({ ...studentEditDraft, digestTime: event.target.value })} />
+                    {hs("每日消化时间", false, false)}<input type="time" value={studentEditDraft.digestTime} onChange={(event) => setStudentEditDraft({ ...studentEditDraft, digestTime: event.target.value })} />
                   </label>
-                  <label>学生参与状态<select value={studentEditDraft.activityStatus || 'active'} onChange={event=>setStudentEditDraft({...studentEditDraft,activityStatus:event.target.value as 'active'|'paused'|'inactive'})}><option value="active">活跃</option><option value="paused">暂停</option><option value="inactive">不活跃</option></select></label>
-                  <label className="wide"><span>自动任务暂停规则</span><small className="inline-hint">“不活跃”始终不生成新的任务卡；学生为“暂停”时也固定停止生成新的周期任务和后台个人任务。正在执行或等待回执的批次安全完成，手工上传和用户主动任务仍可处理；恢复后只生成当前周期，不补建过期任务。</small></label>
+                  <label>{hs("学生参与状态", false, false)}<select value={studentEditDraft.activityStatus || 'active'} onChange={event=>setStudentEditDraft({...studentEditDraft,activityStatus:event.target.value as 'active'|'paused'|'inactive'})}><option value="active">{hs("活跃", false, false)}</option><option value="paused">{hs("暂停", false, false)}</option><option value="inactive">{hs("不活跃", false, false)}</option></select></label>
+                  <label className="wide"><span>{hs("自动任务暂停规则", false, false)}</span><small className="inline-hint">{hs("“不活跃”始终不生成新的任务卡；学生为“暂停”时也固定停止生成新的周期任务和后台个人任务。正在执行或等待回执的批次安全完成，手工上传和用户主动任务仍可处理；恢复后只生成当前周期，不补建过期任务。", false, false)}</small></label>
                   <label className="wide">
-                    当前目标
-                    <textarea value={studentEditDraft.goal} onChange={(event) => setStudentEditDraft({ ...studentEditDraft, goal: event.target.value })} />
+                    {hs("当前目标", false, false)}<textarea value={studentEditDraft.goal} onChange={(event) => setStudentEditDraft({ ...studentEditDraft, goal: event.target.value })} />
                   </label>
                   <label>
-                    出生日期（可选）
-                    <input type="date" value={studentEditDraft.birthDate || ''} onChange={(event) => setStudentEditDraft({ ...studentEditDraft, birthDate: event.target.value })} />
-                    <small className="inline-hint">{ageFromBirthDate(studentEditDraft.birthDate) === null ? '未填写时使用人工年龄段。' : `当前动态计算：${ageFromBirthDate(studentEditDraft.birthDate)} 岁`}</small>
+                    {hs("出生日期（可选）", false, false)}<input type="date" value={studentEditDraft.birthDate || ''} onChange={(event) => setStudentEditDraft({ ...studentEditDraft, birthDate: event.target.value })} />
+                    <small className="inline-hint">{ageFromBirthDate(studentEditDraft.birthDate) === null ? ht("未填写时使用人工年龄段。") : hf("当前动态计算：{0} 岁", [ageFromBirthDate(studentEditDraft.birthDate)])}</small>
                   </label>
                   <label>
-                    人工年龄段（可选）
-                    <input value={studentEditDraft.manualAgeBand || ''} onChange={(event) => setStudentEditDraft({ ...studentEditDraft, manualAgeBand: event.target.value })} placeholder="例如：12—14岁" disabled={Boolean(studentEditDraft.birthDate)} />
+                    {hs("人工年龄段（可选）", false, false)}<input value={studentEditDraft.manualAgeBand || ''} onChange={(event) => setStudentEditDraft({ ...studentEditDraft, manualAgeBand: event.target.value })} placeholder={ht("例如：12—14岁")} disabled={Boolean(studentEditDraft.birthDate)} />
                   </label>
                   <label>
-                    当前地区
-                    <input value={studentEditDraft.currentRegion || ''} onChange={(event) => setStudentEditDraft({ ...studentEditDraft, currentRegion: event.target.value })} placeholder="省/市或国家/地区" />
+                    {hs("当前地区", false, false)}<input value={studentEditDraft.currentRegion || ''} onChange={(event) => setStudentEditDraft({ ...studentEditDraft, currentRegion: event.target.value })} placeholder={ht("省/市或国家/地区")} />
                   </label>
                   <label>
-                    意向地区/国家
-                    <input value={(studentEditDraft.targetRegions || []).join('、')} onChange={(event) => setStudentEditDraft({ ...studentEditDraft, targetRegions: event.target.value.split(/[、,，]/).map((item) => item.trim()).filter(Boolean) })} />
+                    {hs("意向地区/国家", false, false)}<input value={(studentEditDraft.targetRegions || []).join('、')} onChange={(event) => setStudentEditDraft({ ...studentEditDraft, targetRegions: event.target.value.split(/[、,，]/).map((item) => item.trim()).filter(Boolean) })} />
                   </label>
                   <label>
-                    目标阶段
-                    <input value={studentEditDraft.targetStage || ''} onChange={(event) => setStudentEditDraft({ ...studentEditDraft, targetStage: event.target.value })} />
+                    {hs("目标阶段", false, false)}<input value={studentEditDraft.targetStage || ''} onChange={(event) => setStudentEditDraft({ ...studentEditDraft, targetStage: event.target.value })} />
                   </label>
                   <label>
-                    规划偏好
-                    <input value={(studentEditDraft.planningPreferences || []).join('、')} onChange={(event) => setStudentEditDraft({ ...studentEditDraft, planningPreferences: event.target.value.split(/[、,，]/).map((item) => item.trim()).filter(Boolean) })} />
+                    {hs("规划偏好", false, false)}<input value={(studentEditDraft.planningPreferences || []).join('、')} onChange={(event) => setStudentEditDraft({ ...studentEditDraft, planningPreferences: event.target.value.split(/[、,，]/).map((item) => item.trim()).filter(Boolean) })} />
                   </label>
-                  <label>个人兴趣<input value={(studentEditDraft.interests || []).join('、')} onChange={(event) => setStudentEditDraft({ ...studentEditDraft, interests: event.target.value.split(/[、,，]/).map((item) => item.trim()).filter(Boolean) })} placeholder="例如：机器人、生态、写作" /></label>
-                  <label>学科特长<input value={(studentEditDraft.subjectStrengths || []).join('、')} onChange={(event) => setStudentEditDraft({ ...studentEditDraft, subjectStrengths: event.target.value.split(/[、,，]/).map((item) => item.trim()).filter(Boolean) })} placeholder="只填写有资料依据的优势" /></label>
-                  <label>职业方向<input value={(studentEditDraft.careerDirections || []).join('、')} onChange={(event) => setStudentEditDraft({ ...studentEditDraft, careerDirections: event.target.value.split(/[、,，]/).map((item) => item.trim()).filter(Boolean) })} placeholder="例如：工程、医学、设计（可为空）" /></label>
+                  <label>{hs("个人兴趣", false, false)}<input value={(studentEditDraft.interests || []).join('、')} onChange={(event) => setStudentEditDraft({ ...studentEditDraft, interests: event.target.value.split(/[、,，]/).map((item) => item.trim()).filter(Boolean) })} placeholder={ht("例如：机器人、生态、写作")} /></label>
+                  <label>{hs("学科特长", false, false)}<input value={(studentEditDraft.subjectStrengths || []).join('、')} onChange={(event) => setStudentEditDraft({ ...studentEditDraft, subjectStrengths: event.target.value.split(/[、,，]/).map((item) => item.trim()).filter(Boolean) })} placeholder={ht("只填写有资料依据的优势")} /></label>
+                  <label>{hs("职业方向", false, false)}<input value={(studentEditDraft.careerDirections || []).join('、')} onChange={(event) => setStudentEditDraft({ ...studentEditDraft, careerDirections: event.target.value.split(/[、,，]/).map((item) => item.trim()).filter(Boolean) })} placeholder={ht("例如：工程、医学、设计（可为空）")} /></label>
                   {isWindows && <PracticeLanguageFields value={studentEditDraft.languageProfile} onChange={(languageProfile) => setStudentEditDraft({ ...studentEditDraft, languageProfile })} />}
-                  <fieldset className="wide planning-route-fieldset"><legend>规划路径</legend>{([['domestic', '境内'], ['hongkong_macau', '港澳'], ['international', '国际']] as const).map(([route, label]) => <label className="checkbox-line" key={route}><input type="checkbox" checked={(studentEditDraft.planningRoutes || []).includes(route)} onChange={(event) => setStudentEditDraft({ ...studentEditDraft, planningRoutes: event.target.checked ? [...new Set([...(studentEditDraft.planningRoutes || []), route])] : (studentEditDraft.planningRoutes || []).filter((item) => item !== route) })} /><span>{label}</span></label>)}</fieldset>
+                  <fieldset className="wide planning-route-fieldset"><legend>{hs("规划路径", false, false)}</legend>{([['domestic', '境内'], ['hongkong_macau', '港澳'], ['international', '国际']] as const).map(([route, label]) => <label className="checkbox-line" key={route}><input type="checkbox" checked={(studentEditDraft.planningRoutes || []).includes(route)} onChange={(event) => setStudentEditDraft({ ...studentEditDraft, planningRoutes: event.target.checked ? [...new Set([...(studentEditDraft.planningRoutes || []), route])] : (studentEditDraft.planningRoutes || []).filter((item) => item !== route) })} /><span>{ht(label)}</span></label>)}</fieldset>
                 </div>
                 <div className="actions">
                   <button className="primary" onClick={saveSelectedStudentProfile} disabled={!windowsLicenseActive}>
-                    保存学生资料
-                  </button>
+                    {hs("保存学生资料", false, false)}</button>
                   {isWindows && (
                     <>
                       <button type="button" className="secondary" onClick={() => void rebindSelectedAdoptedWorkspace('raw')} disabled={!windowsLicenseActive || pathBindingBusy}>
                         <FolderOpen size={18} />
-                        手工选择原始资料库
-                      </button>
+                        {hs("手工选择原始资料库", false, false)}</button>
                       <button type="button" className="secondary" onClick={() => void rebindSelectedAdoptedWorkspace('knowledge')} disabled={!windowsLicenseActive || pathBindingBusy}>
                         <FolderOpen size={18} />
-                        手工选择学生知识库
-                      </button>
+                        {hs("手工选择学生知识库", false, false)}</button>
                     </>
                   )}
                 </div>
                 {pathBindingMessage && (
                   <div className="notice muted" role="status" aria-live="polite">
-                    {pathBindingMessage}
+                    {ht(pathBindingMessage)}
                   </div>
                 )}
               </section>
@@ -20855,34 +20742,31 @@ ${JSON.stringify(items, null, 2)}
             </>}
             {activePageTab === 'learning-materials' && (
               <div className="panel-heading learning-materials-heading">
-                <div><h2>{selectedStudent.name} · 学习资料</h2><p>按学科和知识类型浏览已进入当前学生档案的资料；分类仅影响浏览，不移动原文件。</p></div>
+                <div><h2>{selectedStudent.name} {hs("· 学习资料", true, false)}</h2><p>{hs("按学科和知识类型浏览已进入当前学生档案的资料；分类仅影响浏览，不移动原文件。", false, false)}</p></div>
                 <BookOpen size={22} />
               </div>
             )}
             {activePageTab !== 'student-profile' && <>
-            {isWindows && <div className="actions compact-actions"><button className="secondary" disabled={!windowsLicenseActive} onClick={() => void openKnowledgeObsidian('student')}><BookOpen size={18} />打开Obsidian查看</button><span>以当前学生学情分析汇总文件夹作为 Vault，不复制资料；Obsidian 中编辑会影响同一原件。</span></div>}
+            {isWindows && <div className="actions compact-actions"><button className="secondary" disabled={!windowsLicenseActive} onClick={() => void openKnowledgeObsidian('student')}><BookOpen size={18} />{hs("打开Obsidian查看", false, false)}</button><span>{hs("以当前学生学情分析汇总文件夹作为 Vault，不复制资料；Obsidian 中编辑会影响同一原件。", false, false)}</span></div>}
             {isWindows && (
               <section className="archive-keyword-editor">
                 <div className="mini-heading">
-                  <strong>档案分类关键词</strong>
-                  <span>用逗号分隔；只影响浏览分类，不移动、不重命名 Markdown 文件。</span>
+                  <strong>{hs("档案分类关键词", false, false)}</strong>
+                  <span>{hs("用逗号分隔；只影响浏览分类，不移动、不重命名 Markdown 文件。", false, false)}</span>
                 </div>
                 <div className="field-grid">
                   <label>
-                    资料摘要
-                    <input value={archiveKeywords.summary} onChange={(event) => updateArchiveKeyword('summary', event.target.value)} />
+                    {hs("资料摘要", false, false)}<input value={archiveKeywords.summary} onChange={(event) => updateArchiveKeyword('summary', event.target.value)} />
                   </label>
                   <label>
-                    综合汇总
-                    <input value={archiveKeywords.report} onChange={(event) => updateArchiveKeyword('report', event.target.value)} />
+                    {hs("综合汇总", false, false)}<input value={archiveKeywords.report} onChange={(event) => updateArchiveKeyword('report', event.target.value)} />
                   </label>
                   <label>
-                    问答精华
-                    <input value={archiveKeywords.qa} onChange={(event) => updateArchiveKeyword('qa', event.target.value)} />
+                    {hs("问答精华", false, false)}<input value={archiveKeywords.qa} onChange={(event) => updateArchiveKeyword('qa', event.target.value)} />
                   </label>
                 </div>
                 <div className="actions">
-                  <button className="secondary" onClick={resetArchiveKeywords}>恢复默认关键词</button>
+                  <button className="secondary" onClick={resetArchiveKeywords}>{hs("恢复默认关键词", false, false)}</button>
                 </div>
               </section>
             )}
@@ -20893,13 +20777,13 @@ ${JSON.stringify(items, null, 2)}
                   key={category.id}
                   onClick={() => setSelectedArchiveCategory(category.id)}
                 >
-                  {category.label}
+                  {ht(category.label)}
                 </button>
               ))}
             </div>
-            <div className="archive-browser-tools" role="search" aria-label="档案浏览选项">
+            <div className="archive-browser-tools" role="search" aria-label={ht("档案浏览选项")}>
               <label className="archive-subject-filter">
-                <span>学科</span>
+                <span>{hs("学科", false, false)}</span>
                 <select value={archiveSubjectFilter} onChange={(event) => setArchiveSubjectFilter(event.target.value)}>
                   {archiveSubjects.map((subject) => <option value={subject} key={subject}>{subject}</option>)}
                 </select>
@@ -20909,23 +20793,23 @@ ${JSON.stringify(items, null, 2)}
                 <input
                   value={archiveSearch}
                   onChange={(event) => setArchiveSearch(event.target.value)}
-                  placeholder="搜索文件名或路径"
-                  aria-label="搜索档案"
+                  placeholder={ht("搜索文件名或路径")}
+                  aria-label={ht("搜索档案")}
                 />
                 {archiveSearch && (
-                  <button type="button" onClick={() => setArchiveSearch('')} aria-label="清除档案搜索">
+                  <button type="button" onClick={() => setArchiveSearch('')} aria-label={ht("清除档案搜索")}>
                     <X size={15} />
                   </button>
                 )}
               </label>
               <label className="archive-sort-field">
-                <span>按日期排序</span>
-                <select value={archiveDateSort} onChange={(event) => setArchiveDateSort(event.target.value as ArchiveDateSort)} aria-label="档案日期排序">
-                  <option value="modified-desc">最新更新优先</option>
-                  <option value="modified-asc">最早更新优先</option>
+                <span>{hs("按日期排序", false, false)}</span>
+                <select value={archiveDateSort} onChange={(event) => setArchiveDateSort(event.target.value as ArchiveDateSort)} aria-label={ht("档案日期排序")}>
+                  <option value="modified-desc">{hs("最新更新优先", false, false)}</option>
+                  <option value="modified-asc">{hs("最早更新优先", false, false)}</option>
                 </select>
               </label>
-              <span className="archive-result-count">显示 {filteredMarkdownFiles.length} / {markdownFiles.filter(isVisibleArchiveFile).length} 个文档</span>
+              <span className="archive-result-count">{hs("显示", false, true)}{filteredMarkdownFiles.length} / {markdownFiles.filter(isVisibleArchiveFile).length} {hs("个文档", true, false)}</span>
             </div>
             {isWindows && selectedStudent && <CustomSubjectsEditor key={selectedStudent.id} items={customSubjects} save={async items => {
               const studentId = selectedStudent.id;
@@ -20936,13 +20820,13 @@ ${JSON.stringify(items, null, 2)}
               {archiveListVisible && (
                 <aside className="markdown-list">
                   <div className="mini-heading">
-                    <strong>{archiveCategories.find((item) => item.id === selectedArchiveCategory)?.label ?? '学情分析汇总'}</strong>
-                    <span>{archiveRootMessage}</span>
+                    <strong>{ht(archiveCategories.find((item) => item.id === selectedArchiveCategory)?.label) ?? ht("学情分析汇总")}</strong>
+                    <span>{ht(archiveRootMessage)}</span>
                   </div>
                   {markdownFiles.length === 0 ? (
-                    <div className="empty-state">{isWindows ? '保存学生档案后点击“刷新档案”，这里会读取同一个本机学情分析汇总目录。' : '保存学生档案后点击“刷新档案”，这里会优先显示 App 内置学情 Markdown；Obsidian 授权是高级可选模式。'}</div>
+                    <div className="empty-state">{isWindows ? ht("保存学生档案后点击“刷新档案”，这里会读取同一个本机学情分析汇总目录。") : ht("保存学生档案后点击“刷新档案”，这里会优先显示 App 内置学情 Markdown；Obsidian 授权是高级可选模式。")}</div>
                   ) : filteredMarkdownFiles.length === 0 ? (
-                    <div className="empty-state">{archiveSearch ? `没有找到包含“${archiveSearch.trim()}”的档案。` : '该分类下暂无 Markdown 文件，可切换到“全部文件”查看真实文件树。'}</div>
+                    <div className="empty-state">{archiveSearch ? hf("没有找到包含“{0}”的档案。", [archiveSearch.trim()]) : ht("该分类下暂无 Markdown 文件，可切换到“全部文件”查看真实文件树。")}</div>
                   ) : (
                     filteredMarkdownFiles.map((file) => (
                       <button
@@ -20952,8 +20836,8 @@ ${JSON.stringify(items, null, 2)}
                       >
                         <strong>{file.name}</strong>
                         <span>{file.path}</span>
-                        {file.contentState && <small className={file.contentState === 'substantive' ? 'success-text' : 'warning-text'}>{file.contentMessage || file.contentState}</small>}
-                        {file.modified && <small>更新：{new Date(file.modified).toLocaleString()}</small>}
+                        {file.contentState && <small className={file.contentState === 'substantive' ? 'success-text' : 'warning-text'}>{ht(file.contentMessage) || file.contentState}</small>}
+                        {file.modified && <small>{hs("更新：", false, true)}{new Date(file.modified).toLocaleString()}</small>}
                       </button>
                     ))
                   )}
@@ -20961,7 +20845,7 @@ ${JSON.stringify(items, null, 2)}
               )}
               <section className="markdown-reader">
                 <div className="reader-toolbar">
-                  <span>{selectedMarkdownFile?.name ?? 'Markdown 档案'}</span>
+                  <span>{selectedMarkdownFile?.name ?? ht("Markdown 档案")}</span>
                   <div className="reader-actions">
                     <button
                       className="primary compact"
@@ -20969,34 +20853,32 @@ ${JSON.stringify(items, null, 2)}
                       disabled={!markdownContent || !selectedMarkdownId || !windowsLicenseActive}
                     >
                       <Sparkles size={16} />
-                      生成报告或卡片
-                    </button>
+                      {hs("生成报告或卡片", false, false)}</button>
                     <button className="secondary compact" onClick={() => setMarkdownViewMode(markdownViewMode === 'rendered' ? 'source' : 'rendered')}>
-                      {markdownViewMode === 'rendered' ? '查看原文' : '阅读模式'}
+                      {markdownViewMode === 'rendered' ? ht("查看原文") : ht("阅读模式")}
                     </button>
                     {!archiveListVisible && (
                       <button className="secondary compact" onClick={() => setArchiveListVisible(true)}>
                         <PanelLeftOpen size={16} />
-                        文档列表
-                      </button>
+                        {hs("文档列表", false, false)}</button>
                     )}
                   </div>
                 </div>
                 {selectedMarkdownFile?.contentState && selectedMarkdownFile.contentState !== 'substantive' && (
                   <div className="notice warning-notice">
-                    <strong>{selectedMarkdownFile.contentState === 'empty' ? '当前档案没有正文' : selectedMarkdownFile.contentState === 'template' ? '当前档案是占位模板' : '当前档案仍有待补充内容'}</strong>
-                    <p>迁移会保留原文件内容，不会根据文件名自动编造档案。请先核对原电脑是否已有正式正文；学情报告可从历史教育档案快照恢复，其他知识文档需从原目录、同步版本或资料消化结果中恢复。</p>
+                    <strong>{selectedMarkdownFile.contentState === 'empty' ? ht("当前档案没有正文") : selectedMarkdownFile.contentState === 'template' ? ht("当前档案是占位模板") : ht("当前档案仍有待补充内容")}</strong>
+                    <p>{hs("迁移会保留原文件内容，不会根据文件名自动编造档案。请先核对原电脑是否已有正式正文；学情报告可从历史教育档案快照恢复，其他知识文档需从原目录、同步版本或资料消化结果中恢复。", false, false)}</p>
                   </div>
                 )}
                 {markdownContent ? (
                   markdownViewMode === 'rendered' ? <MarkdownView content={markdownContent} /> : <pre className="markdown-raw">{markdownContent}</pre>
                 ) : (
-                  <div className="empty-state">选择一个 Markdown 文件后，可直接在控制台内查看消化后的学情档案。</div>
+                  <div className="empty-state">{hs("选择一个 Markdown 文件后，可直接在控制台内查看消化后的学情档案。", false, false)}</div>
                 )}
               </section>
             </div>
             </>}
-            {markdownMessage && <div className="notice muted">{markdownMessage}</div>}
+            {markdownMessage && <div className="notice muted">{ht(markdownMessage)}</div>}
           </section>
         )}
 
@@ -21004,29 +20886,29 @@ ${JSON.stringify(items, null, 2)}
           <nav className="agent-settings-tabs" aria-label={t('nav.agent.settings')}>
             {([
               ['tools', 'AI 接入与调度中心'], ['data', 'Agent 数据管理'], ['connection', 'Agent连接管理'], ['cloud', '云端同步设置'], ['skills', 'Skills管理'],
-            ] as Array<[AgentSettingsTab, string]>).map(([id, label]) => <button type="button" className={agentSettingsTab === id ? 'active' : ''} key={id} onClick={() => setAgentSettingsTab(id)}>{label}</button>)}
+            ] as Array<[AgentSettingsTab, string]>).map(([id, label]) => <button type="button" className={agentSettingsTab === id ? 'active' : ''} key={id} onClick={() => setAgentSettingsTab(id)}>{ht(label)}</button>)}
           </nav>
         )}
 
         {!shouldBlockForAgentInstall && !isLicenseRestrictedSection && activeSection === 'settings' && settingsSubmenu === 'agent-qa' && agentSettingsTab === 'data' && (
-          <nav className="agent-settings-tabs agent-settings-subtabs" aria-label="Agent 数据管理">
-            {([['memory', '记忆管理'], ['rules', '规则管理'], ['persona', '人设管理']] as Array<[AgentDataTab, string]>).map(([id, label]) => <button type="button" className={agentDataTab === id ? 'active' : ''} key={id} onClick={() => setAgentDataTab(id)}>{label}</button>)}
+          <nav className="agent-settings-tabs agent-settings-subtabs" aria-label={ht("Agent 数据管理")}>
+            {([['memory', '记忆管理'], ['rules', '规则管理'], ['persona', '人设管理']] as Array<[AgentDataTab, string]>).map(([id, label]) => <button type="button" className={agentDataTab === id ? 'active' : ''} key={id} onClick={() => setAgentDataTab(id)}>{ht(label)}</button>)}
           </nav>
         )}
 
         {!shouldBlockForAgentInstall && !isLicenseRestrictedSection && activeSection === 'settings' && settingsSubmenu === 'agent-qa' && agentSettingsTab === 'tools' && (
           <>
-            <nav className="agent-settings-tabs agent-settings-subtabs" aria-label="AI 接入与调度中心">
+            <nav className="agent-settings-tabs agent-settings-subtabs" aria-label={ht("AI 接入与调度中心")}>
               {([['tool-control', 'Agent工具控制'], ['dispatch', 'AI接入与调度']] as Array<[AgentControlSubtab, string]>).map(([id, label]) => (
-                <button type="button" className={agentControlSubtab === id ? 'active' : ''} key={id} onClick={() => setAgentControlSubtab(id)}>{label}</button>
+                <button type="button" className={agentControlSubtab === id ? 'active' : ''} key={id} onClick={() => setAgentControlSubtab(id)}>{ht(label)}</button>
               ))}
             </nav>
             {agentControlSubtab === 'tool-control' ? (
-              <section className="panel tool-home-panel" aria-label="Agent工具控制">
+              <section className="panel tool-home-panel" aria-label={ht("Agent工具控制")}>
                 <div className="panel-heading">
                   <div>
-                    <h2>Agent 工具控制</h2>
-                    <p>选择默认 Agent 工具，检查本地工具状态，或打开网页/平台型工具入口。</p>
+                    <h2>{hs("Agent 工具控制", false, false)}</h2>
+                    <p>{hs("选择默认 Agent 工具，检查本地工具状态，或打开网页/平台型工具入口。", false, false)}</p>
                   </div>
                   <Bot size={22} />
                 </div>
@@ -21036,7 +20918,7 @@ ${JSON.stringify(items, null, 2)}
                     setDraft({ ...draft, agentTool: toolId });
                     setAgentBindingMode(agentBindingModeForTool(toolId));
                   }}
-                  label="默认 Agent 工具"
+                  label={ht("默认 Agent 工具")}
                 />
                 <div className="agent-status-compact-list">
                   {agentToolOptions.map((baseTool) => {
@@ -21051,19 +20933,18 @@ ${JSON.stringify(items, null, 2)}
                     return (
                       <article className="agent-status-line" key={tool.id}>
                         <div className="agent-status-main">
-                          <strong>{tool.name}</strong>
-                          <span>{install?.installed ? `已安装${install.version ? ` ${install.version}` : ''}` : '未检测到安装'}</span>
+                          <strong>{ht(tool.name)}</strong>
+                          <span>{install?.installed ? hf("已安装{0}", [install.version ? ` ${ht(install.version)}` : '']) : ht("未检测到安装")}</span>
                           {(install?.appPath || install?.exePath) && <small>{install.appPath || install.exePath}</small>}
                         </div>
                         <span className={tool.openMode === 'url' ? 'status ok' : opened ? 'status ok' : 'status warn'}>
-                          {workbuddyLabel || (tool.openMode === 'url' ? (tool.category === 'platform' ? '平台入口' : '网页入口') : opened ? '已打开' : '未打开')}
+                          {ht(workbuddyLabel) || (tool.openMode === 'url' ? (tool.category === 'platform' ? ht("平台入口") : ht("网页入口")) : opened ? ht("已打开") : ht("未打开"))}
                         </span>
                         <div className="agent-status-actions">
                           <button className="primary compact" onClick={() => getAgentToolAdapter(tool.id).open(openExternal)}>
-                            <ExternalLink size={16} />打开
-                          </button>
+                            <ExternalLink size={16} />{hs("打开", false, false)}</button>
                           <button className="secondary compact" onClick={() => openToolDownload(tool.id)}>
-                            {tool.openMode === 'url' ? '入口' : '下载'}
+                            {tool.openMode === 'url' ? ht("入口") : ht("下载")}
                           </button>
                         </div>
                       </article>
@@ -21072,12 +20953,11 @@ ${JSON.stringify(items, null, 2)}
                 </div>
                 <div className="actions">
                   <button className="secondary" onClick={refreshInstallStatus}>
-                    <RefreshCw size={18} />重新检测安装状态
-                  </button>
+                    <RefreshCw size={18} />{hs("重新检测安装状态", false, false)}</button>
                 </div>
               </section>
             ) : (
-              <React.Suspense fallback={<section className="panel">正在加载 AI 中心…</section>}><AgentControlCenter
+              <React.Suspense fallback={<section className="panel">{hs("正在加载 AI 中心…", false, false)}</section>}><AgentControlCenter
                 api={bridge() as AgentControlApi}
                 onOpenTool={id => getAgentToolAdapter(id as AgentToolId).open(openExternal)}
                 onDownloadTool={id => openToolDownload(id as AgentToolId)}
@@ -21087,7 +20967,7 @@ ${JSON.stringify(items, null, 2)}
         )}
 
         {!shouldBlockForAgentInstall && !isLicenseRestrictedSection && isWindows && activeSection === 'settings' && settingsSubmenu === 'agent-qa' && agentSettingsTab === 'cloud' && (
-          <React.Suspense fallback={<section className="panel">正在加载云端同步设置…</section>}><CloudDocumentsPanel api={bridge()} focusedStudentId={String(selectedStudent?.id || '')} expertIntent={Boolean(expertConsultationSource)} expertSourcePage={expertConsultationSource || undefined} expertContext={{ sourcePage: expertConsultationSource || undefined, ...expertConsultationContext }} localStudents={students.map((student) => ({
+          <React.Suspense fallback={<section className="panel">{hs("正在加载云端同步设置…", false, false)}</section>}><CloudDocumentsPanel api={bridge()} focusedStudentId={String(selectedStudent?.id || '')} expertIntent={Boolean(expertConsultationSource)} expertSourcePage={expertConsultationSource || undefined} expertContext={{ sourcePage: expertConsultationSource || undefined, ...expertConsultationContext }} localStudents={students.map((student) => ({
             id: student.id, name: student.name, grade: student.grade, school: student.school, goal: student.goal,
             currentRegion: student.currentRegion, phone: student.phone, email: student.email, birthDate: student.birthDate,
             address: student.address, guardian: student.guardian,
@@ -21095,13 +20975,13 @@ ${JSON.stringify(items, null, 2)}
         )}
 
         {!shouldBlockForAgentInstall && !isLicenseRestrictedSection && isWindows && activeSection === 'settings' && settingsSubmenu === 'agent-qa' && agentSettingsTab === 'skills' && (
-          <React.Suspense fallback={<section className="panel">正在加载 Skills 管理…</section>}>
+          <React.Suspense fallback={<section className="panel">{hs("正在加载 Skills 管理…", false, false)}</section>}>
             <SkillManagementPanel api={bridge() || {}} />
           </React.Suspense>
         )}
 
         {!shouldBlockForAgentInstall && !isLicenseRestrictedSection && activeSection === 'settings' && settingsSubmenu === 'agent-qa' && agentSettingsTab === 'connection' && (
-          <React.Suspense fallback={<section className="panel">正在加载外部 Agent 连接器…</section>}>
+          <React.Suspense fallback={<section className="panel">{hs("正在加载外部 Agent 连接器…", false, false)}</section>}>
             <ExternalAgentConnector api={bridge() as AgentControlApi} />
           </React.Suspense>
         )}
@@ -21110,8 +20990,8 @@ ${JSON.stringify(items, null, 2)}
           <section className="panel qa-panel">
             <div className="panel-heading">
               <div>
-                <h2>{!isWindows ? '教育管家问答' : t('nav.qa')}</h2>
-                <p>输入问题，按授权范围查询本机与协作知识，并把带来源的内容交给 Agent。</p>
+                <h2>{!isWindows ? ht("教育管家问答") : t('nav.qa')}</h2>
+                <p>{hs("输入问题，按授权范围查询本机与协作知识，并把带来源的内容交给 Agent。", false, false)}</p>
               </div>
               <MessageCircle size={22} />
             </div>
@@ -21121,8 +21001,7 @@ ${JSON.stringify(items, null, 2)}
               void askWithEducationKnowledge(false);
             }}>
               <label>
-                查询范围
-                <select
+                {hs("查询范围", false, false)}<select
                   value={agentKnowledgeQueryScope}
                   onChange={(event) => {
                     const next = event.target.value as 'current_student' | 'local_team' | 'collaboration_team' | 'all_allowed';
@@ -21130,78 +21009,76 @@ ${JSON.stringify(items, null, 2)}
                     localStorage.setItem('edu-manager-agent-knowledge-query-scope', next);
                   }}
                 >
-                  <option value="current_student">当前学生及关联项目</option>
-                  <option value="local_team" disabled={!collaborationState?.teamKnowledgePolicy?.allowLocalTeamKnowledgeQuery}>本机团队</option>
-                  <option value="collaboration_team" disabled={!collaborationState?.teamKnowledgePolicy?.allowRemoteTeamKnowledgeQuery}>远程协作团队</option>
+                  <option value="current_student">{hs("当前学生及关联项目", false, false)}</option>
+                  <option value="local_team" disabled={!collaborationState?.teamKnowledgePolicy?.allowLocalTeamKnowledgeQuery}>{hs("本机团队", false, false)}</option>
+                  <option value="collaboration_team" disabled={!collaborationState?.teamKnowledgePolicy?.allowRemoteTeamKnowledgeQuery}>{hs("远程协作团队", false, false)}</option>
                   <option
                     value="all_allowed"
                     disabled={!collaborationState?.teamKnowledgePolicy?.allowLocalTeamKnowledgeQuery && !collaborationState?.teamKnowledgePolicy?.allowRemoteTeamKnowledgeQuery}
                   >
-                    当前允许的全部范围
-                  </option>
+                    {hs("当前允许的全部范围", false, false)}</option>
                 </select>
               </label>
-              <label htmlFor="agent-knowledge-question">想了解什么？</label>
+              <label htmlFor="agent-knowledge-question">{hs("想了解什么？", false, false)}</label>
               <textarea
                 id="agent-knowledge-question"
                 value={agentKnowledgeQuestion}
                 onChange={(event) => setAgentKnowledgeQuestion(event.target.value)}
-                placeholder={`例如：${selectedStudent.name}最近在数学学习中有哪些稳定进步？`}
+                placeholder={hf("例如：{0}最近在数学学习中有哪些稳定进步？", [selectedStudent.name])}
                 rows={3}
                 maxLength={2000}
               />
               <div className="actions">
                 <button className="primary" type="submit" disabled={agentKnowledgeBusy || !agentKnowledgeQuestion.trim()}>
                   {agentKnowledgeBusy ? <RefreshCw className="spin" size={18} /> : <Search size={18} />}
-                  {agentKnowledgeBusy ? '正在查询…' : `查询并交给 ${selectedStudentTool.name}`}
+                  {agentKnowledgeBusy ? ht("正在查询…") : hf("查询并交给 {0}", [selectedStudentTool.name])}
                 </button>
               </div>
-              <small className="inline-hint">无需选择网络或填写地址；当前学生范围本机有依据时不会访问远程主机，只有选择了远程团队范围并在协作设置中长期允许时才进行团队远程查询。</small>
+              <small className="inline-hint">{hs("无需选择网络或填写地址；当前学生范围本机有依据时不会访问远程主机，只有选择了远程团队范围并在协作设置中长期允许时才进行团队远程查询。", false, false)}</small>
             </form>
             {agentKnowledgeResult && (
               <div className={`agent-knowledge-result ${agentKnowledgeResult.ok ? 'success' : 'waiting'}`}>
                 <div className="mini-heading">
                   <strong>
-                    {agentKnowledgeResult.source === 'local' && '已使用本机知识'}
+                    {agentKnowledgeResult.source === 'local' && ht("已使用本机知识")}
                     {agentKnowledgeResult.source === 'remote' && (
                       (agentKnowledgeResult.count ?? 0) > 0
-                        ? `已使用协作主机知识${agentKnowledgeResult.transport === 'tailscale' ? '（Tailscale）' : '（局域网）'}`
-                        : `已查询协作主机${agentKnowledgeResult.transport === 'tailscale' ? '（Tailscale）' : '（局域网）'}，但未找到依据`
+                        ? hf("已使用协作主机知识{0}", [agentKnowledgeResult.transport === 'tailscale' ? '（Tailscale）' : ht("（局域网）")])
+                        : hf("已查询协作主机{0}，但未找到依据", [agentKnowledgeResult.transport === 'tailscale' ? '（Tailscale）' : ht("（局域网）")])
                     )}
-                    {agentKnowledgeResult.source === 'offline_snapshot' && '已使用带时间标记的离线快照'}
-                    {agentKnowledgeResult.source === 'waiting' && (agentKnowledgeResult.learningContext ? '已取得本机纵向证据；知识库查询待恢复' : '暂未取得可用知识')}
+                    {agentKnowledgeResult.source === 'offline_snapshot' && ht("已使用带时间标记的离线快照")}
+                    {agentKnowledgeResult.source === 'waiting' && (agentKnowledgeResult.learningContext ? ht("已取得本机纵向证据；知识库查询待恢复") : ht("暂未取得可用知识"))}
                   </strong>
                   <span>
                     {agentKnowledgeResult.ok
-                      ? `${agentKnowledgeResult.count || 0} 条来源 · ${agentKnowledgeResult.durationMs || 0} ms`
-                      : agentKnowledgeResult.message || '协作主机暂时不可用，可稍后重试。'}
+                      ? hf("{0} 条来源 · {1} ms", [agentKnowledgeResult.count || 0, agentKnowledgeResult.durationMs || 0])
+                      : ht(agentKnowledgeResult.message) || ht("协作主机暂时不可用，可稍后重试。")}
                   </span>
                 </div>
                 {agentKnowledgeResult.source === 'offline_snapshot' && (
-                  <div className="notice muted">快照时间：{formatDateTime(agentKnowledgeResult.cachedAt || agentKnowledgeResult.servedAt)}</div>
+                  <div className="notice muted">{hs("快照时间：", false, true)}{ht(formatDateTime(agentKnowledgeResult.cachedAt || agentKnowledgeResult.servedAt))}</div>
                 )}
-                {agentKnowledgeResult.learningContext && <details className="growth-index-details"><summary>本机纵向学习证据（候选）</summary><pre className="inline-pre">{agentKnowledgeResult.learningContext}</pre><button className="secondary compact" type="button" onClick={() => copyText(agentKnowledgeResult.prompt || '', '已复制包含纵向证据的咨询提示。')}>复制含证据提示</button></details>}
+                {agentKnowledgeResult.learningContext && <details className="growth-index-details"><summary>{hs("本机纵向学习证据（候选）", false, false)}</summary><pre className="inline-pre">{agentKnowledgeResult.learningContext}</pre><button className="secondary compact" type="button" onClick={() => copyText(agentKnowledgeResult.prompt || '', '已复制包含纵向证据的咨询提示。')}>{hs("复制含证据提示", false, false)}</button></details>}
                 {(agentKnowledgeResult.resources || []).length > 0 ? (
                   <div className="agent-knowledge-sources">
                     {(agentKnowledgeResult.resources || []).map((resource, index) => (
                       <article key={`${resource.uri || resource.title}-${index}`}>
-                        <strong>{index + 1}. {resource.title || '知识记录'}</strong>
-                        <p>{resource.excerpt || '已找到来源记录。'}</p>
+                        <strong>{index + 1}. {resource.title || ht("知识记录")}</strong>
+                        <p>{resource.excerpt || ht("已找到来源记录。")}</p>
                         <small>
                           {[resource.studentNames?.length ? resource.studentNames.join('、') : resource.studentName, resource.projectName, resource.sourceNodeId ? `节点 ${resource.sourceNodeId.slice(-10)}` : '', resource.transport === 'tailscale' ? 'Tailscale' : resource.transport === 'lan' ? '局域网' : '', resource.freshness].filter(Boolean).join(' · ')}
                         </small>
-                        <small>{resource.uri || resource.relativePath} · 更新 {formatDateTime(resource.modifiedAt)}</small>
+                        <small>{resource.uri || resource.relativePath} {hs("· 更新", true, true)}{ht(formatDateTime(resource.modifiedAt))}</small>
                       </article>
                     ))}
                   </div>
                 ) : (
-                  <div className="notice muted">{agentKnowledgeResult.warning || agentKnowledgeResult.message || '本机和当前协作范围内没有找到直接依据。'}</div>
+                  <div className="notice muted">{agentKnowledgeResult.warning || ht(agentKnowledgeResult.message) || ht("本机和当前协作范围内没有找到直接依据。")}</div>
                 )}
                 {!agentKnowledgeResult.ok && agentKnowledgeResult.retryable && (
                   <button className="secondary compact" type="button" onClick={() => void askWithEducationKnowledge(true)} disabled={agentKnowledgeBusy}>
                     <RefreshCw size={16} />
-                    重新查询
-                  </button>
+                    {hs("重新查询", false, false)}</button>
                 )}
               </div>
             )}
@@ -21212,29 +21089,29 @@ ${JSON.stringify(items, null, 2)}
               setAgentKnowledgeDiagnosticsOpen(open);
               if (open) refreshAgentKnowledgeDiagnostics();
             }}>
-              <summary>高级诊断</summary>
-              <p>仅用于排查连接，不影响日常问答。</p>
+              <summary>{hs("高级诊断", false, false)}</summary>
+              <p>{hs("仅用于排查连接，不影响日常问答。", false, false)}</p>
               <div className="diagnostic-summary">
-                <span>本机 {agentKnowledgeDiagnostics?.summary?.local || 0}</span>
-                <span>远程 {agentKnowledgeDiagnostics?.summary?.remote || 0}</span>
-                <span>局域网 {agentKnowledgeDiagnostics?.summary?.lan || 0}</span>
+                <span>{hs("本机", false, true)}{agentKnowledgeDiagnostics?.summary?.local || 0}</span>
+                <span>{hs("远程", false, true)}{agentKnowledgeDiagnostics?.summary?.remote || 0}</span>
+                <span>{hs("局域网", false, true)}{agentKnowledgeDiagnostics?.summary?.lan || 0}</span>
                 <span>Tailscale {agentKnowledgeDiagnostics?.summary?.tailscale || 0}</span>
-                <span>离线快照 {agentKnowledgeDiagnostics?.summary?.snapshot || 0}</span>
-                <span>等待 {agentKnowledgeDiagnostics?.summary?.waiting || 0}</span>
+                <span>{hs("离线快照", false, true)}{agentKnowledgeDiagnostics?.summary?.snapshot || 0}</span>
+                <span>{hs("等待", false, true)}{agentKnowledgeDiagnostics?.summary?.waiting || 0}</span>
               </div>
               {(agentKnowledgeDiagnostics?.entries || []).slice(0, 10).map((entry) => (
                 <div className="diagnostic-entry" key={`${entry.queryId}-${entry.at}`}>
                   <strong>{entry.source || 'unknown'}{entry.transport ? ` · ${entry.transport}` : ''}</strong>
-                  <span>{entry.resultCount || 0} 条 · {entry.durationMs || 0} ms · {formatDateTime(entry.at)}</span>
-                  {entry.message && <small>{entry.message}</small>}
+                  <span>{entry.resultCount || 0} {hs("条 ·", true, true)}{entry.durationMs || 0} ms · {ht(formatDateTime(entry.at))}</span>
+                  {entry.message && <small>{ht(entry.message)}</small>}
                 </div>
               ))}
             </details>
             <div className="archive-grid">
-              <InfoPanel icon={<UserRound />} title="当前学生" value={`${selectedStudent.name} · ${selectedStudentTool.name}`} />
-              <InfoPanel icon={<Bot />} title="Agent 工具" value={selectedStudentTool.name} />
-              <InfoPanel icon={<Archive />} title="待提交消化" value={`${pendingDigestValue(selectedStudent)} 个`} />
-              <InfoPanel icon={<Clock3 />} title="处理中" value={`${submittedDigestValue(selectedStudent)} 个`} />
+              <InfoPanel icon={<UserRound />} title={ht("当前学生")} value={`${selectedStudent.name} · ${selectedStudentTool.name}`} />
+              <InfoPanel icon={<Bot />} title={ht("Agent 工具")} value={selectedStudentTool.name} />
+              <InfoPanel icon={<Archive />} title={ht("待提交消化")} value={hf("{0} 个", [pendingDigestValue(selectedStudent)])} />
+              <InfoPanel icon={<Clock3 />} title={ht("处理中")} value={hf("{0} 个", [submittedDigestValue(selectedStudent)])} />
             </div>
             <StudentToolSelector
               value={selectedStudent.agentTool}
@@ -21247,25 +21124,21 @@ ${JSON.stringify(items, null, 2)}
               </button>
               <button className="secondary" onClick={() => openStudentRoot(selectedStudent)}>
                 <FolderOpen size={18} />
-                打开学生知识库目录
-              </button>
+                {hs("打开学生知识库目录", false, false)}</button>
               <button className="secondary" onClick={copyConsultCommand}>
                 <Clipboard size={18} />
-                复制咨询提示
-              </button>
+                {hs("复制咨询提示", false, false)}</button>
               <button className="secondary" onClick={() => copyText(unifiedMemoryText || agentCenter?.unifiedMemory || buildMemoryMd(selectedStudent), '已复制统一记忆。')}>
                 <Clipboard size={18} />
-                复制统一记忆
-              </button>
+                {hs("复制统一记忆", false, false)}</button>
               <button className="secondary" onClick={() => copyText(unifiedSoulText || agentCenter?.unifiedSoul || buildSoulMd(selectedStudent), '已复制统一 Soul。')}>
                 <Clipboard size={18} />
-                复制统一 Soul
-              </button>
+                {hs("复制统一 Soul", false, false)}</button>
               {selectedStudentTool.supportsProjectRules && (
                 <>
                   <button className="secondary" onClick={() => generateAgentRule(selectedStudentAdapter.primaryRuleFile())}>
                     <ListChecks size={18} />
-                    生成{selectedStudentAdapter.primaryRuleFile() || '工具规则'}
+                    {hs("生成", false, true)}{selectedStudentAdapter.primaryRuleFile() || ht("工具规则")}
                   </button>
                   <button className="secondary" onClick={() => {
                     refreshAgentRules(selectedStudent.id, selectedStudentAdapter.primaryRuleFile());
@@ -21273,8 +21146,7 @@ ${JSON.stringify(items, null, 2)}
                     setActiveSection('rules');
                   }}>
                     <ListChecks size={18} />
-                    编辑工具规则
-                  </button>
+                    {hs("编辑工具规则", false, false)}</button>
                 </>
               )}
               <button className="secondary" onClick={() => {
@@ -21283,99 +21155,88 @@ ${JSON.stringify(items, null, 2)}
                 setActiveSection('memory');
               }}>
                 <RefreshCw size={18} />
-                同步 Agent 记忆
-              </button>
+                {hs("同步 Agent 记忆", false, false)}</button>
               {selectedStudent.knowledgeBaseMode === 'adopted' && (
                 <>
                   <button className="secondary" onClick={() => copyStudentSoul(selectedStudent)}>
                     <Clipboard size={18} />
-                    复制更新后的 Soul 内容
-                  </button>
+                    {hs("复制更新后的 Soul 内容", false, false)}</button>
                   <button className="secondary" onClick={() => copyStudentWorkRule(selectedStudent)}>
                     <Clipboard size={18} />
-                    复制工作规则
-                  </button>
+                    {hs("复制工作规则", false, false)}</button>
                 </>
               )}
             </div>
             <section className="remote-config">
               <div className="mini-heading">
-                <strong>远控联系绑定</strong>
-                <span>这里只记录给平板端显示的联系入口；请在所选 Agent 支持的沟通渠道中完成实际绑定。</span>
+                <strong>{hs("远控联系绑定", false, false)}</strong>
+                <span>{hs("这里只记录给平板端显示的联系入口；请在所选 Agent 支持的沟通渠道中完成实际绑定。", false, false)}</span>
               </div>
               <div className="form-grid compact-grid">
                 <label>
-                  联系渠道
-                  <select
+                  {hs("联系渠道", false, false)}<select
                     value={selectedStudent.remoteChannel ?? 'none'}
                     onChange={(event) => updateSelectedStudentRemote({ remoteChannel: event.target.value as Student['remoteChannel'] })}
                   >
-                    <option value="none">暂未绑定</option>
-                    <option value="wecom">企业微信</option>
+                    <option value="none">{hs("暂未绑定", false, false)}</option>
+                    <option value="wecom">{hs("企业微信", false, false)}</option>
                     <option value="qq">QQ</option>
-                    <option value="both">企业微信 + QQ</option>
+                    <option value="both">{hs("企业微信 + QQ", false, false)}</option>
                   </select>
                 </label>
                 <label>
-                  联系备注
-                  <input
+                  {hs("联系备注", false, false)}<input
                     value={selectedStudent.remoteContact ?? ''}
-                    placeholder="例如：包老师企业微信 / QQ 群 / 客服号"
+                    placeholder={ht("例如：包老师企业微信 / QQ 群 / 客服号")}
                     onChange={(event) => updateSelectedStudentRemote({ remoteContact: event.target.value })}
                   />
                 </label>
                 <label>
-                  绑定状态
-                  <select
+                  {hs("绑定状态", false, false)}<select
                     value={selectedStudent.remoteBindingStatus ?? 'unbound'}
                     onChange={(event) => updateSelectedStudentRemote({ remoteBindingStatus: event.target.value as Student['remoteBindingStatus'] })}
                   >
-                    <option value="unbound">未绑定</option>
-                    <option value="pending">待确认</option>
-                    <option value="bound">已绑定</option>
+                    <option value="unbound">{hs("未绑定", false, false)}</option>
+                    <option value="pending">{hs("待确认", false, false)}</option>
+                    <option value="bound">{hs("已绑定", false, false)}</option>
                   </select>
                 </label>
               </div>
               <label className="wide-field">
-                给平板端显示的说明
-                <textarea
+                {hs("给平板端显示的说明", false, false)}<textarea
                   value={selectedStudent.remoteNote ?? ''}
-                  placeholder="可留空。平板端会按当前渠道自动显示：请在企业微信/QQ中联系AI教育管家，复制咨询提示。"
+                  placeholder={ht("可留空。平板端会按当前渠道自动显示：请在企业微信/QQ中联系AI教育管家，复制咨询提示。")}
                   onChange={(event) => updateSelectedStudentRemote({ remoteNote: event.target.value })}
                 />
               </label>
               <div className="notice muted">
-                绑定建议：先在所选 Agent 支持的渠道中完成绑定；确认能收到并回复测试消息后，把状态改为“已绑定”。
-                {selectedStudent.remoteBoundAt ? ` 已绑定时间：${selectedStudent.remoteBoundAt}` : ''}
+                {hs("绑定建议：先在所选 Agent 支持的渠道中完成绑定；确认能收到并回复测试消息后，把状态改为“已绑定”。", false, true)}{selectedStudent.remoteBoundAt ? hf(" 已绑定时间：{0}", [selectedStudent.remoteBoundAt]) : ''}
               </div>
               <div className="remote-wizard">
-                <strong>绑定向导</strong>
+                <strong>{hs("绑定向导", false, false)}</strong>
                 <ol>
-                  <li>在所选 Agent 中打开该学生的教育管家会话。</li>
-                  <li>按实际远控方式选择企业微信、QQ 或两者，并填写联系人、群或客服备注。</li>
-                  <li>在企业微信或 QQ 中发送测试消息：/咨询，我想咨询。</li>
-                  <li>确认所选 Agent 能收到并回复后，将绑定状态改为“已绑定”。</li>
+                  <li>{hs("在所选 Agent 中打开该学生的教育管家会话。", false, false)}</li>
+                  <li>{hs("按实际远控方式选择企业微信、QQ 或两者，并填写联系人、群或客服备注。", false, false)}</li>
+                  <li>{hs("在企业微信或 QQ 中发送测试消息：/咨询，我想咨询。", false, false)}</li>
+                  <li>{hs("确认所选 Agent 能收到并回复后，将绑定状态改为“已绑定”。", false, false)}</li>
                 </ol>
                 <div className="actions compact-actions">
                   <button className="secondary" onClick={copyConsultCommand}>
                     <Clipboard size={16} />
-                    复制远控测试提示
-                  </button>
+                    {hs("复制远控测试提示", false, false)}</button>
                   <button className="secondary" onClick={() => updateSelectedStudentRemote({ remoteBindingStatus: 'pending' })}>
-                    标记待确认
-                  </button>
+                    {hs("标记待确认", false, false)}</button>
                   <button className="primary" onClick={() => updateSelectedStudentRemote({ remoteBindingStatus: 'bound' })}>
-                    标记已绑定
-                  </button>
+                    {hs("标记已绑定", false, false)}</button>
                 </div>
               </div>
             </section>
             <div className="notice muted">
               {selectedStudentTool.supportsScheduledTask
-                ? `${selectedStudentTool.name} 可按初始化指令创建每日资料消化任务。`
-                : `${selectedStudentTool.name} 暂按手动复制资料消化指令执行，后续可由控制台做提醒。`}
+                ? hf("{0} 可按初始化指令创建每日资料消化任务。", [selectedStudentTool.name])
+                : hf("{0} 暂按手动复制资料消化指令执行，后续可由控制台做提醒。", [selectedStudentTool.name])}
             </div>
-            {digestMessage && <div className="notice">{digestMessage}</div>}
+            {digestMessage && <div className="notice">{ht(digestMessage)}</div>}
             </>}
           </section>
         )}
@@ -21385,72 +21246,71 @@ ${JSON.stringify(items, null, 2)}
             <div className="panel-heading">
               <div>
                 <h2>{activeSection === 'capture' ? t('nav.capture') : t('nav.memory')}</h2>
-                <p>{activeSection === 'capture' ? '一次授权后自动采集当前学生的 Agent 对话；只记录授权后的新轮次。' : '备份不同 Agent 工具里的 Memory，并合并为当前学生的 UnifiedMemory.md。'}</p>
+                <p>{activeSection === 'capture' ? ht("一次授权后自动采集当前学生的 Agent 对话；只记录授权后的新轮次。") : ht("备份不同 Agent 工具里的 Memory，并合并为当前学生的 UnifiedMemory.md。")}</p>
               </div>
               <Clipboard size={22} />
             </div>
             {showingAgentMemory && <>
             <div className="archive-grid">
-              <InfoPanel icon={<UserRound />} title="当前学生" value={selectedStudent.name} />
-              <InfoPanel icon={<Bot />} title="当前采集对象" value={agentMemoryState?.captureTarget?.enabled ? (agentMemoryState.captureTarget.studentName || agentMemoryState.captureTarget.studentId) : '尚未设置'} />
-              <InfoPanel icon={<FolderOpen />} title="统一记忆文件" value={agentCenter?.unifiedMemoryPath || selectedStudent.memoryConfig?.unifiedMemoryPath || '未生成'} />
-              <InfoPanel icon={<Archive />} title="来源数量" value={`${agentCenter?.memoryIndex?.sources?.filter((item) => item.exists).length ?? 0} 个`} />
+              <InfoPanel icon={<UserRound />} title={ht("当前学生")} value={selectedStudent.name} />
+              <InfoPanel icon={<Bot />} title={ht("当前采集对象")} value={agentMemoryState?.captureTarget?.enabled ? (agentMemoryState.captureTarget.studentName || agentMemoryState.captureTarget.studentId) : ht("尚未设置")} />
+              <InfoPanel icon={<FolderOpen />} title={ht("统一记忆文件")} value={agentCenter?.unifiedMemoryPath || selectedStudent.memoryConfig?.unifiedMemoryPath || ht("未生成")} />
+              <InfoPanel icon={<Archive />} title={ht("来源数量")} value={hf("{0} 个", [agentCenter?.memoryIndex?.sources?.filter((item) => item.exists).length ?? 0])} />
             </div>
             </>}
             {(activeSection === 'capture' || (!isWindows && showingAgentMemory)) &&
             <section className="material-source-panel">
               <div className="mini-heading">
-                <strong>自动会话记忆</strong>
-                <span>一次授权后，系统会自动探测并接入 Codex、QClaw、WorkBuddy、OpenClaw、Claude Code 和 Hermes。新会话可采集；已打开的 Codex、QClaw 会话在接入生效时，从授权后的后续轮次开始采集。不会扫描授权前历史、系统提示、密钥、其他聊天或教育管家任务执行上下文。</span>
+                <strong>{hs("自动会话记忆", false, false)}</strong>
+                <span>{hs("一次授权后，系统会自动探测并接入 Codex、QClaw、WorkBuddy、OpenClaw、Claude Code 和 Hermes。新会话可采集；已打开的 Codex、QClaw 会话在接入生效时，从授权后的后续轮次开始采集。不会扫描授权前历史、系统提示、密钥、其他聊天或教育管家任务执行上下文。", false, false)}</span>
               </div>
               <div className="actions compact-actions">
-                <button className="secondary compact" onClick={openAgentControl}>在 AI 接入与调度中心管理全局授权（{agentMemoryState?.settings?.automationEnabled ? '已授权' : '未授权'}）</button>
+                <button className="secondary compact" onClick={openAgentControl}>{hs("在 AI 接入与调度中心管理全局授权（", false, true)}{agentMemoryState?.settings?.automationEnabled ? ht("已授权") : ht("未授权")}）</button>
                 {agentMemoryState?.settings?.automationEnabled && !agentMemoryState?.captureTarget?.isCurrentStudent && (
-                  <button className="primary compact" onClick={activateSelectedAgentMemoryCapture}>切换到{selectedStudent.name}</button>
+                  <button className="primary compact" onClick={activateSelectedAgentMemoryCapture}>{hs("切换到", false, true)}{selectedStudent.name}</button>
                 )}
-                {agentMemoryState?.captureTarget?.isCurrentStudent && <span className="capture-target-badge">当前采集对象</span>}
-                <button className="secondary compact" onClick={() => refreshAgentMemoryState()}>刷新会话</button>
-                <button className="secondary compact" onClick={() => openWorkspaceTab('collection', 'share-capture', 'share-capture')}>前往资料收件箱</button>
-                <span className="muted">最近 {agentMemoryState?.summary?.total ?? 0} 个授权会话 · {agentMemoryState?.summary?.active ?? 0} 个采集中</span>
-                {(agentMemoryState?.summary?.empty ?? 0) > 0 && <button className="secondary compact" onClick={() => clearEmptyAgentSessions()}>清理空会话（{agentMemoryState?.summary?.empty}）</button>}
+                {agentMemoryState?.captureTarget?.isCurrentStudent && <span className="capture-target-badge">{hs("当前采集对象", false, false)}</span>}
+                <button className="secondary compact" onClick={() => refreshAgentMemoryState()}>{hs("刷新会话", false, false)}</button>
+                <button className="secondary compact" onClick={() => openWorkspaceTab('collection', 'share-capture', 'share-capture')}>{hs("前往资料收件箱", false, false)}</button>
+                <span className="muted">{hs("最近", false, true)}{agentMemoryState?.summary?.total ?? 0} {hs("个授权会话 ·", true, true)}{agentMemoryState?.summary?.active ?? 0} {hs("个采集中", true, false)}</span>
+                {(agentMemoryState?.summary?.empty ?? 0) > 0 && <button className="secondary compact" onClick={() => clearEmptyAgentSessions()}>{hs("清理空会话（", false, true)}{agentMemoryState?.summary?.empty}）</button>}
               </div>
               {agentMemoryState?.settings?.automationEnabled && !agentMemoryState?.captureTarget?.isCurrentStudent && (
                 <div className="notice capture-target-notice">
-                  {selectedStudent.name}已授权，但本机当前采集对象为“{agentMemoryState?.captureTarget?.enabled ? (agentMemoryState.captureTarget.studentName || agentMemoryState.captureTarget.studentId) : '未设置'}”。切换前请先结束当前 Agent 会话，避免同一会话跨学生分段归档。
-                </div>
+                  {selectedStudent.name}{hs("已授权，但本机当前采集对象为“", true, true)}{agentMemoryState?.captureTarget?.enabled ? (agentMemoryState.captureTarget.studentName || agentMemoryState.captureTarget.studentId) : ht("未设置")}{hs("”。切换前请先结束当前 Agent 会话，避免同一会话跨学生分段归档。", true, false)}</div>
               )}
               {agentMemoryState?.settings?.automationEnabled
                 && agentMemoryState?.captureTarget?.isCurrentStudent
                 && codexHookOnboarding?.configured && (
-                <section className={`codex-hook-onboarding ${codexHookOnboarding.status}`} aria-label="Codex Hook 一次确认">
+                <section className={`codex-hook-onboarding ${codexHookOnboarding.status}`} aria-label={ht("Codex Hook 一次确认")}>
                   <div className="codex-hook-onboarding-head">
                     <div>
-                      <strong>{codexHookOnboarding.verified ? 'Codex Hook 已完成一次确认' : 'Codex Hook 仅需确认一次'}</strong>
+                      <strong>{codexHookOnboarding.verified ? ht("Codex Hook 已完成一次确认") : ht("Codex Hook 仅需确认一次")}</strong>
                       <p>
                         {codexHookOnboarding.verified
-                          ? '后续启动、授权切换和会话采集均由 AI教育管家自动维护；仅当 Hook 定义真正更新时才会再次提示。'
+                          ? ht("后续启动、授权切换和会话采集均由 AI教育管家自动维护；仅当 Hook 定义真正更新时才会再次提示。")
                           : codexHookOnboarding.status === 'waiting_for_event'
-                            ? 'Codex CLI 已打开且 /hooks 已复制。完成信任后发送一条消息，AI教育管家会用首个真实事件自动验证。'
-                            : 'AI教育管家已安装稳定 Hook。打开 Codex CLI 后粘贴 /hooks，只需审查并信任 EDU-MANAGER-LIFECYCLE 一次。'}
+                            ? ht("Codex CLI 已打开且 /hooks 已复制。完成信任后发送一条消息，AI教育管家会用首个真实事件自动验证。")
+                            : ht("AI教育管家已安装稳定 Hook。打开 Codex CLI 后粘贴 /hooks，只需审查并信任 EDU-MANAGER-LIFECYCLE 一次。")}
                       </p>
                     </div>
                     {!codexHookOnboarding.verified && (
                       <button className="secondary compact" disabled={!codexHookOnboarding.canOpenReview} onClick={openCodexHookReview}>
-                        {codexHookOnboarding.status === 'waiting_for_event' ? '重新打开审查' : '打开 Codex，一次确认'}
+                        {codexHookOnboarding.status === 'waiting_for_event' ? ht("重新打开审查") : ht("打开 Codex，一次确认")}
                       </button>
                     )}
                   </div>
                   <ol className="codex-hook-steps">
-                    <li className="done">Hook 已安装</li>
-                    <li className={codexHookOnboarding.reviewOpenedAt || codexHookOnboarding.verified ? 'done' : 'current'}>Codex 一次确认</li>
-                    <li className={codexHookOnboarding.verified ? 'done' : 'current'}>{codexHookOnboarding.verified ? '真实事件已验证' : '等待首个真实事件'}</li>
+                    <li className="done">{hs("Hook 已安装", false, false)}</li>
+                    <li className={codexHookOnboarding.reviewOpenedAt || codexHookOnboarding.verified ? 'done' : 'current'}>{hs("Codex 一次确认", false, false)}</li>
+                    <li className={codexHookOnboarding.verified ? 'done' : 'current'}>{codexHookOnboarding.verified ? ht("真实事件已验证") : ht("等待首个真实事件")}</li>
                   </ol>
                   {!codexHookOnboarding.canOpenReview && !codexHookOnboarding.verified && (
-                    <small>未找到 Codex CLI。请先修复 Codex CLI，或手动打开后输入 <code>/hooks</code>。</small>
+                    <small>{hs("未找到 Codex CLI。请先修复 Codex CLI，或手动打开后输入", false, false)}<code>/hooks</code>。</small>
                   )}
                 </section>
               )}
-              <div className="agent-capture-status" aria-label="Agent 会话采集接入状态">
+              <div className="agent-capture-status" aria-label={ht("Agent 会话采集接入状态")}>
                 {([
                   ['codex', 'Codex', agentMemoryState?.registration?.codexLifecycleRegistered],
                   ['qclaw', 'QClaw', agentMemoryState?.registration?.qclawLifecycleRegistered],
@@ -21490,12 +21350,12 @@ ${JSON.stringify(items, null, 2)}
                       className={statusClassName}
                       key={name}
                       title={!isCaptureTarget && authorized
-                        ? `已授权，但当前采集对象为${agentMemoryState?.captureTarget?.studentName || agentMemoryState?.captureTarget?.studentId || '未设置'}`
+                        ? hf("已授权，但当前采集对象为{0}", [agentMemoryState?.captureTarget?.studentName || agentMemoryState?.captureTarget?.studentId || ht("未设置")])
                         : health?.lastEventAt
-                          ? `最近事件：${formatDateTime(health.lastEventAt)}`
-                          : configured ? agentId === 'codex' ? codexVerified ? '当前 Hook 身份已经过真实事件验证' : '已写入稳定 Codex Hook；需完成一次 /hooks 审查' : '已完成生命周期接入，等待授权后的会话事件' : '未检测到安装或自动接入未完成'}
+                          ? hf("最近事件：{0}", [formatDateTime(health.lastEventAt)])
+                          : configured ? agentId === 'codex' ? codexVerified ? ht("当前 Hook 身份已经过真实事件验证") : ht("已写入稳定 Codex Hook；需完成一次 /hooks 审查") : ht("已完成生命周期接入，等待授权后的会话事件") : ht("未检测到安装或自动接入未完成")}
                     >
-                      {name} · {stateLabel}
+                      {name} · {ht(stateLabel)}
                     </span>
                   );
                 })}
@@ -21504,72 +21364,69 @@ ${JSON.stringify(items, null, 2)}
                 sessions={agentMemoryState?.studentId === selectedStudent.id ? agentMemoryState.sessions || [] : []}
                 onManage={manageCapturedConversation} onClearEmpty={clearEmptyAgentSessions} />
             </section>}
-            {showingAgentMemoryManagement && <details><summary>高级记忆文件管理：扫描、备份与合并</summary>
+            {showingAgentMemoryManagement && <details><summary>{hs("高级记忆文件管理：扫描、备份与合并", false, false)}</summary>
             <div className="form-grid compact-grid">
               <label>
-                来源 Agent 工具
-                <select value={memorySourceTool} onChange={(event) => setMemorySourceTool(event.target.value as AgentToolId)}>
+                {hs("来源 Agent 工具", false, false)}<select value={memorySourceTool} onChange={(event) => setMemorySourceTool(event.target.value as AgentToolId)}>
                   {agentToolOptions.map((tool) => (
-                    <option value={tool.id} key={tool.id}>{tool.name}</option>
+                    <option value={tool.id} key={tool.id}>{ht(tool.name)}</option>
                   ))}
                 </select>
               </label>
               <label>
-                来源能力
-                <input readOnly value={getAgentToolProfile(memorySourceTool).supportsMemoryFile ? '支持文件或粘贴导入' : '建议粘贴导入'} />
+                {hs("来源能力", false, false)}<input readOnly value={getAgentToolProfile(memorySourceTool).supportsMemoryFile ? '支持文件或粘贴导入' : '建议粘贴导入'} />
               </label>
             </div>
             <label className="wide-field">
-              粘贴来源 Memory
-              <textarea value={memorySourceText} onChange={(event) => setMemorySourceText(event.target.value)} placeholder="从所选 Agent 复制该学生 Memory 后粘贴到这里。" />
+              {hs("粘贴来源 Memory", false, false)}<textarea value={memorySourceText} onChange={(event) => setMemorySourceText(event.target.value)} placeholder={ht("从所选 Agent 复制该学生 Memory 后粘贴到这里。")} />
             </label>
             <div className="actions compact-actions">
-              <button className="primary" onClick={saveMemorySource}>保存来源 Memory</button>
-              <button className="secondary" onClick={() => scanAgentKnowledgeFiles('memory')}>扫描 Agent 记忆文件</button>
-              <button className="secondary" onClick={() => copyAiAgentScanPrompt('memory')}>复制 AI 扫描指令</button>
-              <button className="secondary" onClick={mergeMemory}>合并为 UnifiedMemory.md</button>
-              <button className="secondary" onClick={saveUnifiedMemoryText}>保存统一记忆</button>
-              <button className="secondary" onClick={() => copyText(unifiedMemoryText, '已复制统一记忆。')}>复制统一记忆</button>
-              <button className="secondary" onClick={() => refreshAgentCenter()}>刷新</button>
+              <button className="primary" onClick={saveMemorySource}>{hs("保存来源 Memory", false, false)}</button>
+              <button className="secondary" onClick={() => scanAgentKnowledgeFiles('memory')}>{hs("扫描 Agent 记忆文件", false, false)}</button>
+              <button className="secondary" onClick={() => copyAiAgentScanPrompt('memory')}>{hs("复制 AI 扫描指令", false, false)}</button>
+              <button className="secondary" onClick={mergeMemory}>{hs("合并为 UnifiedMemory.md", false, false)}</button>
+              <button className="secondary" onClick={saveUnifiedMemoryText}>{hs("保存统一记忆", false, false)}</button>
+              <button className="secondary" onClick={() => copyText(unifiedMemoryText, '已复制统一记忆。')}>{hs("复制统一记忆", false, false)}</button>
+              <button className="secondary" onClick={() => refreshAgentCenter()}>{hs("刷新", false, false)}</button>
             </div>
             <div className="ai-scan-box">
               <div className="mini-heading">
-                <strong>AI 辅助扫描</strong>
-                <span>把“AI 扫描指令”复制到所选 Agent 执行，再把 JSON 结果粘贴回来。</span>
+                <strong>{hs("AI 辅助扫描", false, false)}</strong>
+                <span>{hs("把“AI 扫描指令”复制到所选 Agent 执行，再把 JSON 结果粘贴回来。", false, false)}</span>
               </div>
               <textarea
                 value={aiScanResultText}
                 onChange={(event) => setAiScanResultText(event.target.value)}
-                placeholder='粘贴 AI 返回的 JSON，例如：{"candidates":[{"path":"C:\\Users\\...\\.qclaw\\workspace-agent-xxx\\MEMORY.md","kind":"memory","tool":"workbuddy","score":90,"reasons":["内容包含学生姓名"]}]}'
+                placeholder={ht("粘贴 AI 返回的 JSON，例如：{\"candidates\":[{\"path\":\"C:\\\\Users\\\\...\\\\.qclaw\\\\workspace-agent-xxx\\\\MEMORY.md\",\"kind\":\"memory\",\"tool\":\"workbuddy\",\"score\":90,\"reasons\":[\"内容包含学生姓名\"]}]}")}
               />
               <div className="actions compact-actions">
-                <button className="secondary" onClick={() => parseAiAgentScanResult('memory')}>导入 AI 扫描结果</button>
-                <button className="secondary" onClick={() => void importSelectedCandidates()}>批量导入勾选候选</button>
-                <button className="secondary" onClick={() => setAiScanResultText('')}>清空结果</button>
+                <button className="secondary" onClick={() => parseAiAgentScanResult('memory')}>{hs("导入 AI 扫描结果", false, false)}</button>
+                <button className="secondary" onClick={() => void importSelectedCandidates()}>{hs("批量导入勾选候选", false, false)}</button>
+                <button className="secondary" onClick={() => setAiScanResultText('')}>{hs("清空结果", false, false)}</button>
               </div>
             </div>
             {memoryScanCandidates.length > 0 && (
               <div className="candidate-list">
                 <div className="mini-heading">
-                  <strong>Memory 候选</strong>
-                  <span>来自本机自动扫描或 AI 扫描结果；请确认后再导入。</span>
+                  <strong>{hs("Memory 候选", false, false)}</strong>
+                  <span>{hs("来自本机自动扫描或 AI 扫描结果；请确认后再导入。", false, false)}</span>
                 </div>
                 {memoryScanCandidates.map((candidate) => (
                   <div className="candidate-row" key={candidate.path}>
                     <label className="checkbox-line">
                       <input type="checkbox" checked={selectedCandidateKeys.includes(candidateKey(candidate))} onChange={() => toggleCandidateSelection(candidate)} />
-                      <span>勾选导入</span>
+                      <span>{hs("勾选导入", false, false)}</span>
                     </label>
                     <div className="candidate-main">
                       <strong>{candidate.name}</strong>
-                      <span>{getAgentToolProfile(candidate.tool).name} · 分数 {candidate.score} · {formatFileSize(candidate.size || 0)}{candidate.mtime ? ` · ${new Date(candidate.mtime).toLocaleString()}` : ''}</span>
+                      <span>{getAgentToolProfile(candidate.tool).name} {hs("· 分数", true, true)}{candidate.score} · {ht(formatFileSize(candidate.size || 0))}{candidate.mtime ? ` · ${new Date(candidate.mtime).toLocaleString()}` : ''}</span>
                       <small>{candidate.path}</small>
                     </div>
                     <div className="candidate-reasons">
                       {(candidate.reasons || ['文件名匹配记忆文件']).slice(0, 4).map((reason) => <span key={reason}>{reason}</span>)}
                     </div>
                     {candidate.preview && <pre className="candidate-preview">{candidate.preview}</pre>}
-                    <button className="secondary compact" onClick={() => importAgentCandidate(candidate)}>导入为来源 Memory</button>
+                    <button className="secondary compact" onClick={() => importAgentCandidate(candidate)}>{hs("导入为来源 Memory", false, false)}</button>
                   </div>
                 ))}
               </div>
@@ -21583,14 +21440,14 @@ ${JSON.stringify(items, null, 2)}
               {(agentCenter?.memoryIndex?.sources ?? []).map((source) => (
                 <div className="source-row" key={source.tool}>
                   <strong>{getAgentToolProfile(source.tool).name}</strong>
-                  <span>{source.exists ? '已保存' : '未导入'}</span>
+                  <span>{source.exists ? ht("已保存") : ht("未导入")}</span>
                   <small>{source.currentPath}</small>
                 </div>
               ))}
             </div>
             {sourceRegistryPanel}
-            {agentScanMessage && showingAgentMemory && <div className="notice muted">{agentScanMessage}</div>}
-            {agentCenterMessage && <div className="notice">{agentCenterMessage}</div>}
+            {agentScanMessage && showingAgentMemory && <div className="notice muted">{ht(agentScanMessage)}</div>}
+            {agentCenterMessage && <div className="notice">{ht(agentCenterMessage)}</div>}
             </details>}
           </section>
         )}
@@ -21598,7 +21455,7 @@ ${JSON.stringify(items, null, 2)}
         {!shouldBlockForAgentInstall && !isLicenseRestrictedSection && showingAgentMemory && !selectedStudent && (
           <section className="panel qa-panel">
             <div className="empty-state">
-              请先新建或选择学生档案，再使用{activeSection === 'capture' ? t('nav.capture') : t('nav.memory')}。
+              {hs("请先新建或选择学生档案，再使用", false, true)}{activeSection === 'capture' ? t('nav.capture') : t('nav.memory')}。
               <div className="actions"><button className="secondary" onClick={() => setActiveSection('init')}>{t('nav.init')}</button></div>
             </div>
           </section>
@@ -21609,81 +21466,78 @@ ${JSON.stringify(items, null, 2)}
             <div className="panel-heading">
               <div>
                 <h2>{t('nav.soul')}</h2>
-                <p>维护统一 Soul，备份不同工具的人设版本，并对比差异后手动调整。</p>
+                <p>{hs("维护统一 Soul，备份不同工具的人设版本，并对比差异后手动调整。", false, false)}</p>
               </div>
               <Bot size={22} />
             </div>
             <div className="archive-grid">
-              <InfoPanel icon={<UserRound />} title="当前学生" value={selectedStudent.name} />
-              <InfoPanel icon={<FolderOpen />} title="统一 Soul 文件" value={agentCenter?.unifiedSoulPath || selectedStudent.soulConfig?.unifiedSoulPath || '未生成'} />
-              <InfoPanel icon={<Bot />} title="默认工具" value={selectedStudentTool.name} />
+              <InfoPanel icon={<UserRound />} title={ht("当前学生")} value={selectedStudent.name} />
+              <InfoPanel icon={<FolderOpen />} title={ht("统一 Soul 文件")} value={agentCenter?.unifiedSoulPath || selectedStudent.soulConfig?.unifiedSoulPath || ht("未生成")} />
+              <InfoPanel icon={<Bot />} title={ht("默认工具")} value={selectedStudentTool.name} />
             </div>
             <div className="form-grid compact-grid">
               <label>
-                来源 Agent 工具
-                <select value={soulSourceTool} onChange={(event) => setSoulSourceTool(event.target.value as AgentToolId)}>
+                {hs("来源 Agent 工具", false, false)}<select value={soulSourceTool} onChange={(event) => setSoulSourceTool(event.target.value as AgentToolId)}>
                   {agentToolOptions.map((tool) => (
-                    <option value={tool.id} key={tool.id}>{tool.name}</option>
+                    <option value={tool.id} key={tool.id}>{ht(tool.name)}</option>
                   ))}
                 </select>
               </label>
               <label>
-                分发目标
-                <input readOnly value={getAgentToolProfile(soulSourceTool).personaTargetLabel} />
+                {hs("分发目标", false, false)}<input readOnly value={getAgentToolProfile(soulSourceTool).personaTargetLabel} />
               </label>
             </div>
             <label className="wide-field">
-              粘贴来源 Soul / 人设
-              <textarea value={soulSourceText} onChange={(event) => setSoulSourceText(event.target.value)} placeholder="从对应 Agent 工具复制该学生人设、Soul 或角色设定后粘贴到这里。" />
+              {hs("粘贴来源 Soul / 人设", false, false)}<textarea value={soulSourceText} onChange={(event) => setSoulSourceText(event.target.value)} placeholder={ht("从对应 Agent 工具复制该学生人设、Soul 或角色设定后粘贴到这里。")} />
             </label>
             <div className="actions compact-actions">
-              <button className="primary" onClick={saveSoulSource}>保存来源 Soul 备份</button>
-              <button className="secondary" onClick={() => scanAgentKnowledgeFiles('soul')}>扫描 Agent 人设文件</button>
-              <button className="secondary" onClick={() => copyAiAgentScanPrompt('soul')}>复制 AI 扫描指令</button>
-              <button className="secondary" onClick={compareSoulSource}>对比来源与统一 Soul</button>
-              <button className="secondary" onClick={saveUnifiedSoulText}>保存统一 Soul</button>
-              <button className="secondary" onClick={() => copyText(unifiedSoulText, '已复制统一 Soul。')}>复制统一 Soul</button>
-              <button className="secondary" onClick={() => copyStudentWorkRule(selectedStudent)}>复制工作规则</button>
-              <button className="secondary" onClick={() => refreshAgentCenter()}>刷新</button>
+              <button className="primary" onClick={saveSoulSource}>{hs("保存来源 Soul 备份", false, false)}</button>
+              <button className="secondary" onClick={() => scanAgentKnowledgeFiles('soul')}>{hs("扫描 Agent 人设文件", false, false)}</button>
+              <button className="secondary" onClick={() => copyAiAgentScanPrompt('soul')}>{hs("复制 AI 扫描指令", false, false)}</button>
+              <button className="secondary" onClick={compareSoulSource}>{hs("对比来源与统一 Soul", false, false)}</button>
+              <button className="secondary" onClick={saveUnifiedSoulText}>{hs("保存统一 Soul", false, false)}</button>
+              <button className="secondary" onClick={() => copyText(unifiedSoulText, '已复制统一 Soul。')}>{hs("复制统一 Soul", false, false)}</button>
+              <button className="secondary" onClick={() => copyStudentWorkRule(selectedStudent)}>{hs("复制工作规则", false, false)}</button>
+              <button className="secondary" onClick={() => refreshAgentCenter()}>{hs("刷新", false, false)}</button>
             </div>
             <div className="ai-scan-box">
               <div className="mini-heading">
-                <strong>AI 辅助扫描</strong>
-                <span>适合查找工具内部工作区的人设、Soul、系统提示词和角色配置文件。</span>
+                <strong>{hs("AI 辅助扫描", false, false)}</strong>
+                <span>{hs("适合查找工具内部工作区的人设、Soul、系统提示词和角色配置文件。", false, false)}</span>
               </div>
               <textarea
                 value={aiScanResultText}
                 onChange={(event) => setAiScanResultText(event.target.value)}
-                placeholder='粘贴 AI 返回的 JSON，例如：{"candidates":[{"path":"C:\\Users\\...\\.qclaw\\workspace-agent-xxx\\Soul.md","kind":"soul","tool":"workbuddy","score":90,"reasons":["内容包含 AGENT.md 路径"]}]}'
+                placeholder={ht("粘贴 AI 返回的 JSON，例如：{\"candidates\":[{\"path\":\"C:\\\\Users\\\\...\\\\.qclaw\\\\workspace-agent-xxx\\\\Soul.md\",\"kind\":\"soul\",\"tool\":\"workbuddy\",\"score\":90,\"reasons\":[\"内容包含 AGENT.md 路径\"]}]}")}
               />
               <div className="actions compact-actions">
-                <button className="secondary" onClick={() => parseAiAgentScanResult('soul')}>导入 AI 扫描结果</button>
-                <button className="secondary" onClick={() => void importSelectedCandidates()}>批量导入勾选候选</button>
-                <button className="secondary" onClick={() => setAiScanResultText('')}>清空结果</button>
+                <button className="secondary" onClick={() => parseAiAgentScanResult('soul')}>{hs("导入 AI 扫描结果", false, false)}</button>
+                <button className="secondary" onClick={() => void importSelectedCandidates()}>{hs("批量导入勾选候选", false, false)}</button>
+                <button className="secondary" onClick={() => setAiScanResultText('')}>{hs("清空结果", false, false)}</button>
               </div>
             </div>
             {soulScanCandidates.length > 0 && (
               <div className="candidate-list">
                 <div className="mini-heading">
-                  <strong>Soul / 人设候选</strong>
-                  <span>来自本机自动扫描或 AI 扫描结果；请确认后再导入。</span>
+                  <strong>{hs("Soul / 人设候选", false, false)}</strong>
+                  <span>{hs("来自本机自动扫描或 AI 扫描结果；请确认后再导入。", false, false)}</span>
                 </div>
                 {soulScanCandidates.map((candidate) => (
                   <div className="candidate-row" key={candidate.path}>
                     <label className="checkbox-line">
                       <input type="checkbox" checked={selectedCandidateKeys.includes(candidateKey(candidate))} onChange={() => toggleCandidateSelection(candidate)} />
-                      <span>勾选导入</span>
+                      <span>{hs("勾选导入", false, false)}</span>
                     </label>
                     <div className="candidate-main">
                       <strong>{candidate.name}</strong>
-                      <span>{getAgentToolProfile(candidate.tool).name} · 分数 {candidate.score} · {formatFileSize(candidate.size || 0)}{candidate.mtime ? ` · ${new Date(candidate.mtime).toLocaleString()}` : ''}</span>
+                      <span>{getAgentToolProfile(candidate.tool).name} {hs("· 分数", true, true)}{candidate.score} · {ht(formatFileSize(candidate.size || 0))}{candidate.mtime ? ` · ${new Date(candidate.mtime).toLocaleString()}` : ''}</span>
                       <small>{candidate.path}</small>
                     </div>
                     <div className="candidate-reasons">
                       {(candidate.reasons || ['文件名匹配人设文件']).slice(0, 4).map((reason) => <span key={reason}>{reason}</span>)}
                     </div>
                     {candidate.preview && <pre className="candidate-preview">{candidate.preview}</pre>}
-                    <button className="secondary compact" onClick={() => importAgentCandidate(candidate)}>导入为来源 Soul</button>
+                    <button className="secondary compact" onClick={() => importAgentCandidate(candidate)}>{hs("导入为来源 Soul", false, false)}</button>
                   </div>
                 ))}
               </div>
@@ -21696,12 +21550,12 @@ ${JSON.stringify(items, null, 2)}
             {soulDiff && (
               <div className="diff-grid">
                 <div>
-                  <strong>统一 Soul 独有</strong>
-                  <pre>{(soulDiff.onlyUnified ?? []).join('\n') || '无明显差异'}</pre>
+                  <strong>{hs("统一 Soul 独有", false, false)}</strong>
+                  <pre>{(soulDiff.onlyUnified ?? []).join('\n') || ht("无明显差异")}</pre>
                 </div>
                 <div>
-                  <strong>来源 Soul 独有</strong>
-                  <pre>{(soulDiff.onlySource ?? []).join('\n') || '无明显差异'}</pre>
+                  <strong>{hs("来源 Soul 独有", false, false)}</strong>
+                  <pre>{(soulDiff.onlySource ?? []).join('\n') || ht("无明显差异")}</pre>
                 </div>
               </div>
             )}
@@ -21709,14 +21563,14 @@ ${JSON.stringify(items, null, 2)}
               {(agentCenter?.soulIndex?.sources ?? []).map((source) => (
                 <div className="source-row" key={source.tool}>
                   <strong>{getAgentToolProfile(source.tool).name}</strong>
-                  <span>{source.exists ? '已备份' : '未导入'}</span>
+                  <span>{source.exists ? ht("已备份") : ht("未导入")}</span>
                   <small>{source.currentPath}</small>
                 </div>
               ))}
             </div>
             {sourceRegistryPanel}
-            {agentScanMessage && showingAgentPersona && <div className="notice muted">{agentScanMessage}</div>}
-            {agentCenterMessage && <div className="notice">{agentCenterMessage}</div>}
+            {agentScanMessage && showingAgentPersona && <div className="notice muted">{ht(agentScanMessage)}</div>}
+            {agentCenterMessage && <div className="notice">{ht(agentCenterMessage)}</div>}
           </section>
         )}
 
@@ -21725,19 +21579,18 @@ ${JSON.stringify(items, null, 2)}
             <div className="panel-heading">
               <div>
                 <h2>{t('nav.rules')}</h2>
-                <p>管理当前学生知识库根目录下的 AGENT.md、AGENTS.md、CLAUDE.md、IMA.md、WorkBuddy.md 等规则性 Markdown 文件。</p>
+                <p>{hs("管理当前学生知识库根目录下的 AGENT.md、AGENTS.md、CLAUDE.md、IMA.md、WorkBuddy.md 等规则性 Markdown 文件。", false, false)}</p>
               </div>
               <ListChecks size={22} />
             </div>
             <div className="archive-grid">
-              <InfoPanel icon={<UserRound />} title="当前学生" value={selectedStudent.name} />
-              <InfoPanel icon={<FolderOpen />} title="知识库根目录" value={agentRules?.rootPath || selectedStudentPaths.root} />
-              <InfoPanel icon={<Archive />} title="规则文件" value={`${ruleFiles.filter((file) => file.exists).length} 个已存在`} />
+              <InfoPanel icon={<UserRound />} title={ht("当前学生")} value={selectedStudent.name} />
+              <InfoPanel icon={<FolderOpen />} title={ht("知识库根目录")} value={agentRules?.rootPath || selectedStudentPaths.root} />
+              <InfoPanel icon={<Archive />} title={ht("规则文件")} value={hf("{0} 个已存在", [ruleFiles.filter((file) => file.exists).length])} />
             </div>
             <div className="form-grid compact-grid">
               <label>
-                规则文件
-                <select
+                {hs("规则文件", false, false)}<select
                   value={ruleFileName}
                   onChange={(event) => {
                     const nextName = event.target.value;
@@ -21748,77 +21601,73 @@ ${JSON.stringify(items, null, 2)}
                 >
                   {ruleFiles.map((file) => (
                     <option value={file.fileName} key={file.fileName}>
-                      {file.fileName}{file.exists ? '' : '（未创建）'}
+                      {file.fileName}{file.exists ? '' : ht("（未创建）")}
                     </option>
                   ))}
                 </select>
               </label>
               <label>
-                新建或改名为
-                <input
+                {hs("新建或改名为", false, false)}<input
                   value={ruleFileName}
                   onChange={(event) => setRuleFileName(event.target.value)}
-                  placeholder="例如 AGENTS.md / CLAUDE.md / OpenClaw.md / WorkBuddy.md"
+                  placeholder={ht("例如 AGENTS.md / CLAUDE.md / OpenClaw.md / WorkBuddy.md")}
                 />
               </label>
             </div>
             <div className="notice muted">
               {selectedRuleFile?.exists
-                ? `当前文件：${selectedRuleFile.path}${selectedRuleFile.mtime ? ` · 更新 ${new Date(selectedRuleFile.mtime).toLocaleString('zh-CN')}` : ''}`
-                : `保存后将在知识库根目录创建：${ruleFileName || '规则文件.md'}`}
+                ? hf("当前文件：{0}{1}", [selectedRuleFile.path, selectedRuleFile.mtime ? hf(" · 更新 {0}", [new Date(selectedRuleFile.mtime).toLocaleString('zh-CN')]) : ''])
+                : hf("保存后将在知识库根目录创建：{0}", [ruleFileName || ht("规则文件.md")])}
             </div>
             <label className="wide-field">
-              规则文件内容
-              <textarea className="large-textarea" value={ruleContent} onChange={(event) => setRuleContent(event.target.value)} />
+              {hs("规则文件内容", false, false)}<textarea className="large-textarea" value={ruleContent} onChange={(event) => setRuleContent(event.target.value)} />
             </label>
             <div className="actions compact-actions">
-              <button className="primary" onClick={saveAgentRule}>保存规则文件</button>
-              <button className="secondary" onClick={() => refreshAgentRules()}>刷新规则文件</button>
-              <button className="secondary" onClick={() => copyText(ruleContent, '已复制规则文件内容。')}>复制规则内容</button>
-              <button className="secondary" onClick={previewLearningRuleMigration}>预览加入纵向学习协议</button>
-              <button className="secondary" onClick={() => openStudentRoot(selectedStudent)}>打开知识库目录</button>
-              <button className="secondary" onClick={() => generateAgentRule('AGENTS.md')}>生成 AGENTS.md</button>
-              <button className="secondary" onClick={() => generateAgentRule('CLAUDE.md')}>生成 CLAUDE.md</button>
-              <button className="secondary" onClick={() => generateAgentRule(selectedStudentAdapter.primaryRuleFile())}>生成当前工具规则</button>
-              <button className="secondary" onClick={compareAgentRule}>对比 AGENT.md</button>
-              <button className="secondary" onClick={() => copyAiAgentScanPrompt('rule')}>复制规则 AI 扫描指令</button>
+              <button className="primary" onClick={saveAgentRule}>{hs("保存规则文件", false, false)}</button>
+              <button className="secondary" onClick={() => refreshAgentRules()}>{hs("刷新规则文件", false, false)}</button>
+              <button className="secondary" onClick={() => copyText(ruleContent, '已复制规则文件内容。')}>{hs("复制规则内容", false, false)}</button>
+              <button className="secondary" onClick={previewLearningRuleMigration}>{hs("预览加入纵向学习协议", false, false)}</button>
+              <button className="secondary" onClick={() => openStudentRoot(selectedStudent)}>{hs("打开知识库目录", false, false)}</button>
+              <button className="secondary" onClick={() => generateAgentRule('AGENTS.md')}>{hs("生成 AGENTS.md", false, false)}</button>
+              <button className="secondary" onClick={() => generateAgentRule('CLAUDE.md')}>{hs("生成 CLAUDE.md", false, false)}</button>
+              <button className="secondary" onClick={() => generateAgentRule(selectedStudentAdapter.primaryRuleFile())}>{hs("生成当前工具规则", false, false)}</button>
+              <button className="secondary" onClick={compareAgentRule}>{hs("对比 AGENT.md", false, false)}</button>
+              <button className="secondary" onClick={() => copyAiAgentScanPrompt('rule')}>{hs("复制规则 AI 扫描指令", false, false)}</button>
             </div>
             <div className="ai-scan-box">
               <div className="mini-heading">
-                <strong>规则文件 AI 扫描</strong>
-                <span>支持 candidates / results / files 三种返回字段。</span>
+                <strong>{hs("规则文件 AI 扫描", false, false)}</strong>
+                <span>{hs("支持 candidates / results / files 三种返回字段。", false, false)}</span>
               </div>
               <div className="form-grid compact-grid">
                 <label>
-                  扫描工具
-                  <select value={aiScanTool} onChange={(event) => setAiScanTool(event.target.value as AgentToolId | 'all')}>
-                    <option value="all">全部工具</option>
-                    {agentToolOptions.map((tool) => <option value={tool.id} key={tool.id}>{tool.name}</option>)}
+                  {hs("扫描工具", false, false)}<select value={aiScanTool} onChange={(event) => setAiScanTool(event.target.value as AgentToolId | 'all')}>
+                    <option value="all">{hs("全部工具", false, false)}</option>
+                    {agentToolOptions.map((tool) => <option value={tool.id} key={tool.id}>{ht(tool.name)}</option>)}
                   </select>
                 </label>
                 <label>
-                  扫描类型
-                  <select value={aiScanKind} onChange={(event) => setAiScanKind(event.target.value as AgentKnowledgeKind | 'all')}>
-                    <option value="all">全部</option>
-                    <option value="memory">记忆</option>
-                    <option value="soul">人设</option>
-                    <option value="rule">规则文件</option>
-                    <option value="conversation">对话历史</option>
+                  {hs("扫描类型", false, false)}<select value={aiScanKind} onChange={(event) => setAiScanKind(event.target.value as AgentKnowledgeKind | 'all')}>
+                    <option value="all">{hs("全部", false, false)}</option>
+                    <option value="memory">{hs("记忆", false, false)}</option>
+                    <option value="soul">{hs("人设", false, false)}</option>
+                    <option value="rule">{hs("规则文件", false, false)}</option>
+                    <option value="conversation">{hs("对话历史", false, false)}</option>
                   </select>
                 </label>
               </div>
-              <textarea value={aiScanResultText} onChange={(event) => setAiScanResultText(event.target.value)} placeholder='粘贴 AI 返回的 JSON，例如 {"results":[{"path":"D:\\学生资料\\张三知识库\\AGENTS.md","kind":"rule","tool":"codex","score":90}]}' />
+              <textarea value={aiScanResultText} onChange={(event) => setAiScanResultText(event.target.value)} placeholder={ht("粘贴 AI 返回的 JSON，例如 {\"results\":[{\"path\":\"D:\\\\学生资料\\\\张三知识库\\\\AGENTS.md\",\"kind\":\"rule\",\"tool\":\"codex\",\"score\":90}]}")} />
               <div className="actions compact-actions">
-                <button className="secondary" onClick={() => parseAiAgentScanResult(aiScanKind)}>导入 AI 扫描结果</button>
-                <button className="secondary" onClick={() => void importSelectedCandidates()}>批量导入勾选候选</button>
-                <button className="secondary" onClick={() => setAiScanResultText('')}>清空结果</button>
+                <button className="secondary" onClick={() => parseAiAgentScanResult(aiScanKind)}>{hs("导入 AI 扫描结果", false, false)}</button>
+                <button className="secondary" onClick={() => void importSelectedCandidates()}>{hs("批量导入勾选候选", false, false)}</button>
+                <button className="secondary" onClick={() => setAiScanResultText('')}>{hs("清空结果", false, false)}</button>
               </div>
             </div>
             {ruleScanCandidates.length > 0 && (
               <div className="candidate-list">
                 <div className="mini-heading">
-                  <strong>规则文件候选</strong>
-                  <span>勾选后可批量导入，导入时会保存到学生知识库根目录并写来源记录。</span>
+                  <strong>{hs("规则文件候选", false, false)}</strong>
+                  <span>{hs("勾选后可批量导入，导入时会保存到学生知识库根目录并写来源记录。", false, false)}</span>
                 </div>
                 {ruleScanCandidates.map((candidate) => (
                   <div className="candidate-row" key={candidate.path}>
@@ -21827,10 +21676,10 @@ ${JSON.stringify(items, null, 2)}
                       <span>{candidate.name}</span>
                     </label>
                     <div className="candidate-main">
-                      <span>{getAgentToolProfile(candidate.tool).name} · 分数 {candidate.score}</span>
+                      <span>{getAgentToolProfile(candidate.tool).name} {hs("· 分数", true, true)}{candidate.score}</span>
                       <small>{candidate.path}</small>
                     </div>
-                    <button className="secondary compact" onClick={() => importAgentCandidate(candidate)}>导入规则文件</button>
+                    <button className="secondary compact" onClick={() => importAgentCandidate(candidate)}>{hs("导入规则文件", false, false)}</button>
                   </div>
                 ))}
               </div>
@@ -21838,12 +21687,12 @@ ${JSON.stringify(items, null, 2)}
             {ruleDiff && (
               <div className="diff-grid">
                 <div>
-                  <strong>AGENT.md 独有</strong>
-                  <pre>{(ruleDiff.onlyBase ?? []).join('\n') || '无明显差异'}</pre>
+                  <strong>{hs("AGENT.md 独有", false, false)}</strong>
+                  <pre>{(ruleDiff.onlyBase ?? []).join('\n') || ht("无明显差异")}</pre>
                 </div>
                 <div>
-                  <strong>{ruleFileName} 独有</strong>
-                  <pre>{(ruleDiff.onlyTarget ?? []).join('\n') || '无明显差异'}</pre>
+                  <strong>{ruleFileName} {hs("独有", true, false)}</strong>
+                  <pre>{(ruleDiff.onlyTarget ?? []).join('\n') || ht("无明显差异")}</pre>
                 </div>
               </div>
             )}
@@ -21859,13 +21708,13 @@ ${JSON.stringify(items, null, 2)}
                   }}
                 >
                   <strong>{file.fileName}</strong>
-                  <span>{file.exists ? '已存在' : '未创建'}</span>
+                  <span>{file.exists ? ht("已存在") : ht("未创建")}</span>
                   <small>{file.path}</small>
                 </button>
               ))}
             </div>
             {sourceRegistryPanel}
-            {ruleMessage && <div className="notice">{ruleMessage}</div>}
+            {ruleMessage && <div className="notice">{ht(ruleMessage)}</div>}
           </section>
         )}
 
@@ -21873,12 +21722,12 @@ ${JSON.stringify(items, null, 2)}
           <section className="panel qa-panel">
             <div className="panel-heading">
               <div>
-                <h2>对话分享资料箱</h2>
-                <p>导入后自动整理主题并生成分类建议；资料分类、投递与改投统一在资料收件箱处理。</p>
+                <h2>{hs("对话分享资料箱", false, false)}</h2>
+                <p>{hs("导入后自动整理主题并生成分类建议；资料分类、投递与改投统一在资料收件箱处理。", false, false)}</p>
               </div>
               <MessageCircle size={22} />
             </div>
-            <div className="task-center-summary" aria-label="对话资料箱分类">
+            <div className="task-center-summary" aria-label={ht("对话资料箱分类")}>
               {([
                 ['awaiting', '待确认归属', conversationWorkspaceCounts.awaiting],
                 ['inbox', '已导入对话', conversationWorkspaceCounts.inbox],
@@ -21891,76 +21740,76 @@ ${JSON.stringify(items, null, 2)}
                   setSelectedConversationAssetKeys([]);
                 }}>
                   <MessageCircle size={17} />
-                  <span>{label}</span>
+                  <span>{ht(label)}</span>
                   <strong>{count}</strong>
                 </button>
               ))}
             </div>
             <div className="archive-grid">
-              <InfoPanel icon={<UserRound />} title="当前学生" value={selectedStudent.name} />
-              <InfoPanel icon={<FolderOpen />} title="导入目录" value={conversationCenter?.importsDir || '未读取'} />
-              <InfoPanel icon={<Archive />} title="历史记录" value={`${conversationCenter?.index?.imports?.length ?? 0} 次导入 / ${conversationCenter?.index?.extracts?.length ?? 0} 次提取`} />
+              <InfoPanel icon={<UserRound />} title={ht("当前学生")} value={selectedStudent.name} />
+              <InfoPanel icon={<FolderOpen />} title={ht("导入目录")} value={conversationCenter?.importsDir || ht("未读取")} />
+              <InfoPanel icon={<Archive />} title={ht("历史记录")} value={hf("{0} 次导入 / {1} 次提取", [conversationCenter?.index?.imports?.length ?? 0, conversationCenter?.index?.extracts?.length ?? 0])} />
             </div>
             {conversationWorkspaceTab === 'awaiting' && (
               <section className="material-source-panel">
                 <div className="mini-heading">
-                  <strong>需要确认归属的 Agent 对话</strong>
-                  <span>只显示无法自动确定学生或项目的对话；可归入当前学生或其关联项目。</span>
+                  <strong>{hs("需要确认归属的 Agent 对话", false, false)}</strong>
+                  <span>{hs("只显示无法自动确定学生或项目的对话；可归入当前学生或其关联项目。", false, false)}</span>
                 </div>
                 <div className="candidate-list">
                   {(agentConversationInbox?.pending ?? []).map((item) => (
                     <div className="candidate-row" key={item.submissionId}>
                       <div className="candidate-main">
-                        <strong>{item.title || 'Agent 对话片段'}</strong>
-                        <span>{item.sourceAgent || 'Agent'} · {item.messageCount || 0} 条消息</span>
-                        <small>{item.receivedAt ? formatDateTime(item.receivedAt) : '时间未知'}</small>
+                        <strong>{item.title || ht("Agent 对话片段")}</strong>
+                        <span>{item.sourceAgent || 'Agent'} · {item.messageCount || 0} {hs("条消息", true, false)}</span>
+                        <small>{item.receivedAt ? ht(formatDateTime(item.receivedAt)) : ht("时间未知")}</small>
                       </div>
                       <div className="actions compact-actions">
                         <select value={conversationAttributionTargets[item.submissionId] || `student:${selectedStudent.id}`} onChange={(event) => setConversationAttributionTargets((current) => ({ ...current, [item.submissionId]: event.target.value }))}>
-                          <option value={`student:${selectedStudent.id}`}>归入当前学生对话资料箱</option>
-                          {conversationLinkedProjects.map((project) => <option value={`project:${project.id}`} key={project.id}>归入项目：{project.name}</option>)}
+                          <option value={`student:${selectedStudent.id}`}>{hs("归入当前学生对话资料箱", false, false)}</option>
+                          {conversationLinkedProjects.map((project) => <option value={`project:${project.id}`} key={project.id}>{hs("归入项目：", false, true)}{project.name}</option>)}
                         </select>
                         <button className="primary compact" disabled={Boolean(assigningAgentConversationId)} onClick={() => assignAgentConversationToSelectedStudent(item.submissionId)}>
-                          {assigningAgentConversationId === item.submissionId ? '正在归属…' : '确认归属'}
+                          {assigningAgentConversationId === item.submissionId ? ht("正在归属…") : ht("确认归属")}
                         </button>
                       </div>
                     </div>
                   ))}
-                  {(agentConversationInbox?.pending ?? []).length === 0 && <div className="empty-state compact">当前没有待确认归属的 Agent 对话。</div>}
+                  {(agentConversationInbox?.pending ?? []).length === 0 && <div className="empty-state compact">{hs("当前没有待确认归属的 Agent 对话。", false, false)}</div>}
                 </div>
               </section>
             )}
             {conversationWorkspaceTab === 'inbox' && <section className="material-source-panel">
               <div className="mini-heading">
-                <strong>从分享链接导入</strong>
-                <span>支持可公开读取的对话分享页面；读取失败时可直接粘贴或导入文件，不会阻塞其他操作。</span>
+                <strong>{hs("从分享链接导入", false, false)}</strong>
+                <span>{hs("支持可公开读取的对话分享页面；读取失败时可直接粘贴或导入文件，不会阻塞其他操作。", false, false)}</span>
               </div>
               <div className="actions compact-actions">
                 <input
                   value={conversationShareUrl}
                   onChange={(event) => setConversationShareUrl(event.target.value)}
-                  placeholder="粘贴所选 Agent 的对话分享链接"
-                  aria-label="对话分享链接"
+                  placeholder={ht("粘贴所选 Agent 的对话分享链接")}
+                  aria-label={ht("对话分享链接")}
                 />
                 <button className="primary" disabled={conversationShareBusy} onClick={() => void importConversationFromShareUrl()}>
-                  {conversationShareBusy ? '正在导入…' : '导入分享对话'}
+                  {conversationShareBusy ? ht("正在导入…") : ht("导入分享对话")}
                 </button>
               </div>
-              {conversationShareMessage && <div className="notice compact">{conversationShareMessage}</div>}
+              {conversationShareMessage && <div className="notice compact">{ht(conversationShareMessage)}</div>}
             </section>}
             {(['inbox', 'delivered', 'trash'] as const).includes(conversationWorkspaceTab as 'inbox' | 'delivered' | 'trash') && <section className="material-source-panel">
               <div className="mini-heading">
-                <strong>已导入对话资料</strong>
-                <span>系统已自动归纳主题并给出项目建议；资料分类、投递和改投统一在资料收件箱处理。</span>
+                <strong>{hs("已导入对话资料", false, false)}</strong>
+                <span>{hs("系统已自动归纳主题并给出项目建议；资料分类、投递和改投统一在资料收件箱处理。", false, false)}</span>
               </div>
               <div className="actions compact-actions">
-                <input value={conversationInboxSearch} onChange={(event) => setConversationInboxSearch(event.target.value)} placeholder="搜索标题、主题或来源" />
+                <input value={conversationInboxSearch} onChange={(event) => setConversationInboxSearch(event.target.value)} placeholder={ht("搜索标题、主题或来源")} />
                 <select value={conversationTopicFilter} onChange={(event) => setConversationTopicFilter(event.target.value)}>
-                  <option value="all">全部主题</option>
+                  <option value="all">{hs("全部主题", false, false)}</option>
                   {conversationTopics.map((topic) => <option value={topic} key={topic}>{topic}</option>)}
                 </select>
-                <button className="secondary" onClick={() => setSelectedConversationAssetKeys(conversationInboxItems.map(conversationAssetKey))}>全选当前结果</button>
-                <button className="secondary" onClick={() => setSelectedConversationAssetKeys([])}>清除选择</button>
+                <button className="secondary" onClick={() => setSelectedConversationAssetKeys(conversationInboxItems.map(conversationAssetKey))}>{hs("全选当前结果", false, false)}</button>
+                <button className="secondary" onClick={() => setSelectedConversationAssetKeys([])}>{hs("清除选择", false, false)}</button>
               </div>
               <div className="candidate-list">
                 {conversationInboxItems.slice(0, 100).map((item) => {
@@ -21970,69 +21819,65 @@ ${JSON.stringify(items, null, 2)}
                     <div className="candidate-row" key={key}>
                       <label className="checkbox-line">
                         <input type="checkbox" checked={selectedConversationAssetKeySet.has(key)} onChange={() => toggleConversationAsset(item)} />
-                        <span>{item.analysis?.title || '未命名对话'}</span>
+                        <span>{item.analysis?.title || ht("未命名对话")}</span>
                       </label>
                       <div className="candidate-main">
-                        <strong>{item.analysis?.summary || `${item.messageCount ?? 0} 条消息`}</strong>
-                        <span>{item.sourceType === 'authorized_lifecycle' ? '自动采集' : item.sourceScopeType === 'project' ? '项目来源' : '学生来源'} · {agentToolProfiles[item.tool as AgentToolId]?.name || item.tool || 'Agent'} · {item.sourceScopeName || selectedStudent.name}</span>
-                        <small>{item.analysis?.category || '未分类'} · {(item.analysis?.topics ?? ['综合对话']).join(' · ')}{suggestedProject ? ` · 建议投递：${suggestedProject.name}` : ''}</small>
-                        {item.analysis?.keywords?.length ? <small>关键词：{item.analysis.keywords.slice(0, 8).join('、')}</small> : null}
-                        {item.analysis?.decisions?.length ? <small>结论：{item.analysis.decisions.slice(0, 2).join('；')}</small> : null}
-                        {item.analysis?.actionItems?.length ? <small>后续：{item.analysis.actionItems.slice(0, 2).join('；')}</small> : null}
-                        <small>{item.importedAt ? new Date(item.importedAt).toLocaleString('zh-CN') : ''}{item.deliveries?.length ? ` · 已投递 ${item.deliveries.length} 次` : ''}</small>
-                        {item.lifecycleStatus === 'trashed' && <small>已移入回收站：{item.trashedAt ? new Date(item.trashedAt).toLocaleString('zh-CN') : ''}</small>}
-                        <small>依赖：资料投递 {item.dependencies?.deliveryCount ?? 0} · 知识候选 {item.dependencies?.candidateCount ?? 0} · 已晋升 {item.dependencies?.promotedCount ?? 0}</small>
+                        <strong>{item.analysis?.summary || hf("{0} 条消息", [item.messageCount ?? 0])}</strong>
+                        <span>{item.sourceType === 'authorized_lifecycle' ? ht("自动采集") : item.sourceScopeType === 'project' ? ht("项目来源") : ht("学生来源")} · {agentToolProfiles[item.tool as AgentToolId]?.name || item.tool || 'Agent'} · {item.sourceScopeName || selectedStudent.name}</span>
+                        <small>{item.analysis?.category || ht("未分类")} · {(item.analysis?.topics ?? ['综合对话']).join(' · ')}{suggestedProject ? hf(" · 建议投递：{0}", [suggestedProject.name]) : ''}</small>
+                        {item.analysis?.keywords?.length ? <small>{hs("关键词：", false, true)}{item.analysis.keywords.slice(0, 8).join('、')}</small> : null}
+                        {item.analysis?.decisions?.length ? <small>{hs("结论：", false, true)}{item.analysis.decisions.slice(0, 2).join('；')}</small> : null}
+                        {item.analysis?.actionItems?.length ? <small>{hs("后续：", false, true)}{item.analysis.actionItems.slice(0, 2).join('；')}</small> : null}
+                        <small>{item.importedAt ? new Date(item.importedAt).toLocaleString('zh-CN') : ''}{item.deliveries?.length ? hf(" · 已投递 {0} 次", [item.deliveries.length]) : ''}</small>
+                        {item.lifecycleStatus === 'trashed' && <small>{hs("已移入回收站：", false, true)}{item.trashedAt ? new Date(item.trashedAt).toLocaleString('zh-CN') : ''}</small>}
+                        <small>{hs("依赖：资料投递", false, true)}{item.dependencies?.deliveryCount ?? 0} {hs("· 知识候选", true, true)}{item.dependencies?.candidateCount ?? 0} {hs("· 已晋升", true, true)}{item.dependencies?.promotedCount ?? 0}</small>
                       </div>
                       <div className="actions compact-actions">
                         {item.lifecycleStatus === 'trashed'
                           ? <>
-                              <button className="secondary compact" onClick={() => manageConversationMaterials('restore', [item])}>恢复</button>
-                              <button className="danger compact" disabled={!item.dependencies?.canPermanentlyDelete} title={item.dependencies?.canPermanentlyDelete ? '同时删除未晋升知识候选，不可恢复' : '仍有关联资料投递或已晋升知识，只能保留在回收站'} onClick={() => manageConversationMaterials('delete', [item])}>彻底删除</button>
+                              <button className="secondary compact" onClick={() => manageConversationMaterials('restore', [item])}>{hs("恢复", false, false)}</button>
+                              <button className="danger compact" disabled={!item.dependencies?.canPermanentlyDelete} title={item.dependencies?.canPermanentlyDelete ? ht("同时删除未晋升知识候选，不可恢复") : ht("仍有关联资料投递或已晋升知识，只能保留在回收站")} onClick={() => manageConversationMaterials('delete', [item])}>{hs("彻底删除", false, false)}</button>
                             </>
-                          : <button className="secondary compact" onClick={() => manageConversationMaterials('trash', [item])}>移入回收站</button>}
+                          : <button className="secondary compact" onClick={() => manageConversationMaterials('trash', [item])}>{hs("移入回收站", false, false)}</button>}
                       </div>
                     </div>
                   );
                 })}
-                {conversationInboxItems.length === 0 && <div className="empty-state compact">暂无符合条件的对话资料，可从分享链接、粘贴内容或文件导入。</div>}
+                {conversationInboxItems.length === 0 && <div className="empty-state compact">{hs("暂无符合条件的对话资料，可从分享链接、粘贴内容或文件导入。", false, false)}</div>}
               </div>
               {conversationWorkspaceTab !== 'trash' ? <div className="actions compact-actions">
-                <button className="primary" onClick={() => openWorkspaceTab('collection', 'share-capture', 'share-capture')}>前往资料收件箱</button>
-                <button className="secondary" onClick={() => manageConversationMaterials('trash')}>移入回收站</button>
+                <button className="primary" onClick={() => openWorkspaceTab('collection', 'share-capture', 'share-capture')}>{hs("前往资料收件箱", false, false)}</button>
+                <button className="secondary" onClick={() => manageConversationMaterials('trash')}>{hs("移入回收站", false, false)}</button>
               </div> : <div className="actions compact-actions">
-                <button className="secondary" onClick={() => manageConversationMaterials('restore')}>恢复所选</button>
-                <button className="danger" onClick={() => manageConversationMaterials('delete')}>彻底删除无下游依赖项</button>
+                <button className="secondary" onClick={() => manageConversationMaterials('restore')}>{hs("恢复所选", false, false)}</button>
+                <button className="danger" onClick={() => manageConversationMaterials('delete')}>{hs("彻底删除无下游依赖项", false, false)}</button>
               </div>}
             </section>}
             {conversationWorkspaceTab === 'inbox' && <>
             <div className="form-grid compact-grid">
               <label>
-                来源 Agent 工具
-                <select value={conversationTool} onChange={(event) => setConversationTool(event.target.value as AgentToolId)}>
-                  {agentToolOptions.map((tool) => <option value={tool.id} key={tool.id}>{tool.name}</option>)}
+                {hs("来源 Agent 工具", false, false)}<select value={conversationTool} onChange={(event) => setConversationTool(event.target.value as AgentToolId)}>
+                  {agentToolOptions.map((tool) => <option value={tool.id} key={tool.id}>{ht(tool.name)}</option>)}
                 </select>
               </label>
               <label>
-                候选类型
-                <input readOnly value="长期记忆 / 人设建议 / 咨询精华 / 后续待办" />
+                {hs("候选类型", false, false)}<input readOnly value="长期记忆 / 人设建议 / 咨询精华 / 后续待办" />
               </label>
             </div>
             <label className="wide-field">
-              粘贴对话历史（备用入口）
-              <textarea className="large-textarea" value={conversationText} onChange={(event) => setConversationText(event.target.value)} placeholder="粘贴从 Agent 工具导出的会话总结、聊天记录、问答片段或 Markdown/JSON 文本。" />
+              {hs("粘贴对话历史（备用入口）", false, false)}<textarea className="large-textarea" value={conversationText} onChange={(event) => setConversationText(event.target.value)} placeholder={ht("粘贴从 Agent 工具导出的会话总结、聊天记录、问答片段或 Markdown/JSON 文本。")} />
             </label>
             <div className="actions compact-actions">
-              <button className="primary" onClick={saveConversationImport}>保存对话导入记录</button>
-              <button className="secondary" onClick={importConversationFiles}>导入 .md/.txt/.json</button>
-              <button className="secondary" onClick={copyConversationExtractPrompt}>复制 AI 提取指令</button>
-              <button className="secondary" onClick={() => copyAiAgentScanPrompt('conversation')}>复制对话文件扫描指令</button>
-              <button className="secondary" onClick={() => refreshConversationCenter()}>刷新对话中心</button>
+              <button className="primary" onClick={saveConversationImport}>{hs("保存对话导入记录", false, false)}</button>
+              <button className="secondary" onClick={importConversationFiles}>{hs("导入 .md/.txt/.json", false, false)}</button>
+              <button className="secondary" onClick={copyConversationExtractPrompt}>{hs("复制 AI 提取指令", false, false)}</button>
+              <button className="secondary" onClick={() => copyAiAgentScanPrompt('conversation')}>{hs("复制对话文件扫描指令", false, false)}</button>
+              <button className="secondary" onClick={() => refreshConversationCenter()}>{hs("刷新对话中心", false, false)}</button>
             </div>
             </>}
             {conversationWorkspaceTab === 'candidates' && <>
             <label className="wide-field">
-              粘贴 AI 提取结果 JSON
-              <textarea
+              {hs("粘贴 AI 提取结果 JSON", false, false)}<textarea
                 value={conversationExtractText}
                 onChange={(event) => {
                   setConversationExtractText(event.target.value);
@@ -22042,15 +21887,15 @@ ${JSON.stringify(items, null, 2)}
               />
             </label>
             <div className="actions compact-actions">
-              <button className="secondary" onClick={previewConversationExtractResult}>解析预览</button>
-              <button className="primary" onClick={saveConversationExtractResult}>保存为逐条候选</button>
-              <button className="secondary" onClick={() => setConversationExtractText('')}>清空提取结果</button>
+              <button className="secondary" onClick={previewConversationExtractResult}>{hs("解析预览", false, false)}</button>
+              <button className="primary" onClick={saveConversationExtractResult}>{hs("保存为逐条候选", false, false)}</button>
+              <button className="secondary" onClick={() => setConversationExtractText('')}>{hs("清空提取结果", false, false)}</button>
             </div>
             {conversationExtractPreview && !conversationExtractPreview.error && (
               <div className="extract-preview">
                 <div className="mini-heading">
-                  <strong>候选登记预览</strong>
-                  <span>这里只选择候选类型；保存不会直接修改长期知识。</span>
+                  <strong>{hs("候选登记预览", false, false)}</strong>
+                  <span>{hs("这里只选择候选类型；保存不会直接修改长期知识。", false, false)}</span>
                 </div>
                 {[
                   ['memory', '长期记忆', conversationExtractPreview.memoryCandidates],
@@ -22065,7 +21910,7 @@ ${JSON.stringify(items, null, 2)}
                         checked={conversationExtractTargets[key as keyof typeof conversationExtractTargets]}
                         onChange={(event) => setConversationExtractTargets((current) => ({ ...current, [key as string]: event.target.checked }))}
                       />
-                      <span>{String(label)} · {(items as unknown[]).length} 条</span>
+                      <span>{String(label)} · {(items as unknown[]).length} {hs("条", true, false)}</span>
                     </label>
                     {(items as unknown[]).slice(0, 6).map((item, index) => (
                       <small key={`${String(key)}-${index}`}>{typeof item === 'string' ? item : JSON.stringify(item)}</small>
@@ -22075,25 +21920,25 @@ ${JSON.stringify(items, null, 2)}
               </div>
             )}
             <div className="mini-heading">
-              <strong>P2 逐条候选治理</strong>
-              <span>未审核候选不会进入正式长期知识；单次事务最多 50 条。</span>
+              <strong>{hs("P2 逐条候选治理", false, false)}</strong>
+              <span>{hs("未审核候选不会进入正式长期知识；单次事务最多 50 条。", false, false)}</span>
             </div>
             <div className="archive-grid">
-              <InfoPanel icon={<ListChecks />} title="待审核" value={String(conversationCenter?.governance?.summary?.pending ?? 0)} />
-              <InfoPanel icon={<ShieldCheck />} title="风险阻止" value={String(conversationCenter?.governance?.summary?.blocked ?? 0)} />
-              <InfoPanel icon={<CheckCircle2 />} title="已晋升" value={String(conversationCenter?.governance?.summary?.promoted ?? 0)} />
+              <InfoPanel icon={<ListChecks />} title={ht("待审核")} value={String(conversationCenter?.governance?.summary?.pending ?? 0)} />
+              <InfoPanel icon={<ShieldCheck />} title={ht("风险阻止")} value={String(conversationCenter?.governance?.summary?.blocked ?? 0)} />
+              <InfoPanel icon={<CheckCircle2 />} title={ht("已晋升")} value={String(conversationCenter?.governance?.summary?.promoted ?? 0)} />
             </div>
             <div className="actions compact-actions">
               <select value={conversationCandidateFilter} onChange={(event) => setConversationCandidateFilter(event.target.value as 'pending' | 'blocked' | 'promoted' | 'all')}>
-                <option value="pending">待审核候选</option>
-                <option value="blocked">风险阻止</option>
-                <option value="promoted">已晋升</option>
-                <option value="all">全部历史</option>
+                <option value="pending">{hs("待审核候选", false, false)}</option>
+                <option value="blocked">{hs("风险阻止", false, false)}</option>
+                <option value="promoted">{hs("已晋升", false, false)}</option>
+                <option value="all">{hs("全部历史", false, false)}</option>
               </select>
-              <button className="secondary" onClick={() => setSelectedConversationCandidateIds(visibleConversationCandidates.filter((item) => item.status === 'pending' && !item.risk?.blocked).slice(0, 50).map((item) => item.id))}>选择当前可晋升</button>
-              <button className="secondary" onClick={mergeSelectedConversationCandidates}>合并两条所选</button>
-              <button className="primary" onClick={promoteSelectedConversationCandidates}>事务晋升所选</button>
-              <button className="secondary" onClick={() => setSelectedConversationCandidateIds([])}>清除选择</button>
+              <button className="secondary" onClick={() => setSelectedConversationCandidateIds(visibleConversationCandidates.filter((item) => item.status === 'pending' && !item.risk?.blocked).slice(0, 50).map((item) => item.id))}>{hs("选择当前可晋升", false, false)}</button>
+              <button className="secondary" onClick={mergeSelectedConversationCandidates}>{hs("合并两条所选", false, false)}</button>
+              <button className="primary" onClick={promoteSelectedConversationCandidates}>{hs("事务晋升所选", false, false)}</button>
+              <button className="secondary" onClick={() => setSelectedConversationCandidateIds([])}>{hs("清除选择", false, false)}</button>
             </div>
             <div className="candidate-list">
               {visibleConversationCandidates.map((candidate) => {
@@ -22112,34 +21957,34 @@ ${JSON.stringify(items, null, 2)}
                     </label>
                     <div className="candidate-main">
                       <strong>{candidate.content}</strong>
-                      <span>{candidate.status} · 风险 {candidate.risk?.level || '待计算'} · 来源 {candidate.source?.type || 'conversation'}</span>
-                      <small>原文：{candidate.source?.snippet || '缺少原文片段'}</small>
-                      <small>定位：{candidate.source?.messageId || candidate.source?.locator || '缺少消息定位'}</small>
+                      <span>{candidate.status} {hs("· 风险", true, true)}{candidate.risk?.level || ht("待计算")} {hs("· 来源", true, true)}{candidate.source?.type || 'conversation'}</span>
+                      <small>{hs("原文：", false, true)}{candidate.source?.snippet || ht("缺少原文片段")}</small>
+                      <small>{hs("定位：", false, true)}{candidate.source?.messageId || candidate.source?.locator || ht("缺少消息定位")}</small>
                     </div>
-                    {riskReasons.length > 0 && <div className="candidate-reasons">{riskReasons.map((reason) => <span key={`${candidate.id}-${reason.code}`}>{reason.label}</span>)}</div>}
+                    {riskReasons.length > 0 && <div className="candidate-reasons">{riskReasons.map((reason) => <span key={`${candidate.id}-${reason.code}`}>{ht(reason.label)}</span>)}</div>}
                     <div className="actions compact-actions">
-                      {candidate.status === 'pending' && <button className="secondary compact" onClick={() => editConversationCandidate(candidate)}>编辑与补证</button>}
-                      {candidate.status === 'pending' && <button className="secondary compact" onClick={() => updateConversationCandidate(candidate, 'reject', { note: '人工逐条拒绝' })}>拒绝</button>}
-                      {candidate.status === 'pending' && <button className="secondary compact" onClick={() => updateConversationCandidate(candidate, 'conflict', { note: '人工标记冲突' })}>标记冲突</button>}
-                      {candidate.status === 'pending' && <button className="secondary compact" onClick={() => updateConversationCandidate(candidate, 'expire', { note: '人工标记过期' })}>标记过期</button>}
-                      {hasSensitiveRisk && <button className="secondary compact" onClick={() => updateConversationCandidate(candidate, 'acknowledge_sensitive', { note: '人工确认敏感信息用途' })}>确认敏感风险</button>}
-                      {candidate.status === 'conflict' && <button className="secondary compact" onClick={() => updateConversationCandidate(candidate, 'resolve', { note: '冲突已人工处理' })}>冲突已处理</button>}
-                      {['rejected', 'expired', 'revoked'].includes(candidate.status) && <button className="secondary compact" onClick={() => updateConversationCandidate(candidate, 'restore', { note: '人工恢复为候选' })}>恢复候选</button>}
+                      {candidate.status === 'pending' && <button className="secondary compact" onClick={() => editConversationCandidate(candidate)}>{hs("编辑与补证", false, false)}</button>}
+                      {candidate.status === 'pending' && <button className="secondary compact" onClick={() => updateConversationCandidate(candidate, 'reject', { note: '人工逐条拒绝' })}>{hs("拒绝", false, false)}</button>}
+                      {candidate.status === 'pending' && <button className="secondary compact" onClick={() => updateConversationCandidate(candidate, 'conflict', { note: '人工标记冲突' })}>{hs("标记冲突", false, false)}</button>}
+                      {candidate.status === 'pending' && <button className="secondary compact" onClick={() => updateConversationCandidate(candidate, 'expire', { note: '人工标记过期' })}>{hs("标记过期", false, false)}</button>}
+                      {hasSensitiveRisk && <button className="secondary compact" onClick={() => updateConversationCandidate(candidate, 'acknowledge_sensitive', { note: '人工确认敏感信息用途' })}>{hs("确认敏感风险", false, false)}</button>}
+                      {candidate.status === 'conflict' && <button className="secondary compact" onClick={() => updateConversationCandidate(candidate, 'resolve', { note: '冲突已人工处理' })}>{hs("冲突已处理", false, false)}</button>}
+                      {['rejected', 'expired', 'revoked'].includes(candidate.status) && <button className="secondary compact" onClick={() => updateConversationCandidate(candidate, 'restore', { note: '人工恢复为候选' })}>{hs("恢复候选", false, false)}</button>}
                     </div>
                   </div>
                 );
               })}
-              {visibleConversationCandidates.length === 0 && <div className="empty-state">当前筛选下没有知识候选。</div>}
+              {visibleConversationCandidates.length === 0 && <div className="empty-state">{hs("当前筛选下没有知识候选。", false, false)}</div>}
             </div>
             {(conversationCenter?.governance?.transactions ?? []).length > 0 && (
               <div className="source-list">
-                <div className="mini-heading"><strong>晋升事务与撤销</strong><span>撤销只移除对应事务标记内容。</span></div>
+                <div className="mini-heading"><strong>{hs("晋升事务与撤销", false, false)}</strong><span>{hs("撤销只移除对应事务标记内容。", false, false)}</span></div>
                 {(conversationCenter?.governance?.transactions ?? []).slice(0, 10).map((transaction) => (
                   <div className="source-row" key={transaction.id}>
-                    <strong>{transaction.status === 'committed' ? '已提交' : transaction.status === 'reversed' ? '已撤销' : transaction.status}</strong>
-                    <span>{transaction.candidateIds?.length ?? 0} 条</span>
+                    <strong>{transaction.status === 'committed' ? ht("已提交") : transaction.status === 'reversed' ? ht("已撤销") : transaction.status}</strong>
+                    <span>{transaction.candidateIds?.length ?? 0} {hs("条", true, false)}</span>
                     <small>{transaction.promotedAt ? new Date(transaction.promotedAt).toLocaleString('zh-CN') : ''} · {transaction.id}</small>
-                    {transaction.status === 'committed' && <button className="secondary compact" onClick={() => rollbackConversationTransaction(transaction)}>撤销本次晋升</button>}
+                    {transaction.status === 'committed' && <button className="secondary compact" onClick={() => rollbackConversationTransaction(transaction)}>{hs("撤销本次晋升", false, false)}</button>}
                   </div>
                 ))}
               </div>
@@ -22148,8 +21993,8 @@ ${JSON.stringify(items, null, 2)}
             {conversationScanCandidates.length > 0 && (
               <div className="candidate-list">
                 <div className="mini-heading">
-                  <strong>对话历史候选</strong>
-                  <span>可从 AI 扫描结果或本机扫描结果中导入。</span>
+                  <strong>{hs("对话历史候选", false, false)}</strong>
+                  <span>{hs("可从 AI 扫描结果或本机扫描结果中导入。", false, false)}</span>
                 </div>
                 {conversationScanCandidates.map((candidate) => (
                   <div className="candidate-row" key={candidate.path}>
@@ -22158,41 +22003,41 @@ ${JSON.stringify(items, null, 2)}
                       <span>{candidate.name}</span>
                     </label>
                     <small>{candidate.path}</small>
-                    <button className="secondary compact" onClick={() => importAgentCandidate(candidate)}>导入对话历史</button>
+                    <button className="secondary compact" onClick={() => importAgentCandidate(candidate)}>{hs("导入对话历史", false, false)}</button>
                   </div>
                 ))}
-                <button className="secondary" onClick={() => void importSelectedCandidates()}>批量导入勾选候选</button>
+                <button className="secondary" onClick={() => void importSelectedCandidates()}>{hs("批量导入勾选候选", false, false)}</button>
               </div>
             )}
             {candidateImportReviewPanel}
             <div className="source-list">
               <div className="mini-heading">
-                <strong>最近导入与提取</strong>
+                <strong>{hs("最近导入与提取", false, false)}</strong>
                 <span>{conversationCenter?.conversationDir || ''}</span>
               </div>
               {(conversationCenter?.index?.imports ?? []).slice(0, 6).map((item) => (
                 <div className="source-row" key={item.path}>
-                  <strong>导入 · {item.tool ? agentToolProfiles[item.tool]?.name || '未标注 Agent' : '未标注 Agent'}</strong>
-                  <span>{item.size ? formatFileSize(item.size) : ''}</span>
+                  <strong>{hs("导入 ·", false, true)}{item.tool ? agentToolProfiles[item.tool]?.name || ht("未标注 Agent") : ht("未标注 Agent")}</strong>
+                  <span>{item.size ? ht(formatFileSize(item.size)) : ''}</span>
                   <small>{item.importedAt ? new Date(item.importedAt).toLocaleString('zh-CN') : ''} {item.path}</small>
                 </div>
               ))}
               {(conversationCenter?.index?.extracts ?? []).slice(0, 6).map((item) => (
                 <div className="source-row" key={item.path}>
-                  <strong>提取 · {item.tool ? agentToolProfiles[item.tool]?.name || '未标注 Agent' : '未标注 Agent'}</strong>
-                  <span>记忆 {item.memoryCount ?? 0} / 人设 {item.soulCount ?? 0} / 问答 {item.qaCount ?? 0}</span>
+                  <strong>{hs("提取 ·", false, true)}{item.tool ? agentToolProfiles[item.tool]?.name || ht("未标注 Agent") : ht("未标注 Agent")}</strong>
+                  <span>{hs("记忆", false, true)}{item.memoryCount ?? 0} {hs("/ 人设", true, true)}{item.soulCount ?? 0} {hs("/ 问答", true, true)}{item.qaCount ?? 0}</span>
                   <small>{item.importedAt ? new Date(item.importedAt).toLocaleString('zh-CN') : ''} {item.path}</small>
                 </div>
               ))}
             </div>
             {sourceRegistryPanel}
-            {conversationMessage && <div className="notice">{conversationMessage}</div>}
+            {conversationMessage && <div className="notice">{ht(conversationMessage)}</div>}
           </section>
         )}
 
         {!shouldBlockForAgentInstall && !isLicenseRestrictedSection && activeSection === 'qa' && !selectedStudent && (
           <section className="panel qa-panel">
-            <div className="empty-state">请先新建或选择学生档案，再使用知识查询。</div>
+            <div className="empty-state">{hs("请先新建或选择学生档案，再使用知识查询。", false, false)}</div>
           </section>
         )}
 
@@ -22200,14 +22045,14 @@ ${JSON.stringify(items, null, 2)}
           <section className="panel tasks-panel">
             <div className="panel-heading">
               <div>
-                <h2>{isWindows ? '资料整理' : '任务中心'}</h2>
-                <button className="secondary compact" type="button" onClick={openAgentControl}>AI 接入与调度中心</button>
-                <p>统一管理学生与学习项目的自动整理、定时任务、事件触发任务、Agent执行和人工审核。</p>
+                <h2>{isWindows ? ht("资料整理") : ht("任务中心")}</h2>
+                <button className="secondary compact" type="button" onClick={openAgentControl}>{hs("AI 接入与调度中心", false, false)}</button>
+                <p>{hs("统一管理学生与学习项目的自动整理、定时任务、事件触发任务、Agent执行和人工审核。", false, false)}</p>
               </div>
               <ListChecks size={22} />
             </div>
-            {taskCenter.storageFault && <div className="notice error" role="alert">任务存储故障，已暂停新任务派发：{taskCenter.storageFault.message}。请检查磁盘及目录权限，恢复后重启主机；不要删除账本或反复重试。</div>}
-            <div className="task-center-summary" aria-label="任务中心概览">
+            {taskCenter.storageFault && <div className="notice error" role="alert">{hs("任务存储故障，已暂停新任务派发：", false, true)}{ht(taskCenter.storageFault.message)}{hs("。请检查磁盘及目录权限，恢复后重启主机；不要删除账本或反复重试。", true, false)}</div>}
+            <div className="task-center-summary" aria-label={ht("任务中心概览")}>
               {[
                 { id: 'automatic' as const, label: '自动处理中', value: taskCenter.userSummary?.automatic ?? taskCenter.summary.running + taskCenter.summary.scheduled, icon: <RefreshCw size={18} /> },
                 { id: 'needs_help' as const, label: '需要你帮助', value: taskCenter.userSummary?.needs_help ?? taskCenter.summary.actionable, icon: <Zap size={18} /> },
@@ -22221,7 +22066,7 @@ ${JSON.stringify(items, null, 2)}
                   setSelectedTaskId('');
                 }}>
                   {item.icon}
-                  <span>{item.label}</span>
+                  <span>{ht(item.label)}</span>
                   <strong>{taskCenter.ready === false ? '…' : item.value}</strong>
                   <ChevronRight size={16} />
                 </button>
@@ -22229,65 +22074,62 @@ ${JSON.stringify(items, null, 2)}
             </div>
             <section className="material-source-panel task-center-board">
               <div className="mini-heading">
-                <strong>统一任务队列</strong>
-                <span>系统会优先自动补全、修正、切换或安全重试；只有自动处理无法继续时，任务才会进入“需要你帮助”。共 {taskCenter.summary.total} 项。</span>
+                <strong>{hs("统一任务队列", false, false)}</strong>
+                <span>{hs("系统会优先自动补全、修正、切换或安全重试；只有自动处理无法继续时，任务才会进入“需要你帮助”。共", false, true)}{taskCenter.summary.total} {hs("项。", true, false)}</span>
               </div>
               <div className="task-center-toolbar">
-                <label className={taskCenter.automationEnabled === false ? 'task-automation-toggle manual' : 'task-automation-toggle'} title="关闭后仅停止后台自动扫描与定时调度；主动点击处理时仍会即时检测并调用已绑定 Agent。">
+                <label className={taskCenter.automationEnabled === false ? 'task-automation-toggle manual' : 'task-automation-toggle'} title={ht("关闭后仅停止后台自动扫描与定时调度；主动点击处理时仍会即时检测并调用已绑定 Agent。")}>
                   <input type="checkbox" checked={taskCenter.automationEnabled !== false} onChange={(event) => updateTaskAutomationMode(event.target.checked)} />
-                  <span>{taskCenter.automationEnabled === false ? '仅手动启动' : '自动运行'}</span>
+                  <span>{taskCenter.automationEnabled === false ? ht("仅手动启动") : ht("自动运行")}</span>
                 </label>
-                <button className="secondary compact" onClick={() => openTaskCenterFolder('root')}><FolderOpen size={15} />任务仓库</button>
-                <button className="secondary compact" onClick={() => openTaskCenterFolder('agent-inbox')}><Inbox size={15} />{taskChannelLabel} 收件箱</button>
-                <button className="secondary compact" onClick={syncAgentResultsFromCenter}><RefreshCw size={15} />同步{taskChannelLabel}结果</button>
-                <button className="secondary compact" onClick={() => openTaskCenterFolder('agent-results')}><FolderOpen size={15} />{taskChannelLabel} 结果目录</button>
-                <button className="secondary compact" onClick={() => openTaskCenterFolder('manual-outbox')}><Clipboard size={15} />人工任务包</button>
-                <button className="secondary compact" onClick={() => openTaskCenterFolder('events')}><FileText size={15} />审计日志</button>
+                <button className="secondary compact" onClick={() => openTaskCenterFolder('root')}><FolderOpen size={15} />{hs("任务仓库", false, false)}</button>
+                <button className="secondary compact" onClick={() => openTaskCenterFolder('agent-inbox')}><Inbox size={15} />{ht(taskChannelLabel)} {hs("收件箱", true, false)}</button>
+                <button className="secondary compact" onClick={syncAgentResultsFromCenter}><RefreshCw size={15} />{hs("同步", false, true)}{ht(taskChannelLabel)}{hs("结果", true, false)}</button>
+                <button className="secondary compact" onClick={() => openTaskCenterFolder('agent-results')}><FolderOpen size={15} />{ht(taskChannelLabel)} {hs("结果目录", true, false)}</button>
+                <button className="secondary compact" onClick={() => openTaskCenterFolder('manual-outbox')}><Clipboard size={15} />{hs("人工任务包", false, false)}</button>
+                <button className="secondary compact" onClick={() => openTaskCenterFolder('events')}><FileText size={15} />{hs("审计日志", false, false)}</button>
               </div>
               <details className="task-center-advanced" open={taskAdvancedOpen} onToggle={(event) => setTaskAdvancedOpen(event.currentTarget.open)}>
-                <summary><span>高级</span><small>Agent 状态与排障</small></summary>
-                {taskCenter.sessionSummary&&<p>本次启动：Agent 实际启动 {taskCenter.sessionSummary.automaticStarted} 次（{taskCenter.sessionSummary.automaticStartedWorkItems} 项任务），完成 {taskCenter.sessionSummary.automaticSucceeded} 次，明确失败 {taskCenter.sessionSummary.automaticFailed} 次；结果待核对 {taskCenter.sessionSummary.executionUnknown} 次。另有人工任务包 {taskCenter.sessionSummary.manualFallbacks} 份、历史结果结算 {taskCenter.sessionSummary.historicalSettledThisRun} 项、无需处理 {taskCenter.sessionSummary.noWork} 项。</p>}
-                {taskAdvancedOpen&&<React.Suspense fallback={<p>正在加载恢复核对…</p>}><TaskRecoveryPanel api={bridge()} taskIds={displayedTaskCenterItems.map(task=>task.id)}/></React.Suspense>}
+                <summary><span>{hs("高级", false, false)}</span><small>{hs("Agent 状态与排障", false, false)}</small></summary>
+                {taskCenter.sessionSummary&&<p>{hs("本次启动：Agent 实际启动", false, true)}{taskCenter.sessionSummary.automaticStarted} {hs("次（", true, true)}{taskCenter.sessionSummary.automaticStartedWorkItems} {hs("项任务），完成", true, true)}{taskCenter.sessionSummary.automaticSucceeded} {hs("次，明确失败", true, true)}{taskCenter.sessionSummary.automaticFailed} {hs("次；结果待核对", true, true)}{taskCenter.sessionSummary.executionUnknown} {hs("次。另有人工任务包", true, true)}{taskCenter.sessionSummary.manualFallbacks} {hs("份、历史结果结算", true, true)}{taskCenter.sessionSummary.historicalSettledThisRun} {hs("项、无需处理", true, true)}{taskCenter.sessionSummary.noWork} {hs("项。", true, false)}</p>}
+                {taskAdvancedOpen&&<React.Suspense fallback={<p>{hs("正在加载恢复核对…", false, false)}</p>}><TaskRecoveryPanel api={bridge()} taskIds={displayedTaskCenterItems.map(task=>task.id)}/></React.Suspense>}
                 {taskAdvancedOpen && <button className="secondary compact" onClick={async () => {
                   const response = await bridge()?.syncTaskSources?.();
-                  if (response) { const result = JSON.parse(response); alert(result.message || '已登记来源同步请求。'); }
-                }}>立即同步任务来源</button>}
+                  if (response) { const result = JSON.parse(response); alert(ht(result.message) || ht("已登记来源同步请求。")); }
+                }}>{hs("立即同步任务来源", false, false)}</button>}
                 {taskAdvancedOpen && <div className="task-adapter-grid">
                   {Object.values(taskCenter.capabilities || {}).filter((adapter) => !adapter.hidden).map((adapter) => (
                     <button className={adapter.available && adapter.authorized !== false ? 'task-adapter-card available' : 'task-adapter-card'} key={adapter.id} onClick={() => setTaskCenterExecutorFilter(adapter.id)}>
                       <Bot size={17} />
-                      <span><strong>{adapter.label}</strong><small>{adapter.available && adapter.authorized !== false ? (adapter.healthMessage || (adapter.automatic ? '可自动执行' : adapter.inbox ? '收件箱/人工' : '可用')) : adapter.healthMessage || '不可用或未授权'}</small></span>
+                      <span><strong>{ht(adapter.label)}</strong><small>{adapter.available && adapter.authorized !== false ? (adapter.healthMessage || (adapter.automatic ? ht("可自动执行") : adapter.inbox ? ht("收件箱/人工") : ht("可用"))) : adapter.healthMessage || ht("不可用或未授权")}</small></span>
                     </button>
                   ))}
                 </div>}
               </details>
               <div className="task-center-filters">
-                <label>状态
-                  <select value={taskCenterStatusFilter} onChange={(event) => setTaskCenterStatusFilter(event.target.value as typeof taskCenterStatusFilter)}>
-                    <option value="all">全部</option>
-                    <option value="automatic">自动处理中</option>
-                    <option value="needs_help">需要你帮助</option>
-                    <option value="history">历史记录</option>
+                <label>{hs("状态", false, false)}<select value={taskCenterStatusFilter} onChange={(event) => setTaskCenterStatusFilter(event.target.value as typeof taskCenterStatusFilter)}>
+                    <option value="all">{hs("全部", false, false)}</option>
+                    <option value="automatic">{hs("自动处理中", false, false)}</option>
+                    <option value="needs_help">{hs("需要你帮助", false, false)}</option>
+                    <option value="history">{hs("历史记录", false, false)}</option>
                   </select>
                 </label>
-                <label>来源
-                  <select value={taskCenterSourceFilter} onChange={(event) => setTaskCenterSourceFilter(event.target.value as typeof taskCenterSourceFilter)}>
-                    <option value="all">全部来源</option>
-                    <option value="student">学生档案</option>
-                    <option value="project">学习项目</option>
+                <label>{hs("来源", false, false)}<select value={taskCenterSourceFilter} onChange={(event) => setTaskCenterSourceFilter(event.target.value as typeof taskCenterSourceFilter)}>
+                    <option value="all">{hs("全部来源", false, false)}</option>
+                    <option value="student">{hs("学生档案", false, false)}</option>
+                    <option value="project">{hs("学习项目", false, false)}</option>
                   </select>
                 </label>
-                <label>执行者
-                  <select value={taskCenterExecutorFilter} onChange={(event) => setTaskCenterExecutorFilter(event.target.value)}>
-                    <option value="all">全部执行者</option>
-                    {taskCenterExecutors.map((executor) => <option value={executor} key={executor}>{executor === 'human-review' ? '人工审核' : agentToolProfiles[executor as AgentToolId]?.name || executor}</option>)}
+                <label>{hs("执行者", false, false)}<select value={taskCenterExecutorFilter} onChange={(event) => setTaskCenterExecutorFilter(event.target.value)}>
+                    <option value="all">{hs("全部执行者", false, false)}</option>
+                    {taskCenterExecutors.map((executor) => <option value={executor} key={executor}>{executor === 'human-review' ? ht("人工审核") : agentToolProfiles[executor as AgentToolId]?.name || executor}</option>)}
                   </select>
                 </label>
                 <button className="secondary compact" disabled={taskCenterRefreshing} onClick={() => void refreshTaskCenter(true)}>
-                  <RefreshCw size={16} />{taskCenterRefreshing ? '刷新中…' : '刷新列表'}
+                  <RefreshCw size={16} />{taskCenterRefreshing ? ht("刷新中…") : ht("刷新列表")}
                 </button>
               </div>
-              <div className="task-center-toolbar" aria-label="批量任务治理">
+              <div className="task-center-toolbar" aria-label={ht("批量任务治理")}>
                 <label className="checkbox-line">
                   <input type="checkbox" checked={taskBatchAllFiltered || (displayedTaskCenterItems.length > 0 && displayedTaskCenterItems.every((task) => selectedTaskBatchIdSet.has(task.id)))}
                     onChange={(event) => {
@@ -22297,26 +22139,26 @@ ${JSON.stringify(items, null, 2)}
                         ? [...new Set([...current, ...displayedTaskCenterItems.map((task) => task.id)])]
                         : current.filter((id) => !displayedTaskCenterItems.some((task) => task.id === id)));
                     }} />
-                  <span>{taskBatchAllFiltered ? `已选择当前筛选全部 ${taskBatchSelectionCount} 项` : `选择本页（已选 ${selectedTaskBatchIds.length}）`}</span>
+                  <span>{taskBatchAllFiltered ? hf("已选择当前筛选全部 {0} 项", [taskBatchSelectionCount]) : hf("选择本页（已选 {0}）", [selectedTaskBatchIds.length])}</span>
                 </label>
                 {!taskBatchAllFiltered && Number(taskCenter.filteredTotal || 0) > displayedTaskCenterItems.length && (
                   <button className="secondary compact" disabled={taskBatchBusy} onClick={() => {
                     setTaskBatchAllFiltered(true);
                     setSelectedTaskBatchIds([]);
                     setTaskBatchFeedback(null);
-                  }}>选择当前筛选全部 {taskCenter.filteredTotal} 项</button>
+                  }}>{hs("选择当前筛选全部", false, true)}{taskCenter.filteredTotal} {hs("项", true, false)}</button>
                 )}
-                <button className="secondary compact" disabled={!taskBatchSelectionCount || taskBatchBusy} onClick={() => void runTaskGovernanceBatch('cancel')}>批量取消</button>
-                <button className="secondary compact" disabled={!taskBatchSelectionCount || taskBatchBusy} onClick={() => void runTaskGovernanceBatch('archive')}><Archive size={15} />批量归档</button>
-                {taskCenterStatusFilter === 'history' && <button className="secondary compact" disabled={!taskBatchSelectionCount || taskBatchBusy} onClick={() => void runTaskGovernanceBatch('restore')}>恢复已归档任务</button>}
-                <button className="secondary compact" disabled={!taskBatchSelectionCount || taskBatchBusy} onClick={() => void runTaskGovernanceBatch('delete')}><Trash2 size={15} />删除可安全清理的任务</button>
+                <button className="secondary compact" disabled={!taskBatchSelectionCount || taskBatchBusy} onClick={() => void runTaskGovernanceBatch('cancel')}>{hs("批量取消", false, false)}</button>
+                <button className="secondary compact" disabled={!taskBatchSelectionCount || taskBatchBusy} onClick={() => void runTaskGovernanceBatch('archive')}><Archive size={15} />{hs("批量归档", false, false)}</button>
+                {taskCenterStatusFilter === 'history' && <button className="secondary compact" disabled={!taskBatchSelectionCount || taskBatchBusy} onClick={() => void runTaskGovernanceBatch('restore')}>{hs("恢复已归档任务", false, false)}</button>}
+                <button className="secondary compact" disabled={!taskBatchSelectionCount || taskBatchBusy} onClick={() => void runTaskGovernanceBatch('delete')}><Trash2 size={15} />{hs("删除可安全清理的任务", false, false)}</button>
                 {taskBatchSelectionCount > 0 && <button className="secondary compact" disabled={taskBatchBusy} onClick={() => {
                   setSelectedTaskBatchIds([]);
                   setTaskBatchAllFiltered(false);
                   setTaskBatchFeedback(null);
-                }}>清除选择</button>}
-                <small>从未启动、已结束或已归档的任务可直接删除；执行中、等待结果、审核中或结果未知的任务自动跳过。</small>
-                {taskBatchFeedback && <div className={`notice task-batch-feedback ${taskBatchFeedback.tone === 'error' ? 'error' : taskBatchFeedback.tone === 'success' ? 'success' : 'muted'}`} role="status" aria-live="polite">{taskBatchFeedback.message}</div>}
+                }}>{hs("清除选择", false, false)}</button>}
+                <small>{hs("从未启动、已结束或已归档的任务可直接删除；执行中、等待结果、审核中或结果未知的任务自动跳过。", false, false)}</small>
+                {taskBatchFeedback && <div className={`notice task-batch-feedback ${taskBatchFeedback.tone === 'error' ? 'error' : taskBatchFeedback.tone === 'success' ? 'success' : 'muted'}`} role="status" aria-live="polite">{ht(taskBatchFeedback.message)}</div>}
               </div>
               <div className="task-center-list">
                 {displayedTaskCenterItems.map((task) => {
@@ -22335,7 +22177,7 @@ ${JSON.stringify(items, null, 2)}
                   return (
                     <article className="task-center-item" key={task.id}>
                       <div className="task-center-item-main">
-                        <input aria-label={`选择任务 ${task.title}`} type="checkbox" checked={taskBatchAllFiltered || selectedTaskBatchIdSet.has(task.id)} onChange={(event) => {
+                        <input aria-label={hf("选择任务 {0}", [task.title])} type="checkbox" checked={taskBatchAllFiltered || selectedTaskBatchIdSet.has(task.id)} onChange={(event) => {
                           setTaskBatchFeedback(null);
                           if (taskBatchAllFiltered) {
                             setTaskBatchAllFiltered(false);
@@ -22344,45 +22186,44 @@ ${JSON.stringify(items, null, 2)}
                           }
                           setSelectedTaskBatchIds((current) => event.target.checked ? [...new Set([...current, task.id])] : current.filter((id) => id !== task.id));
                         }} />
-                        <span className={`task-center-status ${task.status}`}>{statusLabel}</span>
+                        <span className={`task-center-status ${task.status}`}>{ht(statusLabel)}</span>
                         <div>
                           <strong>{task.title}</strong>
-                          <small>{task.automationReason || task.nextAction || task.detail}</small>
-                          {task.workKey && <small title={task.workKey}>工作标识：{task.workKey.length > 46 ? `${task.workKey.slice(0, 43)}…` : task.workKey}</small>}
-                          {task.nextDispatchAt && <small>{task.nextDispatchAt === '即将自动开始' ? task.nextDispatchAt : `预计自动开始：${task.nextDispatchAt}`}</small>}
+                          <small>{task.automationReason || ht(task.nextAction) || task.detail}</small>
+                          {task.workKey && <small title={task.workKey}>{hs("工作标识：", false, true)}{task.workKey.length > 46 ? `${task.workKey.slice(0, 43)}…` : task.workKey}</small>}
+                          {task.nextDispatchAt && <small>{task.nextDispatchAt === '即将自动开始' ? task.nextDispatchAt : hf("预计自动开始：{0}", [task.nextDispatchAt])}</small>}
                         </div>
                       </div>
                       <div className="task-center-meta">
-                        <span>{task.sourceType === 'project' ? '学习项目' : '学生档案'} · {task.sourceName}</span>
-                        <span>{triggerLabel}{task.scheduledAt ? ` · ${task.scheduledAt}` : ''}</span>
-                        <span>{executorLabel} · {modeLabel}</span>
-                        <span>当前 Agent：{agentToolProfiles[(task.currentAgent || task.adapterId || task.executor) as AgentToolId]?.name || task.currentAgent || task.adapterId || task.executor || '待路由'} · 已尝试 {task.attemptedToolCount || 0} 个工具</span>
-                        {task.resourceBlock?.queuePosition && <span>资源队列：第 {task.resourceBlock.queuePosition} 位{task.resourceBlock.waitingSince ? ` · 自 ${task.resourceBlock.waitingSince} 等待` : ''}</span>}
+                        <span>{task.sourceType === 'project' ? ht("学习项目") : ht("学生档案")} · {task.sourceName}</span>
+                        <span>{ht(triggerLabel)}{task.scheduledAt ? ` · ${task.scheduledAt}` : ''}</span>
+                        <span>{ht(executorLabel)} · {ht(modeLabel)}</span>
+                        <span>{hs("当前 Agent：", false, true)}{agentToolProfiles[(task.currentAgent || task.adapterId || task.executor) as AgentToolId]?.name || task.currentAgent || task.adapterId || task.executor || ht("待路由")} {hs("· 已尝试", true, true)}{task.attemptedToolCount || 0} {hs("个工具", true, false)}</span>
+                        {task.resourceBlock?.queuePosition && <span>{hs("资源队列：第", false, true)}{task.resourceBlock.queuePosition} {hs("位", true, true)}{task.resourceBlock.waitingSince ? hf(" · 自 {0} 等待", [task.resourceBlock.waitingSince]) : ''}</span>}
                       </div>
                       <div className="task-center-row-actions">
                         <button className="secondary compact" onClick={() => viewTaskCenterItem(task)}>
-                          查看任务<ChevronRight size={15} />
+                          {hs("查看任务", false, false)}<ChevronRight size={15} />
                         </button>
                         <button className="secondary compact" onClick={() => handleTaskCenterAction(task)}>
-                          {task.sourceType === 'project' ? '定位来源' : '打开来源'}<ExternalLink size={15} />
+                          {task.sourceType === 'project' ? ht("定位来源") : ht("打开来源")}<ExternalLink size={15} />
                         </button>
                       </div>
                     </article>
                   );
                 })}
-                {visibleTaskCenterItems.length === 0 && <div className="empty-state compact">{taskCenter.ready === false || taskCenterRefreshing ? '任务快照正在加载…' : '当前筛选条件下没有任务。'}</div>}
+                {visibleTaskCenterItems.length === 0 && <div className="empty-state compact">{taskCenter.ready === false || taskCenterRefreshing ? ht("任务快照正在加载…") : ht("当前筛选条件下没有任务。")}</div>}
                 {taskCenter.page && <div className="task-center-row-actions">
-                  <button className="secondary compact" disabled={taskCenterRefreshing || taskCenter.page <= 1} onClick={() => setTaskCenterPage(Math.max(1, (taskCenter.page || 1) - 1))}>上一页</button>
-                  <span>第 {taskCenter.page} / {taskCenter.pageCount || 1} 页 · 共 {taskCenter.filteredTotal || 0} 项</span>
-                  <button className="secondary compact" disabled={taskCenterRefreshing || taskCenter.page >= (taskCenter.pageCount || 1)} onClick={() => setTaskCenterPage((taskCenter.page || 1) + 1)}>下一页</button>
+                  <button className="secondary compact" disabled={taskCenterRefreshing || taskCenter.page <= 1} onClick={() => setTaskCenterPage(Math.max(1, (taskCenter.page || 1) - 1))}>{hs("上一页", false, false)}</button>
+                  <span>{hs("第", false, true)}{taskCenter.page} / {taskCenter.pageCount || 1} {hs("页 · 共", true, true)}{taskCenter.filteredTotal || 0} {hs("项", true, false)}</span>
+                  <button className="secondary compact" disabled={taskCenterRefreshing || taskCenter.page >= (taskCenter.pageCount || 1)} onClick={() => setTaskCenterPage((taskCenter.page || 1) + 1)}>{hs("下一页", false, false)}</button>
                 </div>}
                 {visibleTaskCenterItems.length > displayedTaskCenterItems.length && (
                   <button className="secondary compact" onClick={() => setTaskCenterDisplayLimit((current) => current + 30)}>
-                    再显示 30 项（尚有 {visibleTaskCenterItems.length - displayedTaskCenterItems.length} 项）
-                  </button>
+                    {hs("再显示 30 项（尚有", false, true)}{visibleTaskCenterItems.length - displayedTaskCenterItems.length} {hs("项）", true, false)}</button>
                 )}
               </div>
-              {selectedTaskId && !selectedTask && <div className="notice muted">{taskDetailError || '正在读取任务详情…'}</div>}
+              {selectedTaskId && !selectedTask && <div className="notice muted">{ht(taskDetailError) || ht("正在读取任务详情…")}</div>}
               {selectedTask && (
                 <section className="task-detail-panel" ref={taskDetailPanelRef} tabIndex={-1}>
                   <div className="mini-heading">
@@ -22390,69 +22231,69 @@ ${JSON.stringify(items, null, 2)}
                     <span>{selectedTask.phaseLabel || selectedTask.status}</span>
                   </div>
                   <details className="task-detail-data">
-                    <summary>手工执行</summary>
+                    <summary>{hs("手工执行", false, false)}</summary>
                     {['weekly_action', 'learning_profile', 'learning_changes', 'learning_stage', 'maintenance_lint', 'topic_suggestion_refresh', 'practice_attempt_review', 'competition_research_check', 'guidance_research_check', 'guidance_plan_refresh', 'student_digest', 'project_digest'].includes(selectedTask.kind) ? <>
-                      <p>生成当前任务的手工执行批次并复制指令；在本机 Agent 执行后，可在下方导入结果，系统会核对批次和产物。</p>
+                      <p>{hs("生成当前任务的手工执行批次并复制指令；在本机 Agent 执行后，可在下方导入结果，系统会核对批次和产物。", false, false)}</p>
                       <button className="secondary compact" disabled={Boolean(taskExecutionBusyId) || !['pending', 'approved', 'queued', 'failed', 'blocked', 'timed_out'].includes(selectedTask.status) || Boolean(selectedTask.approval?.required && selectedTask.approval.status !== 'approved')} onClick={async () => {
                         setTaskExecutionBusyId(selectedTask.id);
                         setTaskOperationFeedback({ taskId: selectedTask.id, tone: 'working', message: '正在检查任务并准备手工指令…' });
                         try { applyTaskOperationResult(await bridge()?.executeTask?.(selectedTask.id, 'manual_copy'), '手工任务正在准备。', selectedTask); }
                         catch (error) { setTaskOperationFeedback({ taskId: selectedTask.id, tone: 'error', message: `准备失败：${String(error)}` }); }
                         finally { setTaskExecutionBusyId(''); }
-                      }}>准备并复制手工指令</button>
-                      <p>执行中或结果待核对的任务不能重复派发；已结束的任务保留原结果。</p>
-                    </> : <><p>此类任务需在来源页面按对应流程人工处理；当前尚无可校验的手工任务包。</p>
-                      <button className="secondary compact" onClick={() => handleTaskCenterAction(selectedTask)}>打开任务来源</button></>}
+                      }}>{hs("准备并复制手工指令", false, false)}</button>
+                      <p>{hs("执行中或结果待核对的任务不能重复派发；已结束的任务保留原结果。", false, false)}</p>
+                    </> : <><p>{hs("此类任务需在来源页面按对应流程人工处理；当前尚无可校验的手工任务包。", false, false)}</p>
+                      <button className="secondary compact" onClick={() => handleTaskCenterAction(selectedTask)}>{hs("打开任务来源", false, false)}</button></>}
                   </details>
                   <details className="task-detail-data">
-                  <summary>技术详情（供排障使用）</summary>
-                  <p>{selectedTask.id} · 协议 {selectedTask.protocolVersion || '1.0'}</p>
+                  <summary>{hs("技术详情（供排障使用）", false, false)}</summary>
+                  <p>{selectedTask.id} {hs("· 协议", true, true)}{selectedTask.protocolVersion || '1.0'}</p>
                   <div className="task-detail-grid">
-                    <div><small>状态</small><strong>{selectedTask.status}</strong></div>
-                    <div><small>风险</small><strong>{selectedTask.riskLevel || 'low'}</strong></div>
-                    <div><small>执行次数</small><strong>{selectedTask.attempt || 0} / {selectedTask.maxAttempts || 3}</strong></div>
-                    <div><small>幂等键</small><strong>{selectedTask.idempotencyKey || '-'}</strong></div>
-                     <div><small>适配器</small><strong>{selectedTask.adapterId || selectedTask.executor || '待路由'}</strong></div>
-                     <div><small>人工审核</small><strong>{selectedTask.approval?.required ? (selectedTask.approval?.status || '待处理') : '无需'}</strong></div>
-                     <div><small>最近心跳</small><strong>{selectedTask.lastHeartbeatAt || '尚未开始'}</strong></div>
-                     <div><small>下次重试</small><strong>{selectedTask.nextRetryAt || '未计划'}</strong></div>
-                     <div><small>路由模式</small><strong>{selectedTask.routingMode || selectedTask.routeDecision?.mode || 'smart'}</strong></div>
-                     <div><small>执行批次</small><strong>{selectedTask.executionId || '-'}</strong></div>
-                     <div><small>技术代码</small><strong>{selectedTask.error?.code || '-'}</strong></div>
+                    <div><small>{hs("状态", false, false)}</small><strong>{selectedTask.status}</strong></div>
+                    <div><small>{hs("风险", false, false)}</small><strong>{selectedTask.riskLevel || 'low'}</strong></div>
+                    <div><small>{hs("执行次数", false, false)}</small><strong>{selectedTask.attempt || 0} / {selectedTask.maxAttempts || 3}</strong></div>
+                    <div><small>{hs("幂等键", false, false)}</small><strong>{selectedTask.idempotencyKey || '-'}</strong></div>
+                     <div><small>{hs("适配器", false, false)}</small><strong>{selectedTask.adapterId || selectedTask.executor || ht("待路由")}</strong></div>
+                     <div><small>{hs("人工审核", false, false)}</small><strong>{selectedTask.approval?.required ? (selectedTask.approval?.status || ht("待处理")) : ht("无需")}</strong></div>
+                     <div><small>{hs("最近心跳", false, false)}</small><strong>{selectedTask.lastHeartbeatAt || ht("尚未开始")}</strong></div>
+                     <div><small>{hs("下次重试", false, false)}</small><strong>{selectedTask.nextRetryAt || ht("未计划")}</strong></div>
+                     <div><small>{hs("路由模式", false, false)}</small><strong>{selectedTask.routingMode || selectedTask.routeDecision?.mode || 'smart'}</strong></div>
+                     <div><small>{hs("执行批次", false, false)}</small><strong>{selectedTask.executionId || '-'}</strong></div>
+                     <div><small>{hs("技术代码", false, false)}</small><strong>{selectedTask.error?.code || '-'}</strong></div>
                    </div>
-                  {selectedTask.error?.message && <div className="notice muted">{selectedTask.error.message}</div>}
-                  {selectedTask.routeDecision && <div className="notice muted">路由：{selectedTask.routeDecision.selectedAdapter} · {selectedTask.routeDecision.reason}</div>}
-                  {['workbuddy', 'codex'].includes(String(selectedTask.adapterId || selectedTask.executor || '')) && <p className="notice muted">无需单独检测 Agent。启动或重试任务时，系统会先用不含学生资料的合成请求自动完成安全校验；通过后才发送本任务资料。</p>}
+                  {selectedTask.error?.message && <div className="notice muted">{ht(selectedTask.error.message)}</div>}
+                  {selectedTask.routeDecision && <div className="notice muted">{hs("路由：", false, true)}{selectedTask.routeDecision.selectedAdapter} · {selectedTask.routeDecision.reason}</div>}
+                  {['workbuddy', 'codex'].includes(String(selectedTask.adapterId || selectedTask.executor || '')) && <p className="notice muted">{hs("无需单独检测 Agent。启动或重试任务时，系统会先用不含学生资料的合成请求自动完成安全校验；通过后才发送本任务资料。", false, false)}</p>}
                   </details>
                   {taskOperationFeedback?.taskId === selectedTask.id && (
                     <div ref={taskImportFeedbackRef} className={taskOperationFeedback.tone === 'error' ? 'notice error' : taskOperationFeedback.tone === 'success' ? 'notice success' : 'notice muted'} role="status" aria-live="polite">
-                      {taskOperationFeedback.message}
+                      {ht(taskOperationFeedback.message)}
                     </div>
                   )}
                   {selectedTask.resolution && <div className={selectedTask.recoveryPlan?.owner === 'system' ? 'notice success task-recovery-card' : 'notice muted task-recovery-card'}><strong>{selectedTask.resolution.title}</strong><p>{selectedTask.resolution.instruction}</p>
                     {Boolean(selectedTask.recoveryPlan?.userSteps?.length) && <ol>{selectedTask.recoveryPlan?.userSteps?.map((step) => <li key={step}>{step}</li>)}</ol>}
-                    {selectedTask.recoveryPlan?.nextWakeAt && <small>下次自动检查：{formatDateTime(selectedTask.recoveryPlan.nextWakeAt)}</small>}
-                    {selectedTask.recoveryPlan?.owner === 'user' && <button className="secondary compact" onClick={() => copyText(selectedTask.resolution!.instruction)}>复制操作步骤</button>}
+                    {selectedTask.recoveryPlan?.nextWakeAt && <small>{hs("下次自动检查：", false, true)}{ht(formatDateTime(selectedTask.recoveryPlan.nextWakeAt))}</small>}
+                    {selectedTask.recoveryPlan?.owner === 'user' && <button className="secondary compact" onClick={() => copyText(selectedTask.resolution!.instruction)}>{hs("复制操作步骤", false, false)}</button>}
                     {selectedTask.recoveryPlan?.canOpen && <button className="secondary compact" onClick={async () => {
                       try { applyTaskOperationResult(await bridge()?.reopenTaskHandoff?.(selectedTask.id, selectedTask.executionId || '', 'open'), '已打开任务来源。', selectedTask); }
                       catch { setTaskOperationFeedback({ taskId: selectedTask.id, tone: 'error', message: `暂时无法打开 ${selectedTask.recoveryPlan?.providerLabel || '任务来源'}。` }); }
-                    }}>打开 {selectedTask.recoveryPlan.providerLabel || '任务来源'}</button>}
+                    }}>{hs("打开", false, true)}{selectedTask.recoveryPlan.providerLabel || ht("任务来源")}</button>}
                     {selectedTask.recoveryPlan?.canConfirmStopped && selectedTask.status === 'cancelled' && <button className="secondary compact" onClick={async () => {
                       const provider = selectedTask.recoveryPlan?.providerLabel || '外部执行工具';
-                      if (!window.confirm(`请确认你已在 ${provider} 中找到本批次，并确认它未发送或已经停止。\n\n确认后系统仍不会自动重跑，迟到结果也不会被采用。`)) return;
+                      if (!window.confirm(hf("请确认你已在 {0} 中找到本批次，并确认它未发送或已经停止。\n\n确认后系统仍不会自动重跑，迟到结果也不会被采用。", [provider]))) return;
                       try { applyTaskOperationResult(await bridge()?.confirmTaskExternalStopped?.(selectedTask.id, selectedTask.executionId || ''), '已记录核对结果。', selectedTask); }
                       catch { setTaskOperationFeedback({ taskId: selectedTask.id, tone: 'error', message: '核对记录未保存，请重试。' }); }
-                    }}>已确认停止</button>}
+                    }}>{hs("已确认停止", false, false)}</button>}
                   </div>}
                   {selectedTask.routeDecision?.candidates && (
                     <div className="task-route-candidates">
                       {selectedTask.routeDecision.candidates.map((candidate) => (
-                        <span key={candidate.adapterId}>{candidate.label} · {candidate.available ? `评分 ${candidate.score}` : '不可用'}{candidate.successRate === undefined ? '' : ` · 成功率 ${Math.round(candidate.successRate * 100)}%`}</span>
+                        <span key={candidate.adapterId}>{ht(candidate.label)} · {candidate.available ? hf("评分 {0}", [candidate.score]) : ht("不可用")}{candidate.successRate === undefined ? '' : hf(" · 成功率 {0}%", [Math.round(candidate.successRate * 100)])}</span>
                       ))}
                     </div>
                   )}
                    {selectedTask.status === 'waiting_result' && selectedTask.adapterId === 'workbuddy' && selectedTask.executionMode === 'desktop_handoff' && selectedTask.result?.handoffState === 'awaiting_user_send' && (
-                     <div className="notice muted">已请求桌面交接，但尚未确认输入框内容、发送或执行。请检查 WorkBuddy；看不到内容时可复制本次指令。</div>
+                     <div className="notice muted">{hs("已请求桌面交接，但尚未确认输入框内容、发送或执行。请检查 WorkBuddy；看不到内容时可复制本次指令。", false, false)}</div>
                    )}
                    {selectedTask.awaitingSend && <div className="task-center-row-actions">
                      {['open', 'copy'].map(action => <button key={action} className="secondary compact" onClick={async () => {
@@ -22460,73 +22301,72 @@ ${JSON.stringify(items, null, 2)}
                          const raw = await bridge()?.reopenTaskHandoff?.(selectedTask.id, selectedTask.executionId || '', action);
                          if (raw) applyTaskOperationResult(raw, '交接请求已处理。', selectedTask);
                        } catch (error) { setScheduleMessage(`交接失败：${String(error)}`); }
-                     }}>{action === 'open' ? '重新打开原任务' : '复制本次指令'}</button>)}
+                     }}>{action === 'open' ? ht("重新打开原任务") : ht("复制本次指令")}</button>)}
                    </div>}
                    {selectedTask.status === 'waiting_result' && selectedTask.executionMode === 'manual' && <div className="task-center-row-actions">
                      <button className="secondary compact" onClick={async () => {
                        try { applyTaskOperationResult(await bridge()?.reopenTaskHandoff?.(selectedTask.id, selectedTask.executionId || '', 'copy'), '已复制本次指令。', selectedTask); }
                        catch (error) { setScheduleMessage(`复制失败：${String(error)}`); }
-                     }}>重新复制本次指令</button>
+                     }}>{hs("重新复制本次指令", false, false)}</button>
                    </div>}
-                   {selectedTask.error?.message && !selectedTask.resolution && <div className={selectedTask.status === 'cancelled' ? 'notice muted' : 'notice error'}>{selectedTask.status === 'cancelled' ? '处理说明：' : '任务未完成：'}{selectedTask.error.message}</div>}
-                   {selectedTask.result?.validation && <div className={selectedTask.result.validation.valid ? 'notice success' : 'notice error'}>{selectedTask.result.validation.message || '结果校验已完成。'}</div>}
+                   {selectedTask.error?.message && !selectedTask.resolution && <div className={selectedTask.status === 'cancelled' ? 'notice muted' : 'notice error'}>{selectedTask.status === 'cancelled' ? ht("处理说明：") : ht("任务未完成：")}{ht(selectedTask.error.message)}</div>}
+                   {selectedTask.result?.validation && <div className={selectedTask.result.validation.valid ? 'notice success' : 'notice error'}>{ht(selectedTask.result.validation.message) || ht("结果校验已完成。")}</div>}
                    <div className={selectedTask.hasResult ? 'task-result-summary has-result' : 'task-result-summary'}>
                      <div>
-                       <small>{selectedTask.awaitingSend ? '交接状态' : '本次处理结果'}</small>
-                       <strong>{selectedTask.awaitingSend ? selectedTask.nextAction : selectedTask.result?.summary || selectedTask.result?.message
-                         || (selectedTask.status === 'cancelled' ? '本次未采用任何结果；已有有效版本不受影响。'
-                           : selectedTask.recoveryState === 'unknown' ? '系统正在核对回执；不会重复发送，也不会采用批次不明的结果。'
-                             : '本次尚未生成可采用的结果。')}</strong>
+                       <small>{selectedTask.awaitingSend ? ht("交接状态") : ht("本次处理结果")}</small>
+                       <strong>{selectedTask.awaitingSend ? ht(selectedTask.nextAction) : selectedTask.result?.summary || ht(selectedTask.result?.message)
+                         || (selectedTask.status === 'cancelled' ? ht("本次未采用任何结果；已有有效版本不受影响。")
+                           : selectedTask.recoveryState === 'unknown' ? ht("系统正在核对回执；不会重复发送，也不会采用批次不明的结果。")
+                             : ht("本次尚未生成可采用的结果。"))}</strong>
                        {selectedTask.result?.feedback && (
                          <span>
-                           行动反馈：{({ completed: '已完成', partial: '部分完成', skipped: '已跳过' } as Record<string, string>)[selectedTask.result.feedback.status || ''] || selectedTask.result.feedback.status || '已提交'}
+                           {hs("行动反馈：", false, true)}{({ completed: '已完成', partial: '部分完成', skipped: '已跳过' } as Record<string, string>)[selectedTask.result.feedback.status || ''] || selectedTask.result.feedback.status || ht("已提交")}
                            {selectedTask.result.feedback.date ? ` · ${selectedTask.result.feedback.date}` : ''}
                            {selectedTask.result.feedback.note ? ` · ${selectedTask.result.feedback.note}` : ''}
                          </span>
                        )}
-                       {selectedTask.result?.completedAt && <span>结果时间：{String(selectedTask.result.completedAt)}</span>}
+                       {selectedTask.result?.completedAt && <span>{hs("结果时间：", false, true)}{String(selectedTask.result.completedAt)}</span>}
                      </div>
-                     {selectedTask.hasResult && <button className="secondary compact" onClick={() => openTaskResultFromCenter(selectedTask)}><ExternalLink size={15} />打开结果文件</button>}
+                     {selectedTask.hasResult && <button className="secondary compact" onClick={() => openTaskResultFromCenter(selectedTask)}><ExternalLink size={15} />{hs("打开结果文件", false, false)}</button>}
                    </div>
                    <details className="task-detail-data">
-                     <summary>查看任务输入、预期输出与权限</summary>
-                     <strong>输入</strong><pre>{JSON.stringify(selectedTask.input || {}, null, 2)}</pre>
-                     <strong>预期输出</strong><pre>{JSON.stringify(selectedTask.expectedOutput || {}, null, 2)}</pre>
-                     <strong>权限</strong><pre>{JSON.stringify(selectedTask.permissions || {}, null, 2)}</pre>
+                     <summary>{hs("查看任务输入、预期输出与权限", false, false)}</summary>
+                     <strong>{hs("输入", false, false)}</strong><pre>{JSON.stringify(selectedTask.input || {}, null, 2)}</pre>
+                     <strong>{hs("预期输出", false, false)}</strong><pre>{JSON.stringify(selectedTask.expectedOutput || {}, null, 2)}</pre>
+                     <strong>{hs("权限", false, false)}</strong><pre>{JSON.stringify(selectedTask.permissions || {}, null, 2)}</pre>
                    </details>
-                   {selectedTask.result && <details className="task-detail-data"><summary>查看标准结果与文件变更</summary><pre>{JSON.stringify(selectedTask.result, null, 2)}</pre></details>}
+                   {selectedTask.result && <details className="task-detail-data"><summary>{hs("查看标准结果与文件变更", false, false)}</summary><pre>{JSON.stringify(selectedTask.result, null, 2)}</pre></details>}
                    <details className="task-detail-data">
-                     <summary>查看状态流转历史（{selectedTaskHistory.length}）</summary>
+                     <summary>{hs("查看状态流转历史（", false, true)}{selectedTaskHistory.length}）</summary>
                      <div className="download-list compact-list">
-                       {selectedTaskHistory.map((entry) => <div className="download-item" key={entry.id}><span><strong>{entry.status || entry.kind || '状态更新'}</strong><small>{entry.at || '-'} · {entry.executor || selectedTask.executor || '-'}</small><small>{friendlyTaskHistoryDetail(entry.detail, entry.executor || selectedTask.executor)}</small></span></div>)}
-                       {selectedTaskHistory.length === 0 && <div className="empty-state compact">暂无历史记录。</div>}
+                       {selectedTaskHistory.map((entry) => <div className="download-item" key={entry.id}><span><strong>{entry.status || entry.kind || ht("状态更新")}</strong><small>{entry.at || '-'} · {entry.executor || selectedTask.executor || '-'}</small><small>{friendlyTaskHistoryDetail(entry.detail, entry.executor || selectedTask.executor)}</small></span></div>)}
+                       {selectedTaskHistory.length === 0 && <div className="empty-state compact">{hs("暂无历史记录。", false, false)}</div>}
                      </div>
                    </details>
                   {selectedCollaborationTask ? (
                     <>
                       <div className="notice muted task-simple-action-note">
-                        {isCollaborationHelpRequest ? '学生协助请求' : '跨主机协作任务'} · {selectedCollaborationTask.deadlineAt ? `截止 ${new Date(selectedCollaborationTask.deadlineAt).toLocaleString('zh-CN')}` : '未设置截止时间'}
+                        {isCollaborationHelpRequest ? ht("学生协助请求") : ht("跨主机协作任务")} · {selectedCollaborationTask.deadlineAt ? hf("截止 {0}", [new Date(selectedCollaborationTask.deadlineAt).toLocaleString('zh-CN')]) : ht("未设置截止时间")}
                         {selectedCollaborationTask.instructions ? ` · ${selectedCollaborationTask.instructions}` : ''}
                       </div>
                       {selectedCollaborationTask.submissionRequirements && (
-                        <div className="notice muted">提交要求：{selectedCollaborationTask.submissionRequirements}</div>
+                        <div className="notice muted">{hs("提交要求：", false, true)}{selectedCollaborationTask.submissionRequirements}</div>
                       )}
                       {selectedCollaborationContribution && (
                         <div className="notice muted">
-                          <strong>教师知识建议草稿：</strong>{selectedCollaborationContribution.content || selectedCollaborationContribution.title || '已返回建议'}
-                          <br />该内容尚未进入正式知识库或成长模型，需由学生主机后续确认。
-                        </div>
+                          <strong>{hs("教师知识建议草稿：", false, false)}</strong>{selectedCollaborationContribution.content || selectedCollaborationContribution.title || ht("已返回建议")}
+                          <br />{hs("该内容尚未进入正式知识库或成长模型，需由学生主机后续确认。", false, false)}</div>
                       )}
                       {selectedCollaborationMessages.length > 0 && (
                         <div className="task-collaboration-messages">
-                          <strong>协作沟通记录</strong>
+                          <strong>{hs("协作沟通记录", false, false)}</strong>
                           <div className="download-list compact-list">
                             {selectedCollaborationMessages.map((event, index) => (
                               <div className="download-item" key={event.eventId || `${event.type}-${event.occurredAt}-${index}`}>
                                 <span>
-                                  <strong>{event.actorLabel} · {event.actionLabel}</strong>
-                                  <small>{event.occurredAt ? new Date(event.occurredAt).toLocaleString('zh-CN') : '时间未记录'}</small>
-                                  <small>{event.message}</small>
+                                  <strong>{event.actorLabel} · {ht(event.actionLabel)}</strong>
+                                  <small>{event.occurredAt ? new Date(event.occurredAt).toLocaleString('zh-CN') : ht("时间未记录")}</small>
+                                  <small>{ht(event.message)}</small>
                                 </span>
                               </div>
                             ))}
@@ -22535,43 +22375,42 @@ ${JSON.stringify(items, null, 2)}
                       )}
                       {isCollaborationTaskSource && selectedCollaborationResultAttachmentIds.length > 0 && (
                         <div className="notice muted">
-                          已收到 {selectedCollaborationResultAttachmentIds.length} 份成果附件。附件保留在受控协作收件箱，不会自动写入教师资料库。
-                        </div>
+                          {hs("已收到", false, true)}{selectedCollaborationResultAttachmentIds.length} {hs("份成果附件。附件保留在受控协作收件箱，不会自动写入教师资料库。", true, false)}</div>
                       )}
                       {(isCollaborationTaskTarget && ['accepted', 'feedback'].includes(selectedCollaborationTask.state || ''))
                         || (isCollaborationTaskSource && selectedCollaborationTask.state === 'submitted') ? (
                         <label>{isCollaborationTaskSource
-                          ? (isCollaborationHelpRequest ? '给教师的补充说明' : '给学生的反馈')
-                          : (isCollaborationHelpRequest ? '回复学生的处理结果' : '提交给教师的完成结果')}
+                          ? (isCollaborationHelpRequest ? ht("给教师的补充说明") : ht("给学生的反馈"))
+                          : (isCollaborationHelpRequest ? ht("回复学生的处理结果") : ht("提交给教师的完成结果"))}
                           <textarea
                             value={taskResultPasteText}
                             onChange={(event) => setTaskResultPasteText(event.target.value)}
                             placeholder={isCollaborationTaskSource
-                              ? (isCollaborationHelpRequest ? '补充问题或直接确认已经解决。' : '说明需要修改的内容；也可以直接确认完成。')
-                              : (isCollaborationHelpRequest ? '填写处理建议、结果位置或需要学生补充的内容。' : '填写完成情况、结果位置或需要教师协助的问题。')}
+                              ? (isCollaborationHelpRequest ? ht("补充问题或直接确认已经解决。") : ht("说明需要修改的内容；也可以直接确认完成。"))
+                              : (isCollaborationHelpRequest ? ht("填写处理建议、结果位置或需要学生补充的内容。") : ht("填写完成情况、结果位置或需要教师协助的问题。"))}
                           />
                         </label>
                       ) : null}
                       <div className="task-detail-actions">
                         {isCollaborationTaskSource && selectedCollaborationResultAttachmentIds.length > 0 && (
-                          <button className="secondary" onClick={async () => applyCollaborationResult(await bridge()?.openCollaborationPath?.('inbox'))}><FolderOpen size={16} />打开成果附件</button>
+                          <button className="secondary" onClick={async () => applyCollaborationResult(await bridge()?.openCollaborationPath?.('inbox'))}><FolderOpen size={16} />{hs("打开成果附件", false, false)}</button>
                         )}
                         {isCollaborationTaskTarget && (selectedCollaborationTask.attachmentObjectIds?.length || 0) > 0 && (
-                          <button className="secondary" onClick={async () => applyCollaborationResult(await bridge()?.openCollaborationPath?.('inbox'))}><FolderOpen size={16} />打开附件收件箱</button>
+                          <button className="secondary" onClick={async () => applyCollaborationResult(await bridge()?.openCollaborationPath?.('inbox'))}><FolderOpen size={16} />{hs("打开附件收件箱", false, false)}</button>
                         )}
                         {isCollaborationTaskTarget && (selectedCollaborationTask.attachmentObjectIds?.length || 0) > 0 && (
-                          <button className="workflow-action optional" onClick={() => resolveCollaborationTaskAttachments(selectedTask, 'stage')}>继续暂存</button>
+                          <button className="workflow-action optional" onClick={() => resolveCollaborationTaskAttachments(selectedTask, 'stage')}>{hs("继续暂存", false, false)}</button>
                         )}
                         {isCollaborationTaskTarget && (selectedCollaborationTask.attachmentObjectIds?.length || 0) > 0 && (
-                          <button className="workflow-action next" onClick={() => resolveCollaborationTaskAttachments(selectedTask, 'adopt')}><FileDown size={16} />采用到原始资料库</button>
+                          <button className="workflow-action next" onClick={() => resolveCollaborationTaskAttachments(selectedTask, 'adopt')}><FileDown size={16} />{hs("采用到原始资料库", false, false)}</button>
                         )}
                         {isCollaborationTaskTarget && (selectedCollaborationTask.attachmentObjectIds?.length || 0) > 0 && selectedCollaborationProjects.length > 0 && (
                           <select
-                            aria-label="协作资料采用项目"
+                            aria-label={ht("协作资料采用项目")}
                             value={collaborationAttachmentProjectTargets[selectedCollaborationTask.taskId || ''] || ''}
                             onChange={(event) => setCollaborationAttachmentProjectTargets((current) => ({ ...current, [selectedCollaborationTask.taskId || '']: event.target.value }))}
                           >
-                            <option value="">选择项目</option>
+                            <option value="">{hs("选择项目", false, false)}</option>
                             {selectedCollaborationProjects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
                           </select>
                         )}
@@ -22580,82 +22419,80 @@ ${JSON.stringify(items, null, 2)}
                             className={collaborationAttachmentProjectTargets[selectedCollaborationTask.taskId || ''] ? 'workflow-action next' : 'workflow-action blocked'}
                             disabled={!collaborationAttachmentProjectTargets[selectedCollaborationTask.taskId || '']}
                             onClick={() => resolveCollaborationTaskAttachments(selectedTask, 'adopt_project')}
-                          ><FolderInput size={16} />加入所选项目</button>
+                          ><FolderInput size={16} />{hs("加入所选项目", false, false)}</button>
                         )}
                         {isCollaborationTaskTarget && (selectedCollaborationTask.attachmentObjectIds?.length || 0) > 0 && (
-                          <button className="workflow-action optional" onClick={() => resolveCollaborationTaskAttachments(selectedTask, 'reject')}><X size={16} />拒绝资料</button>
+                          <button className="workflow-action optional" onClick={() => resolveCollaborationTaskAttachments(selectedTask, 'reject')}><X size={16} />{hs("拒绝资料", false, false)}</button>
                         )}
                         {isCollaborationTaskTarget && ['offered', 'deferred'].includes(selectedCollaborationTask.state || '') && (
-                          <button className="workflow-action next" onClick={() => updateCollaborationTask(selectedTask, 'accept')}><CheckCircle2 size={16} />{isCollaborationHelpRequest ? '接受协助请求' : selectedCollaborationTask.executionPolicy?.mode === 'remote_local' ? '接受并在本机执行' : '接受任务'}</button>
+                          <button className="workflow-action next" onClick={() => updateCollaborationTask(selectedTask, 'accept')}><CheckCircle2 size={16} />{isCollaborationHelpRequest ? ht("接受协助请求") : selectedCollaborationTask.executionPolicy?.mode === 'remote_local' ? ht("接受并在本机执行") : ht("接受任务")}</button>
                         )}
                         {isCollaborationTaskTarget && selectedCollaborationTask.state === 'offered' && (
-                          <button className="workflow-action optional" onClick={() => updateCollaborationTask(selectedTask, 'defer', isCollaborationHelpRequest ? '教师选择稍后处理。' : '学生选择稍后处理。')}><Clock3 size={16} />稍后处理</button>
+                          <button className="workflow-action optional" onClick={() => updateCollaborationTask(selectedTask, 'defer', isCollaborationHelpRequest ? '教师选择稍后处理。' : '学生选择稍后处理。')}><Clock3 size={16} />{hs("稍后处理", false, false)}</button>
                         )}
                         {isCollaborationTaskTarget && ['offered', 'deferred'].includes(selectedCollaborationTask.state || '') && (
-                          <button className="workflow-action optional" onClick={() => updateCollaborationTask(selectedTask, 'decline', isCollaborationHelpRequest ? '教师当前无法协助。' : '学生当前无法完成。')}><X size={16} />{isCollaborationHelpRequest ? '无法协助' : '无法完成'}</button>
+                          <button className="workflow-action optional" onClick={() => updateCollaborationTask(selectedTask, 'decline', isCollaborationHelpRequest ? '教师当前无法协助。' : '学生当前无法完成。')}><X size={16} />{isCollaborationHelpRequest ? ht("无法协助") : ht("无法完成")}</button>
                         )}
                         {isCollaborationTaskTarget && ['accepted', 'feedback'].includes(selectedCollaborationTask.state || '') && (
-                          <button className="secondary" onClick={selectCollaborationResultFiles}><FileDown size={16} />选择成果文件{collaborationResultFiles.length ? `（${collaborationResultFiles.length}）` : ''}</button>
+                          <button className="secondary" onClick={selectCollaborationResultFiles}><FileDown size={16} />{hs("选择成果文件", false, true)}{collaborationResultFiles.length ? `（${collaborationResultFiles.length}）` : ''}</button>
                         )}
                         {isCollaborationTaskTarget && ['accepted', 'feedback'].includes(selectedCollaborationTask.state || '') && (
                           <button
                             className={taskResultPasteText.trim() || collaborationResultFiles.length ? 'workflow-action next' : 'workflow-action blocked'}
                             disabled={!taskResultPasteText.trim() && collaborationResultFiles.length === 0}
                             onClick={() => updateCollaborationTask(selectedTask, 'submit', taskResultPasteText.trim())}
-                          ><Send size={16} />{isCollaborationHelpRequest ? '回复学生' : '提交给教师'}</button>
+                          ><Send size={16} />{isCollaborationHelpRequest ? ht("回复学生") : ht("提交给教师")}</button>
                         )}
                         {isCollaborationTaskSource && selectedCollaborationTask.state === 'submitted' && (
-                          <button className="workflow-action next" onClick={() => updateCollaborationTask(selectedTask, 'close', taskResultPasteText.trim() || (isCollaborationHelpRequest ? '学生确认问题已解决。' : '教师确认任务已完成。'))}><CheckCircle2 size={16} />{isCollaborationHelpRequest ? '确认已解决' : '确认完成'}</button>
+                          <button className="workflow-action next" onClick={() => updateCollaborationTask(selectedTask, 'close', taskResultPasteText.trim() || (isCollaborationHelpRequest ? '学生确认问题已解决。' : '教师确认任务已完成。'))}><CheckCircle2 size={16} />{isCollaborationHelpRequest ? ht("确认已解决") : ht("确认完成")}</button>
                         )}
                         {isCollaborationTaskSource && selectedCollaborationTask.state === 'submitted' && (
-                          <button className={taskResultPasteText.trim() ? 'workflow-action optional' : 'workflow-action blocked'} disabled={!taskResultPasteText.trim()} onClick={() => updateCollaborationTask(selectedTask, 'feedback', taskResultPasteText.trim())}><RefreshCw size={16} />{isCollaborationHelpRequest ? '继续追问' : '反馈修改'}</button>
+                          <button className={taskResultPasteText.trim() ? 'workflow-action optional' : 'workflow-action blocked'} disabled={!taskResultPasteText.trim()} onClick={() => updateCollaborationTask(selectedTask, 'feedback', taskResultPasteText.trim())}><RefreshCw size={16} />{isCollaborationHelpRequest ? ht("继续追问") : ht("反馈修改")}</button>
                         )}
                       </div>
                     </>
                   ) : (
                     <>
-                      {!['succeeded', 'cancelled', 'archived'].includes(selectedTask.status) && <label>执行器
-                        <select value={taskExecutorDraft} onChange={(event) => setTaskExecutorDraft(event.target.value)}>
-                          <option value="auto">智能路由（自动执行）</option>
-                          <option value="rule">规则路由（按任务类型）</option>
-                          <option value="confirm">智能推荐（人工确认）</option>
-                          {Object.values(taskCenter.capabilities || {}).filter((adapter) => !adapter.hidden || selectedTask.requestedExecutor === adapter.id).map((adapter) => <option key={adapter.id} value={adapter.id}>{adapter.label}{adapter.available && adapter.authorized !== false ? '' : '（不可用或未授权，将降级）'}</option>)}
+                      {!['succeeded', 'cancelled', 'archived'].includes(selectedTask.status) && <label>{hs("执行器", false, false)}<select value={taskExecutorDraft} onChange={(event) => setTaskExecutorDraft(event.target.value)}>
+                          <option value="auto">{hs("智能路由（自动执行）", false, false)}</option>
+                          <option value="rule">{hs("规则路由（按任务类型）", false, false)}</option>
+                          <option value="confirm">{hs("智能推荐（人工确认）", false, false)}</option>
+                          {Object.values(taskCenter.capabilities || {}).filter((adapter) => !adapter.hidden || selectedTask.requestedExecutor === adapter.id).map((adapter) => <option key={adapter.id} value={adapter.id}>{ht(adapter.label)}{adapter.available && adapter.authorized !== false ? '' : ht("（不可用或未授权，将降级）")}</option>)}
                         </select>
                       </label>}
                       {selectedTask.status === 'waiting_result' && selectedTask.executionId?.startsWith('handoff-select-') && <AgentHandoffChoice
                         api={bridge() as AgentControlApi} taskId={selectedTask.id} refresh={() => refreshTaskCenter()}
                         openTool={id => getAgentToolAdapter(id as AgentToolId).open(openExternal)} />}
                       {['waiting_result', 'running'].includes(selectedTask.status) && (
-                        <label>粘贴 Agent 结果
-                          <textarea value={taskResultPasteText} onChange={(event) => setTaskResultPasteText(event.target.value)} placeholder="粘贴 Agent 返回的 JSON 或文字结果。系统仍会校验当前执行批次、实际产物和输出结构。" />
+                        <label>{hs("粘贴 Agent 结果", false, false)}<textarea value={taskResultPasteText} onChange={(event) => setTaskResultPasteText(event.target.value)} placeholder={ht("粘贴 Agent 返回的 JSON 或文字结果。系统仍会校验当前执行批次、实际产物和输出结构。")} />
                         </label>
                       )}
                       <div className="notice muted task-simple-action-note">{['succeeded', 'cancelled', 'archived'].includes(selectedTask.status)
-                        ? '本次处理已结束。这里仅保留结果说明和历史记录，不会自动重新执行。'
-                        : '无需填写审批意见。直接选择下面的操作，系统会自动记录时间、状态和预设原因；完整状态历史仍可展开查看。'}</div>
+                        ? ht("本次处理已结束。这里仅保留结果说明和历史记录，不会自动重新执行。")
+                        : ht("无需填写审批意见。直接选择下面的操作，系统会自动记录时间、状态和预设原因；完整状态历史仍可展开查看。")}</div>
                       <div className="task-detail-actions">
-                        {selectedTask.approval?.required && selectedTask.approval.status !== 'approved' && selectedTask.status !== 'reviewing' && <button className="workflow-action next" onClick={() => approveTaskFromCenter(selectedTask, 'approved')}><ShieldCheck size={16} />允许执行</button>}
-                        {!['running', 'waiting_result', 'reviewing', 'succeeded', 'cancelled', 'archived'].includes(selectedTask.status) && (!selectedTask.approval?.required || selectedTask.approval.status === 'approved') && !selectedTask.requiresUserAction && <button className="workflow-action next" disabled={taskExecutionBusyId === selectedTask.id} onClick={() => executeTaskFromCenter(selectedTask, true)}><Zap size={16} />{taskExecutionBusyId === selectedTask.id ? '正在提高优先级…' : '立即提高优先级'}</button>}
-                        {!['running', 'waiting_result', 'reviewing', 'succeeded', 'cancelled', 'archived'].includes(selectedTask.status) && (!selectedTask.approval?.required || selectedTask.approval.status === 'approved') && selectedTask.requiresUserAction && <button className="workflow-action next" disabled={taskExecutionBusyId === selectedTask.id} onClick={() => executeTaskFromCenter(selectedTask)}><Zap size={16} />{taskExecutionBusyId === selectedTask.id ? '正在检查资料…' : '下一步：执行任务'}</button>}
-                        {selectedTask.status === 'reviewing' && selectedTaskIsSmartInbox && <button className="workflow-action next" onClick={() => handleTaskCenterAction(selectedTask)}><Inbox size={16} />打开批量核对中心</button>}
-                        {selectedTask.status === 'reviewing' && selectedTaskAutoValidated && !selectedTaskIsSmartInbox && <span className="notice muted">系统正在校验并自动发布，无需人工操作。</span>}
-                        {selectedTask.status === 'reviewing' && !selectedTaskAutoValidated && !selectedTaskIsSmartInbox && <button className="workflow-action next" onClick={() => approveTaskFromCenter(selectedTask, 'approved')}><CheckCircle2 size={16} />确认完成</button>}
-                        {selectedTask.status === 'reviewing' && !selectedTaskAutoValidated && !selectedTaskIsSmartInbox && <button className="workflow-action optional" onClick={() => approveTaskFromCenter(selectedTask, 'rejected', '内容需要修改。')}><RefreshCw size={16} />需要修改</button>}
-                        {['waiting_result', 'running'].includes(selectedTask.status) && <button className={taskResultPasteText.trim() ? 'workflow-action next' : 'workflow-action blocked'} onClick={() => importTaskResultTextFromCenter(selectedTask)} disabled={!taskResultPasteText.trim() || Boolean(taskImportBusyId)}><Clipboard size={16} />{taskImportBusyId === selectedTask.id ? '正在校验，请稍候…' : '下一步：导入粘贴结果'}</button>}
-                        {['waiting_result', 'running'].includes(selectedTask.status) && <button className="secondary" disabled={Boolean(taskImportBusyId)} onClick={() => importTaskResultFromCenter(selectedTask)}><FileDown size={16} />从文件导入</button>}
-                        {['failed', 'blocked', 'timed_out'].includes(selectedTask.status) && selectedTask.requiresUserAction && <button className="workflow-action next" onClick={() => retryTaskFromCenter(selectedTask)}><RefreshCw size={16} />重新执行</button>}
-                        {!['succeeded', 'cancelled'].includes(selectedTask.status) && <button className="workflow-action optional" onClick={() => cancelTaskFromCenter(selectedTask)}><X size={16} />忽略本次</button>}
+                        {selectedTask.approval?.required && selectedTask.approval.status !== 'approved' && selectedTask.status !== 'reviewing' && <button className="workflow-action next" onClick={() => approveTaskFromCenter(selectedTask, 'approved')}><ShieldCheck size={16} />{hs("允许执行", false, false)}</button>}
+                        {!['running', 'waiting_result', 'reviewing', 'succeeded', 'cancelled', 'archived'].includes(selectedTask.status) && (!selectedTask.approval?.required || selectedTask.approval.status === 'approved') && !selectedTask.requiresUserAction && <button className="workflow-action next" disabled={taskExecutionBusyId === selectedTask.id} onClick={() => executeTaskFromCenter(selectedTask, true)}><Zap size={16} />{taskExecutionBusyId === selectedTask.id ? ht("正在提高优先级…") : ht("立即提高优先级")}</button>}
+                        {!['running', 'waiting_result', 'reviewing', 'succeeded', 'cancelled', 'archived'].includes(selectedTask.status) && (!selectedTask.approval?.required || selectedTask.approval.status === 'approved') && selectedTask.requiresUserAction && <button className="workflow-action next" disabled={taskExecutionBusyId === selectedTask.id} onClick={() => executeTaskFromCenter(selectedTask)}><Zap size={16} />{taskExecutionBusyId === selectedTask.id ? ht("正在检查资料…") : ht("下一步：执行任务")}</button>}
+                        {selectedTask.status === 'reviewing' && selectedTaskIsSmartInbox && <button className="workflow-action next" onClick={() => handleTaskCenterAction(selectedTask)}><Inbox size={16} />{hs("打开批量核对中心", false, false)}</button>}
+                        {selectedTask.status === 'reviewing' && selectedTaskAutoValidated && !selectedTaskIsSmartInbox && <span className="notice muted">{hs("系统正在校验并自动发布，无需人工操作。", false, false)}</span>}
+                        {selectedTask.status === 'reviewing' && !selectedTaskAutoValidated && !selectedTaskIsSmartInbox && <button className="workflow-action next" onClick={() => approveTaskFromCenter(selectedTask, 'approved')}><CheckCircle2 size={16} />{hs("确认完成", false, false)}</button>}
+                        {selectedTask.status === 'reviewing' && !selectedTaskAutoValidated && !selectedTaskIsSmartInbox && <button className="workflow-action optional" onClick={() => approveTaskFromCenter(selectedTask, 'rejected', '内容需要修改。')}><RefreshCw size={16} />{hs("需要修改", false, false)}</button>}
+                        {['waiting_result', 'running'].includes(selectedTask.status) && <button className={taskResultPasteText.trim() ? 'workflow-action next' : 'workflow-action blocked'} onClick={() => importTaskResultTextFromCenter(selectedTask)} disabled={!taskResultPasteText.trim() || Boolean(taskImportBusyId)}><Clipboard size={16} />{taskImportBusyId === selectedTask.id ? ht("正在校验，请稍候…") : ht("下一步：导入粘贴结果")}</button>}
+                        {['waiting_result', 'running'].includes(selectedTask.status) && <button className="secondary" disabled={Boolean(taskImportBusyId)} onClick={() => importTaskResultFromCenter(selectedTask)}><FileDown size={16} />{hs("从文件导入", false, false)}</button>}
+                        {['failed', 'blocked', 'timed_out'].includes(selectedTask.status) && selectedTask.requiresUserAction && <button className="workflow-action next" onClick={() => retryTaskFromCenter(selectedTask)}><RefreshCw size={16} />{hs("重新执行", false, false)}</button>}
+                        {!['succeeded', 'cancelled'].includes(selectedTask.status) && <button className="workflow-action optional" onClick={() => cancelTaskFromCenter(selectedTask)}><X size={16} />{hs("忽略本次", false, false)}</button>}
                         {(['succeeded', 'failed', 'blocked', 'cancelled', 'timed_out'].includes(selectedTask.status)
                           || (selectedTask.status === 'pending' && selectedTask.kind === 'collaboration_assignment'
                             && (selectedTask.adapterId || selectedTask.executor || 'manual') === 'manual'
                             && Number(selectedTask.attempt || 0) === 0 && !selectedTask.executionId && !selectedTask.result))
-                          && <button className="danger" onClick={() => deleteTaskHistoryFromCenter(selectedTask)}><Trash2 size={16} />{selectedTask.status === 'pending' ? '删除未开始任务' : '删除历史任务'}</button>}
-                        {selectedTask.kind === 'weekly_action' && selectedTask.status === 'succeeded' && <button className="workflow-action next" onClick={() => submitDailyFeedbackFromCenter(selectedTask, 'completed')}><CheckCircle2 size={16} />本周已完成</button>}
-                        {selectedTask.kind === 'weekly_action' && selectedTask.status === 'succeeded' && <button className="workflow-action optional" onClick={() => submitDailyFeedbackFromCenter(selectedTask, 'partial')}>部分完成</button>}
-                        {selectedTask.kind === 'weekly_action' && selectedTask.status === 'succeeded' && <button className="workflow-action optional" onClick={() => submitDailyFeedbackFromCenter(selectedTask, 'skipped')}>本周跳过</button>}
-                        {selectedTask.kind === 'student_learning_action' && !['succeeded', 'cancelled', 'archived'].includes(selectedTask.status) && <button className="workflow-action next" onClick={() => submitDailyFeedbackFromCenter(selectedTask, 'completed')}><CheckCircle2 size={16} />行动已完成</button>}
-                        {selectedTask.kind === 'student_learning_action' && !['succeeded', 'cancelled', 'archived'].includes(selectedTask.status) && <button className="workflow-action optional" onClick={() => submitDailyFeedbackFromCenter(selectedTask, 'partial')}>部分完成</button>}
-                        {selectedTask.kind === 'student_learning_action' && !['succeeded', 'cancelled', 'archived'].includes(selectedTask.status) && <button className="workflow-action optional" onClick={() => submitDailyFeedbackFromCenter(selectedTask, 'skipped')}>跳过本次</button>}
+                          && <button className="danger" onClick={() => deleteTaskHistoryFromCenter(selectedTask)}><Trash2 size={16} />{selectedTask.status === 'pending' ? ht("删除未开始任务") : ht("删除历史任务")}</button>}
+                        {selectedTask.kind === 'weekly_action' && selectedTask.status === 'succeeded' && <button className="workflow-action next" onClick={() => submitDailyFeedbackFromCenter(selectedTask, 'completed')}><CheckCircle2 size={16} />{hs("本周已完成", false, false)}</button>}
+                        {selectedTask.kind === 'weekly_action' && selectedTask.status === 'succeeded' && <button className="workflow-action optional" onClick={() => submitDailyFeedbackFromCenter(selectedTask, 'partial')}>{hs("部分完成", false, false)}</button>}
+                        {selectedTask.kind === 'weekly_action' && selectedTask.status === 'succeeded' && <button className="workflow-action optional" onClick={() => submitDailyFeedbackFromCenter(selectedTask, 'skipped')}>{hs("本周跳过", false, false)}</button>}
+                        {selectedTask.kind === 'student_learning_action' && !['succeeded', 'cancelled', 'archived'].includes(selectedTask.status) && <button className="workflow-action next" onClick={() => submitDailyFeedbackFromCenter(selectedTask, 'completed')}><CheckCircle2 size={16} />{hs("行动已完成", false, false)}</button>}
+                        {selectedTask.kind === 'student_learning_action' && !['succeeded', 'cancelled', 'archived'].includes(selectedTask.status) && <button className="workflow-action optional" onClick={() => submitDailyFeedbackFromCenter(selectedTask, 'partial')}>{hs("部分完成", false, false)}</button>}
+                        {selectedTask.kind === 'student_learning_action' && !['succeeded', 'cancelled', 'archived'].includes(selectedTask.status) && <button className="workflow-action optional" onClick={() => submitDailyFeedbackFromCenter(selectedTask, 'skipped')}>{hs("跳过本次", false, false)}</button>}
                       </div>
                     </>
                   )}
@@ -22664,47 +22501,46 @@ ${JSON.stringify(items, null, 2)}
             </section>
             <section className="material-source-panel task-center-history">
               <div className="mini-heading">
-                <strong>最近执行历史</strong>
-                <span>汇总所有学生既有的指令复制与提交账本，后续Agent适配器执行记录也将进入这里。</span>
+                <strong>{hs("最近执行历史", false, false)}</strong>
+                <span>{hs("汇总所有学生既有的指令复制与提交账本，后续Agent适配器执行记录也将进入这里。", false, false)}</span>
               </div>
               <div className="download-list compact-list">
                 {taskCenter.history.slice(0, 12).map((entry) => (
                   <div className="download-item" key={`${entry.sourceId || ''}-${entry.id}`}>
                     <span>
-                      <strong>{entry.sourceName || '任务中心'} · {entry.title || entry.kind}</strong>
-                      <small>{entry.status || '-'} · {entry.executor || '人工'}{entry.copyCount ? ` · 执行/复制 ${entry.copyCount} 次` : ''}</small>
+                      <strong>{entry.sourceName || ht("任务中心")} · {entry.title || entry.kind}</strong>
+                      <small>{entry.status || '-'} · {entry.executor || ht("人工")}{entry.copyCount ? hf(" · 执行/复制 {0} 次", [entry.copyCount]) : ''}</small>
                       <small>{entry.at || entry.lastCopiedAt || entry.copiedAt || entry.day || '-'}{entry.detail ? ` · ${friendlyTaskHistoryDetail(entry.detail, entry.executor)}` : ''}</small>
                     </span>
                   </div>
                 ))}
-                {taskCenter.history.length === 0 && <div className="empty-state compact">暂无执行记录。</div>}
+                {taskCenter.history.length === 0 && <div className="empty-state compact">{hs("暂无执行记录。", false, false)}</div>}
               </div>
             </section>
             <div className="mini-heading">
-              <strong>学生资料消化快捷执行</strong>
-              <span>普通情况下只需开始一次，提交、等待和结果同步由系统完成。</span>
+              <strong>{hs("学生资料消化快捷执行", false, false)}</strong>
+              <span>{hs("普通情况下只需开始一次，提交、等待和结果同步由系统完成。", false, false)}</span>
             </div>
             <div className="task-list">
               {students.filter((student) => student.activityStatus !== 'inactive').map((student) => (
                 <div className="task-row" key={student.id}>
                   <span>{student.name}</span>
                   <strong>{student.digestTime}</strong>
-                  <small>{getAgentToolProfile(student.agentTool).name} · 待提交 {pendingDigestValue(student)} 个 · 等待回执 {submittedDigestValue(student)} 个{student.lastDigestCommandAt ? ` · 最近提交 ${student.lastDigestCommandAt}` : ''}</small>
-                  <button className="primary compact" onClick={() => startDigestWorkflowFromPage('student', student.id)} disabled={pendingDigestValue(student) <= 0 || submittedDigestValue(student) > 0} title={pendingDigestValue(student) <= 0 ? '当前没有待处理资料' : `处理 ${pendingDigestValue(student)} 份资料`}>
-                    {submittedDigestValue(student) > 0 ? '查看处理进度' : pendingDigestValue(student) <= 0 ? '暂无待处理' : '开始处理'}
+                  <small>{getAgentToolProfile(student.agentTool).name} {hs("· 待提交", true, true)}{pendingDigestValue(student)} {hs("个 · 等待回执", true, true)}{submittedDigestValue(student)} {hs("个", true, true)}{student.lastDigestCommandAt ? hf(" · 最近提交 {0}", [student.lastDigestCommandAt]) : ''}</small>
+                  <button className="primary compact" onClick={() => startDigestWorkflowFromPage('student', student.id)} disabled={pendingDigestValue(student) <= 0 || submittedDigestValue(student) > 0} title={pendingDigestValue(student) <= 0 ? ht("当前没有待处理资料") : hf("处理 {0} 份资料", [pendingDigestValue(student)])}>
+                    {submittedDigestValue(student) > 0 ? ht("查看处理进度") : pendingDigestValue(student) <= 0 ? ht("暂无待处理") : ht("开始处理")}
                   </button>
                 </div>
               ))}
             </div>
             <div className="mini-heading">
-              <strong>知识库维护快捷执行</strong>
-              <span>建议按周执行，用于发现跨主机旧路径、断链、重复摘要、规则文件与索引不一致等问题。</span>
+              <strong>{hs("知识库维护快捷执行", false, false)}</strong>
+              <span>{hs("建议按周执行，用于发现跨主机旧路径、断链、重复摘要、规则文件与索引不一致等问题。", false, false)}</span>
             </div>
             {isWindows && (
               <div className="actions compact-actions">
                 <button className="secondary compact" onClick={checkAllStudentsPathHealth} disabled={!windowsLicenseActive}>
-                  批量核对所有学生路径
-                </button>
+                  {hs("批量核对所有学生路径", false, false)}</button>
               </div>
             )}
             <div className="task-list">
@@ -22714,24 +22550,19 @@ ${JSON.stringify(items, null, 2)}
                   <div className="task-row" key={`${student.id}-lint`}>
                     <span>{student.name}</span>
                     <strong>{getAgentToolProfile(student.agentTool).name}</strong>
-                    <small>根目录：{paths.root}</small>
+                    <small>{hs("根目录：", false, true)}{paths.root}</small>
                     <button className="secondary compact" onClick={() => copyLintCommand(student)}>
-                      复制 lint 指令
-                    </button>
+                      {hs("复制 lint 指令", false, false)}</button>
                     <button className="secondary compact" onClick={() => refreshScheduleLedgerForStudent(student)}>
-                      查看账本
-                    </button>
+                      {hs("查看账本", false, false)}</button>
                     <button className="secondary compact" onClick={() => generateMaintenanceReportForStudent(student)} disabled={!windowsLicenseActive}>
-                      生成维护报告
-                    </button>
+                      {hs("生成维护报告", false, false)}</button>
                     {isWindows && (
                       <button className="secondary compact" onClick={() => { setSelectedId(student.id); checkStudentPathHealth(student); }} disabled={!windowsLicenseActive}>
-                        检查知识库路径
-                      </button>
+                        {hs("检查知识库路径", false, false)}</button>
                     )}
                     <button className="secondary compact" onClick={() => { setSelectedId(student.id); setActiveSection('archive'); }}>
-                      查看学情资料
-                    </button>
+                      {hs("查看学情资料", false, false)}</button>
                   </div>
                 );
               })}
@@ -22739,33 +22570,33 @@ ${JSON.stringify(items, null, 2)}
             {(scheduleLedger.entries.length > 0 || scheduleMessage) && (
               <section className="material-source-panel">
                 <div className="mini-heading">
-                  <strong>单学生任务账本详情</strong>
-                  <span>同一天、同类型、同指令只保留一条记录，重复复制只增加次数。</span>
+                  <strong>{hs("单学生任务账本详情", false, false)}</strong>
+                  <span>{hs("同一天、同类型、同指令只保留一条记录，重复复制只增加次数。", false, false)}</span>
                 </div>
                 <div className="download-list">
                   {scheduleLedger.entries.slice(0, 20).map((entry) => (
                     <div className="download-item" key={entry.id}>
                       <span>
                         <strong>{entry.day} · {entry.kind}</strong>
-                        <small>{entry.status} · 复制 {entry.copyCount ?? 1} 次</small>
-                        <small>最近：{entry.lastCopiedAt || entry.copiedAt || '-'}</small>
+                        <small>{entry.status} {hs("· 复制", true, true)}{entry.copyCount ?? 1} {hs("次", true, false)}</small>
+                        <small>{hs("最近：", false, true)}{entry.lastCopiedAt || entry.copiedAt || '-'}</small>
                       </span>
                     </div>
                   ))}
-                  {scheduleLedger.entries.length === 0 && <div className="empty-state">暂无账本记录。复制消化或 lint 指令后会自动记录。</div>}
+                  {scheduleLedger.entries.length === 0 && <div className="empty-state">{hs("暂无账本记录。复制消化或 lint 指令后会自动记录。", false, false)}</div>}
                 </div>
               </section>
             )}
             {maintenanceReportPreview && (
               <section className="material-source-panel">
                 <div className="mini-heading">
-                  <strong>定时维护报告预览</strong>
-                  <button className="secondary compact" onClick={() => copyText(maintenanceReportPreview, '已复制定时维护报告。')}>复制报告</button>
+                  <strong>{hs("定时维护报告预览", false, false)}</strong>
+                  <button className="secondary compact" onClick={() => copyText(maintenanceReportPreview, '已复制定时维护报告。')}>{hs("复制报告", false, false)}</button>
                 </div>
                 <MarkdownView content={maintenanceReportPreview} />
               </section>
             )}
-            {scheduleMessage && <div className="notice">{scheduleMessage}</div>}
+            {scheduleMessage && <div className="notice">{ht(scheduleMessage)}</div>}
           </section>
         )}
 
@@ -22774,7 +22605,7 @@ ${JSON.stringify(items, null, 2)}
             <div className="panel-heading">
               <div>
                 <h2>{settingsSubmenu === 'collaboration' ? t('nav.collaboration.settings') : t('settings.title')}</h2>
-                <p>{settingsSubmenu === 'collaboration' ? '管理多端协作、设备信任与共享范围。' : isWindows ? t('settings.description.windows') : t('settings.description.android')}</p>
+                <p>{settingsSubmenu === 'collaboration' ? ht("管理多端协作、设备信任与共享范围。") : isWindows ? t('settings.description.windows') : t('settings.description.android')}</p>
               </div>
               <Settings size={22} />
             </div>
@@ -22784,93 +22615,92 @@ ${JSON.stringify(items, null, 2)}
               <>
               <div className="notice usage-mode-settings">
                 <div className="mini-heading">
-                  <strong>使用模式</strong>
-                  <span>主机版只负责管理与集中处理；学生在 Android 或 Windows 学生终端使用个人终端或共享终端。</span>
+                  <strong>{hs("使用模式", false, false)}</strong>
+                  <span>{hs("主机版只负责管理与集中处理；学生在 Android 或 Windows 学生终端使用个人终端或共享终端。", false, false)}</span>
                 </div>
                 <div className="mode-grid">
                   <button
                     className={homeMode === 'local' ? 'mode-card active' : 'mode-card'}
                     onClick={() => changeHostUsageMode('host')}
                   >
-                    <strong>主机模式</strong>
-                    <span>仅在本机管理学生、导入资料、运行 Agent 和生成报告。</span>
-                    <small>学生终端服务默认不运行。</small>
+                    <strong>{hs("主机模式", false, false)}</strong>
+                    <span>{hs("仅在本机管理学生、导入资料、运行 Agent 和生成报告。", false, false)}</span>
+                    <small>{hs("学生终端服务默认不运行。", false, false)}</small>
                   </button>
                   <button
                     className={homeMode === 'host' ? 'mode-card active' : 'mode-card'}
                     onClick={() => changeHostUsageMode('host_terminal')}
                   >
-                    <strong>主机-终端模式</strong>
-                    <span>集中接收 Android/Windows 学生终端上传，并按学生或绑定项目归档。</span>
-                    <small>{hostServiceStatus?.running ? '终端服务运行中。' : '选择后可在下方启动终端服务。'}</small>
+                    <strong>{hs("主机-终端模式", false, false)}</strong>
+                    <span>{hs("集中接收 Android/Windows 学生终端上传，并按学生或绑定项目归档。", false, false)}</span>
+                    <small>{hostServiceStatus?.running ? ht("终端服务运行中。") : ht("选择后可在下方启动终端服务。")}</small>
                   </button>
                 </div>
-                {hostServiceMessage && <p>{hostServiceMessage}</p>}
+                {hostServiceMessage && <p>{ht(hostServiceMessage)}</p>}
               </div>
               <div className="notice">
                 <div className="mini-heading">
-                  <strong>本机默认学生资料根目录</strong>
-                  <span>只决定以后新建的受管档案默认保存位置，不移动或重新绑定已有学生档案。</span>
+                  <strong>{hs("本机默认学生资料根目录", false, false)}</strong>
+                  <span>{hs("只决定以后新建的受管档案默认保存位置，不移动或重新绑定已有学生档案。", false, false)}</span>
                 </div>
                 <p className="path-display">{activeStorageConfig.baseDir}</p>
                 <div className="actions">
                   <button className="secondary" onClick={authorizeArchiveRoot} disabled={!windowsLicenseActive}>
-                    <FolderOpen size={18} />更换本机默认资料根目录（不移动已有档案）
-                  </button>
+                    <FolderOpen size={18} />{hs("更换本机默认资料根目录（不移动已有档案）", false, false)}</button>
                 </div>
-                {archiveRootMessage && <p>{archiveRootMessage}</p>}
+                {archiveRootMessage && <p>{ht(archiveRootMessage)}</p>}
               </div>
               </>
             )}
             {isWindows && settingsSubmenu === 'collaboration' && (
               <div className="notice">
                 <div className="mini-heading">
-                  <strong>多端知识协作</strong>
-                  <span>先建立设备信任，再按学生精确选择共享范围；不设置学生档案权威端，冲突内容保留副本。</span>
+                  <strong>{hs("多端知识协作", false, false)}</strong>
+                  <span>{hs("先建立设备信任，再按学生精确选择共享范围；不设置学生档案权威端，冲突内容保留副本。", false, false)}</span>
                 </div>
                 <div className="status-grid">
                   <div className="status-card">
-                    <span>本机节点</span>
-                    <strong>{collaborationState?.state?.node?.displayName || hostServiceStatus?.hostIdentity?.displayName || '待初始化'}</strong>
+                    <span>{hs("本机节点", false, false)}</span>
+                    <strong>{collaborationState?.state?.node?.displayName || hostServiceStatus?.hostIdentity?.displayName || ht("待初始化")}</strong>
                   </div>
                   <div className="status-card">
-                    <span>协作状态</span>
-                    <strong>{collaborationState?.state?.enabled ? '已开启' : '仅本机'}</strong>
+                    <span>{hs("协作状态", false, false)}</span>
+                    <strong>{collaborationState?.state?.enabled ? ht("已开启") : ht("仅本机")}</strong>
                   </div>
                   <div className="status-card">
-                    <span>协作设备</span>
-                    <strong>{collaborationState?.summary?.deviceBindingCount ?? collaborationState?.summary?.bindingCount ?? 0} 台</strong>
+                    <span>{hs("协作设备", false, false)}</span>
+                    <strong>{collaborationState?.summary?.deviceBindingCount ?? collaborationState?.summary?.bindingCount ?? 0} {hs("台", true, false)}</strong>
                   </div>
                   <div className="status-card">
-                    <span>共享学生</span>
-                    <strong>{collaborationState?.summary?.studentMapCount ?? 0} 人</strong>
+                    <span>{hs("共享学生", false, false)}</span>
+                    <strong>{collaborationState?.summary?.studentMapCount ?? 0} {hs("人", true, false)}</strong>
                   </div>
                   <div className="status-card">
-                    <span>等待导入</span>
-                    <strong>{collaborationState?.summary?.pendingPackageCount ?? 0} 包</strong>
+                    <span>{hs("等待导入", false, false)}</span>
+                    <strong>{collaborationState?.summary?.pendingPackageCount ?? 0} {hs("包", true, false)}</strong>
                   </div>
                   <div className="status-card">
-                    <span>隔离异常</span>
-                    <strong>{collaborationState?.summary?.quarantineCount ?? 0} 项</strong>
+                    <span>{hs("隔离异常", false, false)}</span>
+                    <strong>{collaborationState?.summary?.quarantineCount ?? 0} {hs("项", true, false)}</strong>
                   </div>
                   <div className="status-card">
-                    <span>最近导入</span>
-                    <strong>{collaborationState?.summary?.latestImportAt ? new Date(collaborationState.summary.latestImportAt).toLocaleString('zh-CN') : '暂无'}</strong>
+                    <span>{hs("最近导入", false, false)}</span>
+                    <strong>{collaborationState?.summary?.latestImportAt ? new Date(collaborationState.summary.latestImportAt).toLocaleString('zh-CN') : ht("暂无")}</strong>
                   </div>
                   <div className="status-card">
-                    <span>当前传输适配器</span>
-                    <strong>{collaborationState?.transport?.label || '教育管家内置直传'}</strong>
+                    <span>{hs("当前传输适配器", false, false)}</span>
+                    <strong>{ht(collaborationState?.transport?.label) || ht("教育管家内置直传")}</strong>
                   </div>
                 </div>
                 <div className="material-source-panel">
                   <div className="mini-heading">
-                    <strong>团队知识查询范围</strong>
-                    <span>长期策略只影响完整 Windows 主机的未指定学生查询；学生终端仍只读取当前登录学生及其关联项目。</span>
+                    <strong>{hs("团队知识查询范围", false, false)}</strong>
+                    <span>{hs("长期策略只影响完整 Windows 主机的未指定学生查询；学生终端仍只读取当前登录学生及其关联项目。", false, false)}</span>
                   </div>
                   <label className={collaborationState?.teamKnowledgePolicy?.allowLocalTeamKnowledgeQuery ? 'task-automation-toggle' : 'task-automation-toggle manual'}>
                     <span>
-                      <strong>允许本机团队知识查询</strong>
-                      <small>未指定学生时，可查询本机多个学生及其有效关联项目；明确学生查询仍严格限定该学生。</small>
+                      <strong>{hs("允许本机团队知识查询", false, false)}</strong>
+                      <small>{hs("未指定学生时，可查询本机多个学生及其有效关联项目；明确学生查询仍严格限定该学生。", false, false)}</small>
                     </span>
                     <input
                       type="checkbox"
@@ -22883,8 +22713,8 @@ ${JSON.stringify(items, null, 2)}
                   </label>
                   <label className={collaborationState?.teamKnowledgePolicy?.allowRemoteTeamKnowledgeQuery ? 'task-automation-toggle' : 'task-automation-toggle manual'}>
                     <span>
-                      <strong>允许远程协作团队知识查询</strong>
-                      <small>本机不足时按需查询有效协作主机，并允许对端在有效学生映射内查询；默认关闭。</small>
+                      <strong>{hs("允许远程协作团队知识查询", false, false)}</strong>
+                      <small>{hs("本机不足时按需查询有效协作主机，并允许对端在有效学生映射内查询；默认关闭。", false, false)}</small>
                     </span>
                     <input
                       type="checkbox"
@@ -22899,15 +22729,15 @@ ${JSON.stringify(items, null, 2)}
                 </div>
                 {(agentConversationInbox?.summary?.awaitingAttribution ?? 0) > 0 && (
                   <details className="student-login-directory" open>
-                    <summary>需要确认归属的 Agent 对话（{agentConversationInbox?.summary?.awaitingAttribution ?? 0}）</summary>
-                    <p className="muted-text">只有无法自动确定学生或项目的对话才显示在这里；正常保存不需要人工确认。</p>
+                    <summary>{hs("需要确认归属的 Agent 对话（", false, true)}{agentConversationInbox?.summary?.awaitingAttribution ?? 0}）</summary>
+                    <p className="muted-text">{hs("只有无法自动确定学生或项目的对话才显示在这里；正常保存不需要人工确认。", false, false)}</p>
                     <div className="student-login-grid">
                       {(agentConversationInbox?.pending ?? []).map((item) => (
                         <article className="student-login-card" key={item.submissionId}>
                           <div>
-                            <strong>{item.title || 'Agent 对话片段'}</strong>
-                            <small>{item.sourceAgent || 'Agent'} · {item.messageCount || 0} 条消息</small>
-                            <small>{item.receivedAt ? formatDateTime(item.receivedAt) : '时间未知'}</small>
+                            <strong>{item.title || ht("Agent 对话片段")}</strong>
+                            <small>{item.sourceAgent || 'Agent'} · {item.messageCount || 0} {hs("条消息", true, false)}</small>
+                            <small>{item.receivedAt ? ht(formatDateTime(item.receivedAt)) : ht("时间未知")}</small>
                           </div>
                           <button
                             className="primary compact"
@@ -22915,8 +22745,8 @@ ${JSON.stringify(items, null, 2)}
                             onClick={() => assignAgentConversationToSelectedStudent(item.submissionId, `student:${selectedStudent.id}`)}
                           >
                             {assigningAgentConversationId === item.submissionId
-                              ? '正在归属…'
-                              : `归入${selectedStudent?.name || '当前学生'}`}
+                              ? ht("正在归属…")
+                              : hf("归入{0}", [selectedStudent?.name || ht("当前学生")])}
                           </button>
                         </article>
                       ))}
@@ -22925,7 +22755,7 @@ ${JSON.stringify(items, null, 2)}
                 )}
                 {hostTimeline.some((entry) => String(entry.type || '').startsWith('agent_')) && (
                   <details className="student-login-directory">
-                    <summary>最近 Agent 协作记录</summary>
+                    <summary>{hs("最近 Agent 协作记录", false, false)}</summary>
                     <div className="source-list">
                       {hostTimeline
                         .filter((entry) => String(entry.type || '').startsWith('agent_'))
@@ -22939,10 +22769,10 @@ ${JSON.stringify(items, null, 2)}
                                 agent_knowledge_query_failed: '知识查询失败',
                                 agent_conversation_submitted: '对话已保存到教育管家',
                                 agent_conversation_submission_failed: '对话保存失败',
-                              } as Record<string, string>)[String(entry.type || '')] || 'Agent 协作活动'}</strong>
-                              <small>{entry.at ? formatDateTime(entry.at) : '时间未知'}</small>
+                              } as Record<string, string>)[String(entry.type || '')] || ht("Agent 协作活动")}</strong>
+                              <small>{entry.at ? ht(formatDateTime(entry.at)) : ht("时间未知")}</small>
                             </div>
-                            <small>{entry.detail || '已记录。'}</small>
+                            <small>{ht(entry.detail) || ht("已记录。")}</small>
                           </div>
                         ))}
                     </div>
@@ -22950,36 +22780,36 @@ ${JSON.stringify(items, null, 2)}
                 )}
                 <div className="material-source-panel collaboration-delivery-queue">
                   <div className="mini-heading">
-                    <strong>全部协作设备发送队列</strong>
-                    <span>这里包含其他学生和项目的发送任务；联网后自动发送，局域网不可达时自动尝试 Tailscale，中断或重启后从已接收位置继续。</span>
+                    <strong>{hs("全部协作设备发送队列", false, false)}</strong>
+                    <span>{hs("这里包含其他学生和项目的发送任务；联网后自动发送，局域网不可达时自动尝试 Tailscale，中断或重启后从已接收位置继续。", false, false)}</span>
                   </div>
                   <div className="status-grid">
                     <div className="status-card">
-                      <span>等待发送</span>
-                      <strong>{collaborationState?.summary?.directDeliverySummary?.queued ?? 0} 项</strong>
+                      <span>{hs("等待发送", false, false)}</span>
+                      <strong>{collaborationState?.summary?.directDeliverySummary?.queued ?? 0} {hs("项", true, false)}</strong>
                     </div>
                     <div className="status-card">
-                      <span>正在发送</span>
-                      <strong>{collaborationState?.summary?.directDeliverySummary?.transferring ?? 0} 项</strong>
+                      <span>{hs("正在发送", false, false)}</span>
+                      <strong>{collaborationState?.summary?.directDeliverySummary?.transferring ?? 0} {hs("项", true, false)}</strong>
                     </div>
                     <div className="status-card">
-                      <span>已暂停</span>
-                      <strong>{collaborationState?.summary?.directDeliverySummary?.paused ?? 0} 项</strong>
+                      <span>{hs("已暂停", false, false)}</span>
+                      <strong>{collaborationState?.summary?.directDeliverySummary?.paused ?? 0} {hs("项", true, false)}</strong>
                     </div>
                     <div className="status-card">
-                      <span>已送达</span>
-                      <strong>{collaborationState?.summary?.directDeliverySummary?.delivered ?? 0} 项</strong>
+                      <span>{hs("已送达", false, false)}</span>
+                      <strong>{collaborationState?.summary?.directDeliverySummary?.delivered ?? 0} {hs("项", true, false)}</strong>
                     </div>
                     {(collaborationState?.summary?.directDeliverySummary?.invalid ?? 0) > 0 && (
                       <div className="status-card">
-                        <span>已自动隔离</span>
-                        <strong>{collaborationState?.summary?.directDeliverySummary?.invalid ?? 0} 项</strong>
+                        <span>{hs("已自动隔离", false, false)}</span>
+                        <strong>{collaborationState?.summary?.directDeliverySummary?.invalid ?? 0} {hs("项", true, false)}</strong>
                       </div>
                     )}
                   </div>
                   {(collaborationState?.directDeliveries?.length ?? 0) > 0 && (
                     <details className="student-login-directory">
-                      <summary>发送记录（{collaborationState?.directDeliveries?.length ?? 0}）</summary>
+                      <summary>{hs("发送记录（", false, true)}{collaborationState?.directDeliveries?.length ?? 0}）</summary>
                       <div className="student-login-grid delivery-record-grid">
                         {(collaborationState?.directDeliveries ?? []).map((delivery) => {
                           const statusText = ({
@@ -23007,29 +22837,29 @@ ${JSON.stringify(items, null, 2)}
                           return (
                             <article className="student-login-card delivery-record-card" key={delivery.manifestId}>
                               <div>
-                                <strong>{delivery.displayName || '未命名协作记录'}</strong>
+                                <strong>{delivery.displayName || ht("未命名协作记录")}</strong>
                                 <small>{statusText}{progressText}</small>
                                 <small>{recordFacts}</small>
                                 <code>{delivery.manifestId}</code>
                                 <small>
-                                  {delivery.channel === 'tailscale' ? 'Tailscale' : delivery.channel === 'lan' ? '局域网' : '自动选择网络'}
-                                  {delivery.targetNodeId ? ` · 对端 ${delivery.targetNodeId.slice(-10)}` : ''}
-                                  {delivery.nextAttemptAt ? ` · 下次自动尝试 ${new Date(delivery.nextAttemptAt).toLocaleTimeString('zh-CN')}` : ''}
+                                  {delivery.channel === 'tailscale' ? 'Tailscale' : delivery.channel === 'lan' ? ht("局域网") : ht("自动选择网络")}
+                                  {delivery.targetNodeId ? hf(" · 对端 {0}", [delivery.targetNodeId.slice(-10)]) : ''}
+                                  {delivery.nextAttemptAt ? hf(" · 下次自动尝试 {0}", [new Date(delivery.nextAttemptAt).toLocaleTimeString('zh-CN')]) : ''}
                                 </small>
                                 {delivery.error && <small>{delivery.error}</small>}
                               </div>
                               <div className="actions">
                                 {['queued', 'transferring', 'retry_waiting'].includes(delivery.status) && (
-                                  <button className="secondary compact" onClick={() => updateDirectDeliveryFromSettings(delivery.manifestId, 'pause')}>暂停</button>
+                                  <button className="secondary compact" onClick={() => updateDirectDeliveryFromSettings(delivery.manifestId, 'pause')}>{hs("暂停", false, false)}</button>
                                 )}
                                 {delivery.status === 'paused' && (
-                                  <button className="secondary compact" onClick={() => updateDirectDeliveryFromSettings(delivery.manifestId, 'resume')}>继续</button>
+                                  <button className="secondary compact" onClick={() => updateDirectDeliveryFromSettings(delivery.manifestId, 'resume')}>{hs("继续", false, false)}</button>
                                 )}
                                 {['retry_waiting', 'compatibility_queue'].includes(delivery.status) && (
-                                  <button className="secondary compact" onClick={() => updateDirectDeliveryFromSettings(delivery.manifestId, 'retry')}>立即重试</button>
+                                  <button className="secondary compact" onClick={() => updateDirectDeliveryFromSettings(delivery.manifestId, 'retry')}>{hs("立即重试", false, false)}</button>
                                 )}
                                 {!['delivered', 'cancelled', 'invalid', 'superseded'].includes(delivery.status) && (
-                                  <button className="danger compact" onClick={() => updateDirectDeliveryFromSettings(delivery.manifestId, 'cancel')}>取消</button>
+                                  <button className="danger compact" onClick={() => updateDirectDeliveryFromSettings(delivery.manifestId, 'cancel')}>{hs("取消", false, false)}</button>
                                 )}
                               </div>
                             </article>
@@ -23041,63 +22871,56 @@ ${JSON.stringify(items, null, 2)}
                 </div>
                 {selectedStudent && collaborationStats && (
                   <div className="status-grid">
-                    <div className="status-card"><span>{selectedStudent.name} 资料总量</span><strong>{collaborationStats.totalCollectedCount} 份</strong></div>
-                    <div className="status-card"><span>最近 7 天新增</span><strong>{collaborationStats.addedLast7Days} 份</strong></div>
-                    <div className="status-card"><span>待消化</span><strong>{collaborationStats.pendingDigestCount} 份</strong></div>
-                    <div className="status-card"><span>已消化</span><strong>{collaborationStats.digestedCount} 份</strong></div>
+                    <div className="status-card"><span>{selectedStudent.name} {hs("资料总量", true, false)}</span><strong>{collaborationStats.totalCollectedCount} {hs("份", true, false)}</strong></div>
+                    <div className="status-card"><span>{hs("最近 7 天新增", false, false)}</span><strong>{collaborationStats.addedLast7Days} {hs("份", true, false)}</strong></div>
+                    <div className="status-card"><span>{hs("待消化", false, false)}</span><strong>{collaborationStats.pendingDigestCount} {hs("份", true, false)}</strong></div>
+                    <div className="status-card"><span>{hs("已消化", false, false)}</span><strong>{collaborationStats.digestedCount} {hs("份", true, false)}</strong></div>
                   </div>
                 )}
                 <div className="material-source-panel collaboration-task-composer">
                   <div className="mini-heading">
-                    <strong>跨主机任务与协作请求</strong>
-                    <span>教师可布置任务，学生也可请求教师协助；双方都在统一任务中心处理，结果沿原请求回传。</span>
+                    <strong>{hs("跨主机任务与协作请求", false, false)}</strong>
+                    <span>{hs("教师可布置任务，学生也可请求教师协助；双方都在统一任务中心处理，结果沿原请求回传。", false, false)}</span>
                   </div>
                   <div className="settings-grid">
-                    <label>任务名称
-                      <input value={collaborationTaskTitle} onChange={(event) => setCollaborationTaskTitle(event.target.value)} placeholder="例如：补充本周实验记录" />
+                    <label>{hs("任务名称", false, false)}<input value={collaborationTaskTitle} onChange={(event) => setCollaborationTaskTitle(event.target.value)} placeholder={ht("例如：补充本周实验记录")} />
                     </label>
-                    <label>截止时间
-                      <input type="datetime-local" value={collaborationTaskDeadline} onChange={(event) => setCollaborationTaskDeadline(event.target.value)} />
+                    <label>{hs("截止时间", false, false)}<input type="datetime-local" value={collaborationTaskDeadline} onChange={(event) => setCollaborationTaskDeadline(event.target.value)} />
                     </label>
                   </div>
-                  <label>任务要求
-                    <textarea value={collaborationTaskInstructions} onChange={(event) => setCollaborationTaskInstructions(event.target.value)} placeholder="写清需要完成的内容、提交形式和可用资料。" />
+                  <label>{hs("任务要求", false, false)}<textarea value={collaborationTaskInstructions} onChange={(event) => setCollaborationTaskInstructions(event.target.value)} placeholder={ht("写清需要完成的内容、提交形式和可用资料。")} />
                   </label>
-                  <label>提交要求（可选）
-                    <textarea value={collaborationTaskSubmissionRequirements} onChange={(event) => setCollaborationTaskSubmissionRequirements(event.target.value)} placeholder="例如：提交一份 Markdown 反思，并附上对应资料位置。" />
+                  <label>{hs("提交要求（可选）", false, false)}<textarea value={collaborationTaskSubmissionRequirements} onChange={(event) => setCollaborationTaskSubmissionRequirements(event.target.value)} placeholder={ht("例如：提交一份 Markdown 反思，并附上对应资料位置。")} />
                   </label>
                   {collaborationTaskFiles.length > 0 && (
-                    <div className="notice muted">随任务发送：{collaborationTaskFiles.map((item) => item.name).join('、')}</div>
+                    <div className="notice muted">{hs("随任务发送：", false, true)}{collaborationTaskFiles.map((item) => item.name).join('、')}</div>
                   )}
                   <div className="actions">
                     <button className="secondary" disabled={!canCreateCollaborationTask && !canCreateCollaborationHelpRequest} onClick={selectCollaborationTaskFiles}>
-                      <FileDown size={18} />选择资料{collaborationTaskFiles.length ? `（${collaborationTaskFiles.length}）` : ''}
+                      <FileDown size={18} />{hs("选择资料", false, true)}{collaborationTaskFiles.length ? `（${collaborationTaskFiles.length}）` : ''}
                     </button>
                     {canCreateCollaborationTask && <button
                       className="primary"
                       disabled={!collaborationTaskTitle.trim() || !collaborationTaskInstructions.trim()}
                       onClick={() => createCollaborationTask('assignment')}
                     >
-                      <Send size={18} />布置给{selectedStudent?.name || '所选学生'}
+                      <Send size={18} />{hs("布置给", false, true)}{selectedStudent?.name || ht("所选学生")}
                     </button>}
                     {canCreateCollaborationHelpRequest && <button
                       className="primary"
                       disabled={!collaborationTaskTitle.trim() || !collaborationTaskInstructions.trim()}
                       onClick={() => createCollaborationTask('help_request')}
                     >
-                      <MessageCircle size={18} />请求教师协助
-                    </button>}
+                      <MessageCircle size={18} />{hs("请求教师协助", false, false)}</button>}
                   </div>
-                  {!canCreateCollaborationTask && !canCreateCollaborationHelpRequest && <p className="muted-text">所选学生尚无可用于任务或协助请求的有效双主机协作关系。</p>}
+                  {!canCreateCollaborationTask && !canCreateCollaborationHelpRequest && <p className="muted-text">{hs("所选学生尚无可用于任务或协助请求的有效双主机协作关系。", false, false)}</p>}
                 </div>
                 <p className="muted-text">
-                  高级兼容交换目录：{collaborationState?.layout?.nodeRoot || '初始化后生成'}。
-                  默认由教育管家通过局域网直传，跨网络时自动尝试 Tailscale；原交换目录仅作为 Syncthing 高级兼容方案。这里只交换清单、任务包、授权产物和回执，不同步本机索引、运行锁或 Agent 缓存。
-                </p>
-                {collaborationState?.transport?.message && <p className="muted-text">{collaborationState.transport.message}</p>}
+                  {hs("高级兼容交换目录：", false, true)}{collaborationState?.layout?.nodeRoot || ht("初始化后生成")}{hs("。 默认由教育管家通过局域网直传，跨网络时自动尝试 Tailscale；原交换目录仅作为 Syncthing 高级兼容方案。这里只交换清单、任务包、授权产物和回执，不同步本机索引、运行锁或 Agent 缓存。", true, false)}</p>
+                {collaborationState?.transport?.message && <p className="muted-text">{ht(collaborationState.transport.message)}</p>}
                 {(collaborationState?.state?.deviceBindings?.length ?? 0) > 0 && (
                   <details className="student-login-directory" open>
-                    <summary>协作设备（{collaborationState?.state?.deviceBindings?.length ?? 0}）</summary>
+                    <summary>{hs("协作设备（", false, true)}{collaborationState?.state?.deviceBindings?.length ?? 0}）</summary>
                     {(collaborationState?.state?.deviceBindings ?? []).some((binding) => binding.status === 'revoked' || Boolean(binding.revokedAt)) && (
                       <div className="actions">
                         <button
@@ -23105,13 +22928,12 @@ ${JSON.stringify(items, null, 2)}
                           onClick={async () => {
                             const revokedCount = (collaborationState?.state?.deviceBindings ?? [])
                               .filter((binding) => binding.status === 'revoked' || Boolean(binding.revokedAt)).length;
-                            if (window.confirm(`确定清理 ${revokedCount} 台已撤销协作设备吗？本机资料、知识和历史接收内容不会被删除。`)) {
+                            if (window.confirm(hf("确定清理 {0} 台已撤销协作设备吗？本机资料、知识和历史接收内容不会被删除。", [revokedCount]))) {
                               applyCollaborationResult(await bridge()?.deleteRevokedCollaborationBindings?.());
                             }
                           }}
                         >
-                          清理全部已撤销设备
-                        </button>
+                          {hs("清理全部已撤销设备", false, false)}</button>
                       </div>
                     )}
                     <div className="student-login-grid">
@@ -23132,50 +22954,46 @@ ${JSON.stringify(items, null, 2)}
                           <article className="student-login-card" key={binding.deviceBindingId}>
                             <div>
                               <strong>{statusText}</strong>
-                              <code>{peerNodeIds.length ? `设备 ${peerNodeIds.map((nodeId) => nodeId.slice(-10)).join('、')}` : binding.deviceBindingId}</code>
-                              <small>{studentNames.length ? `共享学生：${studentNames.join('、')}` : '尚未选择共享学生'}</small>
+                              <code>{peerNodeIds.length ? hf("设备 {0}", [peerNodeIds.map((nodeId) => nodeId.slice(-10)).join('、')]) : binding.deviceBindingId}</code>
+                              <small>{studentNames.length ? hf("共享学生：{0}", [studentNames.join('、')]) : ht("尚未选择共享学生")}</small>
                             </div>
                             <div className="actions">
                               {binding.status === 'active' && (
                                 <button className="secondary compact" onClick={async () => applyCollaborationResult(await bridge()?.updateCollaborationBindingStatus?.(binding.deviceBindingId, 'paused'))}>
-                                  暂停
-                                </button>
+                                  {hs("暂停", false, false)}</button>
                               )}
                               {binding.status === 'paused' && (
                                 <button className="secondary compact" onClick={async () => applyCollaborationResult(await bridge()?.updateCollaborationBindingStatus?.(binding.deviceBindingId, 'active'))}>
-                                  恢复
-                                </button>
+                                  {hs("恢复", false, false)}</button>
                               )}
                               {binding.status !== 'revoked' && (
                                 <button className="danger compact" onClick={async () => applyCollaborationResult(await bridge()?.updateCollaborationBindingStatus?.(binding.deviceBindingId, 'revoked'))}>
-                                  撤销
-                                </button>
+                                  {hs("撤销", false, false)}</button>
                               )}
                               {(binding.status === 'revoked' || Boolean(binding.revokedAt)) && (
                                 <button
                                   className="danger compact"
                                   onClick={async () => {
-                                    if (window.confirm('确定删除这台已撤销协作设备吗？本机资料、知识和历史接收内容不会被删除。')) {
+                                    if (window.confirm(ht("确定删除这台已撤销协作设备吗？本机资料、知识和历史接收内容不会被删除。"))) {
                                       applyCollaborationResult(await bridge()?.deleteRevokedCollaborationBindings?.(binding.deviceBindingId));
                                     }
                                   }}
                                 >
-                                  删除记录
-                                </button>
+                                  {hs("删除记录", false, false)}</button>
                               )}
                             </div>
                           </article>
                         );
                       })}
                     </div>
-                    <p className="muted-text">设备只需建立一次信任，可继续增加多个共享学生。暂停只停止新的交换；撤销后需要重新建立信任。本机资料和既有知识不会被删除。</p>
+                    <p className="muted-text">{hs("设备只需建立一次信任，可继续增加多个共享学生。暂停只停止新的交换；撤销后需要重新建立信任。本机资料和既有知识不会被删除。", false, false)}</p>
                   </details>
                 )}
                 {selectedStudent && (
                   <label className={collaborationState?.state?.statisticsSharing?.[selectedStudent.id] ? 'task-automation-toggle' : 'task-automation-toggle manual'}>
                     <span>
-                      <strong>共享 {selectedStudent.name} 的资料统计</strong>
-                      <small>仅共享数量、处理状态和更新时间，不共享文件名、路径或内容。</small>
+                      <strong>{hs("共享", false, true)}{selectedStudent.name} {hs("的资料统计", true, false)}</strong>
+                      <small>{hs("仅共享数量、处理状态和更新时间，不共享文件名、路径或内容。", false, false)}</small>
                     </span>
                     <input
                       type="checkbox"
@@ -23190,31 +23008,31 @@ ${JSON.stringify(items, null, 2)}
                   return (
                     <section className="settings-notice-card">
                       <div>
-                        <strong>{selectedStudent.name} 的跨主机档案同步</strong>
+                        <strong>{selectedStudent.name} {hs("的跨主机档案同步", true, false)}</strong>
                         <p>
                           {archiveSync?.mappingStatus === 'exact'
-                            ? `已建立精确学生 ID 映射；仅同步已确认知识、已确认成长模型、已发布学情报告和教育档案版本。原始资料与草稿不会同步。`
-                            : '当前协作关系没有唯一的一对一学生 ID 映射，系统已阻止档案同步，避免写入其他学生。'}
+                            ? ht("已建立精确学生 ID 映射；仅同步已确认知识、已确认成长模型、已发布学情报告和教育档案版本。原始资料与草稿不会同步。")
+                            : ht("当前协作关系没有唯一的一对一学生 ID 映射，系统已阻止档案同步，避免写入其他学生。")}
                         </p>
                         {archiveSync?.peers?.length ? (
-                          <small>目标：{archiveSync.peers.map((peer) => `${peer.peerNodeId} / ${peer.targetStudentId}`).join('；')}</small>
+                          <small>{hs("目标：", false, true)}{archiveSync.peers.map((peer) => `${peer.peerNodeId} / ${peer.targetStudentId}`).join('；')}</small>
                         ) : null}
                         {archiveSync?.latestDelivery ? (
                           <p className="muted-text">
-                            <strong>最新同步状态：{archiveSync.latestDelivery.statusLabel}</strong>
-                            {archiveSync.latestDelivery.fileCount ? ` · ${archiveSync.latestDelivery.fileCount} 个文件` : ''}
-                            {archiveSync.latestDelivery.attempt ? ` · 已尝试 ${archiveSync.latestDelivery.attempt} 次` : ''}
-                            {archiveSync.latestDelivery.deliveredAt ? ` · 送达 ${new Date(archiveSync.latestDelivery.deliveredAt).toLocaleString('zh-CN')}` : ''}
-                            {archiveSync.latestDelivery.nextAttemptAt ? ` · 下次自动重试 ${new Date(archiveSync.latestDelivery.nextAttemptAt).toLocaleString('zh-CN')}` : ''}
+                            <strong>{hs("最新同步状态：", false, true)}{ht(archiveSync.latestDelivery.statusLabel)}</strong>
+                            {archiveSync.latestDelivery.fileCount ? hf(" · {0} 个文件", [archiveSync.latestDelivery.fileCount]) : ''}
+                            {archiveSync.latestDelivery.attempt ? hf(" · 已尝试 {0} 次", [archiveSync.latestDelivery.attempt]) : ''}
+                            {archiveSync.latestDelivery.deliveredAt ? hf(" · 送达 {0}", [new Date(archiveSync.latestDelivery.deliveredAt).toLocaleString('zh-CN')]) : ''}
+                            {archiveSync.latestDelivery.nextAttemptAt ? hf(" · 下次自动重试 {0}", [new Date(archiveSync.latestDelivery.nextAttemptAt).toLocaleString('zh-CN')]) : ''}
                             {archiveSync.latestDelivery.error ? ` · ${archiveSync.latestDelivery.error}` : ''}
                           </p>
                         ) : (
-                          <small>最新同步状态：尚无同步包记录</small>
+                          <small>{hs("最新同步状态：尚无同步包记录", false, false)}</small>
                         )}
                       </div>
                       <div className="actions compact-actions">
                         <label className={archiveSync?.enabled ? 'task-automation-toggle' : 'task-automation-toggle manual'}>
-                          <span><strong>{archiveSync?.enabled ? '同步已开启' : '同步已暂停'}</strong></span>
+                          <span><strong>{archiveSync?.enabled ? ht("同步已开启") : ht("同步已暂停")}</strong></span>
                           <input
                             type="checkbox"
                             disabled={!collaborationState?.state?.enabled || archiveSync?.mappingStatus !== 'exact'}
@@ -23227,45 +23045,42 @@ ${JSON.stringify(items, null, 2)}
                           disabled={!archiveSync?.enabled || archiveSync?.mappingStatus !== 'exact'}
                           onClick={async () => applyCollaborationResult(await bridge()?.syncStudentArchiveNow?.(selectedStudent.id))}
                         >
-                          <RefreshCw size={15} />立即同步
-                        </button>
+                          <RefreshCw size={15} />{hs("立即同步", false, false)}</button>
                       </div>
                     </section>
                   );
                 })()}
                 <section className="collaboration-pairing-wizard" aria-labelledby="collaboration-pairing-title">
                   <div className="mini-heading">
-                    <strong id="collaboration-pairing-title">连接协作设备并添加共享学生</strong>
-                    <span>不交换 API Token，也不区分教师端或学生资料端。设备只配对一次，之后可继续添加多个学生。</span>
+                    <strong id="collaboration-pairing-title">{hs("连接协作设备并添加共享学生", false, false)}</strong>
+                    <span>{hs("不交换 API Token，也不区分教师端或学生资料端。设备只配对一次，之后可继续添加多个学生。", false, false)}</span>
                   </div>
                   <ol>
                     <li className={['device_invitation_ready', 'device_connected', 'student_mapping_offered', 'student_mapping_accepted', 'student_mapping_completed'].includes(collaborationPairingFeedback.stage) ? 'current done' : ''}>
                       <span>1</span>
                       <div>
-                        <strong>建立设备信任</strong>
-                        <small>Windows 主机可输入六位临时码；Android 单机版可扫描二维码。发现失败时两端都可粘贴完整连接信息。</small>
+                        <strong>{hs("建立设备信任", false, false)}</strong>
+                        <small>{hs("Windows 主机可输入六位临时码；Android 单机版可扫描二维码。发现失败时两端都可粘贴完整连接信息。", false, false)}</small>
                         <div className="actions compact-actions">
                           <button
                             className="primary compact"
                             disabled={!collaborationState?.state?.enabled || collaborationPairingBusy}
                             onClick={() => { void createCollaborationDevicePairCode(); }}
                           >
-                            <Share2 size={17} />生成临时码、二维码并复制连接信息
-                          </button>
+                            <Share2 size={17} />{hs("生成临时码、二维码并复制连接信息", false, false)}</button>
                         </div>
                         {collaborationDeviceQr ? (
                           <div className="collaboration-device-qr">
-                            <img src={collaborationDeviceQr} alt="Android 单机版知识协作连接二维码" />
-                            <small>在 Android 单机版“系统设置 → 知识协作”中选择“扫描 Windows 主机连接二维码”。</small>
+                            <img src={collaborationDeviceQr} alt={ht("Android 单机版知识协作连接二维码")} />
+                            <small>{hs("在 Android 单机版“系统设置 → 知识协作”中选择“扫描 Windows 主机连接二维码”。", false, false)}</small>
                           </div>
                         ) : null}
                         <label>
-                          输入六位临时码或粘贴连接信息
-                          <textarea
+                          {hs("输入六位临时码或粘贴连接信息", false, false)}<textarea
                             rows={3}
                             value={collaborationDeviceJoinValue}
                             onChange={(event) => setCollaborationDeviceJoinValue(event.target.value)}
-                            placeholder="例如：123456；若自动发现不到，可粘贴对方复制的完整 JSON 连接信息"
+                            placeholder={ht("例如：123456；若自动发现不到，可粘贴对方复制的完整 JSON 连接信息")}
                           />
                         </label>
                         <button
@@ -23273,18 +23088,16 @@ ${JSON.stringify(items, null, 2)}
                           disabled={!collaborationState?.state?.enabled || collaborationPairingBusy || !collaborationDeviceJoinValue.trim()}
                           onClick={() => { void joinTrustedCollaborationDevice(); }}
                         >
-                          <ShieldCheck size={17} />连接并双向确认
-                        </button>
+                          <ShieldCheck size={17} />{hs("连接并双向确认", false, false)}</button>
                       </div>
                     </li>
                     <li className={['student_mapping_offered', 'student_mapping_accepted', 'student_mapping_completed'].includes(collaborationPairingFeedback.stage) ? 'current done' : ''}>
                       <span>2</span>
                       <div>
-                        <strong>为可信设备添加共享学生</strong>
-                        <small>当前学生：{selectedStudent?.name || '请先在左侧选择学生'}。双方都明确选择本机对应学生，系统不会按姓名自动匹配。</small>
+                        <strong>{hs("为可信设备添加共享学生", false, false)}</strong>
+                        <small>{hs("当前学生：", false, true)}{selectedStudent?.name || ht("请先在左侧选择学生")}{hs("。双方都明确选择本机对应学生，系统不会按姓名自动匹配。", true, false)}</small>
                         <label>
-                          目标协作设备
-                          <select
+                          {hs("目标协作设备", false, false)}<select
                             value={collaborationState?.state?.deviceBindings
                               ?.find((item) => item.deviceBindingId === selectedCollaborationDeviceId && item.status === 'active' && !item.revokedAt)
                               ?.deviceBindingId
@@ -23292,14 +23105,14 @@ ${JSON.stringify(items, null, 2)}
                               || ''}
                             onChange={(event) => setSelectedCollaborationDeviceId(event.target.value)}
                           >
-                            <option value="">请选择已信任设备</option>
+                            <option value="">{hs("请选择已信任设备", false, false)}</option>
                             {(collaborationState?.state?.deviceBindings ?? [])
                               .filter((item) => item.status === 'active' && !item.revokedAt)
                               .map((item) => {
                                 const localNodeId = collaborationState?.state?.node?.nodeId || '';
                                 const peerNodeId = (item.participantNodeIds ?? []).find((nodeId) => nodeId !== localNodeId) || '';
                                 const peer = collaborationState?.discoveredDirectPeers?.find((candidate) => candidate.nodeId === peerNodeId);
-                                return <option key={item.deviceBindingId} value={item.deviceBindingId}>{peer?.displayName || `协作设备 ${peerNodeId.slice(-10)}`}</option>;
+                                return <option key={item.deviceBindingId} value={item.deviceBindingId}>{peer?.displayName || hf("协作设备 {0}", [peerNodeId.slice(-10)])}</option>;
                               })}
                           </select>
                         </label>
@@ -23309,15 +23122,13 @@ ${JSON.stringify(items, null, 2)}
                             disabled={!selectedStudent || !(collaborationState?.state?.deviceBindings ?? []).some((item) => item.status === 'active' && !item.revokedAt) || collaborationPairingBusy}
                             onClick={createSelectedStudentMapping}
                           >
-                            <Clipboard size={17} />复制当前学生的映射邀请
-                          </button>
+                            <Clipboard size={17} />{hs("复制当前学生的映射邀请", false, false)}</button>
                           <button
                             className="secondary compact"
                             disabled={!selectedStudent || collaborationPairingBusy}
                             onClick={processSelectedStudentMappingClipboard}
                           >
-                            <ShieldCheck size={17} />读取学生映射邀请或确认回执
-                          </button>
+                            <ShieldCheck size={17} />{hs("读取学生映射邀请或确认回执", false, false)}</button>
                         </div>
                       </div>
                     </li>
@@ -23333,17 +23144,17 @@ ${JSON.stringify(items, null, 2)}
                         ? <CheckCircle2 size={22} />
                         : <Clipboard size={22} />}
                     <div>
-                      <strong>{collaborationPairingBusy ? '正在处理…' : collaborationPairingFeedback.title}</strong>
-                      <span>{collaborationPairingFeedback.message}</span>
+                      <strong>{collaborationPairingBusy ? ht("正在处理…") : ht(collaborationPairingFeedback.title)}</strong>
+                      <span>{ht(collaborationPairingFeedback.message)}</span>
                       {collaborationPairingFeedback.pairingCode && (
-                        <strong className="collaboration-pairing-code">六位临时码：{collaborationPairingFeedback.pairingCode}</strong>
+                        <strong className="collaboration-pairing-code">{hs("六位临时码：", false, true)}{collaborationPairingFeedback.pairingCode}</strong>
                       )}
-                      {collaborationPairingFeedback.nextAction && <small>下一步：{collaborationPairingFeedback.nextAction}</small>}
+                      {collaborationPairingFeedback.nextAction && <small>{hs("下一步：", false, true)}{ht(collaborationPairingFeedback.nextAction)}</small>}
                       {collaborationPairingFeedback.expiresAt && (
-                        <small>邀请有效至：{formatDateTime(collaborationPairingFeedback.expiresAt)}</small>
+                        <small>{hs("邀请有效至：", false, true)}{ht(formatDateTime(collaborationPairingFeedback.expiresAt))}</small>
                       )}
                       {collaborationPairingFeedback.peerNodeId && (
-                        <small>对端节点：{collaborationPairingFeedback.peerNodeId.slice(-10)}</small>
+                        <small>{hs("对端节点：", false, true)}{collaborationPairingFeedback.peerNodeId.slice(-10)}</small>
                       )}
                     </div>
                   </div>
@@ -23351,55 +23162,46 @@ ${JSON.stringify(items, null, 2)}
                 <div className="actions">
                   {!collaborationState?.state?.enabled ? (
                     <button className="primary" onClick={async () => applyCollaborationResult(await bridge()?.initializeCollaborationWorkspace?.())}>
-                      开启知识协作
-                    </button>
+                      {hs("开启知识协作", false, false)}</button>
                   ) : (
                     <button className="secondary" onClick={async () => applyCollaborationResult(await bridge()?.setCollaborationEnabled?.(false))}>
-                      关闭协作
-                    </button>
+                      {hs("关闭协作", false, false)}</button>
                   )}
                   <button className="secondary" disabled={!collaborationState?.layout?.nodeRoot} onClick={async () => applyCollaborationResult(await bridge()?.openCollaborationPath?.('nodeRoot'))}>
-                    <FolderOpen size={18} />打开兼容交换目录
-                  </button>
+                    <FolderOpen size={18} />{hs("打开兼容交换目录", false, false)}</button>
                   <button className="secondary" disabled={!collaborationState?.state?.enabled} onClick={() => { void scanCollaborationInbox(); }}>
-                    <RefreshCw size={18} />检查协作收件箱
-                  </button>
+                    <RefreshCw size={18} />{hs("检查协作收件箱", false, false)}</button>
                   <button className="secondary" disabled={!collaborationState?.state?.enabled} onClick={() => { void rebuildCollaborationIndexAsync(); }}>
-                    <ListChecks size={18} />重建协作索引
-                  </button>
+                    <ListChecks size={18} />{hs("重建协作索引", false, false)}</button>
                   <button className="secondary" disabled={!collaborationState?.state?.enabled} onClick={async () => applyCollaborationResult(await bridge()?.backupCollaborationState?.())}>
-                    <Archive size={18} />备份协作状态
-                  </button>
+                    <Archive size={18} />{hs("备份协作状态", false, false)}</button>
                   <button className="secondary" onClick={async () => applyCollaborationResult(await bridge()?.restoreLatestCollaborationState?.())}>
-                    <RefreshCw size={18} />恢复最近备份
-                  </button>
+                    <RefreshCw size={18} />{hs("恢复最近备份", false, false)}</button>
                   <button className="secondary" onClick={() => { refreshCollaborationState(); refreshCollaborationMaterialStats(); refreshAgentConversationInbox(); }}>
-                    <RefreshCw size={18} />刷新状态
-                  </button>
+                    <RefreshCw size={18} />{hs("刷新状态", false, false)}</button>
                 </div>
-                {collaborationMessage && <p>{collaborationMessage}</p>}
+                {collaborationMessage && <p>{ht(collaborationMessage)}</p>}
               </div>
             )}
             {isWindows && settingsSubmenu === 'connection' && homeMode === 'host' && (hostServiceStatus?.students ?? []).length > 0 && (
               <details className="student-login-directory">
-                <summary>学生登录 ID 与二维码（{hostServiceStatus?.students?.length ?? 0} 位）</summary>
-                <p className="muted-text">共享终端只在当前会话中使用该身份；退出后不会保留可浏览的学生列表。可打印或由学生用另一设备扫码。</p>
+                <summary>{hs("学生登录 ID 与二维码（", false, true)}{hostServiceStatus?.students?.length ?? 0} {hs("位）", true, false)}</summary>
+                <p className="muted-text">{hs("共享终端只在当前会话中使用该身份；退出后不会保留可浏览的学生列表。可打印或由学生用另一设备扫码。", false, false)}</p>
                 <div className="student-login-grid">
                   {(hostServiceStatus?.students ?? []).map((student) => (
                     <article className="student-login-card" key={student.id}>
                       {studentLoginQrs[student.id]
-                        ? <img src={studentLoginQrs[student.id]} alt={`${student.name} 登录二维码`} />
-                        : <div className="student-login-qr-placeholder">二维码生成中</div>}
+                        ? <img src={studentLoginQrs[student.id]} alt={hf("{0} 登录二维码", [student.name])} />
+                        : <div className="student-login-qr-placeholder">{hs("二维码生成中", false, false)}</div>}
                       <div>
                         <strong>{student.name}</strong>
-                        <code>{student.loginId || '待生成'}</code>
+                        <code>{student.loginId || ht("待生成")}</code>
                         <button
                           className="secondary compact"
                           disabled={!student.loginId}
                           onClick={() => copyText(student.loginId || '', `已复制 ${student.name} 的登录 ID。`, { contentLabel: '学生登录 ID', preview: false })}
                         >
-                          <Clipboard size={15} />复制 ID
-                        </button>
+                          <Clipboard size={15} />{hs("复制 ID", false, false)}</button>
                       </div>
                     </article>
                   ))}
@@ -23408,26 +23210,27 @@ ${JSON.stringify(items, null, 2)}
             )}
             {isWindows && settingsSubmenu === 'connection' && (
               <div className="status-grid connection-status-grid">
-                <div className="status-card"><span>主机服务</span><strong>{hostServiceStatus?.running ? '运行中' : '未启动'}</strong></div>
-                <div className="status-card"><span>服务端口</span><strong>{hostServiceStatus?.port ?? 18777}</strong></div>
-                <div className="status-card"><span>局域网地址</span><strong>{hostServiceStatus?.serverUrl ?? `http://127.0.0.1:${hostServiceStatus?.port ?? 18777}`}</strong></div>
-                <div className="status-card"><span>Tailscale 地址</span><strong>{hostServiceStatus?.tailscaleUrl || hostServiceStatus?.tailscaleUrls?.[0] || '未检测到'}</strong></div>
-                <div className="status-card"><span>当前连接模式</span><strong>{connectionModeLabel(hostServiceStatus?.connectionMode)}</strong></div>
-                <div className="status-card"><span>Tailscale 软件</span><strong>{installStatus?.tailscale?.installed ? `已安装 ${installStatus.tailscale.version ?? ''}` : '未安装'}</strong></div>
-                <div className="status-card"><span>API Token</span><strong>{hostServiceStatus?.apiToken ? `${hostServiceStatus.apiToken.slice(0, 8)}...${hostServiceStatus.apiToken.slice(-6)}` : '未生成'}</strong></div>
+                <div className="status-card"><span>{hs("主机服务", false, false)}</span><strong>{hostServiceStatus?.running ? ht("运行中") : ht("未启动")}</strong></div>
+                <div className="status-card"><span>{hs("服务端口", false, false)}</span><strong>{hostServiceStatus?.port ?? 18777}</strong></div>
+                <div className="status-card"><span>{hs("局域网地址", false, false)}</span><strong>{hostServiceStatus?.serverUrl ?? `http://127.0.0.1:${hostServiceStatus?.port ?? 18777}`}</strong></div>
+                <div className="status-card"><span>{hs("Tailscale 地址", false, false)}</span><strong>{hostServiceStatus?.tailscaleUrl || hostServiceStatus?.tailscaleUrls?.[0] || ht("未检测到")}</strong></div>
+                <div className="status-card"><span>{hs("当前连接模式", false, false)}</span><strong>{ht(connectionModeLabel(hostServiceStatus?.connectionMode))}</strong></div>
+                <div className="status-card"><span>{hs("Tailscale 软件", false, false)}</span><strong>{installStatus?.tailscale?.installed ? hf("已安装 {0}", [installStatus.tailscale.version ?? '']) : ht("未安装")}</strong></div>
+                <div className="status-card"><span>API Token</span><strong>{hostServiceStatus?.apiToken ? `${hostServiceStatus.apiToken.slice(0, 8)}...${hostServiceStatus.apiToken.slice(-6)}` : ht("未生成")}</strong></div>
               </div>
             )}
             {(!isWindows || settingsSubmenu === 'basic') && <div className="notice settings-language-panel">
               <div>
                 <strong>{t('settings.language.title')}</strong>
                 <p>{t('settings.language.description')}</p>
+                {isWindows && <small>{ht('界面语言不会翻译用户资料或中文学习内容；学习语言和报告语言分别设置。')}</small>}
               </div>
               <label className="inline-field language-field">
                 <span>{t('settings.language.select')}</span>
                 <select value={language} onChange={(event) => changeLanguage(event.target.value as LanguageCode)}>
                   {languageOptions.map((item) => (
                     <option value={item.id} key={item.id}>
-                      {item.nativeLabel} · {item.label}
+                      {item.nativeLabel} · {ht(item.label)}
                     </option>
                   ))}
                 </select>
@@ -23436,8 +23239,8 @@ ${JSON.stringify(items, null, 2)}
             {(!isWindows || settingsSubmenu === 'basic') && <div className="status-grid">
               {(isWindows
                 ? [
-                    [t('settings.storageMode'), 'Windows 本机目录'],
-                    [t('settings.licenseStatus'), licenseLabel(effectiveLicenseStatus)],
+                    [t('settings.storageMode'), ht('Windows 本机目录')],
+                    [t('settings.licenseStatus'), ht(licenseLabel(effectiveLicenseStatus))],
                     [t('settings.studentRoot'), storageConfig.baseDir],
                   ]
                 : [
@@ -23451,7 +23254,7 @@ ${JSON.stringify(items, null, 2)}
                     ['目录授权', compatibility?.folderPicker ? '可用' : '高级功能不可用'],
                   ]).map(([label, value]) => (
                 <div className="status-card" key={label}>
-                  <span>{label}</span>
+                  <span>{ht(label)}</span>
                   <strong>{String(value)}</strong>
               </div>
               ))}
@@ -23465,72 +23268,68 @@ ${JSON.stringify(items, null, 2)}
                   {t('settings.redetectSoftware')}
                 </button>
                 <button className="secondary compact" onClick={() => openExternal('tailscale')}>
-                  {installStatus?.tailscale?.installed ? '打开 Tailscale' : '下载 Tailscale'}
+                  {installStatus?.tailscale?.installed ? ht("打开 Tailscale") : ht("下载 Tailscale")}
                 </button>
                 <button className="secondary compact" onClick={async () => await bridge()?.openExternalUrl?.('https://tailscale.com/download/windows')}>
-                  Tailscale Windows 下载页
-                </button>
+                  {hs("Tailscale Windows 下载页", false, false)}</button>
               </div>
             )}
             {isWindows && settingsSubmenu === 'basic' && (
               <div className="notice license-panel">
                 <div>
-                  <strong>许可证授权</strong>
-                  <p>用户付款后获得激活码，在 Windows 主机端激活；平板终端跟随主机授权状态，不单独收费。</p>
+                  <strong>{hs("许可证授权", false, false)}</strong>
+                  <p>{hs("用户付款后获得激活码，在 Windows 主机端激活；平板终端跟随主机授权状态，不单独收费。", false, false)}</p>
                   <div className="license-summary">
-                    <span>{licenseLabel(effectiveLicenseStatus)}</span>
-                    <span>学生数：{effectiveLicenseStatus?.studentLimit ?? '-'}</span>
-                    <span>学生终端设备：{effectiveLicenseStatus?.deviceLimit ?? '-'}</span>
+                    <span>{ht(licenseLabel(effectiveLicenseStatus))}</span>
+                    <span>{hs("学生数：", false, true)}{effectiveLicenseStatus?.studentLimit ?? '-'}</span>
+                    <span>{hs("学生终端设备：", false, true)}{effectiveLicenseStatus?.deviceLimit ?? '-'}</span>
                   </div>
                 </div>
                 <div className="license-device-id">
                   <div>
-                    <strong>License v3 设备码</strong>
-                    <code>{hostServiceStatus?.hostIdentity?.hostId || '正在读取设备码…'}</code>
-                    <small>签发 Windows 主机端 License v3 时填写此设备码；它不同于终端连接使用的 HOST-… 主机机器码。</small>
+                    <strong>{hs("License v3 设备码", false, false)}</strong>
+                    <code>{hostServiceStatus?.hostIdentity?.hostId || ht("正在读取设备码…")}</code>
+                    <small>{hs("签发 Windows 主机端 License v3 时填写此设备码；它不同于终端连接使用的 HOST-… 主机机器码。", false, false)}</small>
                   </div>
                   <button
                     className="secondary compact"
                     disabled={!hostServiceStatus?.hostIdentity?.hostId}
                     onClick={() => copyText(hostServiceStatus?.hostIdentity?.hostId || '', '已复制 License v3 设备码。', { contentLabel: 'License v3 设备码', preview: false })}
                   >
-                    <Clipboard size={16} />复制设备码
-                  </button>
+                    <Clipboard size={16} />{hs("复制设备码", false, false)}</button>
                 </div>
                 <div className="inline-field license-field">
                   <input
                     value={licenseCodeDraft}
                     onChange={(event) => setLicenseCodeDraft(event.target.value)}
-                    placeholder="输入购买的激活码，或原有 AIE3 授权码"
+                    placeholder={ht("输入购买的激活码，或原有 AIE3 授权码")}
                   />
                   <button className="primary" onClick={activateLicense} disabled={licenseActivating}>
-                    {licenseActivating ? '正在激活…' : '激活'}
+                    {licenseActivating ? ht("正在激活…") : ht("激活")}
                   </button>
                 </div>
                 <div className="actions">
                   <button className="secondary compact" onClick={refreshLicenseStatus}>
-                    刷新授权
-                  </button>
+                    {hs("刷新授权", false, false)}</button>
                   <button className="secondary compact" onClick={deactivateLicense}>
-                    移除本机许可证
-                  </button>
-                  <button className="secondary compact" onClick={importLicenseFile}>导入 License 文件</button>
+                    {hs("移除本机许可证", false, false)}</button>
+                  <button className="secondary compact" onClick={importLicenseFile}>{hs("导入 License 文件", false, false)}</button>
                   <button className="secondary compact" disabled={licenseActivating} onClick={async () => {
                     setLicenseActivating(true);
                     try { const raw = await bridge()?.recoverLicenseActivation?.(); const result = raw ? JSON.parse(raw) : null;
                       setLicenseMessage(result?.message || (result?.ok ? '已恢复原授权。' : '未能恢复，请输入原激活码重试。'));
                       await refreshLicenseStatus();
                     } catch { setLicenseMessage('恢复请求未完成，请稍后重试。'); } finally { setLicenseActivating(false); }
-                  }}>恢复上次激活</button>
-                  <button className="ghost compact" onClick={refreshLicenseTrustStatus}>查看可信签发方</button>
+                  }}>{hs("恢复上次激活", false, false)}</button>
+                  <button className="ghost compact" onClick={refreshLicenseTrustStatus}>{hs("查看可信签发方", false, false)}</button>
                 </div>
                 {licenseTrustIssuers.length ? (
                   <div className="license-trust-list">
-                    {licenseTrustIssuers.map((issuer) => <code key={issuer.keyId}>{issuer.keyId} · SHA-256 {issuer.fingerprint} · {issuer.status === 'revoked' ? '已撤销' : '可信'}</code>)}
+                    {licenseTrustIssuers.map((issuer) => <code key={issuer.keyId}>{issuer.keyId} · SHA-256 {issuer.fingerprint} · {issuer.status === 'revoked' ? ht("已撤销") : ht("可信")}</code>)}
                   </div>
                 ) : null}
-                {licenseMessage && <p>{licenseMessage}</p>}
-                <p className="muted-text">购买的激活码首次使用需联网，自动绑定本机，无需发送设备码；激活后本地功能可在授权有效期内离线使用。原有绑定设备的 License v3 和授权文件继续可用。换机或设备身份变化请联系售后核验。</p>
+                {licenseMessage && <p>{ht(licenseMessage)}</p>}
+                <p className="muted-text">{hs("购买的激活码首次使用需联网，自动绑定本机，无需发送设备码；激活后本地功能可在授权有效期内离线使用。原有绑定设备的 License v3 和授权文件继续可用。换机或设备身份变化请联系售后核验。", false, false)}</p>
               </div>
             )}
             {(!isWindows || settingsSubmenu === 'basic') && <div className="notice legal-notice">
@@ -23551,43 +23350,40 @@ ${JSON.stringify(items, null, 2)}
             </div>}
             {isWindows && settingsSubmenu === 'connection' && (
               <div className="notice">
-                <strong>主机服务连接信息</strong>
-                <p>平板端后续可使用 serverUrl 和 API token 上传资料、读取学情分析汇总 Markdown。</p>
+                <strong>{hs("主机服务连接信息", false, false)}</strong>
+                <p>{hs("平板端后续可使用 serverUrl 和 API token 上传资料、读取学情分析汇总 Markdown。", false, false)}</p>
                 {!windowsLicenseActive && (
                   <div className="notice warning-notice">
-                    <strong>未激活状态不可启动主机服务</strong>
+                    <strong>{hs("未激活状态不可启动主机服务", false, false)}</strong>
                     <p>{licenseRestrictionText}</p>
                   </div>
                 )}
                 <div className="notice muted">
-                  <strong>局域网访问与防火墙</strong>
-                  <p>仅检查或修复 AI教育管家使用的 TCP 主机端口和 UDP 发现端口；规则限定为专用网络与 LocalSubnet，不按便携 EXE 路径放行，也不会自动删除旧规则。</p>
+                  <strong>{hs("局域网访问与防火墙", false, false)}</strong>
+                  <p>{hs("仅检查或修复 AI教育管家使用的 TCP 主机端口和 UDP 发现端口；规则限定为专用网络与 LocalSubnet，不按便携 EXE 路径放行，也不会自动删除旧规则。", false, false)}</p>
                   <div className="status-grid">
-                    <div className="status-card"><span>当前网络配置</span><strong>{hostFirewallDiagnostics?.firewall?.networkProfiles?.join(' / ') || '尚未检查'}</strong></div>
-                    <div className="status-card"><span>有效专用规则</span><strong>{hostFirewallDiagnostics ? `${hostFirewallDiagnostics.firewall?.applicableRuleCount || 0}/2` : '尚未检查'}</strong></div>
-                    <div className="status-card"><span>本机 / LAN 探测</span><strong>{hostFirewallDiagnostics?.health?.some((item) => item.ok) ? '至少一项可达' : hostFirewallDiagnostics ? '未通过' : '尚未检查'}</strong></div>
-                    <div className="status-card"><span>手机真机验收</span><strong>{hostFirewallDiagnostics?.phoneAccepted ? '已收到真机请求' : '尚未确认'}</strong></div>
+                    <div className="status-card"><span>{hs("当前网络配置", false, false)}</span><strong>{hostFirewallDiagnostics?.firewall?.networkProfiles?.join(' / ') || ht("尚未检查")}</strong></div>
+                    <div className="status-card"><span>{hs("有效专用规则", false, false)}</span><strong>{hostFirewallDiagnostics ? `${hostFirewallDiagnostics.firewall?.applicableRuleCount || 0}/2` : ht("尚未检查")}</strong></div>
+                    <div className="status-card"><span>{hs("本机 / LAN 探测", false, false)}</span><strong>{hostFirewallDiagnostics?.health?.some((item) => item.ok) ? ht("至少一项可达") : hostFirewallDiagnostics ? ht("未通过") : ht("尚未检查")}</strong></div>
+                    <div className="status-card"><span>{hs("手机真机验收", false, false)}</span><strong>{hostFirewallDiagnostics?.phoneAccepted ? ht("已收到真机请求") : ht("尚未确认")}</strong></div>
                   </div>
                   <div className="actions">
-                    <button className="secondary" onClick={() => void runHostDiagnostics()}><Search size={18} />检查连接与防火墙</button>
-                    <button className="secondary" onClick={() => void repairHostFirewallAccess()}>修复局域网访问</button>
-                    <button className="ghost" onClick={() => void copyHostDiagnostics()}>复制诊断</button>
+                    <button className="secondary" onClick={() => void runHostDiagnostics()}><Search size={18} />{hs("检查连接与防火墙", false, false)}</button>
+                    <button className="secondary" onClick={() => void repairHostFirewallAccess()}>{hs("修复局域网访问", false, false)}</button>
+                    <button className="ghost" onClick={() => void copyHostDiagnostics()}>{hs("复制诊断", false, false)}</button>
                   </div>
-                  {hostFirewallDiagnostics?.firewall?.staleRuleCount ? <p>发现 {hostFirewallDiagnostics.firewall.staleRuleCount} 条旧规则，仅报告，不自动删除。</p> : null}
+                  {hostFirewallDiagnostics?.firewall?.staleRuleCount ? <p>{hs("发现", false, true)}{hostFirewallDiagnostics.firewall.staleRuleCount} {hs("条旧规则，仅报告，不自动删除。", true, false)}</p> : null}
                   {hostFirewallDiagnostics?.phoneAcceptanceMessage ? <p>{hostFirewallDiagnostics.phoneAcceptanceMessage}</p> : null}
                 </div>
                 <div className="form-grid">
                   <label>
-                    服务端口
-                    <input value={hostPortDraft} onChange={(event) => setHostPortDraft(event.target.value)} inputMode="numeric" />
+                    {hs("服务端口", false, false)}<input value={hostPortDraft} onChange={(event) => setHostPortDraft(event.target.value)} inputMode="numeric" />
                   </label>
                   <label>
-                    局域网地址
-                    <input readOnly value={hostServiceStatus?.serverUrl ?? `http://127.0.0.1:${hostServiceStatus?.port ?? 18777}`} />
+                    {hs("局域网地址", false, false)}<input readOnly value={hostServiceStatus?.serverUrl ?? `http://127.0.0.1:${hostServiceStatus?.port ?? 18777}`} />
                   </label>
                   <label>
-                    Tailscale 地址
-                    <input readOnly value={hostServiceStatus?.tailscaleUrl || hostServiceStatus?.tailscaleUrls?.[0] || '未检测到'} />
+                    {hs("Tailscale 地址", false, false)}<input readOnly value={hostServiceStatus?.tailscaleUrl || hostServiceStatus?.tailscaleUrls?.[0] || '未检测到'} />
                   </label>
                   <label>
                     API Token
@@ -23597,166 +23393,153 @@ ${JSON.stringify(items, null, 2)}
                 {renderHostPairingPanel()}
                 <div className="actions">
                   <button className="secondary" onClick={saveHostServicePort} disabled={!windowsLicenseActive}>
-                    保存端口
-                  </button>
+                    {hs("保存端口", false, false)}</button>
                   <button className="primary" onClick={hostServiceStatus?.running ? stopHostService : startHostService} disabled={!windowsLicenseActive && !hostServiceStatus?.running}>
-                    {hostServiceStatus?.running ? '停止主机服务' : '启动主机服务'}
+                    {hostServiceStatus?.running ? ht("停止主机服务") : ht("启动主机服务")}
                   </button>
                   <button className="secondary" onClick={copyHostConnectionInfo} disabled={!windowsLicenseActive}>
                     <Clipboard size={18} />
-                    复制学生终端连接信息
-                  </button>
+                    {hs("复制学生终端连接信息", false, false)}</button>
                   <button className="secondary" onClick={refreshHostServiceStatus}>
                     <RefreshCw size={18} />
-                    刷新服务状态
-                  </button>
+                    {hs("刷新服务状态", false, false)}</button>
                   <button className="secondary" onClick={() => void inspectProjectUploadRecovery()}>
-                    检查项目资料接收记录
-                  </button>
+                    {hs("检查项目资料接收记录", false, false)}</button>
                 </div>
                 {(hostServiceStatus?.projectUploadRecoveryIssueCount || 0) > 0 && (
-                  <p className="notice warning-notice">启动恢复时发现 {hostServiceStatus?.projectUploadRecoveryIssueCount} 项资料接收记录需要核对。</p>
+                  <p className="notice warning-notice">{hs("启动恢复时发现", false, true)}{hostServiceStatus?.projectUploadRecoveryIssueCount} {hs("项资料接收记录需要核对。", true, false)}</p>
                 )}
                 {projectUploadRecoveryDiagnostics && (
                   <div className="notice muted">
-                    <strong>接收日志检查：待核对 {projectUploadRecoveryDiagnostics.total} 项，读取失败 {projectUploadRecoveryDiagnostics.errorCount} 个项目</strong>
+                    <strong>{hs("接收日志检查：待核对", false, true)}{projectUploadRecoveryDiagnostics.total} {hs("项，读取失败", true, true)}{projectUploadRecoveryDiagnostics.errorCount} {hs("个项目", true, false)}</strong>
                     {projectUploadRecoveryDiagnostics.pending.slice(0, 20).map((entry) => (
-                      <p key={`${entry.projectId}:${entry.key}`}>{entry.projectName} · {entry.sourceType} · {entry.state} · {entry.issueCode} · 上传编号 {entry.uploadId.slice(0, 16)}</p>
+                      <p key={`${entry.projectId}:${entry.key}`}>{entry.projectName} · {entry.sourceType} · {entry.state} · {entry.issueCode} {hs("· 上传编号", true, true)}{entry.uploadId.slice(0, 16)}</p>
                     ))}
                     {projectUploadRecoveryDiagnostics.errors.map((entry) => (
-                      <p key={entry.projectId}>{entry.projectName} · 日志读取失败：{entry.code}</p>
+                      <p key={entry.projectId}>{entry.projectName} {hs("· 日志读取失败：", true, true)}{entry.code}</p>
                     ))}
-                    {(projectUploadRecoveryDiagnostics.truncated || projectUploadRecoveryDiagnostics.total > 20) && <p>仅显示前 20 项；请联系管理员查看完整诊断结果。</p>}
+                    {(projectUploadRecoveryDiagnostics.truncated || projectUploadRecoveryDiagnostics.total > 20) && <p>{hs("仅显示前 20 项；请联系管理员查看完整诊断结果。", false, false)}</p>}
                   </div>
                 )}
-                {hostServiceMessage && <p>{hostServiceMessage}</p>}
+                {hostServiceMessage && <p>{ht(hostServiceMessage)}</p>}
               </div>
             )}
             {isWindows && settingsSubmenu === 'basic' && (
               <div className="notice">
-                <strong>备份与迁移</strong>
-                <p>日常备份仅保存索引和主机状态 JSON，不包含工作空间原文、固定版本文件或知识文档；需要恢复完整资料时，请创建并校验下方的换机迁移包。</p>
+                <strong>{hs("备份与迁移", false, false)}</strong>
+                <p>{hs("日常备份仅保存索引和主机状态 JSON，不包含工作空间原文、固定版本文件或知识文档；需要恢复完整资料时，请创建并校验下方的换机迁移包。", false, false)}</p>
                 <div className="actions">
                   <button className="secondary" onClick={backupHostData}>
                     <FileDown size={18} />
-                    创建状态备份 JSON
-                  </button>
+                    {hs("创建状态备份 JSON", false, false)}</button>
                   <button className="secondary" onClick={restoreHostData}>
-                    恢复状态备份 JSON
-                  </button>
+                    {hs("恢复状态备份 JSON", false, false)}</button>
                   <button className="secondary" onClick={openHostMigrationRecord}>
                     <FileText size={18} />
-                    查看迁移记录
-                  </button>
+                    {hs("查看迁移记录", false, false)}</button>
                   <button className="secondary" onClick={resetHostApiToken}>
-                    重置 API Token
-                  </button>
+                    {hs("重置 API Token", false, false)}</button>
                   <button className="secondary" onClick={exportHostLogs}>
-                    导出诊断日志
-                  </button>
+                    {hs("导出诊断日志", false, false)}</button>
                 </div>
                 <div className="notice muted">
-                  <strong>导出到 Android 单机版（U盘）</strong>
-                  <p>按学生导出完整档案、关联学习项目和有效课程；采用可续传目录，不生成容易卡住的大型 ZIP。</p>
+                  <strong>{hs("导出到 Android 单机版（U盘）", false, false)}</strong>
+                  <p>{hs("按学生导出完整档案、关联学习项目和有效课程；采用可续传目录，不生成容易卡住的大型 ZIP。", false, false)}</p>
                   <div className="inline-field">
                     <select value={studentOfflineMigrationStudentId} disabled={studentOfflineMigrationBusy} onChange={(event) => {
                       setStudentOfflineMigrationStudentId(event.target.value);
                       setStudentOfflineMigrationPlan(null); setStudentOfflineMigrationProgress(null); setStudentOfflineMigrationMessage('');
                     }}>
-                      <option value="">选择学生</option>
+                      <option value="">{hs("选择学生", false, false)}</option>
                       {students.map((student) => <option value={student.id} key={student.id}>{student.name}</option>)}
                     </select>
                     <button className="secondary" onClick={() => void exportSelectedStudentForAndroid()} disabled={!windowsLicenseActive || !studentOfflineMigrationStudentId || studentOfflineMigrationBusy}>
-                      <FileDown size={18} />{studentOfflineMigrationBusy ? '正在导出…' : '选择 U 盘并导出'}
+                      <FileDown size={18} />{studentOfflineMigrationBusy ? ht("正在导出…") : ht("选择 U 盘并导出")}
                     </button>
                   </div>
-                  {studentOfflineMigrationPlan?.ok && <p>已盘点 {studentOfflineMigrationPlan.fileCount || 0} 个文件（{formatFileSize(studentOfflineMigrationPlan.totalBytes || 0)}）、{studentOfflineMigrationPlan.projectCount || 0} 个关联项目和 {studentOfflineMigrationPlan.courseCount || 0} 门有效课程。</p>}
+                  {studentOfflineMigrationPlan?.ok && <p>{hs("已盘点", false, true)}{studentOfflineMigrationPlan.fileCount || 0} {hs("个文件（", true, true)}{ht(formatFileSize(studentOfflineMigrationPlan.totalBytes || 0))}）、{studentOfflineMigrationPlan.projectCount || 0} {hs("个关联项目和", true, true)}{studentOfflineMigrationPlan.courseCount || 0} {hs("门有效课程。", true, false)}</p>}
                   {studentOfflineMigrationProgress && studentOfflineMigrationProgress.phase !== 'completed' && <div className="migration-progress" role="status" aria-live="polite">
                     <progress value={studentOfflineMigrationProgress.completedFiles || 0} max={Math.max(1, studentOfflineMigrationProgress.totalFiles || 1)} />
-                    <span>{studentOfflineMigrationProgress.completedFiles || 0}/{studentOfflineMigrationProgress.totalFiles || 0} 个文件{studentOfflineMigrationProgress.current ? ` · ${studentOfflineMigrationProgress.current}` : ''}</span>
+                    <span>{studentOfflineMigrationProgress.completedFiles || 0}/{studentOfflineMigrationProgress.totalFiles || 0} {hs("个文件", true, true)}{studentOfflineMigrationProgress.current ? ` · ${studentOfflineMigrationProgress.current}` : ''}</span>
                   </div>}
-                  {studentOfflineMigrationMessage && <p>{studentOfflineMigrationMessage}</p>}
+                  {studentOfflineMigrationMessage && <p>{ht(studentOfflineMigrationMessage)}</p>}
                 </div>
                 <details className="advanced-panel">
-                  <summary>迁移到新电脑 / 从迁移包恢复</summary>
+                  <summary>{hs("迁移到新电脑 / 从迁移包恢复", false, false)}</summary>
                   <div className="notice muted">
-                    <strong>完整换机迁移</strong>
-                    <p>迁移采用“复制 → 哈希校验 → 暂存恢复 → 切换”流程，不删除旧电脑资料，也不会覆盖新电脑的非空目录。</p>
+                    <strong>{hs("完整换机迁移", false, false)}</strong>
+                    <p>{hs("迁移采用“复制 → 哈希校验 → 暂存恢复 → 切换”流程，不删除旧电脑资料，也不会覆盖新电脑的非空目录。", false, false)}</p>
                     <div className="actions">
                       <button className="secondary" type="button" onClick={analyzeHostMigration} disabled={hostMigrationBusy}>
-                        <Search size={18} />分析迁移内容
-                      </button>
+                        <Search size={18} />{hs("分析迁移内容", false, false)}</button>
                     </div>
                     {hostMigrationPlan?.ok && (
                       <div className="stack-list">
                         <div className="download-item">
                           <span>
-                            <strong>受管资料与应用状态</strong>
-                            <small>{hostMigrationPlan.managed?.fileCount || 0} 个文件 · {formatFileSize(hostMigrationPlan.managed?.totalBytes || 0)}</small>
-                            <small>来源：{hostMigrationPlan.managedRoot}</small>
+                            <strong>{hs("受管资料与应用状态", false, false)}</strong>
+                            <small>{hostMigrationPlan.managed?.fileCount || 0} {hs("个文件 ·", true, true)}{ht(formatFileSize(hostMigrationPlan.managed?.totalBytes || 0))}</small>
+                            <small>{hs("来源：", false, true)}{hostMigrationPlan.managedRoot}</small>
                           </span>
-                          <em>必选</em>
+                          <em>{hs("必选", false, false)}</em>
                         </div>
                         {(hostMigrationPlan.externalSources || []).map((source) => (
                           <label className="download-item" key={source.id}>
                             <span>
                               <strong>{source.label}</strong>
-                              <small>{source.fileCount || 0} 个文件 · {formatFileSize(source.totalBytes || 0)}</small>
+                              <small>{source.fileCount || 0} {hs("个文件 ·", true, true)}{ht(formatFileSize(source.totalBytes || 0))}</small>
                               <small>{source.rootPath}</small>
-                              {source.references && source.references.length > 1 && <small>覆盖：{source.references.map((item) => item.label).join('、')}</small>}
+                              {source.references && source.references.length > 1 && <small>{hs("覆盖：", false, true)}{source.references.map((item) => item.label).join('、')}</small>}
                             </span>
-                            {source.required && <em>学生资料必选</em>}
+                            {source.required && <em>{hs("学生资料必选", false, false)}</em>}
                             <input
                               type="checkbox"
                               checked={Boolean(source.required) || hostMigrationExternalIds.includes(source.id)}
                               onChange={() => toggleHostMigrationExternal(source.id)}
                               disabled={Boolean(source.required)}
-                              aria-label={`把${source.label}复制进迁移包`}
+                              aria-label={hf("把{0}复制进迁移包", [source.label])}
                             />
                           </label>
                         ))}
-                        {(hostMigrationPlan.externalSources || []).length === 0 && <p className="muted-text">没有发现位于受管资料根目录之外的接管知识库或项目工作空间。</p>}
-                        <p className="muted-text">学生知识库、原始资料、学情分析汇总、成长模型、输出结果和教育档案历史版本为必选；项目目录默认全部包含。迁移包无需设置密码，并保留逐文件 SHA-256 完整性校验。</p>
-                        <p className="muted-text">不会迁移：{hostMigrationPlan.security?.excluded?.join('、')}。新电脑需要重新激活并重新连接终端。</p>
+                        {(hostMigrationPlan.externalSources || []).length === 0 && <p className="muted-text">{hs("没有发现位于受管资料根目录之外的接管知识库或项目工作空间。", false, false)}</p>}
+                        <p className="muted-text">{hs("学生知识库、原始资料、学情分析汇总、成长模型、输出结果和教育档案历史版本为必选；项目目录默认全部包含。迁移包无需设置密码，并保留逐文件 SHA-256 完整性校验。", false, false)}</p>
+                        <p className="muted-text">{hs("不会迁移：", false, true)}{hostMigrationPlan.security?.excluded?.join('、')}{hs("。新电脑需要重新激活并重新连接终端。", true, false)}</p>
                         <div className="actions">
                           <button className="primary" type="button" onClick={createHostMigrationPackage} disabled={hostMigrationBusy}>
-                            <FileDown size={18} />创建迁移包
-                          </button>
+                            <FileDown size={18} />{hs("创建迁移包", false, false)}</button>
                         </div>
                       </div>
                     )}
                     <hr />
-                    <strong>在新电脑恢复</strong>
-                    <p>先选择迁移包并校验全部文件，再选择一个空白目录作为新的学生资料根目录。</p>
+                    <strong>{hs("在新电脑恢复", false, false)}</strong>
+                    <p>{hs("先选择迁移包并校验全部文件，再选择一个空白目录作为新的学生资料根目录。", false, false)}</p>
                     <div className="actions">
                       <button className="secondary" type="button" onClick={inspectHostMigrationPackage} disabled={hostMigrationBusy}>
-                        <ShieldCheck size={18} />选择并校验迁移包
-                      </button>
+                        <ShieldCheck size={18} />{hs("选择并校验迁移包", false, false)}</button>
                       {hostMigrationInspection?.ok && (
                         <button className="primary" type="button" onClick={restoreHostMigrationPackage} disabled={hostMigrationBusy || Boolean(hostMigrationInspection.requiresPassword && !hostMigrationPassword)}>
-                          <RefreshCw size={18} />恢复到空白目录
-                        </button>
+                          <RefreshCw size={18} />{hs("恢复到空白目录", false, false)}</button>
                       )}
                     </div>
                     {hostMigrationInspection?.ok && (
                       <>
                         <div className="download-item">
                           <span>
-                            <strong>迁移包校验通过</strong>
-                            <small>{hostMigrationInspection.fileCount || 0} 个文件 · {formatFileSize(hostMigrationInspection.totalBytes || 0)} · 来源版本 {hostMigrationInspection.appVersion || '未知'}</small>
+                            <strong>{hs("迁移包校验通过", false, false)}</strong>
+                            <small>{hostMigrationInspection.fileCount || 0} {hs("个文件 ·", true, true)}{ht(formatFileSize(hostMigrationInspection.totalBytes || 0))} {hs("· 来源版本", true, true)}{hostMigrationInspection.appVersion || ht("未知")}</small>
                             <small>{hostMigrationInspection.packagePath}</small>
                           </span>
-                          <em>{hostMigrationInspection.encrypted ? '旧版加密包' : '标准迁移包'}</em>
+                          <em>{hostMigrationInspection.encrypted ? ht("旧版加密包") : ht("标准迁移包")}</em>
                         </div>
                         {hostMigrationInspection.requiresPassword && (
                           <label className="field full-width">
-                            <span>旧版加密迁移包密码</span>
+                            <span>{hs("旧版加密迁移包密码", false, false)}</span>
                             <input
                               type="password"
                               value={hostMigrationPassword}
                               onChange={(event) => setHostMigrationPassword(event.target.value)}
                               autoComplete="current-password"
-                              placeholder="仅恢复旧版加密迁移包时需要"
+                              placeholder={ht("仅恢复旧版加密迁移包时需要")}
                             />
                           </label>
                         )}
@@ -23766,13 +23549,12 @@ ${JSON.stringify(items, null, 2)}
                       <div className="progress-block" aria-live="polite">
                         <progress value={hostMigrationProgress.completedFiles || 0} max={Math.max(1, hostMigrationProgress.totalFiles || 1)} />
                         <small>
-                          {hostMigrationProgress.phase === 'restoring' ? '正在恢复' : hostMigrationProgress.phase === 'failed' ? '迁移失败' : '正在导出'}：
-                          {hostMigrationProgress.completedFiles || 0}/{hostMigrationProgress.totalFiles || 0} 个文件
-                          {hostMigrationProgress.current ? ` · ${hostMigrationProgress.current}` : ''}
+                          {hostMigrationProgress.phase === 'restoring' ? ht("正在恢复") : hostMigrationProgress.phase === 'failed' ? ht("迁移失败") : ht("正在导出")}：
+                          {hostMigrationProgress.completedFiles || 0}/{hostMigrationProgress.totalFiles || 0} {hs("个文件", true, true)}{hostMigrationProgress.current ? ` · ${hostMigrationProgress.current}` : ''}
                         </small>
                       </div>
                     )}
-                    {hostMigrationMessage && <p>{hostMigrationMessage}</p>}
+                    {hostMigrationMessage && <p>{ht(hostMigrationMessage)}</p>}
                   </div>
                 </details>
               </div>
@@ -23781,57 +23563,57 @@ ${JSON.stringify(items, null, 2)}
               <div className="notice upload-record-list" id="host-upload-records">
                 <div className="mini-heading">
                   <div>
-                    <strong>上传记录</strong>
-                    <span>学生终端上传成功后会出现在这里，便于确认资料进入了对应学生或项目原始资料库。</span>
+                    <strong>{hs("上传记录", false, false)}</strong>
+                    <span>{hs("学生终端上传成功后会出现在这里，便于确认资料进入了对应学生或项目原始资料库。", false, false)}</span>
                   </div>
                   <div className="mini-actions">
-                    <button className="secondary compact" onClick={refreshHostUploadRecords}><RefreshCw size={16} />刷新</button>
-                    <button className="secondary compact" onClick={exportHostUploadRecords}><FileDown size={16} />导出 CSV</button>
-                    <button className="secondary compact" onClick={clearHostUploadRecords} disabled={!windowsLicenseActive}>清理记录</button>
+                    <button className="secondary compact" onClick={refreshHostUploadRecords}><RefreshCw size={16} />{hs("刷新", false, false)}</button>
+                    <button className="secondary compact" onClick={exportHostUploadRecords}><FileDown size={16} />{hs("导出 CSV", false, false)}</button>
+                    <button className="secondary compact" onClick={clearHostUploadRecords} disabled={!windowsLicenseActive}>{hs("清理记录", false, false)}</button>
                   </div>
                 </div>
                 <div className="upload-record-controls">
-                  <input value={hostUploadSearch} onChange={(event) => setHostUploadSearch(event.target.value)} placeholder="搜索文件名、学生、设备或路径" />
+                  <input value={hostUploadSearch} onChange={(event) => setHostUploadSearch(event.target.value)} placeholder={ht("搜索文件名、学生、设备或路径")} />
                   <select value={hostUploadStudentFilter} onChange={(event) => setHostUploadStudentFilter(event.target.value)}>
-                    <option value="all">全部学生</option>
+                    <option value="all">{hs("全部学生", false, false)}</option>
                     {students.map((student) => <option value={student.id} key={student.id}>{student.name}</option>)}
                   </select>
                   <select value={hostUploadDeviceFilter} onChange={(event) => setHostUploadDeviceFilter(event.target.value)}>
-                    <option value="all">全部设备</option>
+                    <option value="all">{hs("全部设备", false, false)}</option>
                     {(hostServiceStatus?.devices ?? []).map((device) => <option value={device.id} key={device.id}>{device.name}</option>)}
                   </select>
                   <select value={hostUploadDateFilter} onChange={(event) => setHostUploadDateFilter(event.target.value)}>
-                    <option value="all">全部时间</option><option value="today">今天</option><option value="7d">近 7 天</option><option value="30d">近 30 天</option>
+                    <option value="all">{hs("全部时间", false, false)}</option><option value="today">{hs("今天", false, false)}</option><option value="7d">{hs("近 7 天", false, false)}</option><option value="30d">{hs("近 30 天", false, false)}</option>
                   </select>
                   <select value={hostUploadStatusFilter} onChange={(event) => setHostUploadStatusFilter(event.target.value)}>
-                    <option value="all">全部状态</option><option value="pending_digest">待消化</option><option value="submitted">已提交消化</option>
-                    <option value="digesting">消化中</option><option value="processed">已处理完成</option><option value="failed">消化失败</option><option value="ignored">已忽略</option>
+                    <option value="all">{hs("全部状态", false, false)}</option><option value="pending_digest">{hs("待消化", false, false)}</option><option value="submitted">{hs("已提交消化", false, false)}</option>
+                    <option value="digesting">{hs("消化中", false, false)}</option><option value="processed">{hs("已处理完成", false, false)}</option><option value="failed">{hs("消化失败", false, false)}</option><option value="ignored">{hs("已忽略", false, false)}</option>
                   </select>
-                  <span>共 {filteredHostUploadRecords.length} 条</span>
+                  <span>{hs("共", false, true)}{filteredHostUploadRecords.length} {hs("条", true, false)}</span>
                 </div>
-                {filteredHostUploadRecords.length === 0 && <p className="muted-text">暂无上传记录。</p>}
+                {filteredHostUploadRecords.length === 0 && <p className="muted-text">{hs("暂无上传记录。", false, false)}</p>}
                 {filteredHostUploadRecords.length > 0 && <div className="upload-record-scroll">
                   {filteredHostUploadRecords.slice(0, 80).map((record) => <article className="upload-record-item" key={record.id}>
-                    <div><strong>{record.filename}</strong><span>{record.studentName || '未知学生'} · {record.deviceName || '未知设备'}</span>
-                      <small>{uploadStatusLabel(record.status)}</small>{record.path && <small>{record.path}</small>}</div>
+                    <div><strong>{record.filename}</strong><span>{record.studentName || ht("未知学生")} · {record.deviceName || ht("未知设备")}</span>
+                      <small>{ht(uploadStatusLabel(record.status))}</small>{record.path && <small>{record.path}</small>}</div>
                     <div className="upload-record-meta"><small>{record.uploadedAt ? new Date(record.uploadedAt).toLocaleString() : ''}</small>
-                      <button className="secondary compact" onClick={() => setUploadRecordStatus(record, 'submitted')}>提交消化</button>
-                      <button className="secondary compact" onClick={() => setUploadRecordStatus(record, 'processed')}>处理完成</button>
-                      <button className="secondary compact" onClick={() => setUploadRecordStatus(record, 'failed')}>标记失败</button>
-                      <button className="secondary compact" onClick={() => openHostUploadRecord(record)}>打开位置</button>
+                      <button className="secondary compact" onClick={() => setUploadRecordStatus(record, 'submitted')}>{hs("提交消化", false, false)}</button>
+                      <button className="secondary compact" onClick={() => setUploadRecordStatus(record, 'processed')}>{hs("处理完成", false, false)}</button>
+                      <button className="secondary compact" onClick={() => setUploadRecordStatus(record, 'failed')}>{hs("标记失败", false, false)}</button>
+                      <button className="secondary compact" onClick={() => openHostUploadRecord(record)}>{hs("打开位置", false, false)}</button>
                     </div>
                   </article>)}
                 </div>}
-                {filteredHostUploadRecords.length > 80 && <p className="muted-text">仅显示前 80 条，请用搜索缩小范围或导出 CSV 查看全部。</p>}
+                {filteredHostUploadRecords.length > 80 && <p className="muted-text">{hs("仅显示前 80 条，请用搜索缩小范围或导出 CSV 查看全部。", false, false)}</p>}
               </div>
             )}
             {isWindows && settingsSubmenu === 'connection' && (
               <div className="notice muted">
-                <strong>最近主机事件</strong>
-                {hostTimeline.length === 0 && <p>暂无事件。上传资料、备份恢复、重置 token 或提交消化后会记录在这里。</p>}
+                <strong>{hs("最近主机事件", false, false)}</strong>
+                {hostTimeline.length === 0 && <p>{hs("暂无事件。上传资料、备份恢复、重置 token 或提交消化后会记录在这里。", false, false)}</p>}
                 {hostTimeline.slice(0, 6).map((event) => (
                   <p key={event.id}>
-                    {event.at ? new Date(event.at).toLocaleString() : ''} · {event.title || event.type || '事件'}{event.studentName ? ` · ${event.studentName}` : ''}{event.detail ? ` · ${event.detail}` : ''}
+                    {event.at ? new Date(event.at).toLocaleString() : ''} · {event.title || event.type || ht("事件")}{event.studentName ? ` · ${event.studentName}` : ''}{event.detail ? ` · ${event.detail}` : ''}
                   </p>
                 ))}
               </div>
@@ -23861,8 +23643,8 @@ ${JSON.stringify(items, null, 2)}
               </button>
             </div>}
             {isWindows && settingsSubmenu === 'basic' && <section className="settings-update-section">
-              <div className="panel-heading"><div><h2>版本检查与更新</h2><p>检查 Windows 正式版下载信息；候选包不会被自动标记为正式发布。</p></div><button className="secondary" type="button" onClick={checkUpdate} disabled={checkingUpdate}><RefreshCw size={18} />{checkingUpdate ? '检查中' : '检查更新'}</button></div>
-              {updateInfo && <div className={updateInfo.hasUpdate ? 'notice' : 'notice muted'}>{updateInfo.hasUpdate ? `发现新版本 v${updateInfo.versionName || updateInfo.versionCode}` : updateInfo.message || '当前已是最新版本'}{updateInfo.notes && <p>{updateInfo.notes}</p>}{updateInfo.hasUpdate && <button className="primary inline-action" type="button" onClick={installUpdate}>下载新版</button>}</div>}
+              <div className="panel-heading"><div><h2>{hs("版本检查与更新", false, false)}</h2><p>{hs("检查 Windows 正式版下载信息；候选包不会被自动标记为正式发布。", false, false)}</p></div><button className="secondary" type="button" onClick={checkUpdate} disabled={checkingUpdate}><RefreshCw size={18} />{checkingUpdate ? ht("检查中") : ht("检查更新")}</button></div>
+              {updateInfo && <div className={updateInfo.hasUpdate ? 'notice' : 'notice muted'}>{updateInfo.hasUpdate ? hf("发现新版本 v{0}", [updateInfo.versionName || updateInfo.versionCode]) : ht(updateInfo.message) || ht("当前已是最新版本")}{updateInfo.notes && <p>{updateInfo.notes}</p>}{updateInfo.hasUpdate && <button className="primary inline-action" type="button" onClick={installUpdate}>{hs("下载新版", false, false)}</button>}</div>}
             </section>}
             </div>
             </div>
@@ -23874,11 +23656,11 @@ ${JSON.stringify(items, null, 2)}
           <section className="publishing-dialog project-publication-dialog" role="dialog" aria-modal="true" aria-labelledby="project-publication-title">
             <header>
               <div>
-                <span className="publishing-eyebrow">项目定向发布</span>
-                <h2 id="project-publication-title">选择接收节点</h2>
-                <p>这里只列出与当前项目学生已建立明确映射的协作节点；每个接收方会生成独立发布包。</p>
+                <span className="publishing-eyebrow">{hs("项目定向发布", false, false)}</span>
+                <h2 id="project-publication-title">{hs("选择接收节点", false, false)}</h2>
+                <p>{hs("这里只列出与当前项目学生已建立明确映射的协作节点；每个接收方会生成独立发布包。", false, false)}</p>
               </div>
-              <button className="icon-button" disabled={projectPublicationBusy} onClick={() => setProjectPublicationChooserOpen(false)} aria-label="关闭"><X size={20} /></button>
+              <button className="icon-button" disabled={projectPublicationBusy} onClick={() => setProjectPublicationChooserOpen(false)} aria-label={ht("关闭")}><X size={20} /></button>
             </header>
             <div className="project-publication-peer-list">
               {projectPublicationPeers.map((peer) => {
@@ -23895,16 +23677,16 @@ ${JSON.stringify(items, null, 2)}
                         : [...current, peer.peerNodeId])}
                     />
                     <span>
-                      <strong>协作节点 {peer.peerNodeId.slice(0, 16)}</strong>
-                      <small>项目学生：{localStudents.join('、') || '已映射学生'} · 对端学生 {peer.targetStudentIds?.length || 0} 名</small>
-                      <small>{peer.directReady ? '内置直传已就绪' : '将进入兼容传输队列'}</small>
+                      <strong>{hs("协作节点", false, true)}{peer.peerNodeId.slice(0, 16)}</strong>
+                      <small>{hs("项目学生：", false, true)}{localStudents.join('、') || ht("已映射学生")} {hs("· 对端学生", true, true)}{peer.targetStudentIds?.length || 0} {hs("名", true, false)}</small>
+                      <small>{peer.directReady ? ht("内置直传已就绪") : ht("将进入兼容传输队列")}</small>
                     </span>
                   </label>
                 );
               })}
             </div>
             <div className="actions compact-actions">
-              <button className="secondary" disabled={projectPublicationBusy} onClick={() => setProjectPublicationChooserOpen(false)}>取消</button>
+              <button className="secondary" disabled={projectPublicationBusy} onClick={() => setProjectPublicationChooserOpen(false)}>{hs("取消", false, false)}</button>
               <button
                 className="primary"
                 disabled={projectPublicationBusy || selectedProjectPublicationTargets.length === 0}
@@ -23913,7 +23695,7 @@ ${JSON.stringify(items, null, 2)}
                   setProjectPublicationChooserOpen(false);
                 }}
               >
-                <Share2 size={17} />{projectPublicationBusy ? '正在分别发布…' : `发布给已选 ${selectedProjectPublicationTargets.length} 个节点`}
+                <Share2 size={17} />{projectPublicationBusy ? ht("正在分别发布…") : hf("发布给已选 {0} 个节点", [selectedProjectPublicationTargets.length])}
               </button>
             </div>
           </section>
@@ -23924,15 +23706,15 @@ ${JSON.stringify(items, null, 2)}
           <section className="publishing-dialog" role="dialog" aria-modal="true" aria-labelledby="publishing-title">
             <header>
               <div>
-                <span className="publishing-eyebrow">教育内容智能出版</span>
+                <span className="publishing-eyebrow">{hs("教育内容智能出版", false, false)}</span>
                 <h2 id="publishing-title">{publishingState.source.title}</h2>
-                <p>来源已锁定到当前学生和文件哈希；生成文件不会修改原始档案。</p>
+                <p>{hs("来源已锁定到当前学生和文件哈希；生成文件不会修改原始档案。", false, false)}</p>
               </div>
-              <button className="icon-button" onClick={() => setPublishingState(null)} aria-label="关闭"><X size={20} /></button>
+              <button className="icon-button" onClick={() => setPublishingState(null)} aria-label={ht("关闭")}><X size={20} /></button>
             </header>
             <div className="publishing-layout">
               <div className="publishing-controls">
-                <div className="mini-heading"><strong>1. 选择模板</strong><span>普通用户只需选择一次并确认生成。</span></div>
+                <div className="mini-heading"><strong>{hs("1. 选择模板", false, false)}</strong><span>{hs("普通用户只需选择一次并确认生成。", false, false)}</span></div>
                 <div className="publishing-template-grid">
                   {(publishingState.templates || []).map((template) => (
                     <button
@@ -23949,84 +23731,80 @@ ${JSON.stringify(items, null, 2)}
                          setPublishingEditing(false);
                       }}
                     >
-                      <strong>{template.name}</strong><span>{template.description}</span>{template.locked && <small>当前版本未开放</small>}
+                      <strong>{template.name}</strong><span>{template.description}</span>{template.locked && <small>{hs("当前版本未开放", false, false)}</small>}
                     </button>
                   ))}
                 </div>
                 <div className="publishing-enhancement-panel">
-                  <div className="mini-heading"><strong>2. 内容生成方式</strong><span>默认忠实原文；只有需要重新提炼时才调用 Agent。</span></div>
+                  <div className="mini-heading"><strong>{hs("2. 内容生成方式", false, false)}</strong><span>{hs("默认忠实原文；只有需要重新提炼时才调用 Agent。", false, false)}</span></div>
                   <div className="publishing-options">
-                    <label>生成方式
-                      <select value={publishingContentMode} onChange={(event) => setPublishingContentMode(event.target.value as 'source' | 'agent')}>
-                        <option value="source">忠实原文（推荐）</option>
-                        <option value="agent">Agent 智能提炼</option>
+                    <label>{hs("生成方式", false, false)}<select value={publishingContentMode} onChange={(event) => setPublishingContentMode(event.target.value as 'source' | 'agent')}>
+                        <option value="source">{hs("忠实原文（推荐）", false, false)}</option>
+                        <option value="agent">{hs("Agent 智能提炼", false, false)}</option>
                       </select>
                     </label>
-                    {publishingContentMode === 'agent' && <label>提炼模板
-                      <select value={publishingPromptTemplateId} onChange={(event) => setPublishingPromptTemplateId(event.target.value)}>
+                    {publishingContentMode === 'agent' && <label>{hs("提炼模板", false, false)}<select value={publishingPromptTemplateId} onChange={(event) => setPublishingPromptTemplateId(event.target.value)}>
                         {(publishingState.enhancementTemplates?.[publishingTemplateId] || []).map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}
                       </select>
                     </label>}
                   </div>
                   {publishingContentMode === 'agent' && <button type="button" className="secondary" onClick={generateAgentPublishingDraft} disabled={publishingEnhancing}>
-                    <Sparkles size={17} />{publishingEnhancing ? '正在智能提炼…' : '生成 Agent 草稿'}
+                    <Sparkles size={17} />{publishingEnhancing ? ht("正在智能提炼…") : ht("生成 Agent 草稿")}
                   </button>}
-                  <small>Agent 采用证据优先摘编：展示文字和依据都必须逐字命中原文；不合格条目会先被剔除，安全内容不足时才整体回退。</small>
-                  {publishingContentMode === 'agent' && <div className="publishing-visual-legend" aria-label="智能提炼视觉语义">
-                    {(['metrics', 'timeline', 'strength', 'attention', 'action'] as const).map((kind) => <span data-kind={kind} key={kind}>{publicationSectionKindLabel(kind)}</span>)}
+                  <small>{hs("Agent 采用证据优先摘编：展示文字和依据都必须逐字命中原文；不合格条目会先被剔除，安全内容不足时才整体回退。", false, false)}</small>
+                  {publishingContentMode === 'agent' && <div className="publishing-visual-legend" aria-label={ht("智能提炼视觉语义")}>
+                    {(['metrics', 'timeline', 'strength', 'attention', 'action'] as const).map((kind) => <span data-kind={kind} key={kind}>{ht(publicationSectionKindLabel(kind))}</span>)}
                   </div>}
                 </div>
                 <div className="publishing-options">
-                  <label>输出格式
-                    <select value={publishingFormat} onChange={(event) => setPublishingFormat(event.target.value as PublishingFormat)}>
+                  <label>{hs("输出格式", false, false)}<select value={publishingFormat} onChange={(event) => setPublishingFormat(event.target.value as PublishingFormat)}>
                       {(publishingState.templates?.find((item) => item.id === publishingTemplateId)?.formats || ['pdf']).map((format) => (
-                        <option key={format} value={format}>{format === 'pdf' ? 'PDF 报告' : format === 'png' ? 'PNG 图片' : 'Markdown 原稿'}</option>
+                        <option key={format} value={format}>{format === 'pdf' ? ht("PDF 报告") : format === 'png' ? ht("PNG 图片") : ht("Markdown 原稿")}</option>
                       ))}
                     </select>
                   </label>
-                  <label>输出色彩
-                    <select value={publishingColorMode} onChange={(event) => setPublishingColorMode(event.target.value as 'color' | 'monochrome')}>
-                      <option value="color">彩色</option><option value="monochrome">黑白打印</option>
+                  <label>{hs("输出色彩", false, false)}<select value={publishingColorMode} onChange={(event) => setPublishingColorMode(event.target.value as 'color' | 'monochrome')}>
+                      <option value="color">{hs("彩色", false, false)}</option><option value="monochrome">{hs("黑白打印", false, false)}</option>
                     </select>
                   </label>
                 </div>
                 <button className="primary publishing-generate" onClick={generateEducationPublication} disabled={publishingBusy || !activePublishingDraft}>
-                  <Sparkles size={18} />{publishingBusy ? '正在生成…' : '生成并打开位置'}
+                  <Sparkles size={18} />{publishingBusy ? ht("正在生成…") : ht("生成并打开位置")}
                 </button>
-                {publishingMessage && <div className="notice muted">{publishingMessage}</div>}
+                {publishingMessage && <div className="notice muted">{ht(publishingMessage)}</div>}
               </div>
               <aside className={publishingColorMode === 'monochrome' ? 'publishing-preview monochrome' : 'publishing-preview'}>
                 <div className="publishing-preview-toolbar">
-                  <span>{publishingEditing ? '编辑出版草稿' : '输出内容预览'}</span>
+                  <span>{publishingEditing ? ht("编辑出版草稿") : ht("输出内容预览")}</span>
                   <div className="publishing-preview-tabs">
-                    <button type="button" className={!publishingEditing ? 'active' : ''} onClick={() => setPublishingEditing(false)}>预览</button>
-                    <button type="button" className={publishingEditing ? 'active' : ''} onClick={() => setPublishingEditing(true)}>编辑</button>
+                    <button type="button" className={!publishingEditing ? 'active' : ''} onClick={() => setPublishingEditing(false)}>{hs("预览", false, false)}</button>
+                    <button type="button" className={publishingEditing ? 'active' : ''} onClick={() => setPublishingEditing(true)}>{hs("编辑", false, false)}</button>
                   </div>
                 </div>
-                {!activePublishingDraft && <div className="empty-state">正在准备出版草稿…</div>}
+                {!activePublishingDraft && <div className="empty-state">{hs("正在准备出版草稿…", false, false)}</div>}
                 {activePublishingDraft && publishingEditing && (
                   <div className="publishing-editor">
-                    <label>标题<input value={activePublishingDraft.title} onChange={(event) => updatePublishingDraft((draft) => ({ ...draft, title: event.target.value }))} /></label>
-                    <label>副标题<input value={activePublishingDraft.subtitle} onChange={(event) => updatePublishingDraft((draft) => ({ ...draft, subtitle: event.target.value }))} /></label>
+                    <label>{hs("标题", false, false)}<input value={activePublishingDraft.title} onChange={(event) => updatePublishingDraft((draft) => ({ ...draft, title: event.target.value }))} /></label>
+                    <label>{hs("副标题", false, false)}<input value={activePublishingDraft.subtitle} onChange={(event) => updatePublishingDraft((draft) => ({ ...draft, subtitle: event.target.value }))} /></label>
                     {activePublishingDraft.mode === 'document' ? (
-                      <label>报告正文<textarea className="publishing-document-editor" value={activePublishingDraft.markdown} onChange={(event) => updatePublishingDraft((draft) => ({ ...draft, markdown: event.target.value }))} /></label>
+                      <label>{hs("报告正文", false, false)}<textarea className="publishing-document-editor" value={activePublishingDraft.markdown} onChange={(event) => updatePublishingDraft((draft) => ({ ...draft, markdown: event.target.value }))} /></label>
                     ) : (
                       <div className="publishing-section-editors">
                         {activePublishingDraft.sections.map((section) => (
                           <section key={section.id}>
-                            <input className="publishing-section-label" value={section.label} aria-label="分区标题" onChange={(event) => updatePublishingDraft((draft) => ({ ...draft, sections: draft.sections.map((item) => item.id === section.id ? { ...item, label: event.target.value } : item) }))} />
+                            <input className="publishing-section-label" value={section.label} aria-label={ht("分区标题")} onChange={(event) => updatePublishingDraft((draft) => ({ ...draft, sections: draft.sections.map((item) => item.id === section.id ? { ...item, label: event.target.value } : item) }))} />
                             {section.items.map((item) => (
                               <div className="publishing-item-editor" key={item.id}>
-                                <textarea value={item.text} aria-label={`${section.label}内容`} onChange={(event) => updatePublishingDraftItem(section.id, item.id, event.target.value)} />
-                                <button type="button" className="icon-button" onClick={() => deletePublishingDraftItem(section.id, item.id)} aria-label="删除这条内容"><Trash2 size={16} /></button>
+                                <textarea value={item.text} aria-label={hf("{0}内容", [section.label])} onChange={(event) => updatePublishingDraftItem(section.id, item.id, event.target.value)} />
+                                <button type="button" className="icon-button" onClick={() => deletePublishingDraftItem(section.id, item.id)} aria-label={ht("删除这条内容")}><Trash2 size={16} /></button>
                               </div>
                             ))}
-                            <button type="button" className="secondary compact" onClick={() => addPublishingDraftItem(section.id)}>添加一条</button>
+                            <button type="button" className="secondary compact" onClick={() => addPublishingDraftItem(section.id)}>{hs("添加一条", false, false)}</button>
                           </section>
                         ))}
                       </div>
                     )}
-                    <div className="publishing-editor-actions"><button type="button" className="secondary" onClick={resetPublishingDraft}><RefreshCw size={16} />恢复自动草稿</button><small>修改只作用于本次输出，不会改动原始报告。</small></div>
+                    <div className="publishing-editor-actions"><button type="button" className="secondary" onClick={resetPublishingDraft}><RefreshCw size={16} />{hs("恢复自动草稿", false, false)}</button><small>{hs("修改只作用于本次输出，不会改动原始报告。", false, false)}</small></div>
                   </div>
                 )}
                 {activePublishingDraft && !publishingEditing && (
@@ -24039,27 +23817,27 @@ ${JSON.stringify(items, null, 2)}
                       <div className="publishing-structured-preview">
                         {activePublishingDraft.sections.map((section) => (
                           <article data-kind={section.kind || 'narrative'} key={section.id}>
-                            <header><span>{publicationSectionKindLabel(section.kind)}</span><h4>{section.label}</h4></header>
+                            <header><span>{ht(publicationSectionKindLabel(section.kind))}</span><h4>{section.label}</h4></header>
                             <ul>{section.items.map((item) => <li className={item.emphasis === 'highlight' ? 'highlight' : ''} key={item.id}>{item.text}</li>)}</ul>
                           </article>
                         ))}
                       </div>
                     )}
-                    {activePublishingDraft.mode !== 'document' && <small className={activePublishingDraft.validation?.valid ? 'publishing-grounding ok' : 'publishing-grounding'}>自动要点来源匹配：{activePublishingDraft.validation?.grounded || 0}/{activePublishingDraft.validation?.total || 0}{activePublishingDraft.edited ? ' · 已含人工编辑' : ''}</small>}
+                    {activePublishingDraft.mode !== 'document' && <small className={activePublishingDraft.validation?.valid ? 'publishing-grounding ok' : 'publishing-grounding'}>{hs("自动要点来源匹配：", false, true)}{activePublishingDraft.validation?.grounded || 0}/{activePublishingDraft.validation?.total || 0}{activePublishingDraft.edited ? ht(" · 已含人工编辑") : ''}</small>}
                   </div>
                 )}
               </aside>
             </div>
             <details className="publishing-records">
-              <summary>最近生成记录（{publishingState.records?.length || 0}）</summary>
+              <summary>{hs("最近生成记录（", false, true)}{publishingState.records?.length || 0}）</summary>
               <div className="publishing-record-list">
                 {(publishingState.records || []).map((record) => (
                   <article key={record.id}>
-                    <div><strong>{record.sourceTitle} · {record.templateName}</strong><small>{record.format.toUpperCase()} · {new Date(record.generatedAt).toLocaleString('zh-CN')}</small>{record.sourceChanged && <em>来源已更新，建议重新生成</em>}</div>
-                    <div className="actions"><button className="secondary compact" onClick={() => openPublicationRecord(record.id)}>打开</button><button className="secondary compact" onClick={() => regeneratePublicationRecord(record.id)}>重新生成</button><button className="danger compact" onClick={() => deletePublicationRecord(record.id)}>删除</button></div>
+                    <div><strong>{record.sourceTitle} · {record.templateName}</strong><small>{record.format.toUpperCase()} · {new Date(record.generatedAt).toLocaleString('zh-CN')}</small>{record.sourceChanged && <em>{hs("来源已更新，建议重新生成", false, false)}</em>}</div>
+                    <div className="actions"><button className="secondary compact" onClick={() => openPublicationRecord(record.id)}>{hs("打开", false, false)}</button><button className="secondary compact" onClick={() => regeneratePublicationRecord(record.id)}>{hs("重新生成", false, false)}</button><button className="danger compact" onClick={() => deletePublicationRecord(record.id)}>{hs("删除", false, false)}</button></div>
                   </article>
                 ))}
-                {!publishingState.records?.length && <div className="empty-state">暂无生成记录。</div>}
+                {!publishingState.records?.length && <div className="empty-state">{hs("暂无生成记录。", false, false)}</div>}
               </div>
             </details>
           </section>
@@ -24070,10 +23848,10 @@ ${JSON.stringify(items, null, 2)}
           <div className="clipboard-toast-icon">{clipboardNotice.ok ? <CheckCircle2 size={21} /> : <AlertTriangle size={21} />}</div>
           <div className="clipboard-toast-copy">
             <strong>{clipboardNotice.title}</strong>
-            <span>{clipboardNotice.detail}</span>
-            {clipboardNotice.preview && <small>内容预览：{clipboardNotice.preview}{clipboardNotice.preview.length >= 140 ? '…' : ''}</small>}
+            <span>{ht(clipboardNotice.detail)}</span>
+            {clipboardNotice.preview && <small>{hs("内容预览：", false, true)}{clipboardNotice.preview}{clipboardNotice.preview.length >= 140 ? '…' : ''}</small>}
           </div>
-          <button className="icon-button" onClick={() => setClipboardNotice(null)} aria-label="关闭复制提示" title="关闭"><X size={17} /></button>
+          <button className="icon-button" onClick={() => setClipboardNotice(null)} aria-label={ht("关闭复制提示")} title={ht("关闭")}><X size={17} /></button>
         </aside>
       )}
     </main>
@@ -24081,12 +23859,13 @@ ${JSON.stringify(items, null, 2)}
 }
 
 function InfoPanel({ icon, title, value, onClick, actionLabel = '查看' }: { icon: React.ReactNode; title: string; value: string; onClick?: () => void; actionLabel?: string }) {
+  useHostUiLocale();
   const content = (
     <>
       <div className="info-icon">{icon}</div>
       <span>{title}</span>
       <strong>{value}</strong>
-      {onClick && <small className="info-panel-action-label">{actionLabel}<ChevronRight size={15} /></small>}
+      {onClick && <small className="info-panel-action-label">{ht(actionLabel)}<ChevronRight size={15} /></small>}
     </>
   );
   if (onClick) return <button type="button" className="info-panel info-panel-action" onClick={onClick}>{content}</button>;
@@ -24143,6 +23922,7 @@ function calculateAssetRecentTrend(assets: AssetRecord[], now = new Date()): Ass
 }
 
 function AssetTrendChart({ trend }: { trend?: AssetRecentTrend }) {
+  useHostUiLocale();
   const days = trend?.days?.length ? trend.days : [];
   const width = 700;
   const height = 210;
@@ -24159,17 +23939,17 @@ function AssetTrendChart({ trend }: { trend?: AssetRecentTrend }) {
     <section className="asset-trend-panel" aria-labelledby="asset-trend-title">
       <div className="asset-trend-heading">
         <div>
-          <strong id="asset-trend-title">最近 7 天资产变化</strong>
-          <span>按文件首次登记和引用首次建立的本地日期统计</span>
+          <strong id="asset-trend-title">{hs("最近 7 天资产变化", false, false)}</strong>
+          <span>{hs("按文件首次登记和引用首次建立的本地日期统计", false, false)}</span>
         </div>
-        <div className="asset-trend-totals" aria-label="最近七天合计">
-          <span className="asset-trend-added">新增资产 <b>{trend?.addedTotal ?? 0}</b></span>
-          <span className="asset-trend-references">新增引用 <b>{trend?.referenceTotal ?? 0}</b></span>
+        <div className="asset-trend-totals" aria-label={ht("最近七天合计")}>
+          <span className="asset-trend-added">{hs("新增资产", false, false)}<b>{trend?.addedTotal ?? 0}</b></span>
+          <span className="asset-trend-references">{hs("新增引用", false, false)}<b>{trend?.referenceTotal ?? 0}</b></span>
         </div>
       </div>
       {days.length > 0 ? (
         <div className="asset-trend-chart-wrap">
-          <svg className="asset-trend-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="最近7天新增资产和新增引用次数曲线图">
+          <svg className="asset-trend-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={ht("最近7天新增资产和新增引用次数曲线图")}>
             {yTicks.map((tick) => (
               <g key={`tick-${tick}`}>
                 <line className="asset-trend-gridline" x1={padding.left} x2={width - padding.right} y1={yFor(tick)} y2={yFor(tick)} />
@@ -24179,21 +23959,21 @@ function AssetTrendChart({ trend }: { trend?: AssetRecentTrend }) {
             <polyline className="asset-trend-line asset-trend-line-added" points={pointsFor('added')} />
             <polyline className="asset-trend-line asset-trend-line-references" points={pointsFor('references')} />
             {days.map((day, index) => (
-              <g className="asset-trend-day" key={day.date} tabIndex={0} aria-label={`${day.date}，新增资产 ${day.added}，新增引用 ${day.references}`}>
+              <g className="asset-trend-day" key={day.date} tabIndex={0} aria-label={hf("{0}，新增资产 {1}，新增引用 {2}", [day.date, day.added, day.references])}>
                 <line className="asset-trend-hover-line" x1={xFor(index)} x2={xFor(index)} y1={padding.top} y2={padding.top + chartHeight} />
                 <circle className="asset-trend-point asset-trend-point-added" cx={xFor(index)} cy={yFor(day.added)} r="5" />
                 <circle className="asset-trend-point asset-trend-point-references" cx={xFor(index)} cy={yFor(day.references)} r="5" />
-                <text className="asset-trend-x-label" x={xFor(index)} y={height - 12} textAnchor="middle">{day.label}</text>
-                <title>{`${day.date}\n新增资产：${day.added}\n新增引用：${day.references}`}</title>
+                <text className="asset-trend-x-label" x={xFor(index)} y={height - 12} textAnchor="middle">{ht(day.label)}</text>
+                <title>{hf("{0}\n新增资产：{1}\n新增引用：{2}", [day.date, day.added, day.references])}</title>
               </g>
             ))}
           </svg>
         </div>
       ) : (
-        <div className="empty-state">刷新资产索引后显示最近 7 天统计。</div>
+        <div className="empty-state">{hs("刷新资产索引后显示最近 7 天统计。", false, false)}</div>
       )}
       {Boolean((trend?.undatedAssets ?? 0) + (trend?.undatedReferences ?? 0)) && (
-        <small className="asset-trend-note">历史记录中有 {trend?.undatedAssets ?? 0} 个资产、{trend?.undatedReferences ?? 0} 条引用缺少日期，未计入曲线。</small>
+        <small className="asset-trend-note">{hs("历史记录中有", false, true)}{trend?.undatedAssets ?? 0} {hs("个资产、", true, true)}{trend?.undatedReferences ?? 0} {hs("条引用缺少日期，未计入曲线。", true, false)}</small>
       )}
     </section>
   );
@@ -24202,7 +23982,7 @@ function AssetTrendChart({ trend }: { trend?: AssetRecentTrend }) {
 function AgentToolCompactSelector({
   value,
   onChange,
-  label = 'Agent 工具',
+  label = ht('Agent 工具'),
   disabled = false,
 }: {
   value: AgentToolId;
@@ -24210,6 +23990,7 @@ function AgentToolCompactSelector({
   label?: string;
   disabled?: boolean;
 }) {
+  useHostUiLocale();
   const tool = getAgentToolProfile(value);
   const legacy = legacyAgentToolIds.has(value);
   return (
@@ -24217,7 +23998,7 @@ function AgentToolCompactSelector({
       <label>
         <span>{label}</span>
         <select value={value} onChange={(event) => onChange(event.target.value as AgentToolId)} disabled={disabled}>
-          {legacy && <option value={value}>{tool.name}（旧配置，已停止适配）</option>}
+          {legacy && <option value={value}>{ht(tool.name)}{hs("（旧配置，已停止适配）", true, false)}</option>}
           {agentToolOptions.map((item) => (
             <option value={item.id} key={item.id}>{item.name}</option>
           ))}
@@ -24226,11 +24007,11 @@ function AgentToolCompactSelector({
       <div className="tool-chip-row">
         <span>{tool.category}</span>
         <span>{tool.openMode}</span>
-        <span>{tool.supportsLocalFiles ? '本机目录' : '粘贴/网页'}</span>
-        <span>{tool.supportsProjectRules ? `规则：${tool.ruleFiles[0]}` : '无项目规则'}</span>
-        <span>{tool.supportsScheduledTask ? '支持定时' : '手动执行'}</span>
+        <span>{tool.supportsLocalFiles ? ht("本机目录") : ht("粘贴/网页")}</span>
+        <span>{tool.supportsProjectRules ? hf("规则：{0}", [tool.ruleFiles[0]]) : ht("无项目规则")}</span>
+        <span>{tool.supportsScheduledTask ? ht("支持定时") : ht("手动执行")}</span>
       </div>
-      {legacy && <small className="muted">原工具已停止适配，旧记录仍可查看；请重新选择受支持的 Agent。</small>}
+      {legacy && <small className="muted">{hs("原工具已停止适配，旧记录仍可查看；请重新选择受支持的 Agent。", false, false)}</small>}
     </div>
   );
 }
@@ -24244,9 +24025,10 @@ function StudentToolSelector({
   onChange: (value: AgentToolId) => void;
   disabled?: boolean;
 }) {
+  useHostUiLocale();
   return (
     <div className="student-tool-switch">
-      <AgentToolCompactSelector value={value} onChange={onChange} label="当前 Agent 工具" disabled={disabled} />
+      <AgentToolCompactSelector value={value} onChange={onChange} label={ht("当前 Agent 工具")} disabled={disabled} />
     </div>
   );
 }
@@ -24501,6 +24283,7 @@ function LegacyMarkdownView({ content, onMermaidNodeClick }: { content: string; 
 }
 
 function MermaidBlock({ source, onNodeClick }: { source: string; onNodeClick?: (nodeId: string) => boolean | void }) {
+  useHostUiLocale();
   const renderId = useMemo(() => `mermaid-${Math.random().toString(36).slice(2)}`, []);
   const [result, setResult] = useState<{ loading: boolean; svg: string; error: string }>({
     loading: true,
@@ -24556,7 +24339,7 @@ function MermaidBlock({ source, onNodeClick }: { source: string; onNodeClick?: (
   if (result.loading) {
     return (
       <div className="md-mermaid">
-        <div className="md-mermaid-status">正在渲染关系图...</div>
+        <div className="md-mermaid-status">{hs("正在渲染关系图...", false, false)}</div>
       </div>
     );
   }
@@ -24564,7 +24347,7 @@ function MermaidBlock({ source, onNodeClick }: { source: string; onNodeClick?: (
   if (result.error || !result.svg) {
     return (
       <div className="md-mermaid md-mermaid-failed">
-        <div className="md-mermaid-status">Mermaid 图渲染失败，已回退显示源码。</div>
+        <div className="md-mermaid-status">{hs("Mermaid 图渲染失败，已回退显示源码。", false, false)}</div>
         {result.error ? <small>{result.error}</small> : null}
         <pre className="md-code">{source}</pre>
       </div>
@@ -24653,12 +24436,12 @@ function MermaidBlock({ source, onNodeClick }: { source: string; onNodeClick?: (
   return (
     <div className="md-mermaid">
       <div className="md-mermaid-toolbar">
-        <span>关系图视图：{Math.round(scale * 100)}%</span>
-        <button type="button" onClick={() => zoomGraph(-0.12)}>缩小</button>
-        <button type="button" onClick={() => zoomGraph(0.12)}>放大</button>
-        <button type="button" onClick={resetGraphView}>重置</button>
-        <button type="button" onClick={exportSvg}>导出 SVG</button>
-        <button type="button" onClick={exportPng}>导出 PNG</button>
+        <span>{hs("关系图视图：", false, true)}{Math.round(scale * 100)}%</span>
+        <button type="button" onClick={() => zoomGraph(-0.12)}>{hs("缩小", false, false)}</button>
+        <button type="button" onClick={() => zoomGraph(0.12)}>{hs("放大", false, false)}</button>
+        <button type="button" onClick={resetGraphView}>{hs("重置", false, false)}</button>
+        <button type="button" onClick={exportSvg}>{hs("导出 SVG", false, false)}</button>
+        <button type="button" onClick={exportPng}>{hs("导出 PNG", false, false)}</button>
       </div>
       <div
         className={dragState ? 'md-mermaid-viewport dragging' : 'md-mermaid-viewport'}
@@ -24694,4 +24477,7 @@ for (const eventName of ['pointerdown', 'keydown', 'wheel'] as const) {
   window.addEventListener(eventName, noteNativeActivity, { passive: true });
 }
 
-createRoot(document.getElementById('root')!).render(<App />);
+void hostUiReady().then(() => {
+  setHostUiLocale(loadLanguage(), /Windows NT|Electron\//.test(navigator.userAgent));
+  createRoot(document.getElementById('root')!).render(<App />);
+});

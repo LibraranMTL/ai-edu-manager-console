@@ -1,3 +1,4 @@
+import { ht, hf, hs, useHostUiLocale } from './host-ui-locale';
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Archive, BookOpen, Bot, CheckCircle2, FileText, FolderOpen, HardDrive, Lightbulb,
@@ -202,6 +203,7 @@ const resultLabel: Record<string, string> = {
 };
 
 export function ProjectMaterialsPanel({ project }: { project: ProjectRef }) {
+  useHostUiLocale();
   const [storageMode, setStorageMode] = useState(project.materialStorageMode || 'legacy');
   const [activeTab, setActiveTab] = useState<TabId>('materials');
   const [search, setSearch] = useState('');
@@ -534,7 +536,7 @@ export function ProjectMaterialsPanel({ project }: { project: ProjectRef }) {
   async function configureOrganization(enabled: boolean) {
     const api = bridge();
     if (!api?.configureProjectMaterialOrganization || busy) return;
-    if (enabled && !window.confirm('启用后，主机可在扫描或接收新资料后自动移动“收件箱”中的安全单文件。\n\n人工分类始终优先；代码、CAD、网页资源、关联附件和同名冲突保持原位；每次操作均可查看回执并在条件允许时撤销。\n\n确认一次授权此项目吗？')) return;
+    if (enabled && !window.confirm(ht("启用后，主机可在扫描或接收新资料后自动移动“收件箱”中的安全单文件。\n\n人工分类始终优先；代码、CAD、网页资源、关联附件和同名冲突保持原位；每次操作均可查看回执并在条件允许时撤销。\n\n确认一次授权此项目吗？"))) return;
     setBusy(true);
     try {
       const response = parseResponse<{ ok: boolean; message?: string }>(await api.configureProjectMaterialOrganization(project.id,
@@ -551,7 +553,7 @@ export function ProjectMaterialsPanel({ project }: { project: ProjectRef }) {
   async function configureProcessingPaused(processingPaused: boolean) {
     const api = bridge();
     if (!api?.configureProjectMaterialOrganization || busy) return;
-    if (processingPaused && !window.confirm('暂停后，此项目不会再自动分类、采用或启动 Agent 消化任务。\n\n已经运行或等待回执的任务不会强制中断，以免产生重复结果；手工查看、分类和投递仍可使用。\n\n确认暂停此项目的资料处理吗？')) return;
+    if (processingPaused && !window.confirm(ht("暂停后，此项目不会再自动分类、采用或启动 Agent 消化任务。\n\n已经运行或等待回执的任务不会强制中断，以免产生重复结果；手工查看、分类和投递仍可使用。\n\n确认暂停此项目的资料处理吗？"))) return;
     setBusy(true);
     try {
       const automation = automationOverview.automation;
@@ -606,7 +608,7 @@ export function ProjectMaterialsPanel({ project }: { project: ProjectRef }) {
   async function undoOrganization(operation: OrganizationOperation) {
     const api = bridge();
     if (!api?.undoProjectMaterialOrganization || busy) return;
-    if (!window.confirm('撤销只会恢复仍为同一版本、分类未继续修改且原位置空闲的文件；不会覆盖新文件。继续吗？')) return;
+    if (!window.confirm(ht("撤销只会恢复仍为同一版本、分类未继续修改且原位置空闲的文件；不会覆盖新文件。继续吗？"))) return;
     setBusy(true);
     try {
       const response = parseResponse<{ ok: boolean; message?: string }>(await api.undoProjectMaterialOrganization(project.id,
@@ -627,7 +629,7 @@ export function ProjectMaterialsPanel({ project }: { project: ProjectRef }) {
       if (!inspection.ok) throw new Error(inspection.message || '临时残件检查失败。');
       if (!inspection.candidates.length) { setMessage('没有发现超过24小时的已知临时残件；原文和受保护版本未扫描为清理对象。'); return; }
       const size = inspection.candidates.reduce((sum, item) => sum + item.size, 0);
-      if (!window.confirm(`发现 ${inspection.candidates.length} 个超过24小时的已知临时残件（${fileSize(size)}）。\n\n只清理本次列出的上传/快照 .partial 文件；原文、固定版本和迁移备份不会删除。继续吗？`)) return;
+      if (!window.confirm(hf("发现 {0} 个超过24小时的已知临时残件（{1}）。\n\n只清理本次列出的上传/快照 .partial 文件；原文、固定版本和迁移备份不会删除。继续吗？", [inspection.candidates.length, fileSize(size)]))) return;
       const response = parseResponse<{ ok: boolean; message?: string }>(await api.cleanupProjectMaterialCapacity(project.id,
         JSON.stringify({ candidateIds: inspection.candidates.map((item) => item.candidateId),
           idempotencyKey: requestId('capacity-cleanup') })));
@@ -658,7 +660,7 @@ export function ProjectMaterialsPanel({ project }: { project: ProjectRef }) {
     const itemIds = migrationPreview.items.filter((item) => !item.code
       && ['associate', 'migrate', 'associate_existing'].includes(item.action)).slice(0, 100).map((item) => item.itemId);
     if (!itemIds.length) { setMessage('本次预览没有可安全执行的条目；保留原位项需要先处理原因。'); return; }
-    if (!window.confirm(`将逐项处理 ${itemIds.length} 份资料。\n\n工作空间现有文件只登记；旧目录普通文件先复制、校验并保留迁移备份，再切换登记。外部修改、附件依赖和同名冲突均保留原位。继续吗？`)) return;
+    if (!window.confirm(hf("将逐项处理 {0} 份资料。\n\n工作空间现有文件只登记；旧目录普通文件先复制、校验并保留迁移备份，再切换登记。外部修改、附件依赖和同名冲突均保留原位。继续吗？", [itemIds.length]))) return;
     setBusy(true);
     try {
       const response = parseResponse<{ ok: boolean; message?: string; migrationState?: string }>(
@@ -694,7 +696,7 @@ export function ProjectMaterialsPanel({ project }: { project: ProjectRef }) {
   async function rollbackMigration(operation: MigrationOperation) {
     const api = bridge();
     if (!api?.rollbackProjectMaterialMigration || busy) return;
-    if (!window.confirm('只回滚迁移后未被编辑、登记未继续变化且旧位置空闲的文件；任何冲突都会保留现状。迁移备份不会自动删除。继续吗？')) return;
+    if (!window.confirm(ht("只回滚迁移后未被编辑、登记未继续变化且旧位置空闲的文件；任何冲突都会保留现状。迁移备份不会自动删除。继续吗？"))) return;
     setBusy(true);
     try {
       const response = parseResponse<{ ok: boolean; message?: string }>(await api.rollbackProjectMaterialMigration(
@@ -717,7 +719,7 @@ export function ProjectMaterialsPanel({ project }: { project: ProjectRef }) {
       if (!inspection.ok) throw new Error(inspection.message || '迁移备份检查失败。');
       if (!inspection.candidates.length) { setMessage(inspection.message || '当前没有可安全清理的迁移备份。'); return; }
       const selected = inspection.candidates.slice(0, 100);
-      if (!window.confirm(`找到 ${selected.length} 份重复迁移备份（${fileSize(selected.reduce((sum, item) => sum + item.size, 0))}）。\n\n只清理已安全回滚，或已有同版本只读快照的副本；执行前会逐份重新校验。继续吗？`)) return;
+      if (!window.confirm(hf("找到 {0} 份重复迁移备份（{1}）。\n\n只清理已安全回滚，或已有同版本只读快照的副本；执行前会逐份重新校验。继续吗？", [selected.length, fileSize(selected.reduce((sum, item) => sum + item.size, 0))]))) return;
       const response = parseResponse<{ ok: boolean; message?: string }>(
         await api.cleanupProjectMaterialMigrationBackups(project.id, JSON.stringify({
           candidateIds: selected.map((item) => item.candidateId), idempotencyKey: requestId('migration-backup-cleanup'),
@@ -737,24 +739,24 @@ export function ProjectMaterialsPanel({ project }: { project: ProjectRef }) {
   ];
 
   if (storageMode !== 'workspace-v1') return (
-    <section className="pm-shell pm-legacy" aria-label="统一项目资料" data-project-report-materials tabIndex={-1}>
+    <section className="pm-shell pm-legacy" aria-label={ht("统一项目资料")} data-project-report-materials tabIndex={-1}>
       <ShieldCheck size={22} />
-      <div className="pm-migration-intro"><strong>统一资料视图将在受控迁移后启用</strong>
-        <p>当前项目仍沿用旧资料模式。先做只读预览，再逐项复制、核验和切换；不能安全处理的文件保留原位。</p>
+      <div className="pm-migration-intro"><strong>{hs("统一资料视图将在受控迁移后启用", false, false)}</strong>
+        <p>{hs("当前项目仍沿用旧资料模式。先做只读预览，再逐项复制、核验和切换；不能安全处理的文件保留原位。", false, false)}</p>
         <button type="button" className="primary compact" onClick={() => void previewMigration()} disabled={busy || project.status === 'sealed'}>
-          <HardDrive size={15} />{busy ? '正在核验…' : '预览历史资料迁移'}</button>
-        {migrationPreview && <section className="pm-migration-preview"><strong>预览结果</strong>
-          <span>工作空间原位登记 {migrationPreview.counts.workspace} · 可迁移 {migrationPreview.counts.migratable} · 保留原位 {migrationPreview.counts.preserved} · 冲突 {migrationPreview.counts.conflicts}</span>
-          {migrationPreview.truncated && <small>项目文件超过单次预览上限；本轮只处理已核验部分，完成后须继续预览。</small>}
+          <HardDrive size={15} />{busy ? ht("正在核验…") : ht("预览历史资料迁移")}</button>
+        {migrationPreview && <section className="pm-migration-preview"><strong>{hs("预览结果", false, false)}</strong>
+          <span>{hs("工作空间原位登记", false, true)}{migrationPreview.counts.workspace} {hs("· 可迁移", true, true)}{migrationPreview.counts.migratable} {hs("· 保留原位", true, true)}{migrationPreview.counts.preserved} {hs("· 冲突", true, true)}{migrationPreview.counts.conflicts}</span>
+          {migrationPreview.truncated && <small>{hs("项目文件超过单次预览上限；本轮只处理已核验部分，完成后须继续预览。", false, false)}</small>}
           {migrationPreview.items.filter((item) => item.code).slice(0, 6).map((item) => <small key={item.itemId}>{item.title}：{item.reason || item.code}</small>)}
-          <button type="button" className="primary compact" onClick={() => void executeMigration()} disabled={busy}>执行本批安全项</button>
+          <button type="button" className="primary compact" onClick={() => void executeMigration()} disabled={busy}>{hs("执行本批安全项", false, false)}</button>
         </section>}
         {migration.operations.slice(0, 2).map((operation) => <section className="pm-migration-receipt" key={operation.operationId}>
-          <strong>{operation.status === 'succeeded' ? '迁移完成' : operation.status === 'partial' ? '部分统一' : '需要核对'}</strong>
-          <span>成功 {operation.counts.succeeded}/{operation.counts.total} · 异常 {operation.counts.failed + operation.counts.attention}</span>
-          {operation.counts.retryable > 0 && <button type="button" className="secondary compact" onClick={() => void retryMigration(operation)} disabled={busy}>重试可恢复项</button>}
+          <strong>{operation.status === 'succeeded' ? ht("迁移完成") : operation.status === 'partial' ? ht("部分统一") : ht("需要核对")}</strong>
+          <span>{hs("成功", false, true)}{operation.counts.succeeded}/{operation.counts.total} {hs("· 异常", true, true)}{operation.counts.failed + operation.counts.attention}</span>
+          {operation.counts.retryable > 0 && <button type="button" className="secondary compact" onClick={() => void retryMigration(operation)} disabled={busy}>{hs("重试可恢复项", false, false)}</button>}
         </section>)}
-        {message && <div className="pm-message" role="status">{message}</div>}
+        {message && <div className="pm-message" role="status">{ht(message)}</div>}
       </div>
     </section>
   );
@@ -763,215 +765,211 @@ export function ProjectMaterialsPanel({ project }: { project: ProjectRef }) {
     <section className="pm-shell" aria-labelledby="project-materials-heading" data-project-report-materials tabIndex={-1}>
       <header className="pm-heading">
         <div>
-          <span className="pm-eyebrow"><ShieldCheck size={15} />统一原件 · 多视角浏览</span>
-          <h3 id="project-materials-heading">项目资料中心</h3>
-          <p>同一份原件按工作空间分类、知识来源和贡献证据分别浏览；人工分类只写元数据，自动物理整理须按项目一次授权。</p>
+          <span className="pm-eyebrow"><ShieldCheck size={15} />{hs("统一原件 · 多视角浏览", false, false)}</span>
+          <h3 id="project-materials-heading">{hs("项目资料中心", false, false)}</h3>
+          <p>{hs("同一份原件按工作空间分类、知识来源和贡献证据分别浏览；人工分类只写元数据，自动物理整理须按项目一次授权。", false, false)}</p>
         </div>
         <button type="button" className="secondary compact" onClick={() => void load()} disabled={loading || busy}>
-          <RefreshCw size={16} />刷新
-        </button>
+          <RefreshCw size={16} />{hs("刷新", false, false)}</button>
         <button type="button" className="secondary compact" onClick={() => void generateSuggestions()} disabled={loading || busy || project.status === 'sealed'}>
-          <Bot size={16} />自动建议
-        </button>
+          <Bot size={16} />{hs("自动建议", false, false)}</button>
       </header>
 
       <section className={`pm-automation-overview ${automationOverview.automation.processingPaused ? 'paused' : ''}`}
-        aria-label="项目资料自动处理概况">
+        aria-label={ht("项目资料自动处理概况")}>
         <div className="pm-overview-copy">
-          <span className="pm-eyebrow"><Bot size={15} />只审异常</span>
-          <strong>{automationOverview.businessMaterialCount} 个资料位置 · {automationOverview.uniqueContentCount} 种内容</strong>
+          <span className="pm-eyebrow"><Bot size={15} />{hs("只审异常", false, false)}</span>
+          <strong>{automationOverview.businessMaterialCount} {hs("个资料位置 ·", true, true)}{automationOverview.uniqueContentCount} {hs("种内容", true, false)}</strong>
           <p>{automationOverview.systemGeneratedCount > 0
-            ? `${automationOverview.systemGeneratedCount} 个系统文件已从业务资料和迁移异常中排除。`
-            : '系统文件不会进入业务资料、知识来源或待确认列表。'}</p>
+            ? hf("{0} 个系统文件已从业务资料和迁移异常中排除。", [automationOverview.systemGeneratedCount])
+            : ht("系统文件不会进入业务资料、知识来源或待确认列表。")}</p>
         </div>
         <div className="pm-overview-stats">
-          <span><b>{automationOverview.acceptedCount}</b>已采用</span>
-          <span><b>{automationOverview.processing}</b>后台处理中</span>
-          <span className={automationOverview.needsConfirmation ? 'attention' : ''}><b>{automationOverview.needsConfirmation}</b>需要你确认</span>
-          <span className={automationOverview.errors ? 'error' : ''}><b>{automationOverview.errors}</b>处理异常</span>
+          <span><b>{automationOverview.acceptedCount}</b>{hs("已采用", false, false)}</span>
+          <span><b>{automationOverview.processing}</b>{hs("后台处理中", false, false)}</span>
+          <span className={automationOverview.needsConfirmation ? 'attention' : ''}><b>{automationOverview.needsConfirmation}</b>{hs("需要你确认", false, false)}</span>
+          <span className={automationOverview.errors ? 'error' : ''}><b>{automationOverview.errors}</b>{hs("处理异常", false, false)}</span>
         </div>
         <div className="pm-overview-action">
           <div className="pm-overview-buttons">
             <button type="button" className="primary compact" onClick={() => void runMaterialAutomation('manual')}
               disabled={busy || project.status === 'sealed' || automationOverview.automation.processingPaused}>
-              <Play size={15} />{busy ? '正在启动…' : '立即处理'}</button>
+              <Play size={15} />{busy ? ht("正在启动…") : ht("立即处理")}</button>
             <button type="button" className="secondary compact"
               onClick={() => void configureProcessingPaused(!automationOverview.automation.processingPaused)}
               disabled={busy || project.status === 'sealed'}>
               {automationOverview.automation.processingPaused ? <Play size={15} /> : <Pause size={15} />}
-              {automationOverview.automation.processingPaused ? '恢复资料处理' : '暂停资料处理'}
+              {automationOverview.automation.processingPaused ? ht("恢复资料处理") : ht("暂停资料处理")}
             </button>
           </div>
           <small>{automationOverview.automation.processingPaused
-            ? '已暂停自动分类、采用和 Agent 消化；手工查看与操作不受影响。'
+            ? ht("已暂停自动分类、采用和 Agent 消化；手工查看与操作不受影响。")
             : automationOverview.autoReady > 0
-              ? `${automationOverview.autoReady} 份低风险资料可自动采用；每批最多 ${automationOverview.automation.maxBatch} 份。`
-              : automationOverview.processing > 0 ? `${automationOverview.digestPendingContentCount} 种内容正在等待去重消化。`
-                : '当前仅保留确需判断的异常项。'}</small>
+              ? hf("{0} 份低风险资料可自动采用；每批最多 {1} 份。", [automationOverview.autoReady, automationOverview.automation.maxBatch])
+              : automationOverview.processing > 0 ? hf("{0} 种内容正在等待去重消化。", [automationOverview.digestPendingContentCount])
+                : ht("当前仅保留确需判断的异常项。")}</small>
         </div>
       </section>
 
       {(migration.migrationState === 'partial' || migration.migrationState === 'attention'
-        || migration.operations.length > 0) && <section className="pm-migration-status" aria-label="历史资料归一状态">
-        <div><strong>{migration.migrationState === 'complete' ? '历史资料已归一' : migration.migrationState === 'attention' ? '迁移现场需要核对' : '历史资料部分统一'}</strong>
-          <span>旧原始库、外部来源或依赖文件可以保留原位；统一浏览不等于全部物理搬迁。</span>
-          {migration.backups.count > 0 && <small>迁移备份 {migration.backups.count} 份（{fileSize(migration.backups.bytes)}），不会自动删除。</small>}</div>
-        <div className="pm-automation-actions"><button type="button" className="secondary compact" onClick={() => void previewMigration()} disabled={busy || project.status === 'sealed'}><HardDrive size={14} />继续预览历史资料</button>
-          {migration.backups.count > 0 && <button type="button" className="secondary compact" onClick={() => void inspectAndCleanupMigrationBackups()} disabled={busy || project.status === 'sealed'}><Archive size={14} />检查备份清理</button>}</div>
-        {migrationPreview && <div className="pm-migration-preview"><span>本次可处理 {Math.min(100, migrationPreview.items.filter((item) => !item.code && ['associate', 'migrate', 'associate_existing'].includes(item.action)).length)} 项，保留原位 {migrationPreview.counts.preserved} 项。</span>
-          <button type="button" className="primary compact" onClick={() => void executeMigration()} disabled={busy}>执行本批安全项</button></div>}
-        {migration.operations.slice(0, 2).map((operation) => <div className="pm-migration-receipt" key={operation.operationId}><span>成功 {operation.counts.succeeded}/{operation.counts.total} · 异常 {operation.counts.failed + operation.counts.attention}</span>
-          {operation.counts.retryable > 0 && <button type="button" className="secondary compact" onClick={() => void retryMigration(operation)} disabled={busy}>重试可恢复项</button>}
-          {operation.hasPhysicalCopies && operation.counts.succeeded > operation.counts.rolledBack && <button type="button" className="secondary compact" onClick={() => void rollbackMigration(operation)} disabled={busy}>安全回滚</button>}
-          {operation.items.filter((item) => item.status !== 'succeeded').slice(0, 4).map((item) => <small key={item.itemId}>{item.title}：{item.message || item.reason || item.code}</small>)}</div>)}
+        || migration.operations.length > 0) && <section className="pm-migration-status" aria-label={ht("历史资料归一状态")}>
+        <div><strong>{migration.migrationState === 'complete' ? ht("历史资料已归一") : migration.migrationState === 'attention' ? ht("迁移现场需要核对") : ht("历史资料部分统一")}</strong>
+          <span>{hs("旧原始库、外部来源或依赖文件可以保留原位；统一浏览不等于全部物理搬迁。", false, false)}</span>
+          {migration.backups.count > 0 && <small>{hs("迁移备份", false, true)}{migration.backups.count} {hs("份（", true, true)}{fileSize(migration.backups.bytes)}{hs("），不会自动删除。", true, false)}</small>}</div>
+        <div className="pm-automation-actions"><button type="button" className="secondary compact" onClick={() => void previewMigration()} disabled={busy || project.status === 'sealed'}><HardDrive size={14} />{hs("继续预览历史资料", false, false)}</button>
+          {migration.backups.count > 0 && <button type="button" className="secondary compact" onClick={() => void inspectAndCleanupMigrationBackups()} disabled={busy || project.status === 'sealed'}><Archive size={14} />{hs("检查备份清理", false, false)}</button>}</div>
+        {migrationPreview && <div className="pm-migration-preview"><span>{hs("本次可处理", false, true)}{Math.min(100, migrationPreview.items.filter((item) => !item.code && ['associate', 'migrate', 'associate_existing'].includes(item.action)).length)} {hs("项，保留原位", true, true)}{migrationPreview.counts.preserved} {hs("项。", true, false)}</span>
+          <button type="button" className="primary compact" onClick={() => void executeMigration()} disabled={busy}>{hs("执行本批安全项", false, false)}</button></div>}
+        {migration.operations.slice(0, 2).map((operation) => <div className="pm-migration-receipt" key={operation.operationId}><span>{hs("成功", false, true)}{operation.counts.succeeded}/{operation.counts.total} {hs("· 异常", true, true)}{operation.counts.failed + operation.counts.attention}</span>
+          {operation.counts.retryable > 0 && <button type="button" className="secondary compact" onClick={() => void retryMigration(operation)} disabled={busy}>{hs("重试可恢复项", false, false)}</button>}
+          {operation.hasPhysicalCopies && operation.counts.succeeded > operation.counts.rolledBack && <button type="button" className="secondary compact" onClick={() => void rollbackMigration(operation)} disabled={busy}>{hs("安全回滚", false, false)}</button>}
+          {operation.items.filter((item) => item.status !== 'succeeded').slice(0, 4).map((item) => <small key={item.itemId}>{item.title}：{ht(item.message) || item.reason || item.code}</small>)}</div>)}
       </section>}
 
       <details className="pm-advanced">
-        <summary>高级：物理整理、临时残件与操作记录</summary>
-      <section className={`pm-automation ${organization.configuration.enabled ? 'enabled' : ''}`} aria-label="收件箱自动整理">
+        <summary>{hs("高级：物理整理、临时残件与操作记录", false, false)}</summary>
+      <section className={`pm-automation ${organization.configuration.enabled ? 'enabled' : ''}`} aria-label={ht("收件箱自动整理")}>
         <div className="pm-automation-state">
           <span className="pm-automation-icon">{organization.configuration.enabled ? <Power size={18} /> : <Bot size={18} />}</span>
-          <div><strong>{organization.configuration.enabled ? '收件箱自动整理已授权' : '当前为建议分类模式'}</strong>
+          <div><strong>{organization.configuration.enabled ? ht("收件箱自动整理已授权") : ht("当前为建议分类模式")}</strong>
             <p>{organization.configuration.enabled
-              ? `主机扫描或接收后按安全规则整理，每批最多 ${organization.configuration.maxBatch} 份；人工分类优先。`
-              : '自动建议不会移动原件；可在理解安全边界后，对当前项目一次授权自动整理。'}</p>
-            {!organization.capacity.ok && <small className="pm-capacity-warning">磁盘空间状态：{organization.capacity.code === 'insufficient_space' ? '低于安全余量，自动任务已暂停' : '暂时无法确认，自动任务已暂停'}</small>}
+              ? hf("主机扫描或接收后按安全规则整理，每批最多 {0} 份；人工分类优先。", [organization.configuration.maxBatch])
+              : ht("自动建议不会移动原件；可在理解安全边界后，对当前项目一次授权自动整理。")}</p>
+            {!organization.capacity.ok && <small className="pm-capacity-warning">{hs("磁盘空间状态：", false, true)}{organization.capacity.code === 'insufficient_space' ? ht("低于安全余量，自动任务已暂停") : ht("暂时无法确认，自动任务已暂停")}</small>}
           </div>
         </div>
         <div className="pm-automation-actions">
           <button type="button" className="secondary compact" onClick={() => void inspectAndCleanup()} disabled={busy}>
-            <HardDrive size={15} />检查临时残件</button>
+            <HardDrive size={15} />{hs("检查临时残件", false, false)}</button>
           {organization.configuration.enabled && <button type="button" className="secondary compact" onClick={() => void runOrganizationNow()} disabled={busy || project.status === 'sealed'}>
-            <Play size={15} />立即整理一次</button>}
+            <Play size={15} />{hs("立即整理一次", false, false)}</button>}
           <button type="button" className={organization.configuration.enabled ? 'secondary compact' : 'primary compact'}
             onClick={() => void configureOrganization(!organization.configuration.enabled)} disabled={busy || project.status === 'sealed'}>
-            <Power size={15} />{organization.configuration.enabled ? '关闭自动整理' : '一次授权启用'}</button>
+            <Power size={15} />{organization.configuration.enabled ? ht("关闭自动整理") : ht("一次授权启用")}</button>
         </div>
         {organization.operations.slice(0, 3).map((operation) => <div className="pm-automation-receipt" key={operation.operationId}>
-          <div><strong>{operation.status === 'succeeded' ? '整理完成' : operation.status === 'partial' ? '部分完成' : operation.status === 'attention' ? '需要主机核对' : '整理未完成'}</strong>
-            <span>{new Date(operation.completedAt || operation.createdAt).toLocaleString('zh-CN')} · 成功 {operation.counts.succeeded}/{operation.counts.total}{operation.counts.failed ? ` · 异常 ${operation.counts.failed}` : ''}{operation.counts.attention ? ` · 待核对 ${operation.counts.attention}` : ''}</span></div>
+          <div><strong>{operation.status === 'succeeded' ? ht("整理完成") : operation.status === 'partial' ? ht("部分完成") : operation.status === 'attention' ? ht("需要主机核对") : ht("整理未完成")}</strong>
+            <span>{new Date(operation.completedAt || operation.createdAt).toLocaleString('zh-CN')} {hs("· 成功", true, true)}{operation.counts.succeeded}/{operation.counts.total}{operation.counts.failed ? hf(" · 异常 {0}", [operation.counts.failed]) : ''}{operation.counts.attention ? hf(" · 待核对 {0}", [operation.counts.attention]) : ''}</span></div>
           <div className="pm-automation-actions">
-            {operation.counts.retryable > 0 && <button type="button" className="secondary compact" onClick={() => void retryOrganization(operation)} disabled={busy || project.status === 'sealed'}><RefreshCw size={14} />重试异常项</button>}
-            {operation.counts.succeeded > operation.counts.undone && <button type="button" className="secondary compact" onClick={() => void undoOrganization(operation)} disabled={busy || project.status === 'sealed'}><RotateCcw size={14} />安全撤销</button>}
+            {operation.counts.retryable > 0 && <button type="button" className="secondary compact" onClick={() => void retryOrganization(operation)} disabled={busy || project.status === 'sealed'}><RefreshCw size={14} />{hs("重试异常项", false, false)}</button>}
+            {operation.counts.succeeded > operation.counts.undone && <button type="button" className="secondary compact" onClick={() => void undoOrganization(operation)} disabled={busy || project.status === 'sealed'}><RotateCcw size={14} />{hs("安全撤销", false, false)}</button>}
           </div>
           {operation.items.filter((item) => item.status !== 'succeeded' || item.undoStatus === 'failed').slice(0, 4)
-            .map((item) => <small key={item.materialId}>{item.title}：{item.message || resultLabel[item.code] || item.code || '等待处理'}</small>)}
+            .map((item) => <small key={item.materialId}>{item.title}：{ht(item.message) || resultLabel[item.code] || item.code || ht("等待处理")}</small>)}
         </div>)}
       </section>
       </details>
 
-      <nav className="pm-tabs" aria-label="项目资料视图">
+      <nav className="pm-tabs" aria-label={ht("项目资料视图")}>
         {tabs.map((tab) => <button type="button" key={tab.id} className={activeTab === tab.id ? 'active' : ''}
           aria-current={activeTab === tab.id ? 'page' : undefined} onClick={() => setActiveTab(tab.id)}>
-          {tab.icon}<span>{tab.label}</span><b>{tab.count}</b>
+          {tab.icon}<span>{ht(tab.label)}</span><b>{tab.count}</b>
         </button>)}
       </nav>
 
       {(activeTab === 'materials' || activeTab === 'pending') && <>
         <div className="pm-toolbar">
-          <label className="pm-search"><Search size={16} /><span className="sr-only">搜索项目资料</span>
-            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="搜索文件名、逻辑路径或分类" />
+          <label className="pm-search"><Search size={16} /><span className="sr-only">{hs("搜索项目资料", false, false)}</span>
+            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={ht("搜索文件名、逻辑路径或分类")} />
           </label>
-          <label><span className="sr-only">按分类筛选</span><select value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>
-            <option value="">全部分类</option>
+          <label><span className="sr-only">{hs("按分类筛选", false, false)}</span><select value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>
+            <option value="">{hs("全部分类", false, false)}</option>
             {view.categories.map((category) => <option key={category.categoryId} value={category.categoryId}>{category.name}</option>)}
           </select></label>
-          <span className="pm-summary">候选 {view.counts.candidates} · 目录已识别 {view.counts.pathClassified || 0} · 未分类 {view.counts.unclassified} · 来源异常 {view.counts.unavailable}</span>
+          <span className="pm-summary">{hs("候选", false, true)}{view.counts.candidates} {hs("· 目录已识别", true, true)}{view.counts.pathClassified || 0} {hs("· 未分类", true, true)}{view.counts.unclassified} {hs("· 来源异常", true, true)}{view.counts.unavailable}</span>
         </div>
 
-        {view.items.length > 0 && <div className="pm-batch-tools" aria-label="批量选择资料">
-          <div><strong>快捷选择</strong><span>当前列表最多显示 100 份；目录明确的资料无需逐份确认分类。</span></div>
+        {view.items.length > 0 && <div className="pm-batch-tools" aria-label={ht("批量选择资料")}>
+          <div><strong>{hs("快捷选择", false, false)}</strong><span>{hs("当前列表最多显示 100 份；目录明确的资料无需逐份确认分类。", false, false)}</span></div>
           <button type="button" className="secondary compact" onClick={toggleAllVisible} disabled={busy}>
-            {allVisibleSelected ? '取消全选当前列表' : `全选当前列表（${view.items.length}）`}</button>
+            {allVisibleSelected ? ht("取消全选当前列表") : hf("全选当前列表（{0}）", [view.items.length])}</button>
           <button type="button" className="secondary compact" onClick={selectPathRecognized}
-            disabled={busy || !pathRecognizedVisible.length}>选择目录已识别（{pathRecognizedVisible.length}）</button>
-          {selectedVisible.length > 0 && <button type="button" className="secondary compact" onClick={clearVisibleSelection} disabled={busy}>清除选择</button>}
+            disabled={busy || !pathRecognizedVisible.length}>{hs("选择目录已识别（", false, true)}{pathRecognizedVisible.length}）</button>
+          {selectedVisible.length > 0 && <button type="button" className="secondary compact" onClick={clearVisibleSelection} disabled={busy}>{hs("清除选择", false, false)}</button>}
         </div>}
 
-        {loading ? <div className="pm-loading" role="status"><span /><span /><span />正在读取统一资料登记…</div>
+        {loading ? <div className="pm-loading" role="status"><span /><span /><span />{hs("正在读取统一资料登记…", false, false)}</div>
           : view.items.length ? <div className="pm-list">
             {view.items.map((item) => {
               const suggestion = suggestionByMaterial.get(item.materialId);
               const chosenCategory = draftCategories[item.materialId] ?? item.classification.categoryId;
               const suggestionCurrent = suggestion && suggestion.version === item.version && suggestion.recordRevision === item.recordRevision;
               return <article className={`pm-material ${selectedIds.has(item.materialId) ? 'selected' : ''}`} key={item.materialId}>
-                <div className="pm-check"><input type="checkbox" aria-label={`选择 ${item.title}`}
+                <div className="pm-check"><input type="checkbox" aria-label={hf("选择 {0}", [item.title])}
                   checked={selectedIds.has(item.materialId)} onChange={() => toggleMaterial(item)} /></div>
                 <div className="pm-file-icon"><FileText size={20} /></div>
                 <div className="pm-material-main">
                   <div className="pm-material-title"><strong>{item.title}</strong><span>v{item.version}</span>
-                    {item.classification.manualLocked && <em><ShieldCheck size={13} />人工确认</em>}
+                    {item.classification.manualLocked && <em><ShieldCheck size={13} />{hs("人工确认", false, false)}</em>}
                     {!item.classification.manualLocked && item.classification.source === 'workspace_path'
-                      && <em className="path-recognized"><FolderOpen size={13} />目录已识别</em>}</div>
+                      && <em className="path-recognized"><FolderOpen size={13} />{hs("目录已识别", false, false)}</em>}</div>
                   <small>{item.logicalPath}</small>
-                  <div className="pm-meta"><span>{fileSize(item.size)}</span><span>{item.adoption === 'accepted' ? '已采用' : item.adoption === 'excluded' ? '已排除' : '候选资料'}</span>
-                    <span>{item.processing.state === 'processed' ? '已消化' : item.processing.state === 'failed' ? '消化异常' : '待消化'}</span>
-                    {item.knowledge.length > 0 && <span>关联知识 {item.knowledge.length}</span>}
-                    {item.evidence.length > 0 && <span>贡献证据 {item.evidence.length}</span>}</div>
-                  {item.pendingReasons.length > 0 && <div className="pm-reasons">{item.pendingReasons.map((reason) => <span key={reason}>{pendingLabel[reason] || reason}</span>)}</div>}
+                  <div className="pm-meta"><span>{fileSize(item.size)}</span><span>{item.adoption === 'accepted' ? ht("已采用") : item.adoption === 'excluded' ? ht("已排除") : ht("候选资料")}</span>
+                    <span>{item.processing.state === 'processed' ? ht("已消化") : item.processing.state === 'failed' ? ht("消化异常") : ht("待消化")}</span>
+                    {item.knowledge.length > 0 && <span>{hs("关联知识", false, true)}{item.knowledge.length}</span>}
+                    {item.evidence.length > 0 && <span>{hs("贡献证据", false, true)}{item.evidence.length}</span>}</div>
+                  {item.pendingReasons.length > 0 && <div className="pm-reasons">{item.pendingReasons.map((reason) => <span key={reason}>{ht(pendingLabel[reason]) || reason}</span>)}</div>}
                   {suggestion && !item.classification.categoryId && <div className={`pm-suggestion ${suggestionCurrent ? '' : 'stale'}`}>
-                    <div><b>{suggestion.source === 'ai' ? <><Bot size={15} />AI 建议</>
-                      : suggestion.source === 'rule' ? <><Bot size={15} />自动规则建议</> : <><Users size={15} />成员建议</>}</b>
-                      <span>建议归入“{categoryById.get(suggestion.categoryId)?.name || '已变更分类'}”</span></div>
-                    <p><strong>为什么这样建议：</strong>{suggestion.reason || '提交者未填写说明。'}</p>
+                    <div><b>{suggestion.source === 'ai' ? <><Bot size={15} />{hs("AI 建议", false, false)}</>
+                      : suggestion.source === 'rule' ? <><Bot size={15} />{hs("自动规则建议", false, false)}</> : <><Users size={15} />{hs("成员建议", false, false)}</>}</b>
+                      <span>{hs("建议归入“", false, true)}{categoryById.get(suggestion.categoryId)?.name || ht("已变更分类")}”</span></div>
+                    <p><strong>{hs("为什么这样建议：", false, false)}</strong>{suggestion.reason || ht("提交者未填写说明。")}</p>
                     <button type="button" className="secondary compact" disabled={!suggestionCurrent || busy}
-                      onClick={() => useSuggestion(item, suggestion)}>{suggestionCurrent ? '采用到待应用清单' : '建议已过期'}</button>
+                      onClick={() => useSuggestion(item, suggestion)}>{suggestionCurrent ? ht("采用到待应用清单") : ht("建议已过期")}</button>
                   </div>}
                 </div>
                 <div className="pm-material-actions">
-                  <label><span className="pm-field-label">工作空间分类
-                    {chosenCategory !== item.classification.categoryId && <em>待应用</em>}
-                    {item.classification.inferredFromPath && <small>继承所在目录</small>}</span>
-                    <select aria-label={`${item.title} 的工作空间分类`} value={chosenCategory}
+                  <label><span className="pm-field-label">{hs("工作空间分类", false, true)}{chosenCategory !== item.classification.categoryId && <em>{hs("待应用", false, false)}</em>}
+                    {item.classification.inferredFromPath && <small>{hs("继承所在目录", false, false)}</small>}</span>
+                    <select aria-label={hf("{0} 的工作空间分类", [item.title])} value={chosenCategory}
                     disabled={project.status === 'sealed' || busy} onChange={(event) => {
                       setDraftCategories((current) => ({ ...current, [item.materialId]: event.target.value }));
                       setSelectedIds((current) => new Set(current).add(item.materialId));
-                    }}><option value="">待分类</option>{view.categories.map((category) => <option key={category.categoryId} value={category.categoryId}>{category.name}</option>)}</select></label>
+                    }}><option value="">{hs("待分类", false, false)}</option>{view.categories.map((category) => <option key={category.categoryId} value={category.categoryId}>{category.name}</option>)}</select></label>
                   <button type="button" className="secondary compact" onClick={() => void revealOriginal(item)} disabled={busy || item.availability !== 'available'}>
-                    <FolderOpen size={15} />定位原件
-                  </button>
+                    <FolderOpen size={15} />{hs("定位原件", false, false)}</button>
                 </div>
               </article>;
             })}
-          </div> : <div className="pm-empty"><Archive size={28} /><strong>{activeTab === 'pending' ? '没有需要确认的资料' : '当前筛选下没有资料'}</strong>
-            <span>{activeTab === 'pending' ? '采用、分类、来源和消化状态都已处理。' : '可调整搜索条件，或先扫描项目工作空间。'}</span></div>}
+          </div> : <div className="pm-empty"><Archive size={28} /><strong>{activeTab === 'pending' ? ht("没有需要确认的资料") : ht("当前筛选下没有资料")}</strong>
+            <span>{activeTab === 'pending' ? ht("采用、分类、来源和消化状态都已处理。") : ht("可调整搜索条件，或先扫描项目工作空间。")}</span></div>}
 
         <div className="pm-apply" aria-live="polite">
-          <div><strong>{selectedVisible.length ? `已选择 ${selectedVisible.length} 份资料` : '选择资料后确认分类与采用'}</strong>
+          <div><strong>{selectedVisible.length ? hf("已选择 {0} 份资料", [selectedVisible.length]) : ht("选择资料后确认分类与采用")}</strong>
             <span>{selectedWithoutCategory.length
-              ? `其中 ${selectedWithoutCategory.length} 份尚无可用分类，请先选择分类或只选择目录已识别资料。`
-              : '主操作会批量保存分类并确认采用；已在正确目录的原件不会移动。'}</span></div>
+              ? hf("其中 {0} 份尚无可用分类，请先选择分类或只选择目录已识别资料。", [selectedWithoutCategory.length])
+              : ht("主操作会批量保存分类并确认采用；已在正确目录的原件不会移动。")}</span></div>
           {lastOperationId && <button type="button" className="secondary" onClick={() => void undoLastOperation()} disabled={busy}>
-            <RotateCcw size={16} />撤销上次分类</button>}
+            <RotateCcw size={16} />{hs("撤销上次分类", false, false)}</button>}
           <button type="button" className="secondary" onClick={() => void applySelected(false)} disabled={!selectedVisible.length || selectedWithoutCategory.length > 0 || busy || project.status === 'sealed'}>
-            <ShieldCheck size={17} />{busy ? '正在处理…' : '仅保存分类'}
+            <ShieldCheck size={17} />{busy ? ht("正在处理…") : ht("仅保存分类")}
           </button>
           <button type="button" className="primary" onClick={() => void applySelected(true)} disabled={!selectedVisible.length || selectedWithoutCategory.length > 0 || busy || project.status === 'sealed'}>
-            <CheckCircle2 size={17} />{busy ? '正在处理…' : '确认分类并采用'}
+            <CheckCircle2 size={17} />{busy ? ht("正在处理…") : ht("确认分类并采用")}
           </button>
         </div>
       </>}
 
       {activeTab === 'knowledge' && <div className="pm-relations">
         {view.knowledge.map((item) => <article key={item.knowledgeId}><div className="pm-relation-icon"><BookOpen size={19} /></div><div>
-          <strong>{item.title}</strong><small>{item.relativePath}</small><p>{item.sources.length ? `由 ${item.sources.length} 个固定资料版本生成` : '尚未登记固定来源'}</p>
-          <div className="pm-source-links">{item.sources.map((source) => <span key={`${source.materialId}:${source.version}`}>{materialById.get(source.materialId)?.title || '已登记资料'} · v{source.version}</span>)}</div>
+          <strong>{item.title}</strong><small>{item.relativePath}</small><p>{item.sources.length ? hf("由 {0} 个固定资料版本生成", [item.sources.length]) : ht("尚未登记固定来源")}</p>
+          <div className="pm-source-links">{item.sources.map((source) => <span key={`${source.materialId}:${source.version}`}>{materialById.get(source.materialId)?.title || ht("已登记资料")} · v{source.version}</span>)}</div>
         </div></article>)}
-        {!view.knowledge.length && <div className="pm-empty"><BookOpen size={28} /><strong>尚无已登记项目知识</strong><span>资料被采用并完成消化后，会在这里显示固定来源关系。</span></div>}
+        {!view.knowledge.length && <div className="pm-empty"><BookOpen size={28} /><strong>{hs("尚无已登记项目知识", false, false)}</strong><span>{hs("资料被采用并完成消化后，会在这里显示固定来源关系。", false, false)}</span></div>}
       </div>}
 
       {activeTab === 'contributions' && <div className="pm-relations">
         {view.contributions.map((item, index) => <article key={`${item.studentId}:${index}`}><div className="pm-relation-icon"><Users size={19} /></div><div>
-          <strong>{item.ability || '待确认贡献能力'}</strong><small>学生 {item.studentId} · {item.status === 'verified' ? '已核验' : '待核验'} · {item.sourceStatus === 'fixed' ? '固定版本证据' : '来源待补充'}</small>
-          <p>{item.observation || '尚未填写贡献说明。'}</p><div className="pm-source-links">{item.sources.map((source) => <span key={`${source.materialId}:${source.version}`}>{materialById.get(source.materialId)?.title || '已登记资料'} · v{source.version}</span>)}</div>
+          <strong>{item.ability || ht("待确认贡献能力")}</strong><small>{hs("学生", false, true)}{item.studentId} · {item.status === 'verified' ? ht("已核验") : ht("待核验")} · {item.sourceStatus === 'fixed' ? ht("固定版本证据") : ht("来源待补充")}</small>
+          <p>{item.observation || ht("尚未填写贡献说明。")}</p><div className="pm-source-links">{item.sources.map((source) => <span key={`${source.materialId}:${source.version}`}>{materialById.get(source.materialId)?.title || ht("已登记资料")} · v{source.version}</span>)}</div>
         </div></article>)}
-        {!view.contributions.length && <div className="pm-empty"><Users size={28} /><strong>尚无贡献证据记录</strong><span>贡献证据必须绑定固定资料版本，不能仅凭项目参与关系生成。</span></div>}
+        {!view.contributions.length && <div className="pm-empty"><Users size={28} /><strong>{hs("尚无贡献证据记录", false, false)}</strong><span>{hs("贡献证据必须绑定固定资料版本，不能仅凭项目参与关系生成。", false, false)}</span></div>}
       </div>}
 
-      {results.length > 0 && <div className="pm-results"><strong>本次处理结果</strong>{results.map((item) => <span className={item.ok ? 'ok' : 'failed'} key={item.materialId}>
-        {item.ok ? <CheckCircle2 size={14} /> : <ShieldCheck size={14} />}{materialById.get(item.materialId)?.title || item.materialId}：{item.ok ? (item.unchanged ? '分类未变化' : '已应用') : (resultLabel[item.code || ''] || item.code || '未处理')}
+      {results.length > 0 && <div className="pm-results"><strong>{hs("本次处理结果", false, false)}</strong>{results.map((item) => <span className={item.ok ? 'ok' : 'failed'} key={item.materialId}>
+        {item.ok ? <CheckCircle2 size={14} /> : <ShieldCheck size={14} />}{materialById.get(item.materialId)?.title || item.materialId}：{item.ok ? (item.unchanged ? ht("分类未变化") : ht("已应用")) : (resultLabel[item.code || ''] || item.code || ht("未处理"))}
       </span>)}</div>}
-      {message && <div className="pm-message" role="status">{message}</div>}
+      {message && <div className="pm-message" role="status">{ht(message)}</div>}
     </section>
   );
 }

@@ -10945,7 +10945,7 @@ async function exportProjectOverallReport(projectId, versionId, format) {
       return JSON.stringify({ ok: false, code: 'project_report_export_format_invalid', message: '项目报告仅支持 Markdown 或 HTML 安全导出。' });
     }
     const report = await projectReportService().getVersion(projectReportReader(project), project.id, String(versionId || ''));
-    const content = normalizedFormat === 'markdown' ? projectReportMarkdown(report) : projectReportHtml(report);
+    const content = normalizedFormat === 'markdown' ? projectReportMarkdown(report, { locale: hostUiShell.localizer.getLocale() }) : projectReportHtml(report, { locale: hostUiShell.localizer.getLocale() });
     const extension = normalizedFormat === 'markdown' ? 'md' : 'html';
     const kind = report.reportType === 'completion' ? '结项报告' : '项目综合报告';
     const exported = writeFileWithFallback(educationExportBaseCandidates(),
@@ -32985,3 +32985,11 @@ const hostLearningWorkflow = require('./host-learning-workflow.cjs').createHostL
   read: readLearningReport, export: exportLearningReport,
 });
 ipcMain.handle('bridge:hostLearningWorkflow', (_event, input) => hostLearningWorkflow.action(input));
+
+// Host presentation preferences do not alter learning/report languages or API payloads.
+const hostUiShell = require('./host-ui-shell.cjs').installHostUiShell({
+  dialog, Menu: require('electron').Menu, ipcMain: nativeIpcMain,
+  readLanguage: () => readSettings().uiLocale || require('../package.json').hostCandidate?.defaultUiLocale || 'zh-CN',
+  writeLanguage: locale => writeSettings({ ...readSettings(), uiLocale: locale }),
+  broadcast: locale => { for (const window of BrowserWindow.getAllWindows()) if (!window.isDestroyed()) window.webContents.send('host-ui:locale', locale); },
+});

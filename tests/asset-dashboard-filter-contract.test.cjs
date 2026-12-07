@@ -1,11 +1,12 @@
+const { hostPresentationSource } = require('./helpers/host-presentation-source.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
 const source = [
-  fs.readFileSync(path.join(__dirname, '..', 'src', 'main.tsx'), 'utf8'),
-  fs.readFileSync(path.join(__dirname, '..', 'src', 'AssetCenterPanel.tsx'), 'utf8'),
+  hostPresentationSource(fs.readFileSync(path.join(__dirname, '..', 'src', 'main.tsx'), 'utf8')),
+  hostPresentationSource(fs.readFileSync(path.join(__dirname, '..', 'src', 'AssetCenterPanel.tsx'), 'utf8')),
 ].join('\n');
 
 test('asset dashboard statistics follow the selected student scope', () => {

@@ -1,40 +1,40 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'">
-<title>专注模式</title><style>
+<title data-host-ui-key="%E4%B8%93%E6%B3%A8%E6%A8%A1%E5%BC%8F">专注模式</title><style>
 *{box-sizing:border-box}body{margin:0;background:#f8fbfa;color:#132c28;font:15px/1.55 "Microsoft YaHei",system-ui,sans-serif}main{max-width:720px;margin:auto;padding:22px 25px}h1{margin:0;font-size:24px}h2{font-size:16px;margin:0 0 8px}p{margin:8px 0}section{background:#fff;border:1px solid #dbe6e1;border-radius:10px;padding:14px;margin-top:12px}label{display:block;font-weight:600;margin-top:8px}button,input,textarea{font:inherit}input[type=password],input[type=text],textarea{display:block;width:100%;border:1px solid #b9cec7;border-radius:6px;padding:7px;margin:5px 0;color:inherit;background:white}textarea{min-height:62px;resize:vertical}button{cursor:pointer;border:1px solid #a9c8be;border-radius:7px;background:white;color:#164c40;padding:6px 12px;margin:4px 5px 4px 0}button.primary{background:#165a49;color:white}button:disabled{opacity:.55;cursor:default}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #237e68;outline-offset:2px}#message{color:#19564a;white-space:pre-wrap;overflow-wrap:anywhere}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:6px 0}.sub{color:#435e57;font-size:13px}.event{border-top:1px solid #e9efec;padding-top:7px}.status{font-weight:600}dialog{border:1px solid #b9cec7;border-radius:8px;color:inherit}dialog::backdrop{background:#142a2570}[hidden]{display:none!important}
 </style></head><body><main>
-<h1 id="title">专注模式</h1>
+<h1 id="title"><span data-host-ui-key="%E4%B8%93%E6%B3%A8%E6%A8%A1%E5%BC%8F">专注模式</span></h1>
 <p id="message" role="status"></p>
 <div id="auth" hidden>
-<form id="auth-form"><label id="secret-label" for="secret">管理密码</label><input id="secret" type="password" required maxlength="128" autocomplete="off">
-<div id="confirm-fields" hidden><label for="confirm-secret">再输入一次密码</label><input id="confirm-secret" type="password" maxlength="128" autocomplete="off"></div>
-<button class="primary" type="submit">确认</button><button type="button" id="cancel">取消</button></form>
+<form id="auth-form"><label id="secret-label" for="secret"><span data-host-ui-key="%E7%AE%A1%E7%90%86%E5%AF%86%E7%A0%81">管理密码</span></label><input id="secret" type="password" required maxlength="128" autocomplete="off">
+<div id="confirm-fields" hidden><label for="confirm-secret"><span data-host-ui-key="%E5%86%8D%E8%BE%93%E5%85%A5%E4%B8%80%E6%AC%A1%E5%AF%86%E7%A0%81">再输入一次密码</span></label><input id="confirm-secret" type="password" maxlength="128" autocomplete="off"></div>
+<button class="primary" type="submit"><span data-host-ui-key="%E7%A1%AE%E8%AE%A4">确认</span></button><button type="button" id="cancel"><span data-host-ui-key="%E5%8F%96%E6%B6%88">取消</span></button></form>
 </div>
 <div id="settings" hidden>
-<section><h2>本机专注模式</h2><p id="state" class="status"></p><p id="coverage" class="sub"></p>
-<button class="primary" id="enable">开启</button><button id="pause">暂停 10 分钟</button><button id="resume">恢复</button><button id="disable">关闭</button><button id="reset">重置密码</button>
+<section><h2><span data-host-ui-key="%E6%9C%AC%E6%9C%BA%E4%B8%93%E6%B3%A8%E6%A8%A1%E5%BC%8F">本机专注模式</span></h2><p id="state" class="status"></p><p id="coverage" class="sub"></p>
+<button class="primary" id="enable"><span data-host-ui-key="%E5%BC%80%E5%90%AF">开启</span></button><button id="pause"><span data-host-ui-key="%E6%9A%82%E5%81%9C%2010%20%E5%88%86%E9%92%9F">暂停 10 分钟</span></button><button id="resume"><span data-host-ui-key="%E6%81%A2%E5%A4%8D">恢复</span></button><button id="disable"><span data-host-ui-key="%E5%85%B3%E9%97%AD">关闭</span></button><button id="reset"><span data-host-ui-key="%E9%87%8D%E7%BD%AE%E5%AF%86%E7%A0%81">重置密码</span></button>
 <pre id="recovery" hidden></pre></section>
-<section><h2>应用与网页规则</h2><label><input type="checkbox" id="games"> 限制已识别的游戏和娱乐应用</label>
-<label for="sites">限制域名，每行一个</label><textarea id="sites" spellcheck="false"></textarea>
-<label for="allow">放行课程链接，每行一个</label><textarea id="allow" spellcheck="false"></textarea>
-<button id="save">保存规则</button></section>
-<section><h2>一键接入 Edge / Chrome</h2>
+<section><h2><span data-host-ui-key="%E5%BA%94%E7%94%A8%E4%B8%8E%E7%BD%91%E9%A1%B5%E8%A7%84%E5%88%99">应用与网页规则</span></h2><label><input type="checkbox" id="games"><span data-host-ui-key="%20%E9%99%90%E5%88%B6%E5%B7%B2%E8%AF%86%E5%88%AB%E7%9A%84%E6%B8%B8%E6%88%8F%E5%92%8C%E5%A8%B1%E4%B9%90%E5%BA%94%E7%94%A8"> 限制已识别的游戏和娱乐应用</span></label>
+<label for="sites"><span data-host-ui-key="%E9%99%90%E5%88%B6%E5%9F%9F%E5%90%8D%EF%BC%8C%E6%AF%8F%E8%A1%8C%E4%B8%80%E4%B8%AA">限制域名，每行一个</span></label><textarea id="sites" spellcheck="false"></textarea>
+<label for="allow"><span data-host-ui-key="%E6%94%BE%E8%A1%8C%E8%AF%BE%E7%A8%8B%E9%93%BE%E6%8E%A5%EF%BC%8C%E6%AF%8F%E8%A1%8C%E4%B8%80%E4%B8%AA">放行课程链接，每行一个</span></label><textarea id="allow" spellcheck="false"></textarea>
+<button id="save"><span data-host-ui-key="%E4%BF%9D%E5%AD%98%E8%A7%84%E5%88%99">保存规则</span></button></section>
+<section><h2><span data-host-ui-key="%E4%B8%80%E9%94%AE%E6%8E%A5%E5%85%A5%20Edge%20%2F%20Chrome">一键接入 Edge / Chrome</span></h2>
 <p id="browser-status" class="sub"></p>
-<button type="button" id="setup-edge">接入 Edge</button><button type="button" id="setup-chrome">接入 Chrome</button>
+<button type="button" id="setup-edge"><span data-host-ui-key="%E6%8E%A5%E5%85%A5%20Edge">接入 Edge</span></button><button type="button" id="setup-chrome"><span data-host-ui-key="%E6%8E%A5%E5%85%A5%20Chrome">接入 Chrome</span></button>
 <p id="browser-message" class="sub" role="status" aria-live="polite"></p>
 <div id="browser-page-guide" hidden>
-<label for="browser-page">扩展管理页地址</label><input type="text" id="browser-page" readonly spellcheck="false">
-<button type="button" id="copy-browser-page">复制管理页地址</button></div>
+<label for="browser-page"><span data-host-ui-key="%E6%89%A9%E5%B1%95%E7%AE%A1%E7%90%86%E9%A1%B5%E5%9C%B0%E5%9D%80">扩展管理页地址</span></label><input type="text" id="browser-page" readonly spellcheck="false">
+<button type="button" id="copy-browser-page"><span data-host-ui-key="%E5%A4%8D%E5%88%B6%E7%AE%A1%E7%90%86%E9%A1%B5%E5%9C%B0%E5%9D%80">复制管理页地址</span></button></div>
 <div id="browser-folder" hidden>
-<p class="sub">在接入指引所在的浏览器窗口打开扩展管理页，开启开发人员模式并点「加载已解压扩展」。检查目录后确认选择。若未填入目录，可复制后粘贴。规则生效后，上方会显示已连接。</p>
-<label for="browser-path">扩展目录</label><input type="text" id="browser-path" readonly spellcheck="false">
-<button type="button" id="copy-browser-folder">复制扩展目录</button></div></section>
-<section><h2>Agent 配置与排查</h2><p class="sub">可描述学习要求、输入打不开的课程链接，或询问管控状态。已授权的 Codex 生成建议，本机确认后才会应用。</p>
-<label for="question">你需要怎样设置或排查</label><textarea id="question" placeholder="例如，学习时限制抖音，保留这条课程视频"></textarea>
-<button id="agent">生成配置或诊断</button><button id="agent-apply" hidden>应用预览</button><button id="undo" hidden>撤销上一次规则变更</button><pre id="answer"></pre></section>
-<section><h2>从 Agent 开启本机专注模式</h2>
-<p class="sub">授权后，可在对应 Agent 对话中请求开启。每次开启都在教育管家验证管理密码。</p>
-<p><button type="button" id="focus-codex"></button><button type="button" id="copy-focus-codex" hidden>复制 Codex 连接器配置</button></p>
-<p><button type="button" id="focus-workbuddy"></button><button type="button" id="copy-focus-workbuddy" hidden>复制 WorkBuddy 连接器配置</button></p></section>
-<section><h2>应用识别</h2><div id="events"></div></section>
-</div></main><script src="learning-mode-ui.js"></script></body></html>
+<p class="sub"><span data-host-ui-key="%E5%9C%A8%E6%8E%A5%E5%85%A5%E6%8C%87%E5%BC%95%E6%89%80%E5%9C%A8%E7%9A%84%E6%B5%8F%E8%A7%88%E5%99%A8%E7%AA%97%E5%8F%A3%E6%89%93%E5%BC%80%E6%89%A9%E5%B1%95%E7%AE%A1%E7%90%86%E9%A1%B5%EF%BC%8C%E5%BC%80%E5%90%AF%E5%BC%80%E5%8F%91%E4%BA%BA%E5%91%98%E6%A8%A1%E5%BC%8F%E5%B9%B6%E7%82%B9%E3%80%8C%E5%8A%A0%E8%BD%BD%E5%B7%B2%E8%A7%A3%E5%8E%8B%E6%89%A9%E5%B1%95%E3%80%8D%E3%80%82%E6%A3%80%E6%9F%A5%E7%9B%AE%E5%BD%95%E5%90%8E%E7%A1%AE%E8%AE%A4%E9%80%89%E6%8B%A9%E3%80%82%E8%8B%A5%E6%9C%AA%E5%A1%AB%E5%85%A5%E7%9B%AE%E5%BD%95%EF%BC%8C%E5%8F%AF%E5%A4%8D%E5%88%B6%E5%90%8E%E7%B2%98%E8%B4%B4%E3%80%82%E8%A7%84%E5%88%99%E7%94%9F%E6%95%88%E5%90%8E%EF%BC%8C%E4%B8%8A%E6%96%B9%E4%BC%9A%E6%98%BE%E7%A4%BA%E5%B7%B2%E8%BF%9E%E6%8E%A5%E3%80%82">在接入指引所在的浏览器窗口打开扩展管理页，开启开发人员模式并点「加载已解压扩展」。检查目录后确认选择。若未填入目录，可复制后粘贴。规则生效后，上方会显示已连接。</span></p>
+<label for="browser-path"><span data-host-ui-key="%E6%89%A9%E5%B1%95%E7%9B%AE%E5%BD%95">扩展目录</span></label><input type="text" id="browser-path" readonly spellcheck="false">
+<button type="button" id="copy-browser-folder"><span data-host-ui-key="%E5%A4%8D%E5%88%B6%E6%89%A9%E5%B1%95%E7%9B%AE%E5%BD%95">复制扩展目录</span></button></div></section>
+<section><h2><span data-host-ui-key="Agent%20%E9%85%8D%E7%BD%AE%E4%B8%8E%E6%8E%92%E6%9F%A5">Agent 配置与排查</span></h2><p class="sub"><span data-host-ui-key="%E5%8F%AF%E6%8F%8F%E8%BF%B0%E5%AD%A6%E4%B9%A0%E8%A6%81%E6%B1%82%E3%80%81%E8%BE%93%E5%85%A5%E6%89%93%E4%B8%8D%E5%BC%80%E7%9A%84%E8%AF%BE%E7%A8%8B%E9%93%BE%E6%8E%A5%EF%BC%8C%E6%88%96%E8%AF%A2%E9%97%AE%E7%AE%A1%E6%8E%A7%E7%8A%B6%E6%80%81%E3%80%82%E5%B7%B2%E6%8E%88%E6%9D%83%E7%9A%84%20Codex%20%E7%94%9F%E6%88%90%E5%BB%BA%E8%AE%AE%EF%BC%8C%E6%9C%AC%E6%9C%BA%E7%A1%AE%E8%AE%A4%E5%90%8E%E6%89%8D%E4%BC%9A%E5%BA%94%E7%94%A8%E3%80%82">可描述学习要求、输入打不开的课程链接，或询问管控状态。已授权的 Codex 生成建议，本机确认后才会应用。</span></p>
+<label for="question"><span data-host-ui-key="%E4%BD%A0%E9%9C%80%E8%A6%81%E6%80%8E%E6%A0%B7%E8%AE%BE%E7%BD%AE%E6%88%96%E6%8E%92%E6%9F%A5">你需要怎样设置或排查</span></label><textarea id="question" placeholder="例如，学习时限制抖音，保留这条课程视频" data-host-ui-placeholder="%E4%BE%8B%E5%A6%82%EF%BC%8C%E5%AD%A6%E4%B9%A0%E6%97%B6%E9%99%90%E5%88%B6%E6%8A%96%E9%9F%B3%EF%BC%8C%E4%BF%9D%E7%95%99%E8%BF%99%E6%9D%A1%E8%AF%BE%E7%A8%8B%E8%A7%86%E9%A2%91"></textarea>
+<button id="agent"><span data-host-ui-key="%E7%94%9F%E6%88%90%E9%85%8D%E7%BD%AE%E6%88%96%E8%AF%8A%E6%96%AD">生成配置或诊断</span></button><button id="agent-apply" hidden><span data-host-ui-key="%E5%BA%94%E7%94%A8%E9%A2%84%E8%A7%88">应用预览</span></button><button id="undo" hidden><span data-host-ui-key="%E6%92%A4%E9%94%80%E4%B8%8A%E4%B8%80%E6%AC%A1%E8%A7%84%E5%88%99%E5%8F%98%E6%9B%B4">撤销上一次规则变更</span></button><pre id="answer"></pre></section>
+<section><h2><span data-host-ui-key="%E4%BB%8E%20Agent%20%E5%BC%80%E5%90%AF%E6%9C%AC%E6%9C%BA%E4%B8%93%E6%B3%A8%E6%A8%A1%E5%BC%8F">从 Agent 开启本机专注模式</span></h2>
+<p class="sub"><span data-host-ui-key="%E6%8E%88%E6%9D%83%E5%90%8E%EF%BC%8C%E5%8F%AF%E5%9C%A8%E5%AF%B9%E5%BA%94%20Agent%20%E5%AF%B9%E8%AF%9D%E4%B8%AD%E8%AF%B7%E6%B1%82%E5%BC%80%E5%90%AF%E3%80%82%E6%AF%8F%E6%AC%A1%E5%BC%80%E5%90%AF%E9%83%BD%E5%9C%A8%E6%95%99%E8%82%B2%E7%AE%A1%E5%AE%B6%E9%AA%8C%E8%AF%81%E7%AE%A1%E7%90%86%E5%AF%86%E7%A0%81%E3%80%82">授权后，可在对应 Agent 对话中请求开启。每次开启都在教育管家验证管理密码。</span></p>
+<p><button type="button" id="focus-codex"></button><button type="button" id="copy-focus-codex" hidden><span data-host-ui-key="%E5%A4%8D%E5%88%B6%20Codex%20%E8%BF%9E%E6%8E%A5%E5%99%A8%E9%85%8D%E7%BD%AE">复制 Codex 连接器配置</span></button></p>
+<p><button type="button" id="focus-workbuddy"></button><button type="button" id="copy-focus-workbuddy" hidden><span data-host-ui-key="%E5%A4%8D%E5%88%B6%20WorkBuddy%20%E8%BF%9E%E6%8E%A5%E5%99%A8%E9%85%8D%E7%BD%AE">复制 WorkBuddy 连接器配置</span></button></p></section>
+<section><h2><span data-host-ui-key="%E5%BA%94%E7%94%A8%E8%AF%86%E5%88%AB">应用识别</span></h2><div id="events"></div></section>
+</div></main><script src="host-ui-native.js"></script><script src="learning-mode-ui.js"></script></body></html>

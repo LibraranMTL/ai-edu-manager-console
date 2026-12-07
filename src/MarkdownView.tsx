@@ -1,3 +1,4 @@
+import { ht, hf, hs, useHostUiLocale } from './host-ui-locale';
 import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 
 export type MarkdownViewProps = {
@@ -147,6 +148,7 @@ export const MarkdownView = memo(function MarkdownView({ content, onMermaidNodeC
 });
 
 const MermaidBlock = memo(function MermaidBlock({ source, onNodeClick }: { source: string; onNodeClick?: MarkdownViewProps['onMermaidNodeClick'] }) {
+  useHostUiLocale();
   const rootRef = useRef<HTMLDivElement>(null);
   const renderId = useMemo(() => `mermaid-${Math.random().toString(36).slice(2)}`, []);
   const [visible, setVisible] = useState(false);
@@ -217,10 +219,10 @@ const MermaidBlock = memo(function MermaidBlock({ source, onNodeClick }: { sourc
     }
   };
 
-  if (!visible || result.loading) return <div ref={rootRef} className="md-mermaid"><div className="md-mermaid-status">{visible ? '正在渲染关系图...' : '关系图进入可视区域后加载'}</div></div>;
-  if (result.error || !result.svg) return <div ref={rootRef} className="md-mermaid md-mermaid-failed"><div className="md-mermaid-status">Mermaid 图渲染失败，已回退显示源码。</div>{result.error && <small>{result.error}</small>}<pre className="md-code">{source}</pre></div>;
+  if (!visible || result.loading) return <div ref={rootRef} className="md-mermaid"><div className="md-mermaid-status">{visible ? ht("正在渲染关系图...") : ht("关系图进入可视区域后加载")}</div></div>;
+  if (result.error || !result.svg) return <div ref={rootRef} className="md-mermaid md-mermaid-failed"><div className="md-mermaid-status">{hs("Mermaid 图渲染失败，已回退显示源码。", false, false)}</div>{result.error && <small>{result.error}</small>}<pre className="md-code">{source}</pre></div>;
   return <div ref={rootRef} className="md-mermaid">
-    <div className="md-mermaid-toolbar"><span>关系图视图：{Math.round(scale * 100)}%</span><button type="button" onClick={() => zoomGraph(-0.12)}>缩小</button><button type="button" onClick={() => zoomGraph(0.12)}>放大</button><button type="button" onClick={() => { setScale(1); setPan({ x: 0, y: 0 }); }}>重置</button><button type="button" onClick={() => downloadBlob(new Blob([result.svg], { type: 'image/svg+xml;charset=utf-8' }), `knowledge-graph-${Date.now()}.svg`)}>导出 SVG</button><button type="button" onClick={exportPng}>导出 PNG</button></div>
+    <div className="md-mermaid-toolbar"><span>{hs("关系图视图：", false, true)}{Math.round(scale * 100)}%</span><button type="button" onClick={() => zoomGraph(-0.12)}>{hs("缩小", false, false)}</button><button type="button" onClick={() => zoomGraph(0.12)}>{hs("放大", false, false)}</button><button type="button" onClick={() => { setScale(1); setPan({ x: 0, y: 0 }); }}>{hs("重置", false, false)}</button><button type="button" onClick={() => downloadBlob(new Blob([result.svg], { type: 'image/svg+xml;charset=utf-8' }), `knowledge-graph-${Date.now()}.svg`)}>{hs("导出 SVG", false, false)}</button><button type="button" onClick={exportPng}>{hs("导出 PNG", false, false)}</button></div>
     <div className={dragState ? 'md-mermaid-viewport dragging' : 'md-mermaid-viewport'}
       onPointerDown={event => { if (event.button !== 0) return; event.currentTarget.setPointerCapture(event.pointerId); setDragState({ pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, originX: pan.x, originY: pan.y }); }}
       onPointerMove={event => { if (dragState?.pointerId === event.pointerId) setPan({ x: dragState.originX + event.clientX - dragState.startX, y: dragState.originY + event.clientY - dragState.startY }); }}

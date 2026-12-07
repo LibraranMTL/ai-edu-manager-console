@@ -1,3 +1,4 @@
+const { hostPresentationSource } = require('./helpers/host-presentation-source.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -8,7 +9,7 @@ const read = (...parts) => fs.readFileSync(path.join(root, ...parts), 'utf8');
 
 test('Windows host and student terminal expose scoped course catalog contracts', () => {
   const host = read('electron', 'main.cjs');
-  const hostUi = read('src', 'main.tsx');
+  const hostUi = hostPresentationSource(read('src', 'main.tsx'));
   const preload = read('electron', 'preload.cjs');
   const terminal = read('electron', 'terminal-main.cjs');
   const browser = read('electron', 'course-browser.cjs');

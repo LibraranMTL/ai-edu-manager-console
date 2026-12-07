@@ -1,3 +1,4 @@
+const { hostPresentationSource } = require('./helpers/host-presentation-source.cjs');
 'use strict';
 
 const test = require('node:test');
@@ -20,10 +21,10 @@ test('Windows bridge exposes read, explicit refresh and citation drilldown for M
 });
 
 test('project detail mounts a customer-facing report panel with four summaries and source actions', () => {
-  const app = read('src/main.tsx');
-  const panel = read('src/ProjectOverallReportPanel.tsx');
+  const app = hostPresentationSource(read('src/main.tsx'));
+  const panel = hostPresentationSource(read('src/ProjectOverallReportPanel.tsx'));
   const reportCss = read('src/project-overall-report.css');
-  const materials = read('src/ProjectMaterialsPanel.tsx');
+  const materials = hostPresentationSource(read('src/ProjectMaterialsPanel.tsx'));
   assert.match(app, /ProjectOverallReportPanel/);
   assert.match(app, /projectPageMode === 'detail'/);
   for (const label of ['项目状态', '最近更新', '主要成果', '建议下一步', '查看来源', '添加项目资料', '阶段进展']) {
@@ -45,7 +46,7 @@ test('project detail mounts a customer-facing report panel with four summaries a
 });
 
 test('existing project detail separates report and materials into accessible top-level tabs', () => {
-  const app = read('src/main.tsx');
+  const app = hostPresentationSource(read('src/main.tsx'));
   const css = read('src/styles.css');
   assert.match(app, /type ProjectDetailTab = 'report' \| 'materials'/);
   assert.match(app, /useState<ProjectDetailTab>\('report'\)/);

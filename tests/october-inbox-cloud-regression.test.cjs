@@ -1,3 +1,4 @@
+const { hostPresentationSource } = require('./helpers/host-presentation-source.cjs');
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -111,7 +112,7 @@ test('competition generation schema constrains enums before research; diagnostic
 
 test('renderer and async host bridges expose real received directory and per-file upload status', () => {
   const read = name => fs.readFileSync(path.join(__dirname, '..', name), 'utf8');
-  const panel = read('src/CaptureInboxPanel.tsx'), cloud = read('src/CloudDocumentsPanel.tsx'), main = read('electron/main.cjs'), preload = read('electron/preload.cjs');
+  const panel = hostPresentationSource(read('src/CaptureInboxPanel.tsx')), cloud = hostPresentationSource(read('src/CloudDocumentsPanel.tsx')), main = read('electron/main.cjs'), preload = read('electron/preload.cjs');
   assert.match(panel, /当前学生分享接收目录/); assert.match(panel, /已收到的/);
   assert.match(panel, /<summary>高级：本机文件补录<\/summary>/);
   assert.match(panel, /'share', 'student_web', 'auto_folder', 'android_share'/);

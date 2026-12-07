@@ -188,7 +188,9 @@ test('v8 outbound classification redacts credentials in body and context while r
 });
 
 for (const cooling of [false, true]) test(`live fairness prioritizes a verified local result during agent cooling=${cooling}`, async t => {
-  const f = await fixture(t, { processingTurnBudgetMs: 20 });
+  // Prepare verified snapshots before applying the short turn budget under test.
+  // A loaded machine can exhaust 20ms during setup before fingerprints exist.
+  const f = await fixture(t);
   const source = await f.add({ automatic: false });
   await f.write('slow.txt', 'slow project-physics'); await f.write('ready.txt', 'ready project-physics');
   await f.scan(source.id); await f.engine.updateSource({ ...source, automatic: true }); await f.engine.close();
@@ -222,6 +224,7 @@ for (const cooling of [false, true]) test(`live fairness prioritizes a verified 
     f.host.acquire = () => gate.tryAcquire({ kind: 'agent_classification', studentId: 'student-a' });
     f.host.acquireLocal = () => gate.tryAcquire({ kind: 'inbox_local', studentId: 'student-a' });
   }
+  f.host.processingTurnBudgetMs = 20;
   const engine = createSmartInbox(f.host); t.after(() => engine.close()); await engine.init();
   await engine.tick();
   const readyAfter = await engine.detail('z-ready');

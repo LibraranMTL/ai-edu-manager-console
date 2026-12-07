@@ -5,7 +5,8 @@ const crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const { assertFormalRuntimeAccepted } = require('./lib/windows-formal-release-gate.cjs');
 
-function installerConfig(version, output, icon, candidateTag = '') {
+function installerConfig(version, output, icon, candidateTag = '', locale = 'zh-CN') {
+  const english = /^en(?:-|$)/i.test(locale);
   const artifactSuffix = candidateTag && candidateTag !== version ? `-${candidateTag}` : '';
   return {
     appId: 'com.qxmatrix.edumanager.desktop',
@@ -16,10 +17,10 @@ function installerConfig(version, output, icon, candidateTag = '') {
       oneClick: false, perMachine: false, selectPerMachineByDefault: false,
       allowElevation: false, allowToChangeInstallationDirectory: false,
       createDesktopShortcut: true, createStartMenuShortcut: true,
-      shortcutName: 'AI教育管家 Windows主机版',
-      uninstallDisplayName: 'AI教育管家 Windows主机版',
+      shortcutName: english ? 'AI Education Manager' : 'AI教育管家 Windows主机版',
+      uninstallDisplayName: english ? 'AI Education Manager' : 'AI教育管家 Windows主机版',
       deleteAppDataOnUninstall: false, runAfterFinish: false,
-      installerLanguages: ['zh_CN', 'en_US'], language: '2052',
+      installerLanguages: english ? ['en_US'] : ['zh_CN', 'en_US'], language: english ? '1033' : '2052',
       differentialPackage: false,
     },
     publish: null,
@@ -84,7 +85,7 @@ async function main() {
     });
   }
   const before = treeHashes(unpacked);
-  const config = installerConfig(version, output, path.join(repo, 'public', 'brand', 'robogala.ico'), candidateTag);
+  const config = installerConfig(version, output, path.join(repo, 'public', 'brand', 'robogala.ico'), candidateTag, process.env.EDU_WINDOWS_INSTALLER_LANGUAGE || 'zh-CN');
   const { build, Platform, Arch } = require('electron-builder');
   await build({ projectDir: audit.stagingRoot, prepackaged: unpacked,
     targets: Platform.WINDOWS.createTarget(['nsis'], Arch.x64), config, publish: 'never' });

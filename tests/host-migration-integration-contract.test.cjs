@@ -1,3 +1,4 @@
+const { hostPresentationSource } = require('./helpers/host-presentation-source.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -6,7 +7,7 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 const main = fs.readFileSync(path.join(root, 'electron', 'main.cjs'), 'utf8');
 const preload = fs.readFileSync(path.join(root, 'electron', 'preload.cjs'), 'utf8');
-const renderer = fs.readFileSync(path.join(root, 'src', 'main.tsx'), 'utf8');
+const renderer = hostPresentationSource(fs.readFileSync(path.join(root, 'src', 'main.tsx'), 'utf8'));
 const worker = fs.readFileSync(path.join(root, 'electron', 'host-migration-worker.cjs'), 'utf8');
 
 test('host migration runs directory scanning and file transfer outside the Electron main thread', () => {

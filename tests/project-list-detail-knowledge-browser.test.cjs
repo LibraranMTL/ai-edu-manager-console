@@ -1,3 +1,4 @@
+const { hostPresentationSource } = require('./helpers/host-presentation-source.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -7,7 +8,7 @@ const root = path.resolve(__dirname, '..');
 const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), 'utf8');
 
 test('existing projects use a student-filtered list before opening a separate detail page', () => {
-  const source = read('src/main.tsx');
+  const source = hostPresentationSource(read('src/main.tsx'));
   const styles = read('src/styles.css');
   assert.match(source, /type ProjectPageMode = 'list' \| 'detail'/);
   assert.match(source, /projectStudentFilterId === 'all'/);
@@ -24,7 +25,7 @@ test('existing projects use a student-filtered list before opening a separate de
 });
 
 test('project knowledge browser is categorized, rendered and connected through Electron', () => {
-  const source = read('src/main.tsx');
+  const source = hostPresentationSource(read('src/main.tsx'));
   const preload = read('electron/preload.cjs');
   const main = read('electron/main.cjs');
   const styles = read('src/styles.css');

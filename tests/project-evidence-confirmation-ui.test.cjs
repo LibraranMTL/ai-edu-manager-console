@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { stripTypeScriptTypes } = require('node:module');
+const uiText = require('../shared/host-ui-localization.cjs').createHostUiLocalizer({}, { locale: 'zh-CN' });
 const source = fs.readFileSync(path.join(__dirname, '../src/main.tsx'), 'utf8');
 const start = source.indexOf('  const saveProjectStudentEvidence = ');
 const handler = source.slice(start, source.indexOf('\n  const ', start + 1));
@@ -13,7 +14,7 @@ const saved = JSON.stringify({ ok: true, project: { id: 'p1' }, evidence: { stat
 function ui(api, confirm = () => true) {
   const state = { Projects: [{ id: 'p1' }, { id: 'other', note: 'preserved' }], ProjectStudentEvidenceFeedbacks: {}, ProjectStudentEvidenceDrafts: {} };
   const calls = [];
-  const context = vm.createContext({ selectedProjectId: 'p1', selectedId: 's1', projectPageMode: 'detail', projectStudentFilterId: 'all',
+  const context = vm.createContext({ ht: uiText.text, hf: uiText.format, selectedProjectId: 'p1', selectedId: 's1', projectPageMode: 'detail', projectStudentFilterId: 'all',
     projectStudentEvidenceBusyId: '', projectEvidenceRequest: { current: 0 }, projectEvidenceScope: { current: JSON.stringify(['p1', 's1', 'detail', 'all']) },
     projectEvidenceInFlight: { current: false }, projectStudentEvidenceFeedbacks: {},
     selectedProject: { id: 'p1', studentEvidence: [{ studentId: 's1', sourcePaths: ['old.txt'] }] },

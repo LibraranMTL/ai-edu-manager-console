@@ -1,12 +1,13 @@
+const { hostPresentationSource } = require('./helpers/host-presentation-source.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 
 const root = path.resolve(__dirname, '..');
-const renderer = fs.readFileSync(path.join(root, 'src', 'main.tsx'), 'utf8');
+const renderer = hostPresentationSource(fs.readFileSync(path.join(root, 'src', 'main.tsx'), 'utf8'));
 const styles = fs.readFileSync(path.join(root, 'src', 'styles.css'), 'utf8');
-const controlCenter = fs.readFileSync(path.join(root, 'src', 'GlobalAgentControlCenter.tsx'), 'utf8');
+const controlCenter = hostPresentationSource(fs.readFileSync(path.join(root, 'src', 'GlobalAgentControlCenter.tsx'), 'utf8'));
 const preload = fs.readFileSync(path.join(root, 'electron', 'preload.cjs'), 'utf8');
 const main = fs.readFileSync(path.join(root, 'electron', 'main.cjs'), 'utf8');
 const capability = fs.readFileSync(path.join(root, 'electron', 'agent-capability-contract.cjs'), 'utf8');

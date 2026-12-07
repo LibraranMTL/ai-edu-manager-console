@@ -1,6 +1,8 @@
+import { ht, hf, hs, useHostUiLocale } from './host-ui-locale';
 import React, { useEffect, useRef, useState } from 'react';
 import { PracticeRichText } from './PracticeRichText';
 export function PracticeFilePreview({ file, payload, previewDocx }: { file?: File; payload?: { base64?: string; extension?: string; text?: string; warnings?: string[] }; previewDocx?: (file: File)=>Promise<any> }) {
+  useHostUiLocale();
   const [url, setUrl] = useState(''), [text, setText] = useState(''), [error, setError] = useState(''), [page, setPage] = useState(1), [pages, setPages] = useState(0);
   const canvas = useRef<HTMLCanvasElement>(null), document = useRef<any>(null);
   const extension = file ? '.' + file.name.split('.').at(-1)?.toLowerCase() : payload?.extension || '';
@@ -35,9 +37,9 @@ export function PracticeFilePreview({ file, payload, previewDocx }: { file?: Fil
     }).catch((e: any) => { if (active && e.name !== 'RenderingCancelledException') setError('本页无法预览，可另存原件查看。'); });
     return () => { active = false; task?.cancel(); };
   }, [page, pages]);
-  return <div className="pc-file-preview">{url && <img src={url} alt="作答文件预览" />}{text && <PracticeRichText value={text} />}
-    {extension === '.pdf' && <><div className="pc-pagination"><button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>上一页</button><span>{page} / {pages || '…'}</span><button type="button" disabled={page >= pages} onClick={() => setPage(page + 1)}>下一页</button></div><canvas ref={canvas} aria-label={`PDF 第 ${page} 页`} /></>}
-    {extension === '.docx' && <p className="muted">{text?'正文只读预览；图片、图表与复杂公式请以原件为准。':previewDocx?'正在本机提取正文预览…':'文档预览不可用，可另存原件查看。'}</p>}
-    {!!payload?.warnings?.length && <p className="muted">{payload.warnings.join('；')}</p>}{error && <p role="alert">{error}</p>}
+  return <div className="pc-file-preview">{url && <img src={url} alt={ht("作答文件预览")} />}{text && <PracticeRichText value={text} />}
+    {extension === '.pdf' && <><div className="pc-pagination"><button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>{hs("上一页", false, false)}</button><span>{page} / {pages || '…'}</span><button type="button" disabled={page >= pages} onClick={() => setPage(page + 1)}>{hs("下一页", false, false)}</button></div><canvas ref={canvas} aria-label={hf("PDF 第 {0} 页", [page])} /></>}
+    {extension === '.docx' && <p className="muted">{text?ht("正文只读预览；图片、图表与复杂公式请以原件为准。"):previewDocx?ht("正在本机提取正文预览…"):ht("文档预览不可用，可另存原件查看。")}</p>}
+    {!!payload?.warnings?.length && <p className="muted">{payload.warnings.join('；')}</p>}{error && <p role="alert">{ht(error)}</p>}
   </div>;
 }

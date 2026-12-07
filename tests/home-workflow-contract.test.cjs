@@ -1,10 +1,11 @@
+const { hostPresentationSource } = require('./helpers/host-presentation-source.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 
 const root = path.resolve(__dirname, '..');
-const renderer = fs.readFileSync(path.join(root, 'src', 'main.tsx'), 'utf8');
+const renderer = hostPresentationSource(fs.readFileSync(path.join(root, 'src', 'main.tsx'), 'utf8'));
 const styles = fs.readFileSync(path.join(root, 'src', 'styles.css'), 'utf8');
 
 test('host home presents one primary education-material workflow', () => {

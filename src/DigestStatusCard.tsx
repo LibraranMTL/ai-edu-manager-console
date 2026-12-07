@@ -1,3 +1,4 @@
+import { ht, hf, hs, useHostUiLocale } from './host-ui-locale';
 import type { ReactNode } from 'react';
 
 export type DigestUserStatus = 'pending' | 'waiting_result' | 'processing' | 'partial' | 'completed' | 'needs_help';
@@ -66,6 +67,7 @@ const labels: Record<DigestUserStatus, string> = {
 };
 
 export function DigestStatusCard({ status, busy, manualText = '', onManualTextChange, onStart, onRetry, onCheck, onPaste, onOpenKnowledge, onSupplementLearningEvents, onRetryPathCheck, onSelectMaterialPath, onRemoveMaterial, advancedActions }: Props) {
+  useHostUiLocale();
   const primary = status.userStatus === 'partial' || status.userStatus === 'needs_help'
     ? { label: '重试未完成项', action: onRetry, disabled: !status.canRetry }
     : status.userStatus === 'completed'
@@ -79,51 +81,50 @@ export function DigestStatusCard({ status, busy, manualText = '', onManualTextCh
   return (
     <section className={`digest-status-card is-${status.userStatus}`}>
       <div className="digest-status-main">
-        <span className="digest-status-badge">{status.label || labels[status.userStatus] || '待处理'}</span>
+        <span className="digest-status-badge">{ht(status.label) || ht(labels[status.userStatus]) || ht("待处理")}</span>
         <div>
-          <strong>{status.scopeName || '资料消化'}</strong>
-          <p>{status.message || (status.userStatus === 'pending' ? `有 ${status.pendingCount || 0} 项资料等待处理。` : '系统正在更新资料处理状态。')}</p>
-          <small>待处理 {status.pendingCount || 0} 项 · 已完成 {status.processedCount || 0} 项{status.lastDigestAt ? ` · 最近完成 ${new Date(status.lastDigestAt).toLocaleString('zh-CN')}` : ''}</small>
+          <strong>{status.scopeName || ht("资料消化")}</strong>
+          <p>{ht(status.message) || (status.userStatus === 'pending' ? hf("有 {0} 项资料等待处理。", [status.pendingCount || 0]) : ht("系统正在更新资料处理状态。"))}</p>
+          <small>{hs("待处理", false, true)}{status.pendingCount || 0} {hs("项 · 已完成", true, true)}{status.processedCount || 0} {hs("项", true, true)}{status.lastDigestAt ? hf(" · 最近完成 {0}", [new Date(status.lastDigestAt).toLocaleString('zh-CN')]) : ''}</small>
         </div>
-        <button className="primary compact" onClick={primary.action} disabled={busy || primary.disabled}>{busy ? '正在准备…' : primary.label}</button>
+        <button className="primary compact" onClick={primary.action} disabled={busy || primary.disabled}>{busy ? ht("正在准备…") : ht(primary.label)}</button>
       </div>
       {status.userStatus === 'completed' && onSupplementLearningEvents && (
         <div className="digest-learning-event-supplement">
-          <span>已有 Agent 在完成后补写学习事件回执？可只校验并补录事件，不重新消化原材料。</span>
-          <button className="secondary compact" onClick={onSupplementLearningEvents} disabled={busy}>已完成批次学习事件补录</button>
+          <span>{hs("已有 Agent 在完成后补写学习事件回执？可只校验并补录事件，不重新消化原材料。", false, false)}</span>
+          <button className="secondary compact" onClick={onSupplementLearningEvents} disabled={busy}>{hs("已完成批次学习事件补录", false, false)}</button>
         </div>
       )}
       {preflight && (Number(preflight.repairedCount || 0) > 0 || Number(preflight.blockedCount || 0) > 0 || Number(preflight.deferredCount || 0) > 0) && (
         <div className="digest-material-preflight">
-          <strong>资料路径预检</strong>
+          <strong>{hs("资料路径预检", false, false)}</strong>
           <p>
-            共 {preflight.totalCount || 0} 份 · 本批 {preflight.selectedCount || 0} 份 · 自动修复 {preflight.repairedCount || 0} 份
-            {Number(preflight.deferredCount || 0) > 0 ? ` · 后续批次 ${preflight.deferredCount} 份` : ''}
-            {Number(preflight.blockedCount || 0) > 0 ? ` · 待确认 ${preflight.blockedCount} 份` : ''}
+            {hs("共", false, true)}{preflight.totalCount || 0} {hs("份 · 本批", true, true)}{preflight.selectedCount || 0} {hs("份 · 自动修复", true, true)}{preflight.repairedCount || 0} {hs("份", true, true)}{Number(preflight.deferredCount || 0) > 0 ? hf(" · 后续批次 {0} 份", [preflight.deferredCount]) : ''}
+            {Number(preflight.blockedCount || 0) > 0 ? hf(" · 待确认 {0} 份", [preflight.blockedCount]) : ''}
           </p>
           {(preflight.issues || []).slice(0, 12).map((issue) => (
             <div className="digest-material-issue" key={`${issue.materialId || issue.fileName}-${issue.code}`}>
-              <span>{issue.fileName || issue.materialId || '未命名资料'}：{issue.label || '路径需要确认'}</span>
+              <span>{issue.fileName || issue.materialId || ht("未命名资料")}：{ht(issue.label) || ht("路径需要确认")}</span>
               {issue.materialId && !issue.retryable && onSelectMaterialPath && (
-                <button className="secondary compact" onClick={() => onSelectMaterialPath(issue.materialId || '')}>手工选择文件</button>
+                <button className="secondary compact" onClick={() => onSelectMaterialPath(issue.materialId || '')}>{hs("手工选择文件", false, false)}</button>
               )}
               {issue.materialId && onRemoveMaterial && (
-                <button className="secondary compact danger" onClick={() => onRemoveMaterial(issue.materialId || '', issue.fileName || issue.materialId)}>从待处理列表移除</button>
+                <button className="secondary compact danger" onClick={() => onRemoveMaterial(issue.materialId || '', issue.fileName || issue.materialId)}>{hs("从待处理列表移除", false, false)}</button>
               )}
             </div>
           ))}
-          {onRetryPathCheck && <button className="secondary compact" onClick={onRetryPathCheck} disabled={busy}>重新检查并自动修复</button>}
+          {onRetryPathCheck && <button className="secondary compact" onClick={onRetryPathCheck} disabled={busy}>{hs("重新检查并自动修复", false, false)}</button>}
         </div>
       )}
       {status.manualRequired && (
         <div className="digest-manual-result">
-          <strong>自动处理暂不可用</strong>
-          <p>处理说明已自动复制。完成外部处理后，把返回内容粘贴到这里，系统会继续完成整理。</p>
-          <textarea value={manualText} onChange={(event) => onManualTextChange?.(event.target.value)} rows={7} placeholder="粘贴处理结果" />
-          <button className="primary compact" onClick={onPaste} disabled={!manualText.trim() || busy}>导入结果</button>
+          <strong>{hs("自动处理暂不可用", false, false)}</strong>
+          <p>{hs("处理说明已自动复制。完成外部处理后，把返回内容粘贴到这里，系统会继续完成整理。", false, false)}</p>
+          <textarea value={manualText} onChange={(event) => onManualTextChange?.(event.target.value)} rows={7} placeholder={ht("粘贴处理结果")} />
+          <button className="primary compact" onClick={onPaste} disabled={!manualText.trim() || busy}>{hs("导入结果", false, false)}</button>
         </div>
       )}
-      {advancedActions && <details className="digest-advanced"><summary>高级与诊断</summary><div className="actions compact-actions">{advancedActions}</div><small>仅在自动处理不可用或需要排查时使用。</small></details>}
+      {advancedActions && <details className="digest-advanced"><summary>{hs("高级与诊断", false, false)}</summary><div className="actions compact-actions">{advancedActions}</div><small>{hs("仅在自动处理不可用或需要排查时使用。", false, false)}</small></details>}
     </section>
   );
 }

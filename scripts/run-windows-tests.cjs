@@ -35,3 +35,5 @@ for (let offset = 0; offset < files.length; offset += batchSize) {
 
 if (failedBatches.length) { console.error('[windows-tests] failed batches:', JSON.stringify(failedBatches)); process.exit(1); }
 process.stdout.write(`[windows-tests] passed ${files.length} files; Android-only contracts are intentionally outside the Windows candidate gate.\n`);
+const localization = spawnSync(process.execPath, ['scripts/audit-host-localization.cjs','--strict'], {cwd:root,stdio:'inherit',windowsHide:true});
+if(localization.status!==0)process.exit(localization.status||1);

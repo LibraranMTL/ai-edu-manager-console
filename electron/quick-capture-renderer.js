@@ -1,3 +1,8 @@
+// HOST UI PRESENTATION
+(async () => {
+await window.hostUiLocalization?.ready();
+const hut = value => window.hostUiLocalization?.text(value) ?? value;
+const huf = (key, values) => window.hostUiLocalization?.format(key, values) ?? key.replace(/\{(\d+)\}/g, (_, i) => String(values[i] ?? ""));
 'use strict';
 
 const $ = id => document.getElementById(id);
@@ -23,7 +28,7 @@ function clearScreenshot() {
   $('save-screen').hidden = true;
   $('shot-inbox').hidden = true;
   $('screen-project').disabled = false;
-  $('take-screen').textContent = '立即截取';
+  $('take-screen').textContent = hut("立即截取");
 }
 
 function renderMode() {
@@ -34,9 +39,7 @@ function renderMode() {
   $('continuous-controls').hidden = quick;
   $('quick-controls').hidden = !quick;
   $('screen-project').options[0].text = quick ? '学生资料收件箱' : '学生屏幕采集箱';
-  $('screen-help').textContent = quick
-    ? '截取一次，预览确认后保存到学生资料收件箱；关联项目作为投递提示。'
-    : '原件保存在本次采集箱，关联项目不自动投递。';
+  $('screen-help').textContent = quick ? hut("截取一次，预览确认后保存到学生资料收件箱；关联项目作为投递提示。") : hut("原件保存在本次采集箱，关联项目不自动投递。");
 }
 
 for (const mode of ['quick', 'continuous']) {
@@ -60,7 +63,7 @@ function renderSetup(setup) {
   screenSetup = setup;
   selectedSource = '';
   clearScreenshot();
-  $('setup-student').textContent = `资料所属：${setup.student.name} · 切换学生将清除未保存预览`;
+  $('setup-student').textContent = huf("资料所属：{0} · 切换学生将清除未保存预览", [setup.student.name]);
   $('sources').replaceChildren();
   for (const source of setup.sources) {
     const button = document.createElement('button');
@@ -68,7 +71,7 @@ function renderSetup(setup) {
     button.type = 'button';
     button.disabled = source.blocked;
     button.setAttribute('aria-pressed', 'false');
-    button.title = source.blockReason || source.name;
+    button.title = hut(source.blockReason) || source.name;
     if (source.thumbnail?.startsWith('data:image/')) {
       const img = document.createElement('img');
       img.src = source.thumbnail;
@@ -76,7 +79,7 @@ function renderSetup(setup) {
       button.append(img);
     }
     const label = document.createElement('span');
-    label.textContent = `${source.type === 'screen' ? '屏幕' : '窗口'} · ${source.name}`;
+    label.textContent = `${source.type === 'screen' ? hut("屏幕") : hut("窗口")} · ${source.name}`;
     button.append(label);
     button.addEventListener('click', () => {
       if (working) return;
@@ -94,7 +97,7 @@ function renderSetup(setup) {
   $('start-screen').disabled = true;
   $('take-screen').disabled = true;
   renderMode();
-  $('setup-message').textContent = setup.sources.some(source => !source.blocked) ? '' : '暂无可用来源，请打开需要采集的窗口后刷新。';
+  $('setup-message').textContent = setup.sources.some(source => !source.blocked) ? '' : hut("暂无可用来源，请打开需要采集的窗口后刷新。");
 }
 
 function render(state) {
@@ -105,8 +108,8 @@ function render(state) {
     clearScreenshot();
   }
   $('screen-setup').hidden = !state.setupOpen;
-  $('student').textContent = state.studentName || '选择学生';
-  $('student').parentElement.title = state.studentName ? `${state.studentName} · ${state.studentId} · 切换学生` : '选择学生';
+  $('student').textContent = state.studentName || hut("选择学生");
+  $('student').parentElement.title = state.studentName ? huf("{0} · {1} · 切换学生", [state.studentName, state.studentId]) : hut("选择学生");
   document.querySelectorAll('.needs-student').forEach(button => { button.disabled = !state.studentId; });
   document.querySelectorAll('button[data-action][aria-pressed]').forEach(button => {
     const selected = button.dataset.action === state.activeAction;
@@ -127,9 +130,9 @@ function render(state) {
   $('spacer').hidden = Boolean(capture);
   if (capture) {
     const other = capture.studentId && capture.studentId !== state.studentId;
-    $('capture-state').textContent = `${other ? `${capture.studentName || '其他学生'} · ` : ''}${capture.status === 'paused' ? '已暂停' : '采集中'} · ${capture.screenshotCount} 张`;
+    $('capture-state').textContent = huf("{0}{1} · {2} 张", [other ? `${capture.studentName || hut("其他学生")} · ` : '', capture.status === 'paused' ? hut("已暂停") : hut("采集中"), capture.screenshotCount]);
     $('capture-source').textContent = capture.sourceName;
-    $('pause').textContent = capture.status === 'paused' ? '继续' : '暂停';
+    $('pause').textContent = capture.status === 'paused' ? hut("继续") : hut("暂停");
   }
 }
 
@@ -178,7 +181,7 @@ document.addEventListener('click', async event => {
   const isWork = ['screen', 'start-screen', 'take-screen', 'save-screen', 'photo'].includes(action);
   if (action === 'take-screen') {
     clearScreenshot();
-    $('setup-message').textContent = '正在截取…';
+    $('setup-message').textContent = hut("正在截取…");
   }
   if (isWork) {
     working = true;
@@ -196,28 +199,28 @@ document.addEventListener('click', async event => {
       $('save-screen').hidden = false;
       $('save-screen').disabled = false;
       $('screen-project').disabled = true;
-      $('take-screen').textContent = '重新截取';
-      $('setup-message').textContent = '请确认截图内容，再保存原件。';
+      $('take-screen').textContent = hut("重新截取");
+      $('setup-message').textContent = hut("请确认截图内容，再保存原件。");
     }
     if (action === 'save-screen' && result?.ok && latestState.setupOpen && screenSetup?.token === requestToken) {
       $('save-screen').disabled = true;
       $('save-screen').hidden = true;
       $('shot-inbox').hidden = false;
-      $('setup-message').textContent = result.message;
+      $('setup-message').textContent = hut(result.message);
       $('setup-message').classList.add('receipt');
     }
     if (!result?.ok) {
-      showMessage(result?.message || '操作未完成');
-      if (latestState.setupOpen) $('setup-message').textContent = result?.message || '操作未完成';
+      showMessage(hut(result?.message) || hut("操作未完成"));
+      if (latestState.setupOpen) $('setup-message').textContent = hut(result?.message) || hut("操作未完成");
     } else if (result.message) {
-      showMessage(result.message, true);
+      showMessage(hut(result.message), true);
       if (action === 'ai-settings') {
         button.classList.add('copied');
         setTimeout(() => button.classList.remove('copied'), 1400);
       }
     }
   } catch (error) {
-    showMessage(error?.message || '操作未完成');
+    showMessage(hut(error?.message) || hut("操作未完成"));
   } finally {
     if (isWork) {
       working = false;
@@ -227,3 +230,5 @@ document.addEventListener('click', async event => {
     }
   }
 });
+
+})();

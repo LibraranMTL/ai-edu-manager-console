@@ -1,0 +1,100 @@
+{
+  "protectedData": [
+    "student names",
+    "project names",
+    "original materials",
+    "Chinese learning content",
+    "historical report bodies",
+    "answers",
+    "source quotations",
+    "paths",
+    "internal codes",
+    "user-defined subjects and aliases"
+  ],
+  "protectedTokens": [
+    "/消化",
+    "AGENT-教育通用.md",
+    "整体画像.md",
+    "历史变化.md",
+    "每日行动建议.md",
+    "阶段总结.md"
+  ],
+  "preserveLiterals": [
+    {
+      "source": "经济, Economics, Econ",
+      "file": "src/CustomOptionsPanels.tsx",
+      "attribute": "placeholder",
+      "reason": "An example of user-defined matching aliases; preserve the Chinese alias."
+    },
+    {
+      "source": "{0}/阶段总结.md",
+      "kind": "literal-path-or-filename",
+      "reason": "Literal paths, filenames and learning protocol content remain in their original form."
+    },
+    {
+      "source": "{0}/历史变化.md",
+      "kind": "literal-path-or-filename",
+      "reason": "Literal paths, filenames and learning protocol content remain in their original form."
+    },
+    {
+      "source": "{0}/每日行动建议.md",
+      "kind": "literal-path-or-filename",
+      "reason": "Literal paths, filenames and learning protocol content remain in their original form."
+    },
+    {
+      "source": "{0}/整体画像.md",
+      "kind": "literal-path-or-filename",
+      "reason": "Literal paths, filenames and learning protocol content remain in their original form."
+    },
+    {
+      "source": "{0}学情分析汇总/学情报告/阶段总结.md",
+      "kind": "literal-path-or-filename",
+      "reason": "Literal paths, filenames and learning protocol content remain in their original form."
+    },
+    {
+      "source": "{0}学情分析汇总/学情报告/历史变化.md",
+      "kind": "literal-path-or-filename",
+      "reason": "Literal paths, filenames and learning protocol content remain in their original form."
+    },
+    {
+      "source": "{0}学情分析汇总/学情报告/每日行动建议.md",
+      "kind": "literal-path-or-filename",
+      "reason": "Literal paths, filenames and learning protocol content remain in their original form."
+    },
+    {
+      "source": "{0}学情分析汇总/学情报告/整体画像.md",
+      "kind": "literal-path-or-filename",
+      "reason": "Literal paths, filenames and learning protocol content remain in their original form."
+    },
+    {
+      "source": "/消化 {0}原始资料库中的新资料\n{1}\n\n请读取原始资料库中的新增资料，并将结果写入学情分析汇总。\n\n学生知识库：{2}\n原始资料库：{3}\n学情分析汇总：{4}\n成长模型目录：{5}\n学情报告目录：{6}\n控制台账本目录：{7}{8}.edu-manager\n\n执行要求：\n1. 只处理尚未消化的新资料，不重复生成已处理资料的摘要。\n2. 处理完成后更新 {9} 和 {10}。\n3. 如果没有新增资料，请在 log.md 中记录“无新增资料”。\n4. 消化产生的新能力判断、项目贡献和成长证据，先写入成长模型候选；只有来源完整、无冲突的低风险知识可由系统自动采用，高风险或归属不明确的内容仍需确认。\n5. 资料消化不直接覆盖四份学情报告。学情报告由已确认成长模型另行生成，并在系统校验通过后自动发布。\n6. 如果没有足够依据，请保留“待补充”或标注“待观察”，不要编造结论。\n7. 消化完成后，请更新 {11}{12}.edu-manager{13}digest-state.json，格式为：\n{\n  \"status\": \"completed\",\n  \"lastDigestAt\": \"YYYY-MM-DDTHH:mm:ss+08:00\",\n  \"digestedFiles\": [\"本次处理的原始文件名\"],\n  \"summaryFiles\": [\"本次新增或更新的Markdown文件\"],\n  \"message\": \"本次消化完成，共处理 N 个新资料\"\n}\n\n如果处理失败，请把 status 写为 \"failed\"，并在 message 中说明原因。",
+      "kind": "learning-protocol",
+      "reason": "Literal paths, filenames and learning protocol content remain in their original form."
+    },
+    {
+      "source": "阶段总结.md",
+      "kind": "literal-path-or-filename",
+      "reason": "Literal paths, filenames and learning protocol content remain in their original form."
+    },
+    {
+      "source": "历史变化.md",
+      "kind": "literal-path-or-filename",
+      "reason": "Literal paths, filenames and learning protocol content remain in their original form."
+    },
+    {
+      "source": "每日行动建议.md",
+      "kind": "literal-path-or-filename",
+      "reason": "Literal paths, filenames and learning protocol content remain in their original form."
+    },
+    {
+      "source": "请按顺序为学生「{0}」初始化 AI教育管家。注意：先完成本机知识库初始化，再创建 {1} 子 Agent。\n\n## 第一部分：创建学生知识库目录与 AGENT.md\n\n请先完成以下本机文件工作：\n\n1. 新建学生知识库根目录：\n\n```text\n{2}\n```\n\n2. 在该目录下创建或覆盖写入：\n\n```text\n{3}\n```\n\n3. `{4}` 的内容如下，请完整写入，不要省略：\n\n```markdown\n{5}\n```\n\n4. 执行 `{6}`，根据其中的初始化目录结构自动创建其余目录与文档，包括：\n\n- `{7}/输出结果`\n- `{8}`\n- `{9}`\n- `{10}`\n- `{11}`\n- `{12}/摘要库`\n- `{13}/概念库`\n- `{14}/实体库`\n- `{15}/综合库`\n- `{16}/咨询精华库`\n\n如果某些目录或文档已经存在，请保留已有内容，只补齐缺失项。\n\n## 第二部分：在 {17} 中新建教育管家 Agent\n\n请在 {18} 中创建名为「{19} AI教育管家」的 Agent，并按以下方式设置。\n\n### 角色设定 / 角色简介\n\n将下面内容粘贴到该 Agent 的角色简介、Soul 或系统提示词位置（{20}）：\n\n```markdown\n{21}\n```\n\n### 长期记忆 / Memory\n\n将下面内容粘贴到该 Agent 的长期记忆、Memory 或记忆配置位置（{22}）：\n\n```markdown\n{23}\n```\n\n### 工作协议\n\n将 `{24}` 作为该 Agent 的工作协议。每次工作时遵守其中的目录结构、消化 Protocol、咨询 Protocol、写作规范和日志规则。\n\n### 资料消化与写回规则\n\n- 后续所有资料消化都读取：`{25}`\n- 所有沉淀结果写入：`{26}`\n- 每次执行后更新：`{27}` 和 `{28}`\n- 如果原始资料库没有新资料，请在 `{29}` 中记录“无新增资料”，不要重复生成摘要\n\n### 定时任务\n\n请创建每日 {30} 自动执行一次资料消化任务，任务指令为：\n\n```text\n/消化{31}原始资料库中的新资料，并将结果写入{32}学情分析汇总。原始资料库路径：{33}\n```\n\n初始化完成后，请回复：{34} AI教育管家已初始化完成。",
+      "kind": "learning-protocol",
+      "reason": "Literal paths, filenames and learning protocol content remain in their original form."
+    },
+    {
+      "source": "整体画像.md",
+      "kind": "literal-path-or-filename",
+      "reason": "Literal paths, filenames and learning protocol content remain in their original form."
+    }
+  ]
+}

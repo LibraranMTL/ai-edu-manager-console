@@ -55,7 +55,13 @@ function buildLearningWorkbenchProjection({ student, learningState = {}, fiveDim
       { key: 'communicate', label: '报告沟通', status: reportCount ? 'available' : 'waiting', count: reportCount, metric: reportCount ? '已有 1 份可用报告' : '暂无可用报告' },
     ],
     weeklyMaterials,
-    dimensions: ['goals', 'mindset', 'problems', 'methods', 'efficiency'].map((key) => dimensionSummary(key, dimensions[key])),
+    dimensions: ['goals', 'mindset', 'problems', 'methods', 'efficiency'].map((key) => ({
+      ...dimensionSummary(key, dimensions[key]),
+      // Presentation provenance: a user-entered title must remain verbatim even
+      // when it happens to equal a built-in interface phrase.
+      summaryIsSystem: dimensions[key]?.status === 'insufficient_evidence'
+        || !['goals', 'problems', 'methods'].includes(key) || !dimensions[key]?.items?.[0]?.title,
+    })),
     weeklyActions,
     focusProject: project ? { id: text(project.id), name: text(project.name), status: text(project.status),
       milestone: text(project.deliverables?.[0]) || '里程碑待补充',

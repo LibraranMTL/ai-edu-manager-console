@@ -48,7 +48,9 @@
     "build:win": "pnpm typecheck && pnpm test:windows && pnpm audit:resources && pnpm verify:release-website && pnpm benchmark:assets:smoke && pnpm benchmark:projects:release && pnpm benchmark:tasks:release && node scripts/build-windows-release.cjs",
     "build:win-terminal": "pnpm test && node scripts/build-windows-terminal-release.cjs",
     "license-admin:desktop": "electron tools/license-admin-app",
-    "build:license-admin": "node scripts/build-license-admin-qr-vendor.cjs && electron-builder --projectDir tools/license-admin-app --win portable --x64"
+    "build:license-admin": "node scripts/build-license-admin-qr-vendor.cjs && electron-builder --projectDir tools/license-admin-app --win portable --x64",
+    "audit:host-english": "node scripts/audit-host-localization.cjs --strict",
+    "sync:host-ui-preloads": "node scripts/sync-host-ui-preloads.cjs"
   },
   "dependencies": {
     "@napi-rs/canvas": "1.0.9",

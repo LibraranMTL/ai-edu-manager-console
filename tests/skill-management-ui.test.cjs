@@ -1,3 +1,4 @@
+const { hostPresentationSource } = require('./helpers/host-presentation-source.cjs');
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -7,7 +8,7 @@ const root = path.join(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 
 test('production settings exposes fifth Skills tab and isolated IPC', () => {
-  const main = read('src/main.tsx'), preload = read('electron/preload.cjs'), host = read('electron/main.cjs');
+  const main = hostPresentationSource(read('src/main.tsx')), preload = read('electron/preload.cjs'), host = read('electron/main.cjs');
   assert.match(main, /type AgentSettingsTab = 'tools' \| 'data' \| 'connection' \| 'cloud' \| 'skills'/);
   assert.match(main, /\['skills', 'Skills管理'\]/);
   assert.match(main, /<SkillManagementPanel api=\{bridge\(\) \|\| \{\}\}/);
@@ -17,7 +18,7 @@ test('production settings exposes fifth Skills tab and isolated IPC', () => {
 });
 
 test('production Skills page preserves QClaw and plugin installation boundaries', () => {
-  const panel = read('src/SkillManagementPanel.tsx'), service = read('electron/skill-library-service.cjs'), adapters = read('electron/skill-discovery-adapters.cjs');
+  const panel = hostPresentationSource(read('src/SkillManagementPanel.tsx')), service = read('electron/skill-library-service.cjs'), adapters = read('electron/skill-discovery-adapters.cjs');
   assert.match(panel, /Skill存档管理/); assert.match(panel, /Skill浏览/);
   assert.match(panel, /QClaw 始终只读/); assert.match(panel, /providerId === 'qclaw' \? '不可安装'/);
   assert.match(service, /QClaw 本轮仅支持扫描和导出存档，不能安装/);
@@ -27,7 +28,7 @@ test('production Skills page preserves QClaw and plugin installation boundaries'
 });
 
 test('Skill browser exposes guarded archive deletion without deleting Agent targets', () => {
-  const panel = read('src/SkillManagementPanel.tsx'), service = read('electron/skill-library-service.cjs'), store = read('electron/skill-library-store.cjs');
+  const panel = hostPresentationSource(read('src/SkillManagementPanel.tsx')), service = read('electron/skill-library-service.cjs'), store = read('electron/skill-library-store.cjs');
   assert.match(panel, /删除此存档/);
   assert.match(panel, /确认删除存档/);
   assert.match(panel, /历史回执与恢复副本保留/);
@@ -38,7 +39,7 @@ test('Skill browser exposes guarded archive deletion without deleting Agent targ
 });
 
 test('Skill browser keeps search usable, sorts by name and exports manual-install copies', () => {
-  const panel = read('src/SkillManagementPanel.tsx'), service = read('electron/skill-library-service.cjs'), store = read('electron/skill-library-store.cjs'), css = read('src/skill-management.css');
+  const panel = hostPresentationSource(read('src/SkillManagementPanel.tsx')), service = read('electron/skill-library-service.cjs'), store = read('electron/skill-library-store.cjs'), css = read('src/skill-management.css');
   assert.match(panel, /aria-label="搜索 Skill"/);
   assert.match(panel, /名称 A → Z/); assert.match(panel, /名称 Z → A/);
   assert.match(panel, /localeCompare\(.+zh-CN-u-co-pinyin/);

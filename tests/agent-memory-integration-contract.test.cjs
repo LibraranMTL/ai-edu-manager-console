@@ -1,3 +1,4 @@
+const { hostPresentationSource } = require('./helpers/host-presentation-source.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -11,7 +12,7 @@ const lifecycleHook = fs.readFileSync(path.join(root, 'electron', 'agent-lifecyc
 const terminalLifecycle = fs.readFileSync(path.join(root, 'electron', 'student-agent-lifecycle.cjs'), 'utf8');
 const adapterRegistry = fs.readFileSync(path.join(root, 'electron', 'agent-adapter-registry.cjs'), 'utf8');
 const adapterRegistryModule = require('../electron/agent-adapter-registry.cjs');
-const ui = fs.readFileSync(path.join(root, 'src', 'main.tsx'), 'utf8');
+const ui = hostPresentationSource(fs.readFileSync(path.join(root, 'src', 'main.tsx'), 'utf8'));
 const vm = require('node:vm');
 
 test('P0 Agent credentials are private, student-scoped and cannot widen to team scope', () => {

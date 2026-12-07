@@ -1,3 +1,4 @@
+import { ht, hf, hs, useHostUiLocale } from './host-ui-locale';
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Plus, RefreshCw, Trash2 } from 'lucide-react';
 
@@ -64,6 +65,7 @@ function ratioText(metric?: RatioMetric) {
 }
 
 export function LearningStatePanel({ studentId, studentName, actionApi }: { studentId: string; studentName: string; actionApi?: ActionApi }) {
+  useHostUiLocale();
   const [projection, setProjection] = useState<LearningStateProjection | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -141,7 +143,7 @@ export function LearningStatePanel({ studentId, studentName, actionApi }: { stud
   };
 
   const withdraw = async (targetType: string, objectId: string, revision: number) => {
-    const reason = window.prompt('请输入撤回原因（历史记录会保留）：', '录入内容需要更正');
+    const reason = window.prompt(ht("请输入撤回原因（历史记录会保留）："), '录入内容需要更正');
     if (!reason?.trim()) return;
     setBusy(true);
     try {
@@ -169,7 +171,7 @@ export function LearningStatePanel({ studentId, studentName, actionApi }: { stud
   };
 
   const revise = async (targetType: 'goal' | 'problem', item: LearningStateProjection['goals'][number] | LearningStateProjection['problems'][number]) => {
-    const title = window.prompt('请输入更正后的标题（旧修订会保留）：', item.title);
+    const title = window.prompt(ht("请输入更正后的标题（旧修订会保留）："), item.title);
     if (!title?.trim() || title.trim() === item.title) return;
     setBusy(true);
     try {
@@ -181,11 +183,11 @@ export function LearningStatePanel({ studentId, studentName, actionApi }: { stud
   };
 
   const reviseMethod = async (item: LearningStateProjection['methods'][number]) => {
-    const subject = window.prompt('更正适用学科（旧修订会保留）：', item.conditions.subject || '');
+    const subject = window.prompt(ht("更正适用学科（旧修订会保留）："), item.conditions.subject || '');
     if (subject === null) return;
-    const taskType = window.prompt('更正适用任务类型：', item.conditions.taskType || '');
+    const taskType = window.prompt(ht("更正适用任务类型："), item.conditions.taskType || '');
     if (taskType === null) return;
-    const note = window.prompt('更正学生说明：', item.studentReport.note || '');
+    const note = window.prompt(ht("更正学生说明："), item.studentReport.note || '');
     if (note === null) return;
     setBusy(true);
     try {
@@ -199,59 +201,59 @@ export function LearningStatePanel({ studentId, studentName, actionApi }: { stud
   };
 
   return <div className="learning-state-panel">
-    <div className="notice muted"><strong>{studentName} · 学情三期</strong><br />五维画像已接入整体画像、历史变化、阶段总结与每周行动建议。学生端和教师端均可查看完整学情资料；效率仅显示分子、分母与样本量，不合成总分，不用于诊断、排名或纪律判断。行动派发门禁{projection?.automationEnabled ? '已开启' : '已暂停'}。</div>
+    <div className="notice muted"><strong>{studentName} {hs("· 学情三期", true, false)}</strong><br />{hs("五维画像已接入整体画像、历史变化、阶段总结与每周行动建议。学生端和教师端均可查看完整学情资料；效率仅显示分子、分母与样本量，不合成总分，不用于诊断、排名或纪律判断。行动派发门禁", false, true)}{projection?.automationEnabled ? ht("已开启") : ht("已暂停")}。</div>
     <div className="learning-state-toolbar">
-      <span>{projection?.coverage.hasBaseline ? <><CheckCircle2 size={16} />已建立首次基线</> : <><AlertTriangle size={16} />尚未建立首次基线</>}</span>
-      <span>周反馈 {projection?.coverage.weeklyFeedbackCount || 0} 次</span>
-      <button className="secondary compact" type="button" onClick={() => void refresh()} disabled={busy}><RefreshCw size={15} />刷新</button>
+      <span>{projection?.coverage.hasBaseline ? <><CheckCircle2 size={16} />{hs("已建立首次基线", false, false)}</> : <><AlertTriangle size={16} />{hs("尚未建立首次基线", false, false)}</>}</span>
+      <span>{hs("周反馈", false, true)}{projection?.coverage.weeklyFeedbackCount || 0} {hs("次", true, false)}</span>
+      <button className="secondary compact" type="button" onClick={() => void refresh()} disabled={busy}><RefreshCw size={15} />{hs("刷新", false, false)}</button>
     </div>
 
     <section className="growth-card learning-state-form">
-      <div className="growth-card-heading"><strong>五项反馈</strong><select value={kind} onChange={(event) => setKind(event.target.value as 'baseline' | 'weekly')}><option value="baseline">首次基线</option><option value="weekly">本周反馈</option></select></div>
-      <div className="learning-state-dimensions">{dimensions.map((item) => <label key={item.key}><span>{item.label}</span><select value={values[item.key]} onChange={(event) => setValues((current) => ({ ...current, [item.key]: event.target.value }))}><option value="">跳过</option>{[1, 2, 3, 4, 5].map((value) => <option key={value} value={value}>{value}{value === 1 ? ` · ${item.low}` : value === 5 ? ` · ${item.high}` : ''}</option>)}</select></label>)}</div>
-      <textarea value={note} onChange={(event) => setNote(event.target.value)} placeholder="可选：学生本人的补充说明" rows={2} />
-      <button type="button" onClick={() => void submitCheckIn()} disabled={busy}>保存反馈</button>
+      <div className="growth-card-heading"><strong>{hs("五项反馈", false, false)}</strong><select value={kind} onChange={(event) => setKind(event.target.value as 'baseline' | 'weekly')}><option value="baseline">{hs("首次基线", false, false)}</option><option value="weekly">{hs("本周反馈", false, false)}</option></select></div>
+      <div className="learning-state-dimensions">{dimensions.map((item) => <label key={item.key}><span>{ht(item.label)}</span><select value={values[item.key]} onChange={(event) => setValues((current) => ({ ...current, [item.key]: event.target.value }))}><option value="">{hs("跳过", false, false)}</option>{[1, 2, 3, 4, 5].map((value) => <option key={value} value={value}>{value}{value === 1 ? ` · ${ht(item.low)}` : value === 5 ? ` · ${ht(item.high)}` : ''}</option>)}</select></label>)}</div>
+      <textarea value={note} onChange={(event) => setNote(event.target.value)} placeholder={ht("可选：学生本人的补充说明")} rows={2} />
+      <button type="button" onClick={() => void submitCheckIn()} disabled={busy}>{hs("保存反馈", false, false)}</button>
     </section>
 
     <div className="learning-state-columns">
-      <section className="growth-card learning-state-form"><strong>目标</strong><select value={goal.category} onChange={(event) => setGoal((current) => ({ ...current, category: event.target.value }))}><option value="subject">学科</option><option value="skill">技能</option><option value="exam">考试</option><option value="project">项目</option><option value="habit">习惯</option></select><input value={goal.title} onChange={(event) => setGoal((current) => ({ ...current, title: event.target.value }))} placeholder="目标标题" /><input value={goal.successCriteria} onChange={(event) => setGoal((current) => ({ ...current, successCriteria: event.target.value }))} placeholder="完成标准（可选）" /><button type="button" className="secondary" onClick={() => void createGoal()} disabled={busy}><Plus size={15} />新增目标</button></section>
-      <section className="growth-card learning-state-form"><strong>待观察问题</strong><select value={problem.category} onChange={(event) => setProblem((current) => ({ ...current, category: event.target.value }))}><option value="knowledge">知识</option><option value="skill">技能</option><option value="decomposition">拆解</option><option value="transfer">迁移</option><option value="process">过程</option><option value="resource">资源</option></select><input value={problem.title} onChange={(event) => setProblem((current) => ({ ...current, title: event.target.value }))} placeholder="问题标题" /><input value={problem.description} onChange={(event) => setProblem((current) => ({ ...current, description: event.target.value }))} placeholder="观察说明（可选）" /><button type="button" className="secondary" onClick={() => void createProblem()} disabled={busy}><Plus size={15} />新增问题</button></section>
+      <section className="growth-card learning-state-form"><strong>{hs("目标", false, false)}</strong><select value={goal.category} onChange={(event) => setGoal((current) => ({ ...current, category: event.target.value }))}><option value="subject">{hs("学科", false, false)}</option><option value="skill">{hs("技能", false, false)}</option><option value="exam">{hs("考试", false, false)}</option><option value="project">{hs("项目", false, false)}</option><option value="habit">{hs("习惯", false, false)}</option></select><input value={goal.title} onChange={(event) => setGoal((current) => ({ ...current, title: event.target.value }))} placeholder={ht("目标标题")} /><input value={goal.successCriteria} onChange={(event) => setGoal((current) => ({ ...current, successCriteria: event.target.value }))} placeholder={ht("完成标准（可选）")} /><button type="button" className="secondary" onClick={() => void createGoal()} disabled={busy}><Plus size={15} />{hs("新增目标", false, false)}</button></section>
+      <section className="growth-card learning-state-form"><strong>{hs("待观察问题", false, false)}</strong><select value={problem.category} onChange={(event) => setProblem((current) => ({ ...current, category: event.target.value }))}><option value="knowledge">{hs("知识", false, false)}</option><option value="skill">{hs("技能", false, false)}</option><option value="decomposition">{hs("拆解", false, false)}</option><option value="transfer">{hs("迁移", false, false)}</option><option value="process">{hs("过程", false, false)}</option><option value="resource">{hs("资源", false, false)}</option></select><input value={problem.title} onChange={(event) => setProblem((current) => ({ ...current, title: event.target.value }))} placeholder={ht("问题标题")} /><input value={problem.description} onChange={(event) => setProblem((current) => ({ ...current, description: event.target.value }))} placeholder={ht("观察说明（可选）")} /><button type="button" className="secondary" onClick={() => void createProblem()} disabled={busy}><Plus size={15} />{hs("新增问题", false, false)}</button></section>
     </div>
 
     <div className="learning-state-columns">
-      <section><h3>当前目标</h3><div className="download-list growth-list">{projection?.goals.map((item) => <div className="download-item" key={item.goalId}><span><strong>{item.title}</strong><small>{item.category} · {item.status} · 修订 {item.revision}</small><small>{item.successCriteria || '尚未填写完成标准'}</small></span><div className="inline-actions"><button className="secondary compact" type="button" disabled={busy} onClick={() => void dispatchAction('goal', item, 'learning_task')}>加入任务中心</button><button className="secondary compact" type="button" onClick={() => void revise('goal', item)}>更正</button><button className="secondary compact" type="button" onClick={() => void withdraw('goal', item.goalId, item.revision)}><Trash2 size={14} />撤回</button></div></div>)}{!projection?.goals.length && <div className="empty-state">暂无有效目标。</div>}</div></section>
-      <section><h3>待观察问题</h3><div className="download-list growth-list">{projection?.problems.map((item) => <div className="download-item" key={item.problemId}><span><strong>{item.title}</strong><small>{item.category} · {item.status} · 修订 {item.revision}</small><small>{item.description || '尚未填写观察说明'}</small></span><div className="inline-actions"><button className="secondary compact" type="button" disabled={busy} onClick={() => void dispatchAction('problem', item, 'targeted_practice')}>安排专项卡</button><button className="secondary compact" type="button" onClick={() => void revise('problem', item)}>更正</button><button className="secondary compact" type="button" onClick={() => void withdraw('problem', item.problemId, item.revision)}><Trash2 size={14} />撤回</button></div></div>)}{!projection?.problems.length && <div className="empty-state">暂无待观察问题。</div>}</div></section>
+      <section><h3>{hs("当前目标", false, false)}</h3><div className="download-list growth-list">{projection?.goals.map((item) => <div className="download-item" key={item.goalId}><span><strong>{item.title}</strong><small>{item.category} · {item.status} {hs("· 修订", true, true)}{item.revision}</small><small>{item.successCriteria || ht("尚未填写完成标准")}</small></span><div className="inline-actions"><button className="secondary compact" type="button" disabled={busy} onClick={() => void dispatchAction('goal', item, 'learning_task')}>{hs("加入任务中心", false, false)}</button><button className="secondary compact" type="button" onClick={() => void revise('goal', item)}>{hs("更正", false, false)}</button><button className="secondary compact" type="button" onClick={() => void withdraw('goal', item.goalId, item.revision)}><Trash2 size={14} />{hs("撤回", false, false)}</button></div></div>)}{!projection?.goals.length && <div className="empty-state">{hs("暂无有效目标。", false, false)}</div>}</div></section>
+      <section><h3>{hs("待观察问题", false, false)}</h3><div className="download-list growth-list">{projection?.problems.map((item) => <div className="download-item" key={item.problemId}><span><strong>{item.title}</strong><small>{item.category} · {item.status} {hs("· 修订", true, true)}{item.revision}</small><small>{item.description || ht("尚未填写观察说明")}</small></span><div className="inline-actions"><button className="secondary compact" type="button" disabled={busy} onClick={() => void dispatchAction('problem', item, 'targeted_practice')}>{hs("安排专项卡", false, false)}</button><button className="secondary compact" type="button" onClick={() => void revise('problem', item)}>{hs("更正", false, false)}</button><button className="secondary compact" type="button" onClick={() => void withdraw('problem', item.problemId, item.revision)}><Trash2 size={14} />{hs("撤回", false, false)}</button></div></div>)}{!projection?.problems.length && <div className="empty-state">{hs("暂无待观察问题。", false, false)}</div>}</div></section>
     </div>
 
     <section className="growth-card learning-state-form">
-      <div className="growth-card-heading"><strong>学习方法实验</strong><small>例如“先独立尝试”或“先拆分步骤”；系统不会仅凭自我感觉认定有效。</small></div>
+      <div className="growth-card-heading"><strong>{hs("学习方法实验", false, false)}</strong><small>{hs("例如“先独立尝试”或“先拆分步骤”；系统不会仅凭自我感觉认定有效。", false, false)}</small></div>
       <div className="learning-method-grid">
-        <input value={method.title} onChange={(event) => setMethod((current) => ({ ...current, title: event.target.value }))} placeholder="方法名称" />
-        <input value={method.hypothesis} onChange={(event) => setMethod((current) => ({ ...current, hypothesis: event.target.value }))} placeholder="希望改善什么" />
-        <input value={method.practice} onChange={(event) => setMethod((current) => ({ ...current, practice: event.target.value }))} placeholder="具体做法" />
-        <input value={method.subject} onChange={(event) => setMethod((current) => ({ ...current, subject: event.target.value }))} placeholder="适用学科" />
-        <input value={method.taskType} onChange={(event) => setMethod((current) => ({ ...current, taskType: event.target.value }))} placeholder="任务类型" />
-        <input value={method.targetKey} onChange={(event) => setMethod((current) => ({ ...current, targetKey: event.target.value }))} placeholder="目标/知识点" />
+        <input value={method.title} onChange={(event) => setMethod((current) => ({ ...current, title: event.target.value }))} placeholder={ht("方法名称")} />
+        <input value={method.hypothesis} onChange={(event) => setMethod((current) => ({ ...current, hypothesis: event.target.value }))} placeholder={ht("希望改善什么")} />
+        <input value={method.practice} onChange={(event) => setMethod((current) => ({ ...current, practice: event.target.value }))} placeholder={ht("具体做法")} />
+        <input value={method.subject} onChange={(event) => setMethod((current) => ({ ...current, subject: event.target.value }))} placeholder={ht("适用学科")} />
+        <input value={method.taskType} onChange={(event) => setMethod((current) => ({ ...current, taskType: event.target.value }))} placeholder={ht("任务类型")} />
+        <input value={method.targetKey} onChange={(event) => setMethod((current) => ({ ...current, targetKey: event.target.value }))} placeholder={ht("目标/知识点")} />
       </div>
-      <label className="learning-method-report"><input type="checkbox" checked={method.helpful} onChange={(event) => setMethod((current) => ({ ...current, helpful: event.target.checked }))} />学生本人认为有帮助<input value={method.note} onChange={(event) => setMethod((current) => ({ ...current, note: event.target.value }))} placeholder="学生说明（可选）" /></label>
-      <button type="button" className="secondary" onClick={() => void createMethodExperiment()} disabled={busy}><Plus size={15} />新增方法实验</button>
+      <label className="learning-method-report"><input type="checkbox" checked={method.helpful} onChange={(event) => setMethod((current) => ({ ...current, helpful: event.target.checked }))} />{hs("学生本人认为有帮助", false, false)}<input value={method.note} onChange={(event) => setMethod((current) => ({ ...current, note: event.target.value }))} placeholder={ht("学生说明（可选）")} /></label>
+      <button type="button" className="secondary" onClick={() => void createMethodExperiment()} disabled={busy}><Plus size={15} />{hs("新增方法实验", false, false)}</button>
     </section>
 
-    <section><h3>个人方法库</h3><div className="download-list growth-list">{projection?.methods.map((item) => <div className="download-item" key={item.experimentId}><span><strong>{item.title}</strong><small>{item.practice || item.hypothesis || '尚未填写具体做法'} · 修订 {item.revision}</small><small>{methodStatusLabels[item.analysis.status] || item.analysis.status}：{item.analysis.statement}</small><small>系统证据样本 {item.analysis.sampleSize}；{item.studentReport?.note ? `学生说明：${item.studentReport.note}` : '暂无学生补充说明'}</small></span><div className="inline-actions"><button type="button" className="secondary compact" disabled={busy} onClick={() => void reviseMethod(item)}>更正适用范围</button><button type="button" className="secondary compact" disabled={busy} onClick={() => void withdraw('method_experiment', item.experimentId, item.revision)}><Trash2 size={14} />撤回</button></div></div>)}{!projection?.methods.length && <div className="empty-state">暂无方法实验。记录方法后，系统会等待可比任务和延迟复测，不会用单次感受替代证据。</div>}</div></section>
+    <section><h3>{hs("个人方法库", false, false)}</h3><div className="download-list growth-list">{projection?.methods.map((item) => <div className="download-item" key={item.experimentId}><span><strong>{item.title}</strong><small>{item.practice || item.hypothesis || ht("尚未填写具体做法")} {hs("· 修订", true, true)}{item.revision}</small><small>{ht(methodStatusLabels[item.analysis.status]) || item.analysis.status}：{item.analysis.statement}</small><small>{hs("系统证据样本", false, true)}{item.analysis.sampleSize}；{item.studentReport?.note ? hf("学生说明：{0}", [item.studentReport.note]) : ht("暂无学生补充说明")}</small></span><div className="inline-actions"><button type="button" className="secondary compact" disabled={busy} onClick={() => void reviseMethod(item)}>{hs("更正适用范围", false, false)}</button><button type="button" className="secondary compact" disabled={busy} onClick={() => void withdraw('method_experiment', item.experimentId, item.revision)}><Trash2 size={14} />{hs("撤回", false, false)}</button></div></div>)}{!projection?.methods.length && <div className="empty-state">{hs("暂无方法实验。记录方法后，系统会等待可比任务和延迟复测，不会用单次感受替代证据。", false, false)}</div>}</div></section>
 
-    <section><h3>效率明细</h3><div className="learning-efficiency-grid">
-      <div className="growth-card"><strong>到期目标达成</strong><b>{ratioText(projection?.efficiency.dueGoalAttainment)}</b><small>{projection?.efficiency.dueGoalAttainment.note || '按有完成标准的到期目标计算'}</small></div>
-      <div className="growth-card"><strong>有证据产出</strong><b>{ratioText(projection?.efficiency.evidenceBackedOutputs)}</b><small>{projection?.efficiency.evidenceBackedOutputs.note || '仅计入可评价任务'}</small></div>
-      <div className="growth-card"><strong>独立完成</strong><b>{ratioText(projection?.efficiency.independentCompletion)}</b><small>{projection?.efficiency.independentCompletion.note || '帮助情况未知时不算独立'}</small></div>
-      <div className="growth-card"><strong>帮助情况已知</strong><b>{ratioText(projection?.efficiency.comparableKnownAssistance)}</b><small>{projection?.efficiency.comparableKnownAssistance.note || '仅用于判断任务是否具备可比条件'}</small></div>
-      <div className="growth-card"><strong>延迟复测保持</strong><b>{ratioText(projection?.efficiency.delayedRetention)}</b><small>{projection?.efficiency.delayedRetention.note || '仅计入到期复测'}</small></div>
-      <div className="growth-card"><strong>返工记录</strong><b>{projection?.efficiency.rework.rounds || 0} 轮 · 样本 {projection?.efficiency.rework.sampleSize || 0}</b><small>{projection?.efficiency.rework.reasons.map((item) => `${item.reason} ${item.count} 次`).join('；') || '尚无返工原因记录'}</small></div>
-      <div className="growth-card"><strong>可核验投入</strong><b>{projection?.efficiency.effort.totalMinutes || 0} 分钟 · 样本 {projection?.efficiency.effort.sampleSize || 0}</b><small>{projection?.efficiency.effort.note || '未知时长保持未知'}</small></div>
-    </div><div className="notice muted">背景数据：屏幕 {projection?.efficiency.background.screenMinutes || 0} 分钟、文件 {projection?.efficiency.background.fileCount || 0} 个、登录 {projection?.efficiency.background.loginCount || 0} 次。{projection?.efficiency.backgroundNote}</div></section>
+    <section><h3>{hs("效率明细", false, false)}</h3><div className="learning-efficiency-grid">
+      <div className="growth-card"><strong>{hs("到期目标达成", false, false)}</strong><b>{ht(ratioText(projection?.efficiency.dueGoalAttainment))}</b><small>{ht(projection?.efficiency.dueGoalAttainment.note) || ht("按有完成标准的到期目标计算")}</small></div>
+      <div className="growth-card"><strong>{hs("有证据产出", false, false)}</strong><b>{ht(ratioText(projection?.efficiency.evidenceBackedOutputs))}</b><small>{ht(projection?.efficiency.evidenceBackedOutputs.note) || ht("仅计入可评价任务")}</small></div>
+      <div className="growth-card"><strong>{hs("独立完成", false, false)}</strong><b>{ht(ratioText(projection?.efficiency.independentCompletion))}</b><small>{ht(projection?.efficiency.independentCompletion.note) || ht("帮助情况未知时不算独立")}</small></div>
+      <div className="growth-card"><strong>{hs("帮助情况已知", false, false)}</strong><b>{ht(ratioText(projection?.efficiency.comparableKnownAssistance))}</b><small>{ht(projection?.efficiency.comparableKnownAssistance.note) || ht("仅用于判断任务是否具备可比条件")}</small></div>
+      <div className="growth-card"><strong>{hs("延迟复测保持", false, false)}</strong><b>{ht(ratioText(projection?.efficiency.delayedRetention))}</b><small>{ht(projection?.efficiency.delayedRetention.note) || ht("仅计入到期复测")}</small></div>
+      <div className="growth-card"><strong>{hs("返工记录", false, false)}</strong><b>{projection?.efficiency.rework.rounds || 0} {hs("轮 · 样本", true, true)}{projection?.efficiency.rework.sampleSize || 0}</b><small>{projection?.efficiency.rework.reasons.map((item) => `${item.reason} ${item.count} 次`).join('；') || ht("尚无返工原因记录")}</small></div>
+      <div className="growth-card"><strong>{hs("可核验投入", false, false)}</strong><b>{projection?.efficiency.effort.totalMinutes || 0} {hs("分钟 · 样本", true, true)}{projection?.efficiency.effort.sampleSize || 0}</b><small>{ht(projection?.efficiency.effort.note) || ht("未知时长保持未知")}</small></div>
+    </div><div className="notice muted">{hs("背景数据：屏幕", false, true)}{projection?.efficiency.background.screenMinutes || 0} {hs("分钟、文件", true, true)}{projection?.efficiency.background.fileCount || 0} {hs("个、登录", true, true)}{projection?.efficiency.background.loginCount || 0} {hs("次。", true, true)}{ht(projection?.efficiency.backgroundNote)}</div></section>
 
-    <section><h3>下一步行动</h3><div className="download-list growth-list">{projection?.actions.map((item) => <div className="download-item" key={item.actionId}><span><strong>{item.title}</strong><small>{item.actionType === 'targeted_practice' ? '专项学习卡' : '学习任务'} · {actionStatusLabels[item.binding?.status || item.status] || item.status}</small><small>复测窗口 {item.retestWindow}{item.binding?.entityId ? ` · 已绑定 ${item.binding.entityType === 'task' ? '任务' : '卡片'}` : ''}</small></span></div>)}{!projection?.actions.length && <div className="empty-state">尚无行动意图。14 天内出现两个独立作答根的同类有效问题时，系统会自动安排下一步；也可从目标或问题手动安排。</div>}</div></section>
+    <section><h3>{hs("下一步行动", false, false)}</h3><div className="download-list growth-list">{projection?.actions.map((item) => <div className="download-item" key={item.actionId}><span><strong>{item.title}</strong><small>{item.actionType === 'targeted_practice' ? ht("专项学习卡") : ht("学习任务")} · {ht(actionStatusLabels[item.binding?.status || item.status]) || item.status}</small><small>{hs("复测窗口", false, true)}{item.retestWindow}{item.binding?.entityId ? hf(" · 已绑定 {0}", [item.binding.entityType === 'task' ? ht("任务") : ht("卡片")]) : ''}</small></span></div>)}{!projection?.actions.length && <div className="empty-state">{hs("尚无行动意图。14 天内出现两个独立作答根的同类有效问题时，系统会自动安排下一步；也可从目标或问题手动安排。", false, false)}</div>}</div></section>
 
-    <section><h3>已发布事实与待观察项</h3><div className="download-list growth-list">{projection?.findings.map((item) => <div className="download-item" key={item.findingId}><span><strong>{sourceLabels[item.sourceCategory] || item.sourceCategory} · {item.status === 'published' ? '已发布' : item.status === 'disputed' ? '存在冲突' : '待观察'}</strong><small>{item.statement}</small><small>证据置信标签：{item.confidence}</small></span></div>)}{!projection?.findings.length && <div className="empty-state">尚无可发布结论。可以先完成首次基线；证据不足时系统只展示事实和待观察项。</div>}</div></section>
-    {message && <div className="notice" role="status">{message}</div>}
+    <section><h3>{hs("已发布事实与待观察项", false, false)}</h3><div className="download-list growth-list">{projection?.findings.map((item) => <div className="download-item" key={item.findingId}><span><strong>{ht(sourceLabels[item.sourceCategory]) || item.sourceCategory} · {item.status === 'published' ? ht("已发布") : item.status === 'disputed' ? ht("存在冲突") : ht("待观察")}</strong><small>{item.statement}</small><small>{hs("证据置信标签：", false, true)}{item.confidence}</small></span></div>)}{!projection?.findings.length && <div className="empty-state">{hs("尚无可发布结论。可以先完成首次基线；证据不足时系统只展示事实和待观察项。", false, false)}</div>}</div></section>
+    {message && <div className="notice" role="status">{ht(message)}</div>}
   </div>;
 }

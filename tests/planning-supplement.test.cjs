@@ -1,3 +1,4 @@
+const { hostPresentationSource } = require('./helpers/host-presentation-source.cjs');
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -112,8 +113,8 @@ test('manual cancellation retains saved competition version and does not publish
   } finally { f.close(); }
 });
 test('render contract keeps dedicated guidance visible and mounts share dialog above clipping ancestors', () => {
-  const renderer = fs.readFileSync(path.join(__dirname, '..', 'src', 'main.tsx'), 'utf8');
-  const panel = fs.readFileSync(path.join(__dirname, '..', 'src', 'PlanningResearchPanels.tsx'), 'utf8');
+  const renderer = hostPresentationSource(fs.readFileSync(path.join(__dirname, '..', 'src', 'main.tsx'), 'utf8'));
+  const panel = hostPresentationSource(fs.readFileSync(path.join(__dirname, '..', 'src', 'PlanningResearchPanels.tsx'), 'utf8'));
   const advanced = renderer.match(/<details className="guidance-advanced"[^>]*>[\s\S]*?<\/details>/)?.[0];
   assert.ok(advanced, 'research details remain available in a native disclosure');
   assert.doesNotMatch(advanced.split('>')[0], /\bopen\b/);

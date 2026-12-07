@@ -1,3 +1,4 @@
+const { hostPresentationSource } = require('./helpers/host-presentation-source.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -6,7 +7,7 @@ const test = require('node:test');
 const root = path.resolve(__dirname, '..');
 const main = fs.readFileSync(path.join(root, 'electron', 'main.cjs'), 'utf8');
 const preload = fs.readFileSync(path.join(root, 'electron', 'preload.cjs'), 'utf8');
-const ui = fs.readFileSync(path.join(root, 'src', 'main.tsx'), 'utf8');
+const ui = hostPresentationSource(fs.readFileSync(path.join(root, 'src', 'main.tsx'), 'utf8'));
 const screening = fs.readFileSync(path.join(root, 'electron', 'project-screening.cjs'), 'utf8');
 
 test('project page exposes one four-step primary workflow', () => {

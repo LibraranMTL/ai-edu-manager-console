@@ -1,3 +1,4 @@
+const { hostPresentationSource } = require('./helpers/host-presentation-source.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -5,7 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 const main = fs.readFileSync(path.join(__dirname, '../electron/main.cjs'), 'utf8');
-const renderer = fs.readFileSync(path.join(__dirname, '../src/main.tsx'), 'utf8');
+const renderer = hostPresentationSource(fs.readFileSync(path.join(__dirname, '../src/main.tsx'), 'utf8'));
 function bind(scope, name) {
   const start = main.indexOf(`function ${name}(`);
   assert.ok(start >= 0);

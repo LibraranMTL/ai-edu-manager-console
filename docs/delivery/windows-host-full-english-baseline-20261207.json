@@ -1,0 +1,11 @@
+{
+  "recordDate": "2026-12-07",
+  "scope": "Windows host complete program UI; user materials and Chinese learning content excluded",
+  "runtimeRoot": "D:/AI-Education-Manager/acceptance/windows-english-20261207-final",
+  "archiveSha256": "b259bafdb35d2147c2684f76790497ad78d315e6824dacc1b30038c8bbd6fc03",
+  "wrapperExecutableSha256": "50b176fd8d9dfa2ca75bd4450b0df80051d5f4154777f381ef1650dc12930928",
+  "parentArchiveSha256": "e7dbff649ea5ef8d64070b7687496095fd1bc6f687362833ccc7a74bd05a5d7f",
+  "candidateSourceCommit": "9cc361faa27aca7e095405a06c2c8b5e490a69ea",
+  "mainAtStart": "7c3a73a709f95658ce358e8e0587f1cd5bad7ade",
+  "status": "frozen_development_baseline"
+}

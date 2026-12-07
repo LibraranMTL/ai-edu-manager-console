@@ -13,6 +13,7 @@ let activeGroup = 'study';
 let activeAction = 'flashcards';
 let activeMentorStage = 'define';
 let activeMentorAction = 'project_first_principles';
+let activeTerminalProjectAction = 'tutor';
 
 function el(tag, className, text) { const node = document.createElement(tag); if (className) node.className = className; if (text) node.textContent = text; return node; }
 function button(className, text, command, input = {}) { const node = el('button', className, text); node.type = 'button'; node.dataset.command = command; node.dataset.input = JSON.stringify(input); return node; }
@@ -112,6 +113,19 @@ function renderProjectMentor(){
   const copy=button('primary',hut("复制项目导师提示词"),'copy-project-mentor');copy.disabled=!project||state.projectMentorScopeInvalid;
   form.append(targetLabel,goalLabel,copy);wrap.append(form);content.replaceChildren(wrap);
 }
+// The Windows student terminal retains its scoped four-action protocol. It
+// does not expose the host's separate six-stage project-mentor API.
+function renderTerminalProjectTutor(){
+  title.textContent=hut("项目导师");hint.textContent=hut("提示词复制后直接在当前 Agent 中使用；教育管家不代替 Agent 自动发送。");
+  const form=el('div','form'),label=el('label','',hut("当前项目")),select=el('select');select.id='terminal-project';select.append(option('',hut("请选择当前学生项目")));
+  (state.projects||[]).forEach(project=>select.append(option(project.id,project.name)));select.value=state.projectId||'';
+  select.addEventListener('change',async()=>{try{const result=await window.CompanionPopover.invoke('select-project',{projectId:select.value});status.textContent=hut(result?.message)||''}catch(error){status.textContent=hut(error.message)}});label.append(select);
+  const actions=state.projectActions||[];if(!actions.some(action=>action.id===activeTerminalProjectAction))activeTerminalProjectAction=actions[0]?.id||'';
+  const grid=el('div','action-grid');actions.forEach(action=>{const item=button(`mode-action ${action.id===activeTerminalProjectAction?'active':''}`,'','terminal-project-action',{id:action.id});item.append(el('strong','',hut(action.label)),el('span','',hut(action.summary)));grid.append(item)});
+  const goalLabel=el('label','',hut("本次目标（可选）")),goal=el('textarea');goal.id='terminal-project-goal';goal.maxLength=180;goal.placeholder=hut("例如：练习用三分钟讲清项目价值");goalLabel.append(goal);
+  const copy=button('primary',hut("复制项目导师提示词"),'terminal-project-copy');copy.disabled=!(state.projects||[]).some(project=>project.id===state.projectId)||!activeTerminalProjectAction;
+  form.append(label,grid,goalLabel,copy);content.replaceChildren(form);
+}
 function learningConfig(){
   const goal=document.getElementById('goal')?.value||'';
   if(document.getElementById('quantity'))return {quantity:document.getElementById('quantity').value,customQuantity:document.getElementById('custom-quantity').value,style:document.getElementById('style').value,goal};
@@ -133,7 +147,12 @@ function renderSettings(){
   list.append(button('more-action',hut("智能体人设"),'copy-persona'),button('more-action',hut("目标智能体"),'open-targets'));
   content.replaceChildren(list);
 }
-function render(next){state=next||{};status.textContent=''; if(state.mode==='targets')renderTargets();else if(state.mode==='settings')renderSettings();else if(state.mode==='scope')renderScopes();else if(state.mode==='project-mentor')renderProjectMentor();else if(state.mode==='learning')renderLearning();else if(state.mode==='collect')renderCollect();else renderOrganize();}
+function render(next){state=next||{};status.textContent=''; if(state.mode==='targets')renderTargets();else if(state.mode==='settings')renderSettings();else if(state.mode==='scope')renderScopes();else if(state.mode==='project-mentor')renderProjectMentor();else if(state.mode==='project-tutor')renderTerminalProjectTutor();else if(state.mode==='learning')renderLearning();else if(state.mode==='collect')renderCollect();else renderOrganize();}
+window.hostUiLocalization?.onLocale(()=>{
+  const values=[...content.querySelectorAll('input[id],select[id],textarea[id]')].map(node=>({id:node.id,value:node.value,checked:node.checked}));
+  render(state);
+  for(const saved of values){const node=document.getElementById(saved.id);if(node){node.value=saved.value;if('checked'in node)node.checked=saved.checked;}}
+});
 let measuredHeight=0;
 new ResizeObserver(()=>{const height=Math.ceil(document.querySelector('.panel').getBoundingClientRect().height);if(height!==measuredHeight){measuredHeight=height;window.CompanionPopover.invoke('resize',{height,mode:state.mode}).catch(()=>{})}}).observe(document.querySelector('.panel'));
 window.CompanionPopover.onState(render);
@@ -144,10 +163,12 @@ document.addEventListener('click',async event=>{
   if(command==='choose-action'){activeAction=input.id;renderLearning();return}
   if(command==='mentor-stage'){activeMentorStage=input.id;const stage=(state.projectMentorStages||[]).find(item=>item.id===activeMentorStage);activeMentorAction=stage?.actions?.[0]||'';renderProjectMentor();return}
   if(command==='mentor-action'){activeMentorAction=input.id;renderProjectMentor();return}
+  if(command==='terminal-project-action'){const goal=document.getElementById('terminal-project-goal')?.value||'';activeTerminalProjectAction=input.id;renderTerminalProjectTutor();document.getElementById('terminal-project-goal').value=goal;return}
+  if(command==='terminal-project-copy'){input={actionId:activeTerminalProjectAction,config:{goal:document.getElementById('terminal-project-goal')?.value||''}};}
   if(command==='copy-mode')input={actionId:activeAction,config:learningConfig()};
   if(command==='copy-project-mentor')input={actionId:activeMentorAction,config:{goal:document.getElementById('mentor-goal')?.value||'',projectRevision:state.projectMentorProject?.projectRevision||''}};
   if(command==='add-custom')input={displayName:document.getElementById('custom-name').value,surface:document.getElementById('custom-surface').value,homeUrl:document.getElementById('custom-url').value};
-  try{const result=await window.CompanionPopover.invoke(command==='copy-project-mentor'?'copy-mode':command,input);if(!result?.ok){status.textContent=hut(result?.message) || hut("操作未完成");return}if(result.message)status.textContent=hut(result.message)}catch(error){status.textContent=hut(error?.message) || hut("操作未完成")}
+  try{const result=await window.CompanionPopover.invoke(['copy-project-mentor','terminal-project-copy'].includes(command)?'copy-mode':command,input);if(!result?.ok){status.textContent=hut(result?.message) || hut("操作未完成");return}if(result.message)status.textContent=hut(result.message)}catch(error){status.textContent=hut(error?.message) || hut("操作未完成")}
 });
 
 })();

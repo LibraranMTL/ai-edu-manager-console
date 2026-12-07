@@ -12,26 +12,26 @@ const main = read('electron', 'terminal-main.cjs');
 test('manual upload remains available in personal and shared student terminal modes', () => {
   const gridStart = ui.indexOf('<section className="student-action-grid"');
   const grid = ui.slice(gridStart, ui.indexOf('</section>', gridStart));
-  const uploadIndex = grid.indexOf('title="上传资料"');
+  const uploadIndex = grid.indexOf('title={ht("上传资料")}');
   const modeSpecificIndex = grid.indexOf("config.terminalMode === 'personal'");
   assert.ok(uploadIndex > 0, 'manual upload tile should stay in the shared action grid');
   assert.ok(modeSpecificIndex > uploadIndex, 'manual upload must not be conditional on personal-terminal mode');
-  assert.match(grid, /title="自动投递"/);
+  assert.match(grid, /title=\{ht\("自动投递"\)\}/);
   assert.match(ui, /共享终端不会持续监测文件夹/);
 });
 
 test('Windows student terminal groups functions under five primary modules with a separately scoped project workspace', () => {
   assert.match(ui, /type StudentPrimaryModule = 'collection' \| 'connection' \| 'archive' \| 'learning' \| 'project'/);
-  assert.match(ui, /aria-label="学生端五个模块"/);
+  assert.match(ui, /aria-label=\{ht\("学生端五个模块"\)\}/);
   assert.match(ui, /资料搜集/);
   assert.match(ui, /主机连接/);
   assert.match(ui, /教育档案/);
   assert.match(ui, /学习行动/);
   assert.match(ui, /项目管理/);
-  assert.match(ui, /aria-label="资料搜集功能"/);
-  assert.match(ui, /aria-label="教育档案功能"/);
-  assert.match(ui, /aria-label="学习行动功能"/);
-  assert.match(ui, /aria-label="项目管理功能"/);
+  assert.match(ui, /aria-label=\{ht\("资料搜集功能"\)\}/);
+  assert.match(ui, /aria-label=\{ht\("教育档案功能"\)\}/);
+  assert.match(ui, /aria-label=\{ht\("学习行动功能"\)\}/);
+  assert.match(ui, /aria-label=\{ht\("项目管理功能"\)\}/);
   assert.match(ui, /主机连接与学生空间/);
   assert.match(ui, /学生端五个模块/);
   assert.match(ui, /项目资料与知识只读取当前学生本人已关联项目/);
@@ -77,9 +77,9 @@ test('Windows student renders growth and project knowledge in the right-side rea
 });
 
 test('Windows student exposes existing companion modes from their appropriate workspaces', () => {
-  assert.match(ui, /title="学习导师"/);
+  assert.match(ui, /title=\{ht\("学习导师"\)\}/);
   assert.match(ui, /openCompanionPanel\('learning'\)/);
-  assert.match(ui, /title="项目导师"/);
+  assert.match(ui, /title=\{ht\("项目导师"\)\}/);
   assert.match(ui, /openCompanionPanel\('project-tutor'\)/);
   assert.match(preload, /showCompanionPanel/);
   assert.match(main, /terminal:show-companion-panel/);

@@ -13,6 +13,10 @@ const terminalVersion = JSON.parse(fs.readFileSync(path.join(repoRoot, 'windows-
 const version = String(terminalVersion.versionName);
 validateWindowsVersion(version);
 const candidateTag = String(process.env.EDU_WINDOWS_CANDIDATE_TAG || '').trim().replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-+|-+$/g, '');
+const unpackedOnly = process.env.EDU_WINDOWS_TERMINAL_UNPACKED_ONLY === '1';
+if (unpackedOnly && !candidateTag) throw Error('Unpacked-only builds require an isolated candidate tag.');
+const candidateUiLocale = process.env.EDU_WINDOWS_TERMINAL_UI_LOCALE === 'en' ? 'en' : 'zh-CN';
+if (candidateUiLocale === 'en' && !candidateTag) throw Error('An English-default candidate requires a candidate tag; existing installations retain their saved UI language.');
 const artifactBase = `AI-edu-manager-student-terminal-Windows-${version}${candidateTag && candidateTag !== version ? `-${candidateTag}` : ''}`;
 const installerName = `${artifactBase}-Setup.exe`;
 const learningModeFiles = [
@@ -132,7 +136,9 @@ function auditStagedRelativeDependencies(stageDirectory) {
 
 function minifyStagedMainProcess() {
   const esbuild = require('node:module').createRequire(require.resolve('vite/package.json'))('esbuild');
-  const target = path.join(stageRoot, 'electron', 'terminal-main.cjs');
+  // Bound the added local UI resources without raising the student ASAR limit.
+  for (const file of fs.readdirSync(path.join(stageRoot, 'electron')).filter(name=>/\.(cjs|js)$/.test(name))) {
+  const target = path.join(stageRoot, 'electron', file);
   const source = fs.readFileSync(target, 'utf8');
   const transformed = esbuild.transformSync(source, {
     loader: 'js',
@@ -141,6 +147,7 @@ function minifyStagedMainProcess() {
     legalComments: 'none',
   });
   fs.writeFileSync(target, transformed.code, 'utf8');
+  }
 }
 
 function locateAsarModule() {
@@ -192,6 +199,7 @@ function writeRuntimePackage() {
     // this before acquiring Electron's single-instance lock, isolating each
     // candidate from installed and earlier candidate user-data directories.
     ...(candidateTag ? { eduCandidateTag: candidateTag } : {}),
+    ...(candidateTag ? { eduCandidateUiLocale: candidateUiLocale } : {}),
     private: true,
     description: 'AI Education Manager Windows student terminal',
     author: 'Robogala',
@@ -203,7 +211,7 @@ function writeRuntimePackage() {
       compression: 'normal',
       electronLanguages,
       directories: { output: 'out' },
-      files: ['dist-terminal/**/*', 'electron/**/*', 'public/course-catalog/trusted-course-issuers.json', 'package.json'],
+      files: ['dist-terminal/**/*', 'electron/**/*', 'shared/host-ui-localization.cjs', 'shared/terminal-ui-en.json', 'public/course-catalog/trusted-course-issuers.json', 'package.json'],
       asarUnpack: [...learningModeFiles, 'electron/agent-lifecycle-hook.exe', 'electron/agent-lifecycle-hook.ps1'],
       win: {
         artifactName: `${artifactBase}.\${ext}`,
@@ -235,6 +243,10 @@ function build() {
   process.stdout.write('[windows-terminal-release] copy-minimal-runtime\n');
   for (const relative of [
     'electron/terminal-main.cjs',
+    'electron/ui-locale-shell.cjs',
+    'electron/host-ui-native.js',
+    'shared/host-ui-localization.cjs',
+    'shared/terminal-ui-en.json',
     'electron/terminal-preload.cjs',
     'electron/terminal-companion.html',
     'electron/terminal-companion-preload.cjs',
@@ -272,6 +284,8 @@ function build() {
     'public/brand/robogala.ico',
     ...learningModeFiles,
   ]) copyFile(relative);
+  fs.mkdirSync(path.join(stageRoot, 'dist-terminal', 'brand'), {recursive:true});
+  for (const file of ['robogala-wordmark.png','robogala-wordmark-en.png']) fs.copyFileSync(path.join(repoRoot,'public','brand',file),path.join(stageRoot,'dist-terminal','brand',file));
   minifyStagedMainProcess();
   const esbuild = require('node:module').createRequire(require.resolve('vite/package.json'))('esbuild');
   esbuild.buildSync({
@@ -281,11 +295,12 @@ function build() {
   });
   compileLifecycleHook(path.join(stageRoot, 'electron', 'agent-lifecycle-hook.cs'), path.join(stageRoot, 'electron', 'agent-lifecycle-hook.exe'));
   require('./build-practice-runtime.cjs').bundlePracticeRuntime(stageRoot, esbuild, {minify:true});
+  const fontAssetAudit=require('./lib/terminal-font-assets.cjs').boundTerminalMathFonts(stageRoot);
   const runtimeDependencyAudit = auditStagedRelativeDependencies(stageRoot);
   writeRuntimePackage();
 
   process.stdout.write('[windows-terminal-release] package-electron\n');
-  const electronBuilderArgs = ['--projectDir', stageRoot, '--win', 'portable', 'nsis', '--x64'];
+  const electronBuilderArgs = unpackedOnly ? ['--projectDir', stageRoot, '--win', '--x64', '--dir'] : ['--projectDir', stageRoot, '--win', 'portable', 'nsis', '--x64'];
   const configuredElectronDist = String(process.env.EDU_ELECTRON_DIST || '').trim();
   if (configuredElectronDist) {
     const electronDist = path.resolve(configuredElectronDist);
@@ -302,7 +317,7 @@ function build() {
 
   const stagedArtifact = path.join(stageOutput, artifactName);
   const asarPath = path.join(stageOutput, 'win-unpacked', 'resources', 'app.asar');
-  if (!fs.existsSync(stagedArtifact) || !fs.existsSync(asarPath)) throw new Error('Terminal package did not produce the expected files.');
+  if ((!unpackedOnly && !fs.existsSync(stagedArtifact)) || !fs.existsSync(asarPath)) throw new Error('Terminal package did not produce the expected files.');
   const asar = locateAsarModule();
   const asarFiles = asar.listPackage(asarPath);
   const nodeModuleFiles = asarFiles.filter((name) => /^\\node_modules(?:\\|$)/.test(name));
@@ -357,6 +372,38 @@ function build() {
     if (!asarFiles.some(name=>pattern.test(name))) throw new Error(`Terminal publication reader asset missing: ${pattern}`);
   }
 
+  for(const file of ['shared/terminal-ui-en.json','shared/host-ui-localization.cjs','electron/ui-locale-shell.cjs','electron/host-ui-native.js','dist-terminal/brand/robogala-wordmark.png','dist-terminal/brand/robogala-wordmark-en.png']) {
+    const entry='\\'+file.replaceAll('/','\\');
+    if(!asarFiles.includes(entry)) throw Error('Terminal locale asset missing: '+file);
+    const expected=fs.readFileSync(path.join(repoRoot,file.startsWith('dist-terminal/brand/')?file.replace('dist-terminal/','public/'):file));
+    // JS is minified in staging; immutable catalogues and supplied logos match byte for byte.
+    if(!/\.(cjs|js)$/.test(file) && !asar.extractFile(asarPath,file.replaceAll('/',path.sep)).equals(expected))throw Error('Terminal locale asset differs: '+file);
+  }
+  if(asarFiles.some(file=>/\\host-ui-en\.json$/.test(file)))throw Error('Full host catalogue leaked into the student package.');
+  if(unpackedOnly){
+    fs.mkdirSync(releaseDir,{recursive:true});
+    const runtimeSource=path.join(stageOutput,'win-unpacked'),runtime=path.join(releaseDir,'runtime');
+    if(fs.existsSync(runtime))throw Error('Candidate runtime output already exists; use a fresh candidate output directory.');
+    fs.cpSync(runtimeSource,runtime,{recursive:true,errorOnExist:true,force:false});
+    const runtimeFiles=[];
+    function verifyRuntimeCopy(relative=''){
+      for(const entry of fs.readdirSync(path.join(runtimeSource,relative),{withFileTypes:true})){
+        const name=path.join(relative,entry.name);
+        if(entry.isDirectory())verifyRuntimeCopy(name);
+        else if(entry.isFile()){
+          const expected=sha256(path.join(runtimeSource,name)),actual=sha256(path.join(runtime,name));
+          if(expected!==actual)throw Error('Candidate runtime copy differs: '+name);
+          runtimeFiles.push({file:name.replaceAll(path.sep,'/'),sha256:actual,bytes:fs.statSync(path.join(runtime,name)).size});
+        }else throw Error('Unexpected non-file in candidate runtime: '+name);
+      }
+    }
+    verifyRuntimeCopy();
+    const audit={version,candidateTag,candidateUiLocale,unpackedOnly,builtAt:new Date().toISOString(),sourceControl,stagingRoot:stageRoot,runtime,package:{asarPath:path.join(runtime,'resources','app.asar'),asarBytes,asarSha256:sha256(asarPath),asarFiles:asarFiles.length,nodeModuleFiles:nodeModuleFiles.length,budgetBytes:terminalAsarBudgetBytes},runtimeDependencyAudit,fontAssetAudit,runtimeFiles};
+    fs.writeFileSync(path.join(releaseDir,'build-audit.json'),JSON.stringify(audit,null,2)+'\n');
+    process.stdout.write(JSON.stringify(audit,null,2)+'\n');
+    return;
+  }
+
   const releaseArtifact = path.join(releaseDir, artifactName);
   publishFile(stagedArtifact, releaseArtifact);
   const installer = path.join(releaseDir, installerName);
@@ -383,6 +430,7 @@ function build() {
     electronLanguages,
     package: { asarBytes, asarFiles: asarFiles.length, nodeModuleFiles: nodeModuleFiles.length },
     runtimeDependencyAudit,
+    fontAssetAudit,
     artifact: { path: releaseArtifact, bytes: fs.statSync(releaseArtifact).size, sha256: sha256(releaseArtifact) },
     installer: { path: installer, bytes: fs.statSync(installer).size, sha256: sha256(installer) },
     zip: { path: zipArtifact, bytes: fs.statSync(zipArtifact).size, sha256: sha256(zipArtifact) },

@@ -1,0 +1,93 @@
+{
+  "phase": "P6 Windows student source inventory only",
+  "baselineMain": "3a2eabe654f8e34dcbd166bd3bbe86848c5e5d46",
+  "entry": "src/terminal-main.tsx",
+  "sourceFiles": [
+    {
+      "file": "electron/practice-rich-text.mjs",
+      "sha256": "65a4c48c68107ef0685ba17594922dfab4789617c5c5ebba37c6ed4543362c45",
+      "staticChineseUiTexts": 0,
+      "examples": []
+    },
+    {
+      "file": "shared/host-ui-localization.cjs",
+      "sha256": "6bf7ddc3b64b95bdff5f37b4b746df2f07e8b605d5ad2521356516bd6a698362",
+      "staticChineseUiTexts": 0,
+      "examples": []
+    },
+    {
+      "file": "src/host-ui-locale.ts",
+      "sha256": "4593d142450cc397b8d1d9f28e5395f7a730bfdddfa55edae5694aefab74f1ba",
+      "staticChineseUiTexts": 0,
+      "examples": []
+    },
+    {
+      "file": "src/PracticeFilePreview.tsx",
+      "sha256": "980480be66e9b7e507fe27328d2bad131696a84557e46d962877ff2221b8a8a5",
+      "staticChineseUiTexts": 0,
+      "examples": []
+    },
+    {
+      "file": "src/PracticeRichText.tsx",
+      "sha256": "014d403a57a9959e61a6bf4404af87d868cd2049942e496e19d894b3143ee4e7",
+      "staticChineseUiTexts": 0,
+      "examples": []
+    },
+    {
+      "file": "src/StudentPublishedCards.tsx",
+      "sha256": "0e37c97ebb5dae576fe48966d52add55d256bda407e3ae6456bb7ac948bdfde2",
+      "staticChineseUiTexts": 49,
+      "examples": [
+        "关闭",
+        "学习卡片",
+        "查看机构发布的卡片，练习后跟踪反馈。",
+        "刷新",
+        "学习卡片导航",
+        "来源"
+      ]
+    },
+    {
+      "file": "src/terminal-main.tsx",
+      "sha256": "e8a871a77752e95e7b087b3cee0aeda3db54202c727f7ea6c0e140f9c9e82b5c",
+      "staticChineseUiTexts": 285,
+      "examples": [
+        "Tailscale 远程连接支持",
+        "Tailscale 远程连接",
+        "不在同一局域网时，可让学生终端和主机加入同一个 Tailscale 网络，再使用主机提供的 Tailscale 地址。",
+        "重新检测",
+        "打开 Tailscale",
+        "下载 Tailscale"
+      ]
+    },
+    {
+      "file": "src/terminal-markdown.js",
+      "sha256": "6246df193f20afbfcec33ac7eb7282d9d385556a5d2a648181f073b61e199329",
+      "staticChineseUiTexts": 0,
+      "examples": []
+    },
+    {
+      "file": "src/TerminalProjectMaterialsPanel.tsx",
+      "sha256": "87291801e9130eaaa7a7046ffa5324f3ef6a9d05c7fc20140b8456c8d38a0576",
+      "staticChineseUiTexts": 24,
+      "examples": [
+        "远程项目 ·",
+        "资料与知识",
+        "内容来自绑定主机；下载的是本地副本，编辑不会自动同步。",
+        "刷新",
+        "主机自动整理状态",
+        "主机容量状态异常，自动整理已暂停。"
+      ]
+    }
+  ],
+  "staticChineseUiTexts": 358,
+  "countBoundary": "Direct JSX text and literal UI attributes only; dynamic messages, native labels and user/learning content need separate classification.",
+  "uiLocaleEntryExists": false,
+  "installedReference": {
+    "packageName": "edu-manager-student-terminal",
+    "version": "0.19.4",
+    "asarSha256": "ca27d342ff36882c1a365d4dbfb9fd38d85ea0ddec57fb2e1ebbb92a58b5525a"
+  },
+  "userMaterialsTranslation": false,
+  "learningContentTranslation": false,
+  "implementationStarted": false
+}

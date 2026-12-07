@@ -207,22 +207,22 @@ test('archive owns knowledge tracking and planning; project material and mentor 
   const archive = ui.slice(archiveStart, projectStart);
   const project = ui.slice(projectStart, learningStart);
   const learning = ui.slice(learningStart, learningEnd);
-  assert.match(archive, /title="知识点跟踪"/);
-  assert.match(archive, /title="规划指导"/);
-  assert.doesNotMatch(learning, /title="知识点跟踪"|title="规划指导"/);
-  assert.doesNotMatch(archive, /title="项目资料"|title="项目综合报告"/);
-  assert.match(project, /title="项目资料"/);
-  assert.match(project, /title="项目综合报告"/);
-  assert.match(project, /title="项目导师"/);
-  assert.match(learning, /title="学习状态与每周成长"/);
-  assert.match(learning, /title="学习导师"/);
-  assert.doesNotMatch(learning, /title="每周知识增长图"/);
+  assert.match(archive, /title=\{ht\("知识点跟踪"\)\}/);
+  assert.match(archive, /title=\{ht\("规划指导"\)\}/);
+  assert.doesNotMatch(learning, /title=\{ht\("知识点跟踪"\)\}|title=\{ht\("规划指导"\)\}/);
+  assert.doesNotMatch(archive, /title=\{ht\("项目资料"\)\}|title=\{ht\("项目综合报告"\)\}/);
+  assert.match(project, /title=\{ht\("项目资料"\)\}/);
+  assert.match(project, /title=\{ht\("项目综合报告"\)\}/);
+  assert.match(project, /title=\{ht\("项目导师"\)\}/);
+  assert.match(learning, /title=\{ht\("学习状态与每周成长"\)\}/);
+  assert.match(learning, /title=\{ht\("学习导师"\)\}/);
+  assert.doesNotMatch(learning, /title=\{ht\("每周知识增长图"\)\}/);
 });
 
 test('conversation collection combines explicit AI share import with personal-session auto capture', () => {
   const ui = read('src', 'terminal-main.tsx');
-  assert.match(ui, /title="会话自动采集".*revealWorkspace\('conversation'\)/);
-  assert.match(ui, /activeWorkspace === 'conversation' \? '对话采集'/);
+  assert.match(ui, /title=\{ht\("会话自动采集"\)\}.*revealWorkspace\('conversation'\)/);
+  assert.match(ui, /activeWorkspace === 'conversation' \? ht\("对话采集"\)/);
   assert.match(ui, /AI 对话分享导入/);
   assert.match(ui, /会话自动采集/);
   assert.match(ui, /其他 AI 应用分享/);
@@ -281,6 +281,6 @@ test('student terminal keeps capture recovery visible and renders reading views 
   assert.match(css, /student-media-capture-error/);
   assert.match(css, /student-document-reader-inline/);
   assert.match(publication, /function PublicationDialog/);
-  assert.match(publication, /title=\{selected\.content\.title\|\|'学习卡片'\}/);
-  assert.match(publication, /title=\{feedback\.title\|\|'作答与反馈'\}/);
+  assert.match(publication, /title=\{selected\.content\.title\|\|ht\("学习卡片"\)\}/);
+  assert.match(publication, /title=\{feedback\.title\|\|ht\("作答与反馈"\)\}/);
 });

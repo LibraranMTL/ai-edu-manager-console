@@ -1,3 +1,4 @@
+import { ht, hf, hs, useHostUiLocale } from './terminal-ui-locale';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Archive, BookOpen, Bot, CheckCircle2, Download, FileText, Play, RefreshCw, Search, Users } from 'lucide-react';
 import { renderTerminalMarkdown } from './terminal-markdown.js';
@@ -68,6 +69,7 @@ function Markdown({ content }: { content: string }) {
 }
 
 export function TerminalProjectMaterialsPanel({ project, api }: { project: Project; api: Api }) {
+  useHostUiLocale();
   const [tab, setTab] = useState<Tab>('materials');
   const [search, setSearch] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
@@ -206,61 +208,61 @@ export function TerminalProjectMaterialsPanel({ project, api }: { project: Proje
   }
 
   const countFor = (value: Tab) => view.counts?.[value] || 0;
-  return <section className="tpm-shell" aria-label={`${project.name}项目资料`}>
-    <header><div><span>远程项目 · {project.name}</span><h3>资料与知识</h3><p>内容来自绑定主机；下载的是本地副本，编辑不会自动同步。</p></div>
-      <button className="terminal-secondary" type="button" onClick={() => void load()} disabled={loading}><RefreshCw size={16} />刷新</button></header>
+  return <section className="tpm-shell" aria-label={hf("{0}项目资料", [project.name])}>
+    <header><div><span>{hs("远程项目 ·", false, true)}{project.name}</span><h3>{hs("资料与知识", false, false)}</h3><p>{hs("内容来自绑定主机；下载的是本地副本，编辑不会自动同步。", false, false)}</p></div>
+      <button className="terminal-secondary" type="button" onClick={() => void load()} disabled={loading}><RefreshCw size={16} />{hs("刷新", false, false)}</button></header>
     {(project.materialMigrationState === 'running' || project.materialMigrationState === 'partial'
       || project.materialMigrationState === 'attention') && <div className="tpm-migration" role="status"><strong>{project.materialMigrationState === 'running'
-        ? 'Windows 主机正在迁移历史资料' : project.materialMigrationState === 'attention'
-          ? '迁移现场需要在主机核对' : '历史资料已部分统一'}</strong><span>{project.materialMigrationState === 'running'
-        ? '本终端保持只读，上传与分类等待主机迁移结束后重试。'
-        : '部分旧来源或依赖文件保留原位；本终端只展示主机已授权的统一视图。'}</span></div>}
-    {capabilities.organizationRead && <section className="tpm-organization" aria-label="主机自动整理状态"><div>
-      <strong>{organization.configuration.enabled ? '主机已授权自动整理收件箱' : '主机当前仅提供分类建议'}</strong>
-      <span>{organization.configuration.enabled ? `安全单文件每批最多 ${organization.configuration.maxBatch} 份；本终端不直接操作主机磁盘。` : '需在Windows主机一次授权后，才会物理整理收件箱。'}</span>
-      {!organization.capacity.ok && <em>主机容量状态异常，自动整理已暂停。</em>}</div>
-      {capabilities.organizationRun && organization.configuration.enabled && <button type="button" className="terminal-secondary" onClick={() => void runOrganization()} disabled={Boolean(view.cached) || Boolean(busyId)}><Play size={15} />请求主机整理</button>}
-      {organization.operations.slice(0, 2).map((operation) => <article key={operation.operationId}><span>{operation.status === 'succeeded' ? '整理完成' : operation.status === 'partial' ? '部分完成' : '需要处理'} · 成功 {operation.counts.succeeded}/{operation.counts.total}{operation.counts.failed ? ` · 异常 ${operation.counts.failed}` : ''}</span>
-        {capabilities.organizationRetry && operation.counts.retryable > 0 && <button type="button" className="terminal-secondary" onClick={() => void retryOrganization(operation)} disabled={Boolean(view.cached) || Boolean(busyId)}><RefreshCw size={14} />重试异常项</button>}
-        {operation.items.filter((item) => item.status !== 'succeeded').slice(0, 3).map((item) => <small key={item.materialId}>{item.title}：{item.message || '等待主机处理'}</small>)}</article>)}</section>}
+        ? ht("Windows 主机正在迁移历史资料") : project.materialMigrationState === 'attention'
+          ? ht("迁移现场需要在主机核对") : ht("历史资料已部分统一")}</strong><span>{project.materialMigrationState === 'running'
+        ? ht("本终端保持只读，上传与分类等待主机迁移结束后重试。")
+        : ht("部分旧来源或依赖文件保留原位；本终端只展示主机已授权的统一视图。")}</span></div>}
+    {capabilities.organizationRead && <section className="tpm-organization" aria-label={ht("主机自动整理状态")}><div>
+      <strong>{organization.configuration.enabled ? ht("主机已授权自动整理收件箱") : ht("主机当前仅提供分类建议")}</strong>
+      <span>{organization.configuration.enabled ? hf("安全单文件每批最多 {0} 份；本终端不直接操作主机磁盘。", [organization.configuration.maxBatch]) : ht("需在Windows主机一次授权后，才会物理整理收件箱。")}</span>
+      {!organization.capacity.ok && <em>{hs("主机容量状态异常，自动整理已暂停。", false, false)}</em>}</div>
+      {capabilities.organizationRun && organization.configuration.enabled && <button type="button" className="terminal-secondary" onClick={() => void runOrganization()} disabled={Boolean(view.cached) || Boolean(busyId)}><Play size={15} />{hs("请求主机整理", false, false)}</button>}
+      {organization.operations.slice(0, 2).map((operation) => <article key={operation.operationId}><span>{operation.status === 'succeeded' ? ht("整理完成") : operation.status === 'partial' ? ht("部分完成") : ht("需要处理")} {hs("· 成功", true, true)}{operation.counts.succeeded}/{operation.counts.total}{operation.counts.failed ? hf(" · 异常 {0}", [operation.counts.failed]) : ''}</span>
+        {capabilities.organizationRetry && operation.counts.retryable > 0 && <button type="button" className="terminal-secondary" onClick={() => void retryOrganization(operation)} disabled={Boolean(view.cached) || Boolean(busyId)}><RefreshCw size={14} />{hs("重试异常项", false, false)}</button>}
+        {operation.items.filter((item) => item.status !== 'succeeded').slice(0, 3).map((item) => <small key={item.materialId}>{item.title}：{ht(item.message) || ht("等待主机处理")}</small>)}</article>)}</section>}
     <nav>{tabLabels.map(([id, label]) => <button type="button" key={id} className={tab === id ? 'active' : ''} onClick={() => { setTab(id); setDocument(null); }}>
-      {id === 'knowledge' ? <BookOpen size={16} /> : id === 'contributions' ? <Users size={16} /> : <Archive size={16} />}{label}<b>{countFor(id)}</b></button>)}</nav>
+      {id === 'knowledge' ? <BookOpen size={16} /> : id === 'contributions' ? <Users size={16} /> : <Archive size={16} />}{ht(label)}<b>{countFor(id)}</b></button>)}</nav>
     <div className="tpm-tools"><label><Search size={15} /><input value={search} onChange={(event) => setSearch(event.target.value)}
-      onKeyDown={(event) => { if (event.key === 'Enter') setAppliedSearch(search.trim()); }} placeholder="搜索当前视图" /></label>
-      {(tab === 'materials' || tab === 'pending') && <select value={categoryId} onChange={(event) => setCategoryId(event.target.value)}><option value="">全部分类</option>
+      onKeyDown={(event) => { if (event.key === 'Enter') setAppliedSearch(search.trim()); }} placeholder={ht("搜索当前视图")} /></label>
+      {(tab === 'materials' || tab === 'pending') && <select value={categoryId} onChange={(event) => setCategoryId(event.target.value)}><option value="">{hs("全部分类", false, false)}</option>
         {categories.map((category) => <option key={category.categoryId} value={category.categoryId}>{category.name}</option>)}</select>}
-      <button className="terminal-secondary" type="button" onClick={() => setAppliedSearch(search.trim())}>搜索</button></div>
-    {loading ? <div className="tpm-empty">正在读取主机授权范围…</div> : null}
+      <button className="terminal-secondary" type="button" onClick={() => setAppliedSearch(search.trim())}>{hs("搜索", false, false)}</button></div>
+    {loading ? <div className="tpm-empty">{hs("正在读取主机授权范围…", false, false)}</div> : null}
     {!loading && (tab === 'materials' || tab === 'pending') ? <div className="tpm-list">
       {(view.items as Material[]).map((item) => { const suggestion = suggestionByMaterial.get(item.materialId); return <article key={item.materialId}>
         <div className="tpm-icon"><FileText size={18} /></div><div className="tpm-main"><strong>{item.title}<em>v{item.version}</em></strong><small>{item.logicalPath}</small>
-          <div className="tpm-tags"><span>{byteSize(item.size)}</span><span>{item.adoption === 'accepted' ? '已采用' : '候选'}</span><span>{item.processing.state === 'processed' ? '已处理' : '等待处理'}</span>
-            {item.pendingReasons?.map((reason) => <span className="warn" key={reason}>{pendingLabels[reason] || reason}</span>)}</div>
-          {suggestion && <div className="tpm-suggestion"><b><Bot size={14} />{suggestion.source === 'ai' ? 'AI建议' : '成员建议'}</b><span>{suggestion.reason || '没有补充说明'}</span></div>}
-        </div><div className="tpm-actions"><select aria-label={`${item.title}分类`} value={drafts[item.materialId] ?? item.classification.categoryId}
+          <div className="tpm-tags"><span>{byteSize(item.size)}</span><span>{item.adoption === 'accepted' ? ht("已采用") : ht("候选")}</span><span>{item.processing.state === 'processed' ? ht("已处理") : ht("等待处理")}</span>
+            {item.pendingReasons?.map((reason) => <span className="warn" key={reason}>{ht(pendingLabels[reason]) || reason}</span>)}</div>
+          {suggestion && <div className="tpm-suggestion"><b><Bot size={14} />{suggestion.source === 'ai' ? ht("AI建议") : ht("成员建议")}</b><span>{suggestion.reason || ht("没有补充说明")}</span></div>}
+        </div><div className="tpm-actions"><select aria-label={hf("{0}分类", [item.title])} value={drafts[item.materialId] ?? item.classification.categoryId}
           onChange={(event) => setDrafts((current) => ({ ...current, [item.materialId]: event.target.value }))} disabled={Boolean(view.cached) || project.status === 'sealed' || project.materialMigrationState === 'running'}>
-          <option value="">待分类</option>{categories.map((category) => <option key={category.categoryId} value={category.categoryId}>{category.name}</option>)}</select>
+          <option value="">{hs("待分类", false, false)}</option>{categories.map((category) => <option key={category.categoryId} value={category.categoryId}>{category.name}</option>)}</select>
           {(capabilities.classificationWrite || capabilities.classificationSuggest) && <button className="terminal-primary" type="button" disabled={Boolean(view.cached) || project.status === 'sealed' || project.materialMigrationState === 'running' || Boolean(busyId)} onClick={() => void classify(item)}>
-            <CheckCircle2 size={15} />{capabilities.classificationWrite ? '确认分类' : '提交建议'}</button>}
+            <CheckCircle2 size={15} />{capabilities.classificationWrite ? ht("确认分类") : ht("提交建议")}</button>}
           {capabilities.originalDownload && <button className="terminal-secondary" type="button" disabled={Boolean(view.cached) || item.availability !== 'available' || Boolean(busyId)}
-            onClick={() => void download({ materialId: item.materialId, version: item.version, title: item.title })}><Download size={15} />本地副本</button>}
+            onClick={() => void download({ materialId: item.materialId, version: item.version, title: item.title })}><Download size={15} />{hs("本地副本", false, false)}</button>}
         </div></article>; })}
-      {!view.items.length && <div className="tpm-empty">当前筛选下没有可见资料。</div>}
+      {!view.items.length && <div className="tpm-empty">{hs("当前筛选下没有可见资料。", false, false)}</div>}
     </div> : null}
     {!loading && tab === 'knowledge' ? <div className="tpm-knowledge-layout"><div className="tpm-list">
       {(view.items as Knowledge[]).map((item) => <button type="button" className="tpm-knowledge-item" key={item.knowledgeId} disabled={Boolean(busyId)} onClick={() => void openKnowledge(item)}>
-        <BookOpen size={17} /><span><strong>{item.title}</strong><small>{item.sources.length} 个固定版本来源</small></span></button>)}
-      {!view.items.length && <div className="tpm-empty">当前没有可查看的项目知识。</div>}
-    </div><article className="tpm-reader"><h4>{documentTitle || '选择知识条目查看正文'}</h4>{document ? <><p className="tpm-provenance">{document.message}</p><Markdown content={document.content} />
-      <div className="tpm-sources"><strong>固定来源版本</strong>{document.sources.map((source, index) => <div key={`${source.materialId || index}:${source.version || 0}`}>
-        <span>{source.title || (source.status === 'restricted' ? '来源访问受限' : '已登记资料')} {source.version ? `· v${source.version}` : ''}</span>
-        {source.exportAllowed && <button className="terminal-secondary" onClick={() => void download(source)} disabled={Boolean(busyId)}><Download size={14} />下载副本</button>}</div>)}</div></> : <p>知识正文与来源关系将在这里显示。</p>}</article></div> : null}
+        <BookOpen size={17} /><span><strong>{item.title}</strong><small>{item.sources.length} {hs("个固定版本来源", true, false)}</small></span></button>)}
+      {!view.items.length && <div className="tpm-empty">{hs("当前没有可查看的项目知识。", false, false)}</div>}
+    </div><article className="tpm-reader"><h4>{documentTitle || ht("选择知识条目查看正文")}</h4>{document ? <><p className="tpm-provenance">{ht(document.message)}</p><Markdown content={document.content} />
+      <div className="tpm-sources"><strong>{hs("固定来源版本", false, false)}</strong>{document.sources.map((source, index) => <div key={`${source.materialId || index}:${source.version || 0}`}>
+        <span>{source.title || (source.status === 'restricted' ? ht("来源访问受限") : ht("已登记资料"))} {source.version ? `· v${source.version}` : ''}</span>
+        {source.exportAllowed && <button className="terminal-secondary" onClick={() => void download(source)} disabled={Boolean(busyId)}><Download size={14} />{hs("下载副本", false, false)}</button>}</div>)}</div></> : <p>{hs("知识正文与来源关系将在这里显示。", false, false)}</p>}</article></div> : null}
     {!loading && tab === 'contributions' ? <div className="tpm-list">{(view.items as Contribution[]).map((item, index) => <article key={`${item.studentId}:${index}`}>
-      <div className="tpm-icon"><Users size={18} /></div><div className="tpm-main"><strong>{item.ability || '待确认贡献'}</strong><small>{item.status === 'verified' ? '已核验' : '待核验'} · {item.sourceStatus === 'fixed' ? '固定版本证据' : '部分来源受限'}</small><p>{item.observation}</p>
+      <div className="tpm-icon"><Users size={18} /></div><div className="tpm-main"><strong>{item.ability || ht("待确认贡献")}</strong><small>{item.status === 'verified' ? ht("已核验") : ht("待核验")} · {item.sourceStatus === 'fixed' ? ht("固定版本证据") : ht("部分来源受限")}</small><p>{item.observation}</p>
         <div className="tpm-sources">{item.sources.map((source) => <div key={`${source.materialId}:${source.version}`}><span>{source.title} · v{source.version}</span>
-          {capabilities.originalDownload && <button className="terminal-secondary" onClick={() => void download(source)} disabled={Boolean(view.cached) || Boolean(busyId)}><Download size={14} />证据副本</button>}</div>)}</div></div></article>)}
-      {!view.items.length && <div className="tpm-empty">当前身份没有可查看的贡献证据。</div>}</div> : null}
-    {view.cached && <div className="tpm-cache">离线只读缓存 · {view.cachedAt ? new Date(view.cachedAt).toLocaleString('zh-CN') : '时间未知'}</div>}
-    {message && <div className="tpm-message" role="status">{message}</div>}
+          {capabilities.originalDownload && <button className="terminal-secondary" onClick={() => void download(source)} disabled={Boolean(view.cached) || Boolean(busyId)}><Download size={14} />{hs("证据副本", false, false)}</button>}</div>)}</div></div></article>)}
+      {!view.items.length && <div className="tpm-empty">{hs("当前身份没有可查看的贡献证据。", false, false)}</div>}</div> : null}
+    {view.cached && <div className="tpm-cache">{hs("离线只读缓存 ·", false, true)}{view.cachedAt ? new Date(view.cachedAt).toLocaleString('zh-CN') : ht("时间未知")}</div>}
+    {message && <div className="tpm-message" role="status">{ht(message)}</div>}
   </section>;
 }

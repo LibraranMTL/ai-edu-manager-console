@@ -1,0 +1,17 @@
+{
+  "baseline": "59bd854c4914796d00c627720f86eadd23d108ec",
+  "files": [
+    {
+      "file": "src/terminal-main.tsx",
+      "businessSha256": "dddd3bf4823d5d43c747e8477523037ef2f615141682c053e10e7063055d9c2c"
+    },
+    {
+      "file": "src/StudentPublishedCards.tsx",
+      "businessSha256": "b7aa055095be5a205f9bb6d5e8e5e79dc92539279a8908f1decdb2350da6e90a"
+    },
+    {
+      "file": "src/TerminalProjectMaterialsPanel.tsx",
+      "businessSha256": "410243eb9ab3aa6ab680ed1aefd72feb4d23c1f96b5b8378009c162f450fa0c8"
+    }
+  ]
+}

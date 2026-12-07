@@ -1,5 +1,12 @@
-const { app, BrowserWindow, clipboard, desktopCapturer, dialog, ipcMain, nativeImage, screen, shell } = require('electron');
+const { app, BrowserWindow, clipboard, desktopCapturer, dialog, Menu, ipcMain, nativeImage, screen, shell } = require('electron');
 const crypto = require('crypto');
+const {fileURLToPath}=require('node:url');
+const {installHostUiShell}=require('./ui-locale-shell.cjs');
+const terminalUiCatalogue=require('../shared/terminal-ui-en.json');
+const {createHostUiLocalizer}=require('../shared/host-ui-localization.cjs');
+const terminalUiLocalizer=createHostUiLocalizer(terminalUiCatalogue);
+function terminalUiText(value){terminalUiLocalizer.setLocale(readConfig().uiLocale);return terminalUiLocalizer.text(value);}
+function candidateUiLocale(){try{return JSON.parse(fs.readFileSync(path.join(__dirname,'..','package.json'),'utf8')).eduCandidateUiLocale === 'en' ? 'en' : 'zh-CN';}catch{return 'zh-CN';}}
 const { execFile } = require('node:child_process');
 const { captureControlBounds, loadVisibleCaptureControlWindow } = require('./capture-control-window.cjs');
 const dgram = require('dgram');
@@ -337,18 +344,21 @@ function deviceId() {
 }
 
 function readConfig() {
+  const saved = readJson(configPath(), null);
+  const defaultUiLocale = saved ? 'zh-CN' : candidateUiLocale();
   return {
     version: 2,
+    uiLocale: defaultUiLocale,
     hostUrl: '',
     token: '',
     sessionToken: '',
     terminalMode: 'shared',
     currentStudent: null,
     deviceId: '',
-    deviceName: `${os.hostname()} · Windows 学生终端`,
+    deviceName: `${os.hostname()} · ${(saved?.uiLocale || defaultUiLocale) === 'en' ? 'Windows Student Terminal' : 'Windows 学生终端'}`,
     autoDelivery: { enabled: false, folder: '', target: null },
     agentCapture: { enabled: false, registrations: {}, warnings: [], pending: 0 },
-    ...readJson(configPath(), {}),
+    ...saved,
   };
 }
 
@@ -2860,9 +2870,9 @@ function stopCapture(reason = 'manual') {
 function captureControlHtml(session) {
   const paused = session.status === 'paused';
   const escapeHtml = (value) => String(value || '').replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
-  const sourceName = escapeHtml(session.sourceName || '已授权屏幕');
-  const policyName = escapeHtml(session.options?.policyName || '智能混合');
-  return `<!doctype html><html><head><meta charset="utf-8"><style>*{box-sizing:border-box}body{margin:0;font-family:"Microsoft YaHei",sans-serif;background:transparent;color:#172a27}.bar{height:72px;padding:10px 12px;display:flex;align-items:center;gap:10px;background:#fbfaff;border:1px solid #d9ccff;border-left:4px solid #7c3aed;border-radius:10px;box-shadow:0 12px 30px rgba(56,35,91,.22);-webkit-app-region:drag}.state{min-width:0;flex:1;display:grid;gap:3px}.state strong{font-size:13px}.state span{font-size:11px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dot{width:9px;height:9px;border-radius:50%;background:${paused ? '#d97706' : '#ef4444'};box-shadow:0 0 0 4px ${paused ? 'rgba(217,119,6,.12)' : 'rgba(239,68,68,.12)'}}button{width:34px;height:34px;border:1px solid #d9ccff;background:white;color:#6d28d9;border-radius:7px;font-size:15px;cursor:pointer;-webkit-app-region:no-drag}button:hover{background:#f1eaff}button.end{color:#b42318;border-color:#fecaca}</style></head><body><div class="bar"><i class="dot"></i><div class="state"><strong>${paused ? '采集已暂停' : '正在采集'} · ${session.count || 0} 张</strong><span>${sourceName} · ${policyName}</span></div><button title="重点截取" id="highlight">★</button><button title="${paused ? '继续采集' : '暂停采集'}" id="pause">${paused ? '▶' : 'Ⅱ'}</button><button title="打开采集箱" id="folder">▣</button><button class="end" title="结束并整理" id="stop">■</button></div><script>const call=(action)=>window.terminalBridge.captureControl(action);document.getElementById('highlight').onclick=()=>call('highlight');document.getElementById('pause').onclick=()=>call('${paused ? 'resume' : 'pause'}');document.getElementById('folder').onclick=()=>call('folder');document.getElementById('stop').onclick=()=>call('stop');</script></body></html>`;
+  const sourceName = escapeHtml(session.sourceName || terminalUiText('已授权屏幕'));
+  const policyName = escapeHtml(terminalUiText(session.options?.policyName || '智能混合'));
+  return `<!doctype html><html><head><meta charset="utf-8"><style>*{box-sizing:border-box}body{margin:0;font-family:"Microsoft YaHei",sans-serif;background:transparent;color:#172a27}.bar{height:72px;padding:10px 12px;display:flex;align-items:center;gap:10px;background:#fbfaff;border:1px solid #d9ccff;border-left:4px solid #7c3aed;border-radius:10px;box-shadow:0 12px 30px rgba(56,35,91,.22);-webkit-app-region:drag}.state{min-width:0;flex:1;display:grid;gap:3px}.state strong{font-size:13px}.state span{font-size:11px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dot{width:9px;height:9px;border-radius:50%;background:${paused ? '#d97706' : '#ef4444'};box-shadow:0 0 0 4px ${paused ? 'rgba(217,119,6,.12)' : 'rgba(239,68,68,.12)'}}button{width:34px;height:34px;border:1px solid #d9ccff;background:white;color:#6d28d9;border-radius:7px;font-size:15px;cursor:pointer;-webkit-app-region:no-drag}button:hover{background:#f1eaff}button.end{color:#b42318;border-color:#fecaca}</style></head><body><div class="bar"><i class="dot"></i><div class="state"><strong>${escapeHtml(terminalUiText(paused ? '采集已暂停' : '正在采集'))} · ${session.count || 0} ${escapeHtml(terminalUiText('张'))}</strong><span>${sourceName} · ${policyName}</span></div><button title="${escapeHtml(terminalUiText('重点截取'))}" id="highlight">★</button><button title="${escapeHtml(terminalUiText(paused ? '继续采集' : '暂停采集'))}" id="pause">${paused ? '▶' : 'Ⅱ'}</button><button title="${escapeHtml(terminalUiText('打开采集箱'))}" id="folder">▣</button><button class="end" title="${escapeHtml(terminalUiText('结束并整理'))}" id="stop">■</button></div><script>const call=(action)=>window.terminalBridge.captureControl(action);document.getElementById('highlight').onclick=()=>call('highlight');document.getElementById('pause').onclick=()=>call('${paused ? 'resume' : 'pause'}');document.getElementById('folder').onclick=()=>call('folder');document.getElementById('stop').onclick=()=>call('stop');</script></body></html>`;
 }
 
 function updateCaptureControlWindow() {
@@ -2919,6 +2929,7 @@ function terminalCompanionPopoverState() {
   if (!projects.some((project) => project.id === companionSelectedProjectId)) companionSelectedProjectId = projects[0]?.id || '';
   return {
     mode: companionPopoverMode,
+    projectMentorEnabled: false,
     modeGroups: COMPANION_MODE_GROUPS,
     actions: Object.fromEntries(Object.entries(COMPANION_ACTIONS).map(([id, item]) => [id, {
       label: item.label,
@@ -3412,7 +3423,7 @@ function createWindow() {
     minWidth: 880,
     minHeight: 640,
     backgroundColor: '#f4f8f7',
-    title: 'AI教育管家 · Windows 学生终端',
+    title: /^en/.test(readConfig().uiLocale) ? 'AI Education Manager · Windows Student Terminal' : 'AI教育管家 · Windows 学生终端',
     webPreferences: {
       preload: path.join(__dirname, 'terminal-preload.cjs'),
       contextIsolation: true,
@@ -3463,6 +3474,14 @@ if (!hasSingleInstanceLock) {
 
 app.whenReady().then(() => {
   if (!hasSingleInstanceLock) return;
+  installHostUiShell({dialog,Menu,ipcMain,catalogue:terminalUiCatalogue,
+    readLanguage:()=>readConfig().uiLocale,
+    writeLanguage:uiLocale=>writeConfig({uiLocale}),
+    allowedSender:event=>{
+      try {const url=event.senderFrame?.url||'';const file=fileURLToPath(url);const relative=path.relative(path.resolve(__dirname,'..'),file);return url.startsWith('file:') && !relative.startsWith('..') && !path.isAbsolute(relative) && (!event.sender?.mainFrame || event.senderFrame === event.sender.mainFrame);}catch{return false;}
+    },
+    broadcast:locale=>{if(activeCapture)updateCaptureControlWindow();for(const window of BrowserWindow.getAllWindows()){if(!window.isDestroyed()) window.webContents.send('host-ui:locale',locale);} if(mainWindow&&!mainWindow.isDestroyed())mainWindow.setTitle(locale.startsWith('en')?'AI Education Manager · Windows Student Terminal':'AI教育管家 · Windows 学生终端');},
+  });
   getTerminalAgentBridge();
   const startingConfig = readConfig();
   if (startingConfig.terminalMode === 'shared' && startingConfig.sessionToken) writeConfig({ sessionToken: '', currentStudent: null });

@@ -1,4 +1,5 @@
 import { ht, hf, hs, useHostUiLocale, setHostUiLocale, hostUiReady, defaultHostUiLocale, isNativeWindowsHost } from './host-ui-locale';
+import { brandAssetsForLocale } from './brand-assets';
 import React, { useEffect, useMemo, useState } from 'react';
 const HostLearningWorkflow = React.lazy(() => import('./HostLearningWorkflow').then(m => ({ default: m.HostLearningWorkflow })));
 import { createRoot } from 'react-dom/client';
@@ -16992,6 +16993,7 @@ ${JSON.stringify(items, null, 2)}
              ? '正在处理采集资料'
              : '';
   const activePublishingDraft = publishingDrafts[publishingTemplateId];
+  const brandAssets = brandAssetsForLocale(language);
   if (isWindows && learningWorkflowOpen) return <React.Suspense fallback={<main className="panel">{language === 'en' ? 'Loading learning workspace…' : ht("正在读取学习工作台…")}</main>}><HostLearningWorkflow locale={language === 'en' ? 'en' : 'zh-CN'} onLanguage={changeLanguage} onClose={() => { setLearningWorkflowOpen(false); void bridge()?.getStudents?.().then(raw => { const result = JSON.parse(raw); if (result.ok && Array.isArray(result.students)) { hostStudentIndexReady.current = true; setStudents(result.students); saveStudents(result.students); } }); }} /></React.Suspense>;
 
   return (
@@ -17009,7 +17011,7 @@ ${JSON.stringify(items, null, 2)}
             <img src="brand/robogala-round.png" alt={ht("群星矩阵")} />
           </div>
           <div className="brand-copy">
-            <img className="brand-wordmark" src="brand/robogala-wordmark.png" alt={ht("ROBOGALA 群星矩阵")} />
+            <img className="brand-wordmark" src={brandAssets.wordmark} alt={brandAssets.alt} />
             <span>{t('app.name')}</span>
           </div>
           <button className="icon-button sidebar-hide-button" onClick={() => setSidebarCollapsed(true)} aria-label={t('sidebar.hide')} title={t('sidebar.hide')}>

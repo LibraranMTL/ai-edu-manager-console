@@ -32,6 +32,17 @@ const hash=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).diges
  if(!student){const result=await page.evaluate(()=>window.hostLearningWorkflow.action({action:'create',name:'确认删除',grade:'八年级',school:'合成验收学校',learningLanguage:'zh-CN',reportLocale:'zh-CN',requestId:'full-english-chinese-qa-20261207',uiLocale:'en'}));assert.equal(result.ok,true,result.diagnostic||result.message);student=result.student;}
  findings.studentId=student.id;
  await page.reload();await page.getByRole('button',{name:'Full workspace',exact:true}).click();
+ async function checkShellLayout(locale){
+  const previous=page.viewportSize();await page.setViewportSize({width:1194,height:597});
+  const layout=await page.evaluate(()=>{const rect=selector=>{const r=document.querySelector(selector).getBoundingClientRect();return{x:r.x,y:r.y,width:r.width,height:r.height}};return{sidebar:rect('.sidebar'),workspace:rect('.workspace'),launcherPosition:getComputedStyle(document.querySelector('.workflow-launch')).position}});
+  assert.equal(layout.launcherPosition,'fixed','Learning workflow entry entered the shell grid');
+  assert.ok(Math.abs(layout.sidebar.x)<2,`${locale} sidebar shifted right: ${layout.sidebar.x}`);
+  assert.ok(Math.abs(layout.workspace.x-layout.sidebar.width)<2,`${locale} workspace is outside the second column`);
+  assert.ok(Math.abs(layout.workspace.y-layout.sidebar.y)<2,`${locale} workspace dropped below the sidebar`);
+  if(previous)await page.setViewportSize(previous);else await page.setViewportSize({width:1280,height:820});
+  findings.steps.push({step:`${locale} expanded shell at 1194px CSS viewport`,ok:true,layout});
+ }
+ await checkShellLayout('en');
  const readStudent=()=>page.evaluate(async id=>{for(let i=0;i<60;i++){const r=JSON.parse(await window.AndroidBridge.getStudents());if(r.ok&&Array.isArray(r.students))return r.students.find(s=>s.id===id);if(!['archive_busy','business_initializing','startup_initializing'].includes(r.code))throw Error('Student read failed: '+r.code);await new Promise(resolve=>setTimeout(resolve,250))}throw Error('Student records did not become ready')},student.id);
  const before=await readStudent();assert.equal(before.name,'确认删除');assert.equal(before.reportLocale,'zh-CN');assert.equal(before.languageProfile.primaryLanguage,'zh-CN');
  assert.ok(path.resolve(before.rootPath).startsWith(profile+path.sep),'Synthetic workspace must stay inside QA');
@@ -89,7 +100,7 @@ const hash=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).diges
   }
   if(settingsCount)await settingsButtons.first().click();
  }
- const language=page.locator('.settings-language-panel select');await language.waitFor();await language.selectOption('zh-CN');await page.locator('aside button.nav-item:visible').filter({hasText:'系统设置'}).waitFor();await language.selectOption('en');await page.locator('aside button.nav-item:visible').filter({hasText:'System Settings'}).waitFor();
+ const language=page.locator('.settings-language-panel select');await language.waitFor();await language.selectOption('zh-CN');await page.locator('aside button.nav-item:visible').filter({hasText:'系统设置'}).waitFor();await checkShellLayout('zh-CN');await language.selectOption('en');await page.locator('aside button.nav-item:visible').filter({hasText:'System Settings'}).waitFor();
  const after=await readStudent();for(const key of ['name','grade','school','rootPath','rawPath','summaryPath','reportLocale','languageProfile'])assert.deepEqual(after[key],before[key],key+' changed during UI language switch');
  assert.equal(hash(sample),sourceHash);assert.equal(hash(importedPath),sourceHash);
  findings.steps.push({step:'UI language switch preserves Chinese identity, learning/report languages, paths and original bytes',ok:true});

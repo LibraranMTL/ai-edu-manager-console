@@ -36,6 +36,7 @@ export function HostLearningWorkflow({ locale, onLanguage, onClose }: { locale: 
   const run = async (action: string, extra: Record<string, unknown> = {}) => {
     if (lock.current) return;
     lock.current = true; setBusy(true); setDiagnostic('');
+    if (action === 'export') setExportPath('');
     const current = identity.current;
     try {
       const result = await invoke(action, extra);
@@ -50,7 +51,7 @@ export function HostLearningWorkflow({ locale, onLanguage, onClose }: { locale: 
       if (action === 'import' && !result.cancelled) setImported((result.imported || 0) + (result.skipped || 0));
       if (action === 'status' || action === 'digest') setStatus(result.workflow || result);
       if (result.content !== undefined) setContent(result.content);
-      if (result.path) setExportPath(result.path);
+      if (action === 'export' && result.path) setExportPath(result.path);
       if (action === 'generate') { const next = await invoke('reports'); if (current === identity.current && next.reports) setReports(next.reports.filter(r => r.id !== 'daily')); }
     } catch (error) { if (current === identity.current) setNotice(error instanceof Error ? error.message : String(error)); }
     finally { lock.current = false; setBusy(false); }

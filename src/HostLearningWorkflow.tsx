@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import './host-learning-workflow.css';
+import { readWorkflowBootstrap } from './host-workflow-bootstrap';
 const Reader = React.lazy(() => import('./MarkdownView').then(m => ({ default: m.MarkdownView })));
 type Student = { id: string; name: string; grade: string; reportLocale?: string };
 type Report = { id: string; title: string; exists: boolean; status: string; substantive?: boolean; updatedAt?: string };
-type Result = { ok?: boolean; licenseActive?: boolean; message?: string; messageCode?: string; diagnostic?: string; students?: Student[]; student?: Student; reports?: Report[]; content?: string; imported?: number; skipped?: number; failed?: number; cancelled?: boolean; pendingCount?: number; processedCount?: number; userStatus?: string; workflow?: Result; path?: string; started?: unknown[]; skippedTasks?: unknown[] };
+type Result = { code?: string; ok?: boolean; licenseActive?: boolean; message?: string; messageCode?: string; diagnostic?: string; students?: Student[]; student?: Student; reports?: Report[]; content?: string; imported?: number; skipped?: number; failed?: number; cancelled?: boolean; pendingCount?: number; processedCount?: number; userStatus?: string; workflow?: Result; path?: string; started?: unknown[]; skippedTasks?: unknown[] };
 type Api = { action: (input: Record<string, unknown>) => Promise<Result> };
 const statuses: Record<string, [string, string]> = { pending: ['Pending', '待处理'], processing: ['Processing', '处理中'], waiting_result: ['Awaiting results', '等待结果'], completed: ['Completed', '已完成'], partial: ['Partially completed', '部分完成'], needs_help: ['Needs attention', '需要处理'], idle: ['Ready', '已就绪'] };
 
@@ -29,8 +30,12 @@ export function HostLearningWorkflow({ locale, onLanguage, onClose }: { locale: 
   }, [locale, studentId]);
   useEffect(() => {
     let active = true;
-    invoke('license').then(result => { if (active) setLicenseActive(result.licenseActive === true); }).catch(() => {});
-    invoke('students').then(result => { if (active) { setStudents(result.students || []); if (result.ok === false) setNotice(result.message || ''); } }).catch(error => { if (active) setNotice(String(error.message)); });
+    void readWorkflowBootstrap(invoke, () => active).then(result => {
+      if (!active || !result) return;
+      if (result.license.ok && typeof result.license.licenseActive === 'boolean') setLicenseActive(result.license.licenseActive);
+      if (result.students.ok) setStudents(result.students.students || []);
+      else { setNotice(result.students.message || ''); setDiagnostic(result.students.diagnostic || ''); }
+    }).catch(error => { if (active) setNotice(String(error.message)); });
     return () => { active = false; };
   }, [invoke]);
   const run = async (action: string, extra: Record<string, unknown> = {}) => {
@@ -45,6 +50,7 @@ export function HostLearningWorkflow({ locale, onLanguage, onClose }: { locale: 
       if (typeof result.licenseActive === 'boolean') setLicenseActive(result.licenseActive);
       if (!result.ok) return;
       if (action === 'activate') setActivationCode('');
+      if (result.students) setStudents(result.students);
       if (result.student) { setStudents(previous => [result.student!, ...previous.filter(s => s.id !== result.student!.id)]); selectStudent(result.student); requestId.current = crypto.randomUUID(); }
       if (action === 'language') setStudents(previous => previous.map(s => s.id === studentId ? { ...s, reportLocale: reportLanguage } : s));
       if (result.reports) setReports(result.reports.filter(r => r.id !== 'daily'));
@@ -71,7 +77,7 @@ export function HostLearningWorkflow({ locale, onLanguage, onClose }: { locale: 
     <ol className="workflow-steps">{[text('Student record', '建立档案'), text('Import materials', '导入资料'), text('Organize & analyze', '整理分析'), text('Learning report', '生成报告'), text('Export', '导出')].map((label, i) => <li key={i}><a href={`#workflow-step-${i + 1}`}><b>{i + 1}</b>{label}</a></li>)}</ol>
     <div className="workflow-notice" role="status" aria-live="polite">{busy ? text('Working…', '正在处理…') : notice || text('Choose a student or create a new record to begin.', '选择学生或新建档案，开始处理资料。')}{diagnostic && <details><summary>{text('Original diagnostic', '原始诊断')}</summary><pre>{diagnostic}</pre></details>}</div>
     {licenseActive === false && <section className="workflow-card"><h2>{text('Activate your license', '激活许可证')}</h2><p>{text('Enter your purchased activation code. Initial self-service activation requires an internet connection; existing AIE3 codes remain supported.', '输入已购买的激活码。自助激活首次需要联网，继续支持已有 AIE3 授权码。')}</p><form onSubmit={event => { event.preventDefault(); void run('activate', { code: activationCode }); }}><label>{text('Activation code', '激活码')}<input type="password" autoComplete="off" value={activationCode} onChange={event => setActivationCode(event.target.value)} disabled={busy} required /></label><button className="primary" disabled={busy || !activationCode.trim()}>{text('Activate', '激活')}</button></form></section>}
-    <section className="workflow-card" id="workflow-step-1"><h2>1. {text('Student record', '学生档案')}</h2><label>{text('Existing student', '已有学生')}<select aria-label={text('Existing student', '已有学生')} value={studentId} disabled={busy} onChange={event => selectStudent(students.find(s => s.id === event.target.value))}><option value="">{text('Select a student', '请选择学生')}</option>{students.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+    <section className="workflow-card" id="workflow-step-1"><h2>1. {text('Student record', '学生档案')}</h2><label>{text('Existing student', '已有学生')}<select aria-label={text('Existing student', '已有学生')} value={studentId} disabled={busy} onChange={event => selectStudent(students.find(s => s.id === event.target.value))}><option value="">{text('Select a student', '请选择学生')}</option>{students.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label><button className="secondary" disabled={busy} onClick={() => void run('students')}>{text('Refresh student list', '刷新学生列表')}</button>
       <details><summary>{text('Create a student record', '新建学生档案')}</summary><form onSubmit={event => { event.preventDefault(); void run('create', { name, grade, learningLanguage, reportLocale: reportLanguage, requestId: requestId.current }); }}>
         <div className="workflow-fields"><label>{text('Student name', '学生姓名')}<input value={name} maxLength={24} required disabled={busy} onChange={event => { setName(event.target.value); requestId.current = crypto.randomUUID(); }} /></label><label>{text('Grade / stage', '年级／阶段')}<input value={grade} maxLength={80} disabled={busy} onChange={event => setGrade(event.target.value)} /></label>
         <label>{text('Learning language', '主要学习语言')}<select aria-label={text('Learning language', '主要学习语言')} value={learningLanguage} disabled={busy} onChange={event => setLearningLanguage(event.target.value)}><option value="en">English</option><option value="zh-CN">简体中文</option></select></label></div><button className="primary" disabled={busy || !name.trim()}>{text('Create record', '创建档案')}</button></form></details>

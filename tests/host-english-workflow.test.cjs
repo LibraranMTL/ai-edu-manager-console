@@ -166,6 +166,29 @@ test('archive recovery cannot copy an English report into a Chinese version', t 
   assert.equal(restoreArchiveVersion({ versionDir: version.versionDir, studentId: 'synthetic', reportLocale: 'en', reportPaths: { profile: target } }).ok, true);
 });
 
+test('startup retries transient read admission without treating an unavailable license read as inactive', async () => {
+  const ts = require('typescript'), vm = require('node:vm'), module = { exports: {} };
+  const source = fs.readFileSync(path.join(__dirname, '../src/host-workflow-bootstrap.ts'), 'utf8');
+  const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
+  vm.runInNewContext(compiled, { exports: module.exports, setTimeout });
+  const read = module.exports.readWorkflowBootstrap;
+  const calls = [], waits = []; let studentReads = 0;
+  const result = await read(async action => {
+    calls.push(action);
+    if (action === 'license') return { ok: true, licenseActive: true };
+    return ++studentReads === 1 ? { ok: false, code: 'archive_busy' } : { ok: true, students: [{ id: 'synthetic' }] };
+  }, () => true, async ms => { waits.push(ms); });
+  assert.equal(result.license.licenseActive, true); assert.equal(result.students.students[0].id, 'synthetic');
+  assert.deepEqual(waits, [250]); assert.ok(calls.every(action => ['license', 'students'].includes(action)));
+  let blockedCalls = 0;
+  const blocked = await read(async () => { blockedCalls++; return { ok: false, code: 'archive_recovery_required' }; }, () => true, async () => assert.fail('Recovery blocks must not auto retry'));
+  assert.equal(blockedCalls, 2); assert.equal(blocked.license.licenseActive, undefined);
+  let bounded = 0;
+  await read(async () => { bounded++; return { ok: false, code: 'archive_busy' }; }, () => true, async () => {});
+  assert.equal(bounded, 10);
+  assert.equal(await read(async () => assert.fail('Unmounted views must not read'), () => false), null);
+});
+
 test('local Ollama generates three English evidence-based report kinds', { skip: process.env.EDU_ENGLISH_TEST_OLLAMA !== '1', timeout: 780000 }, async t => {
   const { createLlmApiProvider } = require('../electron/llm-api-provider.cjs');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'host-en-ollama-'));

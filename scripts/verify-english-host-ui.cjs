@@ -158,19 +158,30 @@ const findings = { outputs: [], profile, candidate: output, startedAt: (/* @__PU
       findings.outputs.push({reportId, markdown: md, pdf: findings.pdf, pdfBytes: fs.statSync(findings.pdf).size});
       findings.steps.push({ step: "export", reportId, ok: true });
     }
-    await page.screenshot({ path: path.join(output, "english-e2e-desktop.png"), fullPage: true, scale: "css" });
-    await page.setViewportSize({ width: 620, height: 850 });
-    await page.screenshot({ path: path.join(output, "english-e2e-narrow.png"), fullPage: true, scale: "css" });
+    await page.screenshot({ path: path.join(output, "english-e2e-desktop.png"), fullPage: true, scale: "device" });
+    await app.evaluate(({BrowserWindow}) => {
+      const window = BrowserWindow.getAllWindows()[0];
+      window.setMinimumSize(360, 480); window.setContentSize(620, 850);
+    });
+    await page.screenshot({ path: path.join(output, "english-e2e-narrow.png"), fullPage: true, scale: 'device' });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
     await page.locator(".workflow-header-actions select").selectOption("zh-CN");
     await page.getByRole("heading", { name: "\u5B66\u751F\u5B66\u4E60\u5DE5\u4F5C\u53F0", exact: true }).waitFor();
     findings.chineseSwitch = true;
     await page.locator('.workflow-header-actions select').selectOption('en');
     await page.getByRole('heading',{name:'Your learning workspace',exact:true}).waitFor();
+    findings.nativeZoom = [];
     for (const zoom of [1.25, 1.5]) {
       await app.evaluate(({BrowserWindow}, factor) => BrowserWindow.getAllWindows()[0].webContents.setZoomFactor(factor), zoom);
-      await page.screenshot({path:path.join(output, 'english-e2e-zoom-'+zoom+'.png'), fullPage:true, scale:'css'});
-      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const capture = await app.evaluate(async ({BrowserWindow}) => (await BrowserWindow.getAllWindows()[0].capturePage()).toPNG().toString('base64'));
+      fs.writeFileSync(path.join(output, 'english-e2e-zoom-'+zoom+'.png'), Buffer.from(capture, 'base64'));
+      await page.locator('#workflow-step-4').scrollIntoViewIfNeeded();
+      const reportCapture = await app.evaluate(async ({BrowserWindow}) => (await BrowserWindow.getAllWindows()[0].capturePage()).toPNG().toString('base64'));
+      fs.writeFileSync(path.join(output, 'english-e2e-zoom-'+zoom+'-reports.png'), Buffer.from(reportCapture, 'base64'));
+      const viewport = await page.evaluate(() => ({width:window.innerWidth, scrollWidth:document.documentElement.scrollWidth, dpr:window.devicePixelRatio}));
+      findings.nativeZoom.push({zoom,...viewport});
+      assert.equal(viewport.scrollWidth > viewport.width, false);
     }
     await app.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows()[0].webContents.setZoomFactor(1));
     assert.equal(findings.errors.length, 0);

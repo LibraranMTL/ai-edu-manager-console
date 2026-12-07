@@ -10,6 +10,7 @@ const REQUIRED_SOURCE_FILES = Object.freeze([
   'electron/capture-timeline-ocr.ps1',
   'electron/project-knowledge-guard.ps1',
   'public/brand/robogala.ico',
+  'public/brand/robogala-wordmark-en.png',
   'public/course-catalog/catalog.json',
   'public/course-catalog/public-key.pem',
   'public/license/trusted-issuers.json',

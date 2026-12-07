@@ -14,10 +14,12 @@ function boundTerminalMathFonts(stageRoot){
   for(const file of cssFiles){const original=fs.readFileSync(file,'utf8');
    const next=original.replace(/@font-face\s*\{[^}]+\}/g,block=>{
     if(!/font-family:\s*["']?KaTeX_/.test(block))return block;
-    const src=/src:\s*([^;}]+)/.exec(block);if(!src)throw Error('KaTeX face lacks a source');
-    const woff2=src[1].split(',').find(part=>/\.woff2["')]/.test(part));
+    // Vite inlines small WOFF2 faces as data URLs containing commas/semicolons.
+    const src=/src:\s*(?:url\([^)]*\)\s*format\([^)]*\)\s*,?\s*)+/.exec(block);if(!src)throw Error('KaTeX face lacks a source');
+    const woff2=[...src[0].matchAll(/url\([^)]*\)\s*format\(["']woff2["']\)/g)][0]?.[0];
     const url=woff2&&/url\(["']?([^"')]+)["']?\)/.exec(woff2)?.[1];
-    if(!url||!fs.existsSync(path.resolve(path.dirname(file),url)))throw Error('KaTeX WOFF2 face missing in '+file);
+    const present=url&&(url.startsWith('data:') ? /^data:font\/woff2;base64,/.test(url)&&Buffer.from(url.split(',')[1],'base64').subarray(0,4).toString()==='wOF2' : fs.existsSync(path.resolve(path.dirname(file),url)));
+    if(!present)throw Error('KaTeX WOFF2 face missing in '+file);
     faces++;return block.replace(src[0],'src:'+woff2.trim());
    });rewrites.push({file,original,next});combined+=next;
   }

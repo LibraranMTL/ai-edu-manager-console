@@ -125,6 +125,36 @@ test('English report work and retry budgets are distinct while old Chinese ident
   }
 });
 
+test('a manual report resumes through a cold capability cache after resource cooldown; scheduler remains non-blocking', async () => {
+  const ts = require('typescript'), vm = require('node:vm');
+  const { createDispatchCapabilityGate, waitForCapabilityReady } = require('../electron/agent-capability-readiness.cjs');
+  const source = fs.readFileSync(path.join(__dirname, '../electron/main.cjs'), 'utf8');
+  const parsed = ts.createSourceFile('main.cjs', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
+  const declaration = parsed.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'submitScheduledLearningReport');
+  for (const [origin, automatic, reachesAdapter] of [['retry', false, true], ['user', false, true], ['retry', true, false], ['scheduler', false, false]]) {
+    let probes = 0;
+    const gate = createDispatchCapabilityGate({ probe: async () => { probes++; await new Promise(resolve => setTimeout(resolve, 30)); return { state: 'available' }; } });
+    try {
+      const context = vm.createContext({
+        findStudentByKey: () => ({ id: 'synthetic' }), toHostStudent: value => value,
+        learningReportGeneration: { PROFILE: 'learning_report_generation.v1', reportInput: () => ({}) },
+        checkLearningReportScope: () => ({}), agentControlPolicy: () => ({}),
+        require: () => ({ providersFor: () => ['llm-api'] }),
+        ensureTaskDispatchReadiness: async (_task, providers, profileId, _policy, _locked, wait) => {
+          const request = { providers, profileId, configRevision: 'synthetic-after-cooldown' };
+          return wait ? waitForCapabilityReady(gate, request) : gate.ensureReady(request);
+        },
+        learningReportAdapter: async () => null,
+        deferTaskForAdapter: () => ({ code: 'ADAPTER_CHECK_REACHED' }),
+      });
+      vm.runInContext(declaration.getText(parsed), context);
+      const result = await context.submitScheduledLearningReport({ sourceId: 'synthetic', automaticExecution: automatic }, '', origin);
+      assert.equal(result.code, reachesAdapter ? 'ADAPTER_CHECK_REACHED' : 'REPORT_PROVIDER_UNAVAILABLE');
+      assert.equal(probes, 1);
+    } finally { gate.close(); }
+  }
+});
+
 test('archive recovery cannot copy an English report into a Chinese version', t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'host-en-archive-')); t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const version = writeArchiveVersion({ rootDir: path.join(dir, 'versions'), student: { id: 'synthetic', name: 'Synthetic', reportLocale: 'en' }, reports: [{ id: 'profile', content: '# Profile\n\nVerified synthetic evidence.' }] });

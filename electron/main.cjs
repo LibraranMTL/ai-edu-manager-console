@@ -19671,7 +19671,10 @@ async function submitScheduledLearningReport(task, requestedExecutor, dispatchOr
   if (!providers.length || requestedExecutor && !providers.includes(requestedExecutor)) {
     return { ok: false, blocked: true, code: 'AGENT_SCOPE_DENIED', message: '调度中心暂无已授权的学情报告执行器。' };
   }
-  const ready = await ensureTaskDispatchReadiness(task, providers, PROFILE, policy, requestedExecutor, dispatchOrigin === 'user');
+  // A manually requested resource retry must finish its shared cold-cache probe
+  // even when automatic scheduling is off. Scheduled tasks stay non-blocking.
+  const ready = await ensureTaskDispatchReadiness(task, providers, PROFILE, policy, requestedExecutor,
+    dispatchOrigin === 'user' || (dispatchOrigin === 'retry' && task.automaticExecution === false));
   if (ready.decision !== 'dispatch') return {
     ok: false,
     deferred: ready.decision !== 'manual_fallback',

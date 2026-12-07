@@ -311,7 +311,7 @@ export function SkillManagementPanel({ api }: { api: SkillLibraryApi }) {
       <button type="button" role="tab" aria-selected={tab === 'archive'} className={tab === 'archive' ? 'active' : ''} onClick={() => setTab('archive')}><Archive size={17} />{hs("Skill存档管理", false, false)}</button>
       <button type="button" role="tab" aria-selected={tab === 'browse'} className={tab === 'browse' ? 'active' : ''} onClick={() => setTab('browse')}><Library size={17} />{hs("Skill浏览", false, false)}</button>
     </div>
-    {message && <div className={`notice skill-lib-message ${message.tone === 'error' ? 'error' : message.tone === 'success' ? 'success' : 'muted'}`} role={message.tone === 'error' ? 'alert' : 'status'}><span>{message.text}</span><button type="button" aria-label={ht("关闭")} onClick={() => setMessage(null)}><X size={16} /></button></div>}
+    {message && <div className={`notice skill-lib-message ${message.tone === 'error' ? 'error' : message.tone === 'success' ? 'success' : 'muted'}`} role={message.tone === 'error' ? 'alert' : 'status'}><span>{ht(message.text)}</span><button type="button" aria-label={ht("关闭")} onClick={() => setMessage(null)}><X size={16} /></button></div>}
 
     {tab === 'archive' && <div className="skill-lib-view">
       <header className="skill-lib-hero"><div><span className="skill-lib-eyebrow"><Archive size={15} />{hs("本机主机级资产", false, false)}</span><h2>{hs("把散落的 Skills 整理成可复用资产", false, false)}</h2><p>{hs("扫描、安检和存档与安装分别记录；QClaw 始终只读，MCP 与插件安装暂未启用。", false, false)}</p></div><button type="button" className="primary" disabled={!!busy} onClick={() => void scan()}>{busy === 'scan' ? <LoaderCircle className="spin" size={17} /> : <RefreshCw size={17} />}{busy === 'scan' ? ht("扫描中…") : ht("扫描本机 Skills")}</button></header>
@@ -337,11 +337,11 @@ export function SkillManagementPanel({ api }: { api: SkillLibraryApi }) {
           <span className={`skill-lib-write-state ${snapshot?.library.writable ? '' : 'is-error'}`}>{snapshot?.library.writable ? <CheckCircle2 size={14} /> : <ShieldAlert size={14} />}{snapshot?.library.writable ? ht("可写入，索引正常") : ht("存档位置不可写")}</span>
           <button type="button" className="secondary" disabled={!!busy} onClick={() => void migrateArchive()}>{busy.startsWith('migration-') ? <LoaderCircle className="spin" size={16} /> : <HardDrive size={16} />}{busy === 'migration-choose' ? ht("正在选择位置…") : busy === 'migration-copy' ? ht("正在迁移并校验…") : ht("迁移到自定义位置")}</button>
           <small>{hs("请选择空文件夹；不会覆盖目标中的现有文件。", false, false)}</small>
-          {migrationNotice && <div className={`notice skill-lib-migration-status ${migrationNotice.tone}`} role={migrationNotice.tone === 'error' ? 'alert' : 'status'}>{migrationNotice.text}</div>}
+          {migrationNotice && <div className={`notice skill-lib-migration-status ${migrationNotice.tone}`} role={migrationNotice.tone === 'error' ? 'alert' : 'status'}>{ht(migrationNotice.text)}</div>}
           <hr />
           <h4>{hs("导入本地 Skill", false, false)}</h4><div className="skill-lib-import-actions"><button type="button" className="secondary" disabled={!!busy} onClick={() => void chooseAndImport('directory')}>{busy === 'chooseImportDirectory' || busy === 'importDirectory' ? <LoaderCircle className="spin" size={16} /> : <Upload size={16} />}{busy === 'chooseImportDirectory' ? ht("选择中…") : busy === 'importDirectory' ? ht("导入中…") : ht("导入目录")}</button><button type="button" className="secondary" disabled={!!busy} onClick={() => void chooseAndImport('archive')}>{busy === 'chooseImportArchive' || busy === 'importArchive' ? <LoaderCircle className="spin" size={16} /> : <FileArchive size={16} />}{busy === 'chooseImportArchive' ? ht("选择中…") : busy === 'importArchive' ? ht("导入中…") : ht("导入 ZIP")}</button></div>
           <small>{hs("目录导入支持单个 Skill，或批量导入一级子目录中含 SKILL.md 的 Skills。", false, false)}</small>
-          {importNotice && <div className={`notice skill-lib-migration-status ${importNotice.tone}`} role={importNotice.tone === 'error' ? 'alert' : 'status'}>{importNotice.text}</div>}
+          {importNotice && <div className={`notice skill-lib-migration-status ${importNotice.tone}`} role={importNotice.tone === 'error' ? 'alert' : 'status'}>{ht(importNotice.text)}</div>}
           <div className="skill-lib-boundary"><Info size={15} /><span>{hs("插件包可存档浏览，但本轮不会安装、启用 Hook 或配置 MCP。", false, false)}</span></div>
         </aside>
       </div>
@@ -373,7 +373,7 @@ export function SkillManagementPanel({ api }: { api: SkillLibraryApi }) {
               <code className="skill-lib-manual-path" title={manualInfo?.archivePath}>{manualBusy === 'info' ? ht("正在读取路径…") : manualInfo?.archivePath || ht("路径暂不可用")}</code>
               <div className="skill-lib-manual-actions"><button type="button" className="secondary" disabled={!manualInfo || !!manualBusy} onClick={() => void manualAction('copy')}><Copy size={14} />{hs("复制路径", false, false)}</button><button type="button" className="secondary" disabled={!manualInfo || !!manualBusy} onClick={() => void manualAction('open')}><FolderOpen size={14} />{hs("打开目录", false, false)}</button><button type="button" className="primary" disabled={!manualInfo || !!manualBusy} onClick={() => void manualAction('export')}>{manualBusy === 'export' || manualBusy === 'exporting' ? <LoaderCircle className="spin" size={14} /> : <FolderOutput size={14} />}{manualBusy === 'exporting' ? ht("正在复制校验…") : ht("导出安装副本")}</button></div>
               <small>{hs("推荐导出副本后，在目标 Agent 中选择该副本目录。手动安装不会由教育管家自动验证、升级或卸载。", false, false)}</small>
-              {manualNotice && <div className={`notice skill-lib-manual-notice ${manualNotice.tone}`} role={manualNotice.tone === 'error' ? 'alert' : 'status'}>{manualNotice.text}</div>}
+              {manualNotice && <div className={`notice skill-lib-manual-notice ${manualNotice.tone}`} role={manualNotice.tone === 'error' ? 'alert' : 'status'}>{ht(manualNotice.text)}</div>}
             </>}
           </section>
           <div className="skill-lib-boundary"><LockKeyhole size={15} /><span>{hs("Renderer 只提交资产、版本、Agent 与安装计划 ID，不提交路径或命令。", false, false)}</span></div>

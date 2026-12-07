@@ -125,7 +125,9 @@ test('built-in generic Agent labels translate while custom Agent names remain or
   for (const [file, name] of [['src/host-ui-locale.ts','hostTargetDisplayName'],['electron/companion-popover-renderer.js','targetDisplayName']]) {
     const text = fs.readFileSync(path.join(root,file),'utf8');
     const tree = ts.createSourceFile(file,text,99,true);
-    const declaration = tree.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text===name);
+    let declaration;
+    function find(node) { if(ts.isFunctionDeclaration(node) && node.name?.text===name) declaration=node; ts.forEachChild(node,find); }
+    find(tree);
     assert.ok(declaration,file);
     const source = ts.transpile(declaration.getText(tree).replace(/^export /,''),{target:ts.ScriptTarget.ES2020});
     const context = vm.createContext({ht:value=>english[value]||value,hut:value=>english[value]||value});

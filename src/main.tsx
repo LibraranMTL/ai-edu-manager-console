@@ -16446,7 +16446,7 @@ ${JSON.stringify(items, null, 2)}
         </select>
         <select value={sourceToolFilter} onChange={(event) => setSourceToolFilter(event.target.value as AgentToolId | 'all')}>
           <option value="all">{hs("全部工具", false, false)}</option>
-          {agentToolOptions.map((tool) => <option value={tool.id} key={tool.id}>{tool.name}</option>)}
+          {agentToolOptions.map((tool) => <option value={tool.id} key={tool.id}>{ht(tool.name)}</option>)}
         </select>
         <button className="secondary compact" onClick={() => refreshSourceRegistry()}>{hs("刷新来源记录", false, false)}</button>
         <button className="secondary compact" onClick={() => copyText(JSON.stringify(sourceRegistry ?? { records: [] }, null, 2), '已复制来源记录 JSON。')}>{hs("复制来源记录", false, false)}</button>
@@ -17381,11 +17381,11 @@ ${JSON.stringify(items, null, 2)}
                 const tool = getAgentToolProfile(baseTool.id);
                 return (
                   <article className="install-option" key={tool.id}>
-                    <strong>{tool.name}</strong>
+                    <strong>{ht(tool.name)}</strong>
                     <span>{tool.supportsScheduledTask ? ht("推荐默认工具，支持本机目录、Agent 创建和定时资料消化。") : ht("可使用同一个 Windows 本机知识库目录，资料消化按手动指令执行。")}</span>
                     <button className={tool.id === 'workbuddy' ? 'primary' : 'secondary'} onClick={() => openToolDownload(tool.id)}>
                       <ExternalLink size={18} />
-                      {t('install.download')} {tool.name}
+                      {t('install.download')} {ht(tool.name)}
                     </button>
                   </article>
                 );
@@ -17676,11 +17676,11 @@ ${JSON.stringify(items, null, 2)}
               <div><span>4</span><strong>{hs("校验来源并生成版本", false, false)}</strong><small>{hs("来源不足、断网或失败时保留上一有效版本，并明确标记未完成最新核验", false, false)}</small></div>
             </section>
             <div className="research-provider-list">
-              {(researchCapability?.providers || []).map((provider) => <div className={provider.available && provider.authorized && provider.webResearch && provider.structuredResult ? 'research-provider ready' : 'research-provider'} key={provider.id}><strong>{ht(provider.label)}</strong><span>{provider.available ? ht("已检测") : ht("未检测到")} · {provider.authorized ? ht("已授权") : ht("未授权")} · {provider.webResearch && provider.structuredResult ? ht("可发起联网研究") : ht("尚未接通联网研究")}</span><small>{provider.healthMessage}</small></div>)}
+              {(researchCapability?.providers || []).map((provider) => <div className={provider.available && provider.authorized && provider.webResearch && provider.structuredResult ? 'research-provider ready' : 'research-provider'} key={provider.id}><strong>{ht(provider.label)}</strong><span>{provider.available ? ht("已检测") : ht("未检测到")} · {provider.authorized ? ht("已授权") : ht("未授权")} · {provider.webResearch && provider.structuredResult ? ht("可发起联网研究") : ht("尚未接通联网研究")}</span><small>{ht(provider.healthMessage)}</small></div>)}
               <button className="secondary compact" type="button" onClick={() => { setNavigationGroup('settings'); setSettingsSubmenu('agent-qa'); setAgentSettingsTab('tools'); setAgentControlSubtab('tool-control'); setActivePageTab('settings-agent'); setActiveSection('settings'); }}>{hs("前往 Agent 工具控制", false, false)}</button>
             </div>
             </details>
-            {guidanceConfigurationWarning && <div className="notice warning-notice" role="status">{guidanceConfigurationWarning}</div>}
+            {guidanceConfigurationWarning && <div className="notice warning-notice" role="status">{ht(guidanceConfigurationWarning)}</div>}
             {guidanceMessage && <div className="notice warning-notice" role="status">{ht(guidanceMessage)}</div>}
             {guidanceTab === 'history' ? (
               <div className="guidance-history-layout">
@@ -19348,7 +19348,7 @@ ${JSON.stringify(items, null, 2)}
                 )}
                 <label>
                   {hs("项目消化 Agent", false, false)}<select value={projectDraft.agentTool} onChange={(event) => setProjectDraft((current) => ({ ...current, agentTool: event.target.value as AgentToolId }))}>
-                    {agentToolOptions.map((tool) => <option value={tool.id} key={tool.id}>{tool.name}</option>)}
+                    {agentToolOptions.map((tool) => <option value={tool.id} key={tool.id}>{ht(tool.name)}</option>)}
                   </select>
                   <small className="inline-hint">{hs("开始处理后，控制台会自动调用可用通道并持续扫描 Agent 输出、回执和知识更新；普通用户不需要复制或粘贴结果。", false, false)}</small>
                 </label>
@@ -19895,7 +19895,7 @@ ${JSON.stringify(items, null, 2)}
                           setProjectEditDraft((current) => ({ ...current, agentTool } as typeof current & { agentTool: AgentToolId }));
                           const raw = await bridge()?.updateProjectMetadata?.(selectedProject.id, JSON.stringify({ ...projectEditDraft, agentTool }));
                           if (raw) try { const result = JSON.parse(raw) as { projects?: LearningProject[]; message?: string }; if (result.projects) setProjects(result.projects); setProjectMessage(result.message || '项目 Agent 已更新。'); } catch { setProjectMessage('项目 Agent 更新结果解析失败。'); }
-                        }}>{agentToolOptions.map((tool) => <option value={tool.id} key={tool.id}>{tool.name}</option>)}</select></label>
+                        }}>{agentToolOptions.map((tool) => <option value={tool.id} key={tool.id}>{ht(tool.name)}</option>)}</select></label>
                       </div>
                       {selectedProjectDigestWorkflow && <DigestStatusCard
                         status={selectedProjectDigestWorkflow}
@@ -20933,8 +20933,8 @@ ${JSON.stringify(items, null, 2)}
                     return (
                       <article className="agent-status-line" key={tool.id}>
                         <div className="agent-status-main">
-                          <strong>{tool.name}</strong>
-                          <span>{install?.installed ? hf("已安装{0}", [install.version ? ` ${install.version}` : '']) : ht("未检测到安装")}</span>
+                          <strong>{ht(tool.name)}</strong>
+                          <span>{install?.installed ? hf("已安装{0}", [install.version ? ` ${ht(install.version)}` : '']) : ht("未检测到安装")}</span>
                           {(install?.appPath || install?.exePath) && <small>{install.appPath || install.exePath}</small>}
                         </div>
                         <span className={tool.openMode === 'url' ? 'status ok' : opened ? 'status ok' : 'status warn'}>
@@ -21369,7 +21369,7 @@ ${JSON.stringify(items, null, 2)}
               <label>
                 {hs("来源 Agent 工具", false, false)}<select value={memorySourceTool} onChange={(event) => setMemorySourceTool(event.target.value as AgentToolId)}>
                   {agentToolOptions.map((tool) => (
-                    <option value={tool.id} key={tool.id}>{tool.name}</option>
+                    <option value={tool.id} key={tool.id}>{ht(tool.name)}</option>
                   ))}
                 </select>
               </label>
@@ -21479,7 +21479,7 @@ ${JSON.stringify(items, null, 2)}
               <label>
                 {hs("来源 Agent 工具", false, false)}<select value={soulSourceTool} onChange={(event) => setSoulSourceTool(event.target.value as AgentToolId)}>
                   {agentToolOptions.map((tool) => (
-                    <option value={tool.id} key={tool.id}>{tool.name}</option>
+                    <option value={tool.id} key={tool.id}>{ht(tool.name)}</option>
                   ))}
                 </select>
               </label>
@@ -21643,7 +21643,7 @@ ${JSON.stringify(items, null, 2)}
                 <label>
                   {hs("扫描工具", false, false)}<select value={aiScanTool} onChange={(event) => setAiScanTool(event.target.value as AgentToolId | 'all')}>
                     <option value="all">{hs("全部工具", false, false)}</option>
-                    {agentToolOptions.map((tool) => <option value={tool.id} key={tool.id}>{tool.name}</option>)}
+                    {agentToolOptions.map((tool) => <option value={tool.id} key={tool.id}>{ht(tool.name)}</option>)}
                   </select>
                 </label>
                 <label>
@@ -21857,7 +21857,7 @@ ${JSON.stringify(items, null, 2)}
             <div className="form-grid compact-grid">
               <label>
                 {hs("来源 Agent 工具", false, false)}<select value={conversationTool} onChange={(event) => setConversationTool(event.target.value as AgentToolId)}>
-                  {agentToolOptions.map((tool) => <option value={tool.id} key={tool.id}>{tool.name}</option>)}
+                  {agentToolOptions.map((tool) => <option value={tool.id} key={tool.id}>{ht(tool.name)}</option>)}
                 </select>
               </label>
               <label>
@@ -23144,7 +23144,7 @@ ${JSON.stringify(items, null, 2)}
                         ? <CheckCircle2 size={22} />
                         : <Clipboard size={22} />}
                     <div>
-                      <strong>{collaborationPairingBusy ? ht("正在处理…") : collaborationPairingFeedback.title}</strong>
+                      <strong>{collaborationPairingBusy ? ht("正在处理…") : ht(collaborationPairingFeedback.title)}</strong>
                       <span>{ht(collaborationPairingFeedback.message)}</span>
                       {collaborationPairingFeedback.pairingCode && (
                         <strong className="collaboration-pairing-code">{hs("六位临时码：", false, true)}{collaborationPairingFeedback.pairingCode}</strong>
@@ -23998,7 +23998,7 @@ function AgentToolCompactSelector({
       <label>
         <span>{label}</span>
         <select value={value} onChange={(event) => onChange(event.target.value as AgentToolId)} disabled={disabled}>
-          {legacy && <option value={value}>{tool.name}{hs("（旧配置，已停止适配）", true, false)}</option>}
+          {legacy && <option value={value}>{ht(tool.name)}{hs("（旧配置，已停止适配）", true, false)}</option>}
           {agentToolOptions.map((item) => (
             <option value={item.id} key={item.id}>{item.name}</option>
           ))}

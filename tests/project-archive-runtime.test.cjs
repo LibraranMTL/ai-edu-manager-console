@@ -147,7 +147,7 @@ test('actual recovery IPC plus preload reject other windows and child frames eve
   const end = main.indexOf("ipcMain.handle('bridge:copyText'", start);
   Function('scope', `with (scope) { ${main.slice(start, end)} }`)(scope);
   let bridge; vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../electron/preload.cjs'), 'utf8'), { require: () => ({
-    contextBridge: { exposeInMainWorld: (_name, api) => { bridge = api; } }, ipcRenderer: { invoke: (channel) => handles.get(channel)(event) },
+    contextBridge: { exposeInMainWorld: (name, api) => { if (name === 'AndroidBridge') bridge = api; } }, ipcRenderer: { invoke: (channel) => handles.get(channel)(event) },
   }) });
   assert.equal(JSON.parse(await bridge.recoverProjectArchiveRuntime()).code, 'forbidden');
   event = { sender: webContents, senderFrame: {} }; assert.equal(JSON.parse(await bridge.getProjectArchiveRecoveryStatus()).code, 'forbidden');

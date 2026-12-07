@@ -145,7 +145,7 @@ function authHeaders(profile) {
 }
 
 function localOllamaStructured(profile, purpose, images) {
-  if (!['material-classification', 'learning-report'].includes(purpose) || profile.protocol !== 'openai-chat' || images.length) return false;
+  if (!['material-classification', 'learning-report', 'material-digest'].includes(purpose) || profile.protocol !== 'openai-chat' || images.length) return false;
   const endpoint = new URL(profile.baseUrl);
   return endpoint.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(endpoint.hostname)
     && endpoint.port === '11434' && /^\/v1(?:\/chat\/completions)?\/?$/i.test(endpoint.pathname)
@@ -154,9 +154,10 @@ function localOllamaStructured(profile, purpose, images) {
 
 function ollamaStructuredRequest(profile, prompt, schema, maxOutputTokens, purpose) {
   const report = purpose === 'learning-report';
+  const digest = purpose === 'material-digest';
   return { model: profile.model, temperature: 0, stream: false,
-    reasoning_effort: 'none', max_tokens: Math.min(maxOutputTokens, report ? 4096 : 3072),
-    response_format: { type: 'json_schema', json_schema: { name: report ? 'learning_report' : 'material_classification', strict: true, schema } },
+    reasoning_effort: 'none', max_tokens: Math.min(maxOutputTokens, digest ? 8192 : report ? 4096 : 3072),
+    response_format: { type: 'json_schema', json_schema: { name: digest ? 'material_digest' : report ? 'learning_report' : 'material_classification', strict: true, schema } },
     messages: [{ role: 'user', content: prompt }] };
 }
 

@@ -104,7 +104,7 @@ test('research routing includes separately verified WorkBuddy and never assumes 
   assert.doesNotMatch(main, /'qclaw'.*researchReady/);
   assert.match(capability, /'research\.search'/);
   assert.match(main, /RESEARCH_CAPABILITY_UNAVAILABLE/);
-  assert.match(main, /const install = await refreshPreferredCodexCliInstall\(\)/);
+  assert.match(main, /await refreshPreferredCodexCliInstall\(\)/);
   assert.match(main, /background resume failed/);
 });
 

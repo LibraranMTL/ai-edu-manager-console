@@ -21,7 +21,7 @@ test('one-click digest workflow crosses renderer, preload and main process', () 
   assert.match(main, /scheduleDigestWorkflowMonitor/);
   assert.match(main, /digestReceiptMonitorTasks/);
   assert.match(main, /receiptReconcileDelay\(recoveryBudget\(task\)\.receiptQueries\)/);
-  assert.match(main, /scheduleDigestWorkflowMonitor\(undefined, 'bounded_backoff'\)/);
+  assert.match(main, /scheduleDigestWorkflowMonitor\((?:undefined|void 0), 'bounded_backoff'\)/);
 });
 
 test('digest command copy uses the current frozen batch and reports clipboard feedback', () => {

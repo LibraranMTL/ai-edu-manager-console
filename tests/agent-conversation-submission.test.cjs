@@ -144,9 +144,9 @@ test('D4-C integration reuses immutable conversation governance and direct colla
   assert.match(main, /saveAgentProjectConversationImport/);
   assert.match(main, /target\.project\s*\?\s*saveAgentProjectConversationImport/);
   assert.match(main, /path\.join\(ensuredProject\.rawPath, 'Agent对话资料'\)/);
-  assert.match(main, /materializationVersion: target\.project \? \(isWorkspaceMaterialProject\(target\.project\) \? 3 : 2\) : 1/);
+  assert.match(main, /materializationVersion: target\.project \? \(?isWorkspaceMaterialProject\(target\.project\) \? 3 : 2\)? : 1/);
   assert.match(main, /idempotency_scope_conflict/);
-  assert.match(main, /requiredVersion = target\.project \? \(isWorkspaceMaterialProject\(target\.project\) \? 3 : 2\) : 1/);
+  assert.match(main, /requiredVersion = target\.project \? \(?isWorkspaceMaterialProject\(target\.project\) \? 3 : 2\)? : 1/);
   assert.match(main, /isWorkspaceMaterialProject\(target\.project\) \? '工作空间' : '原始资料库'/);
   assert.match(main, /saveWorkspaceAgentProjectConversationImport/);
   assert.match(main, /queueDirectCollaborationDelivery/);

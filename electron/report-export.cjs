@@ -187,10 +187,11 @@ function markdownToHtml(markdown) {
   return output.join('\n');
 }
 
-function learningReportHtml({ studentName, reportTitle, markdown, generatedAt }) {
-  const title = `${studentName || '学生'} - ${reportTitle || '学情报告'}`;
+function learningReportHtml({ studentName, reportTitle, markdown, generatedAt, locale = 'zh-CN' }) {
+  const english = locale === 'en';
+  const title = `${studentName || (english ? 'Student' : '学生')} - ${reportTitle || (english ? 'Learning report' : '学情报告')}`;
   return `<!doctype html>
-<html lang="zh-CN">
+<html lang="${english ? 'en' : 'zh-CN'}">
 <head>
 <meta charset="utf-8">
 <title>${escapeHtml(title)}</title>
@@ -221,9 +222,9 @@ function learningReportHtml({ studentName, reportTitle, markdown, generatedAt })
 </head>
 <body>
 <header>
-  <div class="eyebrow">AI 教育管家 · 学情报告</div>
-  <h1>${escapeHtml(reportTitle || '学情报告')}</h1>
-  <p>学生：${escapeHtml(studentName || '未命名学生')}　导出时间：${escapeHtml(generatedAt || new Date().toLocaleString('zh-CN'))}</p>
+  <div class="eyebrow">${english ? 'AI Education Manager · Learning report' : 'AI 教育管家 · 学情报告'}</div>
+  <h1>${escapeHtml(reportTitle || (english ? 'Learning report' : '学情报告'))}</h1>
+  <p>${english ? 'Student: ' : '学生：'}${escapeHtml(studentName || (english ? 'Unnamed student' : '未命名学生'))} · ${english ? 'Exported: ' : '导出时间：'}${escapeHtml(generatedAt || new Date().toLocaleString(english ? 'en-US' : 'zh-CN'))}</p>
 </header>
 <main>${markdownToHtml(markdown)}</main>
 </body>

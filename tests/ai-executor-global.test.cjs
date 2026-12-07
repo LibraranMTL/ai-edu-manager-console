@@ -172,13 +172,13 @@ test('all registered API and custom executors expose cancellation and result rec
 test('production task page uses live registry without connection probes and drops deleted custom options', async () => {
   const source = await fs.readFile(path.join(__dirname, '../electron/main.cjs'), 'utf8');
   let tools = [{ id: customId, kind: 'web', name: 'Synthetic Web' }];
-  const ctx = vm.createContext({ aiExecutorRegistry: () => registry.executorRegistry(tools),
+  const ctx = vm.createContext({ taskPageQueryRuntime: null, require: name => require('../electron/' + name.replace('./', '')), setTimeout, clearTimeout, aiExecutorRegistry: () => registry.executorRegistry(tools),
     agentControlStore: () => ({ read: () => ({ global: { enabled: true, disabledProviders: [] } }) }),
     adapterCapabilityCache: { value: { [customId]: { id: customId }, codex: { available: true, authorized: true, automatic: true } } },
     taskIoClient: { request: async () => ({ ok: true, ready: true, tasks: [] }) }, taskStorePath: () => '', taskSessionRunId:'synthetic-session',
     taskAutomationEnabled: () => true, taskStoreGuard: { status: () => ({}) },
     refreshAdapterCapabilities: () => assert.fail('listing must not probe') });
-  for (const name of ['function registeredAdapterCapabilities(', 'async function getTaskPage(']) {
+  for (const name of ['function registeredAdapterCapabilities(', 'async function getTaskPageUnbounded(', 'async function getTaskPage(']) {
     const start = source.indexOf(name); vm.runInContext(source.slice(start, source.indexOf('\n}', start) + 2), ctx);
   }
   let page = JSON.parse(await ctx.getTaskPage()); assert.equal(page.capabilities[customId].handoffOnly, true);

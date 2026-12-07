@@ -1,10 +1,10 @@
-"use strict";
+'use strict';
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __commonJS = (cb, mod) => function __require() {
   return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
 };
 var require_dist = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager/pnpm-vstore/edu-launcher-app-0.21.2-low-risk/smol-toml@1.9.1/node_modules/smol-toml/dist/index.cjs"(exports2) {
-  "use strict";
+  'use strict';
   /*!
   * Copyright (c) Squirrel Chat et al., All rights reserved.
   * SPDX-License-Identifier: BSD-3-Clause
@@ -39,7 +39,7 @@ var require_dist = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
   }
   function makeCodeBlock(string, line, column) {
     let lines = string.split(/\r?\n/);
-    let codeblock = "";
+    let codeblock = '';
     let numberLen = (Math.log10(line + 1) | 0) + 1;
     for (let i = line - 1; i <= line + 1; i++) {
       let l = lines[i - 1];
@@ -47,7 +47,7 @@ var require_dist = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
       codeblock += i.toString().padEnd(numberLen, " ");
       codeblock += ":  ";
       codeblock += l;
-      codeblock += "\n";
+      codeblock += '\n';
       if (i === line) {
         codeblock += " ".repeat(numberLen + column + 2);
         codeblock += "^\n";
@@ -83,7 +83,7 @@ ${codeblock}`, options);
       if ((c = ctx.s.charCodeAt(ctx.p += 2)) === 10) ctx.p++;
       else if (c === 13 && ctx.s.charCodeAt(ctx.p + 1) === 10) ctx.p += 2;
     }
-    let parsed = "";
+    let parsed = '';
     let sliceStart = ctx.p;
     let state = 0;
     for (; ctx.p < ctx.s.length; ctx.p++) {
@@ -125,7 +125,7 @@ ${codeblock}`, options);
         else {
           if (c === 98) parsed += "\b";
           else if (c === 116) parsed += "	";
-          else if (c === 110) parsed += "\n";
+          else if (c === 110) parsed += '\n';
           else if (c === 102) parsed += "\f";
           else if (c === 114) parsed += "\r";
           else if (c === 101) parsed += "\x1B";
@@ -153,11 +153,11 @@ ${codeblock}`, options);
       let hasTime = true;
       let offset = "Z";
       let c;
-      if (typeof date === "string") {
+      if (typeof date === 'string') {
         if (fasttype) prep: {
           if (fasttype < 3) {
             if (+date.slice(11, 13) > 23) {
-              date = "";
+              date = '';
               break prep;
             }
             if (fasttype === 2) {
@@ -165,7 +165,7 @@ ${codeblock}`, options);
               date += "Z";
             } else if ((c = date.charCodeAt(date.length - 1)) !== 90 && c !== 122) offset = date.slice(date.length - 6);
             if (unsafeDelim) date = date.slice(0, 10) + "T" + date.slice(11);
-          } else if (fasttype === 4) date = +date.slice(0, 2) > 23 ? "" : `0000-01-01T${date}Z`;
+          } else if (fasttype === 4) date = +date.slice(0, 2) > 23 ? '' : `0000-01-01T${date}Z`;
           hasDate = fasttype !== 4;
           hasTime = fasttype !== 3;
         }
@@ -178,12 +178,12 @@ ${codeblock}`, options);
             }
             hasTime = !!match[2];
             hasTime && date[10] === " " && (date = date.replace(" ", "T"));
-            if (match[2] && +match[2] > 23) date = "";
+            if (match[2] && +match[2] > 23) date = '';
             else {
               offset = match[3] || null;
               if (!offset && hasTime) date += "Z";
             }
-          } else date = "";
+          } else date = '';
         }
       }
       super(date);
@@ -312,7 +312,7 @@ ${codeblock}`, options);
     }
     if (!(state & 1)) TomlError.x("unfinished numeric value", ctx, startPtr);
     let str = ctx.s.slice(startPtr, ctx.p);
-    if (hasUnderscores) str = str.replaceAll("_", "");
+    if (hasUnderscores) str = str.replaceAll("_", '');
     return state > 1 ? parseFloat(str) : parseInteger(ctx, str, 10, startPtr);
   }
   function parseIntegerBaseN(ctx, startPtr, base, endChr) {
@@ -324,7 +324,7 @@ ${codeblock}`, options);
     else if (underscore & 1) underscore--;
     if (underscore & 1) TomlError.x("unfinished numeric value", ctx);
     let str = ctx.s.slice(startPtr + 2, ctx.p);
-    if (underscore) str = str.replaceAll("_", "");
+    if (underscore) str = str.replaceAll("_", '');
     return parseInteger(ctx, str, base, startPtr);
   }
   function parseInteger(ctx, str, base, startPtr) {
@@ -379,7 +379,7 @@ ${codeblock}`, options);
           return Temporal.PlainTime.from(str);
       }
     } catch (e) {
-      TomlError.x(e instanceof Error ? e.message : "" + e, ctx, errPtr);
+      TomlError.x(e instanceof Error ? e.message : '' + e, ctx, errPtr);
     }
   }
   function skipComment(ctx) {
@@ -453,7 +453,7 @@ ${codeblock}`, options);
       for (let i = 0; i < key.length; i++) {
         if (i) t = hasOwn ? t[k] : t[k] = /* @__PURE__ */ Object.create(null);
         k = key[i];
-        if ((hasOwn = Object.hasOwn(t, k)) && (typeof t[k] !== "object" || seen.has(t[k]))) TomlError.x("trying to redefine an already defined value", ctx, errPtr);
+        if ((hasOwn = Object.hasOwn(t, k)) && (typeof t[k] !== 'object' || seen.has(t[k]))) TomlError.x("trying to redefine an already defined value", ctx, errPtr);
         let unsafe = k === "__proto__";
         if (ctx.uk && (unsafe || k === "constructor")) {
           t = ctx.uk !== 1 && TomlError.x("document contains an unsafe property", ctx, errPtr);
@@ -464,7 +464,7 @@ ${codeblock}`, options);
       if (hasOwn) TomlError.x("trying to redefine an already defined value", ctx, errPtr);
       skipVoid(ctx, true, true);
       let value = extractValue(ctx, 125);
-      if (t && typeof (t[k] = value) === "object") seen.add(value);
+      if (t && typeof (t[k] = value) === 'object') seen.add(value);
       skipVoid(ctx);
       if ((c = ctx.s.charCodeAt(ctx.p++)) === 125) return res;
       if (c !== 44) TomlError.x("expected comma or end of structure", ctx, ctx.p - 1);
@@ -579,10 +579,10 @@ ${codeblock}`, options);
     return res;
   }
   var BARE_KEY = /^[a-z0-9-_]+$/i;
-  var HAS_WELLFORMED = !!"".isWellFormed;
+  var HAS_WELLFORMED = !!''.isWellFormed;
   function extendedTypeOf(obj) {
     let type = typeof obj;
-    if (type === "object") {
+    if (type === 'object') {
       if (Array.isArray(obj)) return "array";
       if (typeof obj.getUTCDate === "function" && obj instanceof Date) return "date";
       if (globalThis.Temporal) {
@@ -597,7 +597,7 @@ ${codeblock}`, options);
     return type;
   }
   function isArrayOfTables(obj) {
-    for (let i = 0; i < obj.length; i++) if (extendedTypeOf(obj[i]) !== "object") return false;
+    for (let i = 0; i < obj.length; i++) if (extendedTypeOf(obj[i]) !== 'object') return false;
     return obj.length != 0;
   }
   function formatWellFormedStringUnchecked(s) {
@@ -623,12 +623,12 @@ ${codeblock}`, options);
       case "boolean":
       case "temporal":
         return val.toString();
-      case "string":
+      case 'string':
         return formatString(val);
       case "date":
         if (isNaN(val.getTime())) throw new TypeError("cannot serialize invalid date");
         return val.toISOString();
-      case "object":
+      case 'object':
         return stringifyInlineTable(val, depth, numberAsFloat, strictTemporal);
       case "array":
         return stringifyArray(val, depth, numberAsFloat, strictTemporal);
@@ -647,7 +647,7 @@ ${codeblock}`, options);
   }
   function stringifyInlineTable(obj, depth, numberAsFloat, strictTemporal) {
     let keys = Object.keys(obj);
-    if (keys.length === 0) return "{}";
+    if (keys.length === 0) return '{}';
     let res = "{ ";
     for (let i = 0; i < keys.length; i++) {
       let k = keys[i];
@@ -668,9 +668,9 @@ ${codeblock}`, options);
   }
   function stringifyArrayTable(array, key, depth, numberAsFloat, strictTemporal) {
     if (depth === 0) throw new Error("Could not stringify the object: maximum object depth exceeded");
-    let res = "";
+    let res = '';
     for (let i = 0; i < array.length; i++) {
-      res += `${res && "\n"}[[${key}]]
+      res += `${res && '\n'}[[${key}]]
 `;
       res += stringifyTable(0, array[i], key, depth, numberAsFloat, strictTemporal);
     }
@@ -678,8 +678,8 @@ ${codeblock}`, options);
   }
   function stringifyTable(tableKey, obj, prefix, depth, numberAsFloat, strictTemporal) {
     if (depth === 0) throw new Error("Could not stringify the object: maximum object depth exceeded");
-    let preamble = "";
-    let tables = "";
+    let preamble = '';
+    let tables = '';
     let keys = Object.keys(obj);
     for (let i = 0; i < keys.length; i++) {
       let k = keys[i];
@@ -687,15 +687,15 @@ ${codeblock}`, options);
         let type = extendedTypeOf(obj[k]);
         if (type === "symbol" || type === "function") throw new TypeError(`cannot serialize values of type '${type}'`);
         let key = formatKey(k);
-        if (type === "array" && isArrayOfTables(obj[k])) tables += (tables && "\n") + stringifyArrayTable(obj[k], prefix ? `${prefix}.${key}` : key, depth - 1, numberAsFloat, strictTemporal);
-        else if (type === "object") {
+        if (type === "array" && isArrayOfTables(obj[k])) tables += (tables && '\n') + stringifyArrayTable(obj[k], prefix ? `${prefix}.${key}` : key, depth - 1, numberAsFloat, strictTemporal);
+        else if (type === 'object') {
           let tblKey = prefix ? `${prefix}.${key}` : key;
-          tables += (tables && "\n") + stringifyTable(tblKey, obj[k], tblKey, depth - 1, numberAsFloat, strictTemporal);
+          tables += (tables && '\n') + stringifyTable(tblKey, obj[k], tblKey, depth - 1, numberAsFloat, strictTemporal);
         } else {
           preamble += key;
           preamble += " = ";
           preamble += stringifyValue(obj[k], type, depth, numberAsFloat, strictTemporal);
-          preamble += "\n";
+          preamble += '\n';
         }
       }
     }
@@ -705,9 +705,9 @@ ${preamble}` : `[${tableKey}]`;
 ${tables}` : preamble || tables;
   }
   function stringify(obj, { maxDepth = 1e3, numbersAsFloat = false, strictTemporal = false } = {}) {
-    if (extendedTypeOf(obj) !== "object") throw new TypeError("stringify can only be called with an object");
-    let str = stringifyTable(0, obj, "", maxDepth, numbersAsFloat, strictTemporal);
-    if (str[str.length - 1] !== "\n") return str + "\n";
+    if (extendedTypeOf(obj) !== 'object') throw new TypeError("stringify can only be called with an object");
+    let str = stringifyTable(0, obj, '', maxDepth, numbersAsFloat, strictTemporal);
+    if (str[str.length - 1] !== '\n') return str + '\n';
     return str;
   }
   var src_default = { parse, stringify, TomlDate, TomlError };
@@ -717,54 +717,56 @@ ${tables}` : preamble || tables;
   exports2.parse = parse;
   exports2.stringify = stringify;
 } });
-var fs = require("node:fs");
-var path = require("node:path");
-var crypto = require("node:crypto");
-var { isDeepStrictEqual } = require("node:util");
-var NAME = "edu-manager-knowledge";
+var fs = require('node:fs');
+var path = require('node:path');
+var crypto = require('node:crypto');
+var { isDeepStrictEqual } = require('node:util');
+var NAME = 'edu-manager-knowledge';
 var START = `# EDU-MANAGER-KNOWLEDGE-MCP:${NAME}:START`;
 var END = `# EDU-MANAGER-KNOWLEDGE-MCP:${NAME}:END`;
 var marker = /# EDU-MANAGER-KNOWLEDGE-MCP:edu-manager-knowledge:START[^\S\r\n]*\r?\n[\s\S]*?# EDU-MANAGER-KNOWLEDGE-MCP:edu-manager-knowledge:END/g;
-var conflict = () => Error("连接配置存在同名、并列或无法识别的教育管家服务。未覆盖其他配置，请先在 Agent 设置中移除重复项后重试。");
+var conflict = () => Error('连接配置存在同名、并列或无法识别的教育管家服务。未覆盖其他配置，请先在 Agent 设置中移除重复项后重试。');
 function registrations(home, host, codexHome) {
-  if (host === "codex") return [path.join(codexHome || path.join(home, ".codex"), "config.toml")];
-  if (host === "workbuddy") {
-    const files = [path.join(home, ".workbuddy", "mcp.json"), path.join(home, ".codebuddy", ".mcp.json")].filter(fs.existsSync);
-    return files.length ? files : [path.join(home, ".workbuddy", "mcp.json")];
+  if (host === 'codex') return [path.join(codexHome || path.join(home, '.codex'), 'config.toml')];
+  if (host === 'workbuddy') {
+    const files = [path.join(home, '.workbuddy', 'mcp.json'), path.join(home, '.codebuddy', '.mcp.json')].filter(fs.existsSync);
+    return files.length ? files : [path.join(home, '.workbuddy', 'mcp.json')];
   }
-  throw Error("UNSUPPORTED_HOST");
+  throw Error('UNSUPPORTED_HOST');
 }
 function read(file) {
   if (!fs.existsSync(file)) return null;
-  if (fs.lstatSync(file).isSymbolicLink()) throw Error("连接配置是符号链接，请在 Agent 中手动配置");
-  return fs.readFileSync(file, "utf8");
+  if (fs.lstatSync(file).isSymbolicLink()) throw Error('连接配置是符号链接，请在 Agent 中手动配置');
+  return fs.readFileSync(file, 'utf8');
 }
 function managedServer(server) {
-  return server && Array.isArray(server.args) && server.args.some((a) => typeof a === "string" && /(?:^|[\\/])(?:agent-knowledge-mcp\.ps1|external-agent-mcp\.cjs)$/i.test(a));
+  return server && Array.isArray(server.args) && server.args.some((a) => typeof a === 'string' && /(?:^|[\\/])(?:agent-knowledge-mcp\.ps1|external-agent-mcp\.cjs)$/i.test(a));
 }
 function transform(before, host, command, args, remove = false) {
-  let source = before ?? "";
-  if (host === "codex") {
-    const parse = (text) => require_dist().parse(text.replace(/^\uFEFF/, ""));
+  let source = before ?? '';
+  if (host === 'codex') {
+    const parse = (text) => require_dist().parse(text.replace(/^\uFEFF/, ''));
     const parsed = parse(source);
-    if (Object.entries(parsed.mcp_servers || {}).some(([k, v]) => k !== NAME && (k.startsWith("edu-manager-") || managedServer(v)))) throw conflict();
+    if (Object.entries(parsed.mcp_servers || {}).some(([k, v]) => k !== NAME && (k.startsWith('edu-manager-') || managedServer(v)))) throw conflict();
     if (!Object.hasOwn(parsed.mcp_servers || {}, NAME)) {
-      const cleaned = source.replace(/^[\t ]*# EDU-MANAGER-KNOWLEDGE-MCP:edu-manager-knowledge:(?:START|END)[\t ]*(?:\r?\n|$)/gm, "");
+      // Codex may remove a table but leave its marker comment. Only remove
+      // exact marker lines when parsing proves no value (e.g. a multiline
+      // string containing a marker) changes. No unrelated TOML is rewritten.
+      const cleaned = source.replace(/^[\t ]*# EDU-MANAGER-KNOWLEDGE-MCP:edu-manager-knowledge:(?:START|END)[\t ]*(?:\r?\n|$)/gm, '');
       if (!isDeepStrictEqual(parsed, parse(cleaned))) throw conflict();
       source = cleaned;
     }
-    const matches = source.match(marker) || [], outside = source.replace(marker, "");
+    const matches = source.match(marker) || [], outside = source.replace(marker, '');
     if (matches.length > 1 || Object.hasOwn(parse(outside).mcp_servers || {}, NAME) || (source.match(/# EDU-MANAGER-KNOWLEDGE-MCP:edu-manager-knowledge:START/g) || []).length !== matches.length || (source.match(/# EDU-MANAGER-KNOWLEDGE-MCP:edu-manager-knowledge:END/g) || []).length !== matches.length) throw conflict();
     if (matches.length && ((matches[0].match(/^\s*\[/gm) || []).length !== 1 || !/^\[mcp_servers\.edu-manager-knowledge\]\r?$/m.test(matches[0]))) throw conflict();
     if (matches.length) {
-      const expected = parse(source);
-      delete expected.mcp_servers[NAME];
+      const expected = parse(source); delete expected.mcp_servers[NAME];
       if (!Object.keys(expected.mcp_servers).length) delete expected.mcp_servers;
       const actual = parse(outside);
       if (actual.mcp_servers && !Object.keys(actual.mcp_servers).length) delete actual.mcp_servers;
       if (!isDeepStrictEqual(expected, actual)) throw conflict();
     }
-    const block = remove ? "" : `${START}
+    const block = remove ? '' : `${START}
 [mcp_servers.${NAME}]
 command = ${JSON.stringify(command)}
 args = ${JSON.stringify(args)}
@@ -772,163 +774,133 @@ startup_timeout_sec = 20
 tool_timeout_sec = 120
 enabled = true
 ${END}`;
-    const after = matches.length ? source.replace(marker, block) : remove ? source : source + (source && !source.endsWith("\n") ? "\n" : "") + block + "\n";
-    require_dist().parse(after.replace(/^\uFEFF/, ""));
+    const after = matches.length ? source.replace(marker, block) : remove ? source : source + (source && !source.endsWith('\n') ? '\n' : '') + block + '\n';
+    require_dist().parse(after.replace(/^\uFEFF/, ''));
     return after;
   }
-  const config = source ? JSON.parse(source.replace(/^\uFEFF/, "")) : {};
-  if (!config || typeof config !== "object" || Array.isArray(config) || config.mcpServers !== void 0 && (!config.mcpServers || typeof config.mcpServers !== "object" || Array.isArray(config.mcpServers))) throw Error("MCP 配置格式无效，请先修复原配置");
+  const config = source ? JSON.parse(source.replace(/^\uFEFF/, '')) : {};
+  if (!config || typeof config !== 'object' || Array.isArray(config) || config.mcpServers !== void 0 && (!config.mcpServers || typeof config.mcpServers !== 'object' || Array.isArray(config.mcpServers))) throw Error('MCP 配置格式无效，请先修复原配置');
   const servers = config.mcpServers || {};
-  if (Object.entries(servers).some(([k, v]) => k !== NAME && (k.startsWith("edu-manager-") || managedServer(v)))) throw conflict();
+  if (Object.entries(servers).some(([k, v]) => k !== NAME && (k.startsWith('edu-manager-') || managedServer(v)))) throw conflict();
   if (servers[NAME] && !managedServer(servers[NAME])) throw conflict();
-  if (remove) {
-    if (!servers[NAME]) return source;
-    delete servers[NAME];
-  } else servers[NAME] = { command, args, description: "教育管家统一知识连接：全局授权、会话学生范围", type: "stdio" };
+  if (remove) { if (!servers[NAME]) return source; delete servers[NAME]; }
+  else servers[NAME] = { command, args, description: '教育管家统一知识连接：全局授权、会话学生范围', type: 'stdio' };
   config.mcpServers = servers;
-  return JSON.stringify(config, null, 2) + "\n";
+  return JSON.stringify(config, null, 2) + '\n';
 }
 function updateText(file, host, command, args) {
   return transform(read(file), host, command, args);
 }
 function launchArgs({ bridgePath, descriptorPath, connectionConfig }) {
-  return ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", bridgePath, "-Descriptor", descriptorPath, "-ConnectorConfig", connectionConfig];
+  return ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', bridgePath, '-Descriptor', descriptorPath, '-ConnectorConfig', connectionConfig];
 }
 function plan(options, remove = false) {
   const { home, host, projectConfigPaths = [] } = options;
   const directNode = Boolean(options.runtimeExecutable && options.runtimeScript && !options.useElectronNode);
-  const command = directNode ? options.runtimeExecutable : "powershell.exe";
+  const command = directNode ? options.runtimeExecutable : 'powershell.exe';
   const args = directNode ? [options.runtimeScript, options.connectionConfig] : launchArgs(options);
   const primary = registrations(home, host, options.codexHome);
-  const files = [.../* @__PURE__ */ new Set([...primary, ...host === "codex" ? projectConfigPaths.filter(fs.existsSync) : []])];
+  const files = [.../* @__PURE__ */ new Set([...primary, ...host === 'codex' ? projectConfigPaths.filter(fs.existsSync) : []])];
   return files.map((file) => {
     const before = read(file);
-    try {
-      return { file, before, after: transform(before, host, command, args, remove || !primary.includes(file)) };
-    } catch (error) {
-      throw Error(`${file}：${error.message}`);
-    }
+    try { return { file, before, after: transform(before, host, command, args, remove || !primary.includes(file)) }; }
+    catch (error) { throw Error(`${file}：${error.message}`); }
   });
 }
 function commit(plans) {
   const changed = [], backups = [];
   try {
     for (const p of plans) {
-      if ((p.before ?? "") === p.after) continue;
-      if (read(p.file) !== p.before) throw Error("配置刚被其他程序修改，请刷新后重试");
+      if ((p.before ?? '') === p.after) continue;
+      if (read(p.file) !== p.before) throw Error('配置刚被其他程序修改，请刷新后重试');
       fs.mkdirSync(path.dirname(p.file), { recursive: true });
-      if (p.before !== null) {
-        const backup = p.file + ".pre-r21-" + crypto.randomUUID() + ".bak";
-        fs.copyFileSync(p.file, backup, fs.constants.COPYFILE_EXCL);
-        backups.push(backup);
-      }
-      const temp = p.file + ".r21-" + crypto.randomUUID();
+      if (p.before !== null) { const backup = p.file + '.pre-r21-' + crypto.randomUUID() + '.bak'; fs.copyFileSync(p.file, backup, fs.constants.COPYFILE_EXCL); backups.push(backup); }
+      const temp = p.file + '.r21-' + crypto.randomUUID();
       try {
-        fs.writeFileSync(temp, p.after, { flag: "wx", mode: 384 });
-        if (read(p.file) !== p.before) throw Error("配置刚被其他程序修改，请刷新后重试");
-        fs.renameSync(temp, p.file);
-        changed.push(p);
-      } finally {
-        if (fs.existsSync(temp)) fs.unlinkSync(temp);
-      }
+        fs.writeFileSync(temp, p.after, { flag: 'wx', mode: 0o600 });
+        if (read(p.file) !== p.before) throw Error('配置刚被其他程序修改，请刷新后重试');
+        fs.renameSync(temp, p.file); changed.push(p);
+      } finally { if (fs.existsSync(temp)) fs.unlinkSync(temp); }
     }
   } catch (error) {
     for (const p of changed.reverse()) if (read(p.file) === p.after) {
-      if (p.before === null) fs.unlinkSync(p.file);
-      else fs.writeFileSync(p.file, p.before);
+      if (p.before === null) fs.unlinkSync(p.file); else fs.writeFileSync(p.file, p.before);
     }
     throw error;
   }
   return { files: plans.map((p) => p.file), backups, changed: changed.length };
 }
 function install(options) {
-  return { ...commit(plan(options)), host: options.host, serverName: NAME, installedAt: (/* @__PURE__ */ new Date()).toISOString(), status: "configured_restart_required" };
+  return { ...commit(plan(options)), host: options.host, serverName: NAME, installedAt: (/* @__PURE__ */ new Date()).toISOString(), status: 'configured_restart_required' };
 }
 function uninstall(options) {
-  return { ...commit(plan(options, true)), host: options.host, serverName: NAME, status: "uninstalled", uninstalledAt: (/* @__PURE__ */ new Date()).toISOString() };
+  return { ...commit(plan(options, true)), host: options.host, serverName: NAME, status: 'uninstalled', uninstalledAt: (/* @__PURE__ */ new Date()).toISOString() };
 }
 function inspect(options) {
   try {
     const plans = plan(options);
-    return { status: plans.every((p) => (p.before ?? "") === p.after) ? "configured" : "repair_required", files: plans.map((p) => p.file) };
+    return { status: plans.every((p) => (p.before ?? '') === p.after) ? 'configured' : 'repair_required', files: plans.map((p) => p.file) };
   } catch (error) {
-    return { status: "configuration_conflict", message: error.message };
+    return { status: 'configuration_conflict', message: error.message };
   }
 }
 function inspectRemoval(options) {
   try {
     const plans = plan(options, true);
-    const parse = (text) => options.host === "codex" ? require_dist().parse((text || "").replace(/^\uFEFF/, "")) : text ? JSON.parse(text.replace(/^\uFEFF/, "")) : {};
-    return { status: plans.every((p) => isDeepStrictEqual(parse(p.before), parse(p.after))) ? "removed" : "removal_required", files: plans.map((p) => p.file) };
+    const parse = (text) => options.host === 'codex' ? require_dist().parse((text || '').replace(/^\uFEFF/, '')) : text ? JSON.parse(text.replace(/^\uFEFF/, '')) : {};
+    return { status: plans.every((p) => isDeepStrictEqual(parse(p.before), parse(p.after))) ? 'removed' : 'removal_required', files: plans.map((p) => p.file) };
   } catch (error) {
-    return { status: "configuration_conflict", message: error.message };
+    return { status: 'configuration_conflict', message: error.message };
   }
 }
-async function verify(options, { timeoutMs = 2e4 } = {}) {
+async function verify(options, { timeoutMs = 20000 } = {}) {
   const check = inspect(options);
-  if (check.status !== "configured") throw Error(check.message || "连接配置缺失或已变化，请先安装或修复");
-  const { spawn } = require("node:child_process"), readline = require("node:readline");
+  if (check.status !== 'configured') throw Error(check.message || '连接配置缺失或已变化，请先安装或修复');
+  const { spawn } = require('node:child_process'), readline = require('node:readline');
   const directNode = Boolean(options.runtimeExecutable && options.runtimeScript && !options.useElectronNode);
-  const child = spawn(directNode ? options.runtimeExecutable : "powershell.exe", directNode ? [options.runtimeScript, options.connectionConfig] : launchArgs(options), { windowsHide: true, stdio: ["pipe", "pipe", "pipe"] });
+  const child = spawn(directNode ? options.runtimeExecutable : 'powershell.exe', directNode ? [options.runtimeScript, options.connectionConfig] : launchArgs(options), { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
   let next = 0, total = 0;
-  const pending = /* @__PURE__ */ new Map();
+  const pending = new Map();
   const lines = readline.createInterface({ input: child.stdout });
   const fail = (message) => {
-    for (const p of pending.values()) {
-      clearTimeout(p.timer);
-      p.reject(Error(message));
-    }
+    for (const p of pending.values()) { clearTimeout(p.timer); p.reject(Error(message)); }
     pending.clear();
   };
-  child.on("error", () => fail("无法启动本机 MCP，请使用修复连接"));
-  child.on("close", () => fail("MCP 进程提前退出，请启动教育管家并修复连接"));
-  child.stdin.on("error", () => fail("MCP 输入通道已关闭"));
+  child.on('error', () => fail('无法启动本机 MCP，请使用修复连接'));
+  child.on('close', () => fail('MCP 进程提前退出，请启动教育管家并修复连接'));
+  child.stdin.on('error', () => fail('MCP 输入通道已关闭'));
   child.stderr.resume();
-  lines.on("line", (line) => {
+  lines.on('line', (line) => {
     total += line.length;
-    if (total > 2 * 1024 * 1024) {
-      fail("MCP 返回过大");
-      child.kill();
-      return;
-    }
-    try {
-      const value = JSON.parse(line), p = pending.get(value.id);
-      if (p) {
-        clearTimeout(p.timer);
-        pending.delete(value.id);
-        value.error ? p.reject(Error("MCP 授权或主机连接验证失败，请检查授权和主机服务")) : p.resolve(value.result);
-      }
-    } catch {
-      fail("MCP 返回格式无效");
-    }
+    if (total > 2 * 1024 * 1024) { fail('MCP 返回过大'); child.kill(); return; }
+    try { const value = JSON.parse(line), p = pending.get(value.id); if (p) { clearTimeout(p.timer); pending.delete(value.id); value.error ? p.reject(Error('MCP 授权或主机连接验证失败，请检查授权和主机服务')) : p.resolve(value.result); } }
+    catch { fail('MCP 返回格式无效'); }
   });
   const rpc = (method, params) => new Promise((resolve, reject) => {
     const id = ++next, timer = setTimeout(() => {
       pending.delete(id);
-      reject(Error("连接验证超时，请确认教育管家主机服务正在运行"));
+      reject(Error('连接验证超时，请确认教育管家主机服务正在运行'));
     }, timeoutMs);
     pending.set(id, { resolve, reject, timer });
-    child.stdin.write(JSON.stringify({ jsonrpc: "2.0", id, method, params }) + "\n");
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
   });
   try {
-    const init = await rpc("initialize", { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "edu-connector-diagnostic", version: "1" } });
-    if (init?.serverInfo?.name !== NAME) throw Error("MCP 服务身份不匹配");
-    child.stdin.write(JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }) + "\n");
-    const tools = await rpc("tools/list", {});
-    if (!tools?.tools?.some((t) => t.name === "education_connector_health")) throw Error("连接器版本过旧，请修复连接");
+    const init = await rpc('initialize', { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'edu-connector-diagnostic', version: '1' } });
+    if (init?.serverInfo?.name !== NAME) throw Error('MCP 服务身份不匹配');
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
+    const tools = await rpc('tools/list', {});
+    if (!tools?.tools?.some((t) => t.name === 'education_connector_health')) throw Error('连接器版本过旧，请修复连接');
     const nonce = crypto.randomUUID();
-    const result = await rpc("tools/call", { name: "education_connector_health", arguments: { nonce } });
-    const value = JSON.parse(result?.content?.[0]?.text || "{}");
-    if (result?.isError || !value.ok || value.nonce !== nonce || value.connectionId !== options.connectionId) throw Error("主机凭据或连接身份验证失败");
-    return { status: "bridge_verified", verifiedAt: (/* @__PURE__ */ new Date()).toISOString(), toolCount: tools.tools.length, message: "本机 MCP 握手、工具列表与授权主机往返验证通过（未读取学生资料）。请重启 Agent 后在新对话调用连接状态，完成宿主侧验收。" };
+    const result = await rpc('tools/call', { name: 'education_connector_health', arguments: { nonce } });
+    const value = JSON.parse(result?.content?.[0]?.text || '{}');
+    if (result?.isError || !value.ok || value.nonce !== nonce || value.connectionId !== options.connectionId) throw Error('主机凭据或连接身份验证失败');
+    return { status: 'bridge_verified', verifiedAt: (/* @__PURE__ */ new Date()).toISOString(), toolCount: tools.tools.length, message: '本机 MCP 握手、工具列表与授权主机往返验证通过（未读取学生资料）。请重启 Agent 后在新对话调用连接状态，完成宿主侧验收。' };
   } finally {
     lines.close();
-    fail("验证结束");
+    fail('验证结束');
     child.stdin.end();
-    if (process.platform === "win32" && child.pid) {
-      const killer = spawn("taskkill.exe", ["/PID", String(child.pid), "/T", "/F"], { windowsHide: true, stdio: "ignore" });
-      killer.on("error", () => child.kill());
-    } else child.kill();
+    if (process.platform === 'win32' && child.pid) { const killer = spawn('taskkill.exe', ['/PID', String(child.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' }); killer.on('error', () => child.kill()); }
+    else child.kill();
   }
 }
 module.exports = { install, uninstall, inspect, inspectRemoval, verify, plan, updateText, registrations, NAME };

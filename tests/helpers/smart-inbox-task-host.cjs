@@ -28,7 +28,7 @@ async function createTaskHost(root, options = {}) {
     },
   });
   try { await service.initialize(file); } catch (e) { client.close(); throw e; }
-  const context = vm.createContext({ fs, path, crypto, structuredClone,
+  const context = vm.createContext({ setImmediate, fs, path, crypto, structuredClone,
     ...require(path.join(runtime, 'task-protocol.cjs')),
     ...require(path.join(runtime, 'task-history-policy.cjs')),
     ...require(path.join(runtime, 'task-runtime-policy.cjs')),

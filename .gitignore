@@ -3,6 +3,7 @@ node_modules/
 .pnpm-store/
 
 # Frontend and Electron build output
+.tmp/
 dist/
 dist-terminal/
 cloud-report-service/web-dist/

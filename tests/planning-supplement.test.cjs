@@ -35,12 +35,16 @@ test('actual host competition task dispatch has permitted student-scoped operati
   const vm = require('node:vm');
   const { validatePermissionDeclaration } = require('../electron/task-protocol.cjs');
   const host = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.cjs'), 'utf8');
-  const declaration = host.match(/const TASK_OPERATION_ALLOWLIST = ([\s\S]*?\n});/)[1];
-  const allowlist = vm.runInNewContext(`(${declaration})`, { Set });
+  const ts = require('typescript');
+  const ast = ts.createSourceFile('main.cjs', host, ts.ScriptTarget.Latest, true);
+  let initializer;
+  for (const statement of ast.statements) if (ts.isVariableStatement(statement)) for (const declaration of statement.declarationList.declarations) if (declaration.name.getText(ast) === 'TASK_OPERATION_ALLOWLIST') initializer = declaration.initializer;
+  assert.ok(initializer);
+  const allowlist = vm.runInNewContext(`(${initializer.getText(ast)})`, { Set });
   assert.equal(validatePermissionDeclaration({ kind: 'competition_research_check', permissions: { read: ['D:/synthetic/a'], write: ['D:/synthetic/a/planning-guidance'], operations: ['read_planning_evidence', 'write_planning_suggestions'] } }, allowlist).ok, true);
-  assert.match(host, /refreshed.kind === 'competition_research_check'\) return JSON.stringify\(\(await submitCompetitionResearchTask/);
+  assert.match(host, /refreshed.kind === 'competition_research_check'\) return JSON.stringify\(\(?await submitCompetitionResearchTask/);
   assert.match(host, /await taskChildProcesses.get\(taskId\)\?\.completion/);
-  assert.match(host, /kill\(\) \{ this.killed = true; controller.abort\(\)/);
+  assert.match(host, /kill\(\)\s*\{\s*this.killed = true;\s*controller.abort\(\)/);
   assert.match(host, /void runCompetitionResearchSchedule\(\)/);
 });
 test('legacy plan upgrades to independent sections without editing history; unchanged sources do not create prose-only versions', async () => {

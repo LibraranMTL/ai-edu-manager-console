@@ -1,3 +1,4 @@
+const { reportLocale } = require('../shared/host-language.cjs');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -43,6 +44,7 @@ function replaceFileAtomic(target, content) {
 function archiveFingerprint({ student, growthIndex = {}, reports = [] }) {
   return sha1(JSON.stringify({
     studentId: String(student?.id || ''),
+    ...(reportLocale(student?.reportLocale) === 'en' ? { reportLocale: 'en' } : {}),
     growthFingerprint: String(growthIndex.sourceFingerprint || ''),
     reports: reports.map((report) => ({
       id: String(report.id || ''),
@@ -63,7 +65,7 @@ function archiveSnapshot({ student, growthIndex = {}, reports = [], createdAt = 
   return {
     schema: ARCHIVE_SCHEMA,
     version: 1,
-    student: { id: String(student?.id || ''), name: String(student?.name || '') },
+    student: { id: String(student?.id || ''), name: String(student?.name || ''), reportLocale: reportLocale(student?.reportLocale) },
     createdAt,
     sourceFingerprint: fingerprint,
     growthFingerprint: String(growthIndex.sourceFingerprint || ''),
@@ -198,7 +200,7 @@ function discoverArchiveVersions(rootDir, studentId) {
 
 function recoverPlaceholderReportsFromArchive(options = {}) {
   const reportPaths = options.reportPaths && typeof options.reportPaths === 'object' ? options.reportPaths : {};
-  const versions = discoverArchiveVersions(options.rootDir, options.studentId);
+  const versions = discoverArchiveVersions(options.rootDir, options.studentId).filter(version => reportLocale(version.snapshot.student?.reportLocale) === reportLocale(options.reportLocale));
   const recovered = [];
   const unresolved = [];
   for (const [reportId, reportPath] of Object.entries(reportPaths)) {
@@ -245,6 +247,7 @@ function restoreArchiveVersion(options = {}) {
   if (!validation.ok) return validation;
   const snapshot = JSON.parse(fs.readFileSync(path.join(options.versionDir, 'education-archive.json'), 'utf8'));
   if (String(snapshot.student?.id || '') !== String(options.studentId || '')) return { ok: false, message: '档案版本不属于当前学生。' };
+  if (reportLocale(snapshot.student?.reportLocale) !== reportLocale(options.reportLocale)) return { ok: false, message: 'Archive report language differs from the selected report language.' };
   const writes = [
     { path: options.growthIndexPath, content: JSON.stringify(snapshot.growthIndex || {}, null, 2) },
     ...(snapshot.reports || []).map((report) => ({

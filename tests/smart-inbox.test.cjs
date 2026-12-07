@@ -204,7 +204,7 @@ for (const cooling of [false, true]) test(`live fairness prioritizes a verified 
     record.snapshotPath = path.join(f.directory, 'snapshots', record.id, record.name);
     await fs.mkdir(path.dirname(record.snapshotPath), { recursive: true }); await fs.copyFile(oldSnapshot || path.join(f.source, record.name), record.snapshotPath);
     record.status = 'pending'; record.automationEligible = true;
-    if (record.name === 'slow.txt') record.analysisWork.stages = {};
+    if (record.name === 'slow.txt') { record.analysisWork ||= {}; record.analysisWork.stages = {}; }
     await fs.writeFile(path.join(f.directory, 'items', record.id + '.json'), JSON.stringify(record));
   }
   for (const file of await fs.readdir(path.join(f.directory, 'extractions'))) {
@@ -370,7 +370,7 @@ test('completed rejected classification resumes within its budget while preservi
   await f.engine.controlBatch({ id: preview.id, action: 'start', confirmed: true }); await f.engine.tick(); await f.engine.tick();
   const detail = await f.engine.detail(row.id);
   assert.equal(detail.status, 'delivered');
-  assert.equal(detail.executionHistory.at(-1).resolution, 'verified_result_rejected');
+  assert.ok(detail.executionHistory.some(entry => entry.resolution === 'verified_result_rejected'), 'the rejected execution remains in the append-only audit');
 });
 
 test('changing executor order does not reset a rejected result analysis budget', async t => {
@@ -1212,8 +1212,7 @@ test('explicit unknown restart preserves the old execution audit and creates a n
   await restored.tick();
   const completed = await restored.detail(row.id);
   assert.notEqual(completed.executionId, oldExecutionId);
-  assert.equal(completed.executionHistory.at(-1).executionId, oldExecutionId);
-  assert.equal(completed.executionHistory.at(-1).resolution, 'user_requested_new_execution');
+  assert.ok(completed.executionHistory.some(entry => entry.executionId === oldExecutionId && entry.resolution === 'user_requested_new_execution'), 'the original execution is preserved even after a delivery audit is appended');
   assert.equal(completed.status, 'delivered');
 });
 test('failed delivery without a receipt never reimports blindly; receipt reconciliation completes once', async t => {

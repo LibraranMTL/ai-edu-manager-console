@@ -1,4 +1,4 @@
-"use strict";
+'use strict';
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __commonJS = (cb, mod) => function __require() {
   return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
@@ -15,7 +15,7 @@ var require_jsbn = __commonJS({
           this.fromNumber(a, b);
         } else if (Buffer.isBuffer(a)) {
           this.fromBuffer(a);
-        } else if (b == null && "string" != typeof a) {
+        } else if (b == null && 'string' != typeof a) {
           this.fromByteArray(a);
         } else {
           this.fromString(a, b);
@@ -50,7 +50,7 @@ var require_jsbn = __commonJS({
     var BI_RC = new Array();
     var rr;
     var vv;
-    rr = "0".charCodeAt(0);
+    rr = '0'.charCodeAt(0);
     for (vv = 0; vv <= 9; ++vv) BI_RC[rr++] = vv;
     rr = "a".charCodeAt(0);
     for (vv = 10; vv < 36; ++vv) BI_RC[rr++] = vv;
@@ -153,7 +153,7 @@ var require_jsbn = __commonJS({
       else if (b == 32) k = 5;
       else if (b == 4) k = 2;
       else return this.toRadix(b);
-      var km = (1 << k) - 1, d, m = false, r = "", i = this.t;
+      var km = (1 << k) - 1, d, m = false, r = '', i = this.t;
       var p = this.DB - i * this.DB % k;
       if (i-- > 0) {
         if (p < this.DB && (d = this[i] >> p) > 0) {
@@ -176,8 +176,8 @@ var require_jsbn = __commonJS({
         }
       }
       if (b == 16 && r.length % 2 != 0)
-        r = "0" + r;
-      return m ? r : "0";
+        r = '0' + r;
+      return m ? r : '0';
     }
     function bnNegate() {
       var r = nbi();
@@ -538,10 +538,10 @@ var require_jsbn = __commonJS({
     }
     function bnpToRadix(b) {
       if (b == null) b = 10;
-      if (this.signum() === 0 || b < 2 || b > 36) return "0";
+      if (this.signum() === 0 || b < 2 || b > 36) return '0';
       var cs = this.chunkSize(b);
       var a = Math.pow(b, cs);
-      var d = nbv(a), y = nbi(), z = nbi(), r = "";
+      var d = nbv(a), y = nbi(), z = nbi(), r = '';
       this.divRemTo(d, y, z);
       while (y.signum() > 0) {
         r = (a + z.intValue()).toString(b).substr(1) + r;
@@ -1221,12 +1221,12 @@ var require_jsbn = __commonJS({
 });
 var require_params = __commonJS({
   "C:/Users/bxw00/AppData/Local/edu-teacher-srp-deps-2.0.4/node_modules/fast-srp-hap/lib/params.js"(exports2) {
-    "use strict";
+    'use strict';
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.params = exports2.hex = void 0;
     var BigInteger = require_jsbn();
     function hex2(s) {
-      return new BigInteger(s.split(/\s|\n/).join(""), 16);
+      return new BigInteger(s.split(/\s|\n/).join(''), 16);
     }
     exports2.hex = hex2;
     exports2.params = {
@@ -1271,7 +1271,7 @@ var require_params = __commonJS({
       9E4AFF73
     `),
         g: hex2("02"),
-        hash: "sha256"
+        hash: 'sha256'
       },
       3072: {
         N_length_bits: 3072,
@@ -1292,7 +1292,7 @@ var require_params = __commonJS({
       E0FD108E 4B82D120 A93AD2CA FFFFFFFF FFFFFFFF
     `),
         g: hex2("05"),
-        hash: "sha256"
+        hash: 'sha256'
       },
       hap: {
         N_length_bits: 3072,
@@ -1339,7 +1339,7 @@ var require_params = __commonJS({
       FFFFFFFF FFFFFFFF
     `),
         g: hex2("05"),
-        hash: "sha256"
+        hash: 'sha256'
       },
       6244: {
         N_length_bits: 6244,
@@ -1374,7 +1374,7 @@ var require_params = __commonJS({
       6DCC4024 FFFFFFFF FFFFFFFF
     `),
         g: hex2("05"),
-        hash: "sha256"
+        hash: 'sha256'
       },
       8192: {
         N_length_bits: 8192,
@@ -1418,7 +1418,7 @@ var require_params = __commonJS({
       60C980DD 98EDD3DF FFFFFFFF FFFFFFFF
     `),
         g: hex2("13"),
-        hash: "sha256"
+        hash: 'sha256'
       }
     };
     exports2.default = exports2.params;
@@ -1426,7 +1426,7 @@ var require_params = __commonJS({
 });
 var require_srp = __commonJS({
   "C:/Users/bxw00/AppData/Local/edu-teacher-srp-deps-2.0.4/node_modules/fast-srp-hap/lib/srp.js"(exports2) {
-    "use strict";
+    'use strict';
     var __importDefault = exports2 && exports2.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
     };
@@ -1460,8 +1460,8 @@ var require_srp = __commonJS({
     }
     function padToN(number, params) {
       assertIsBigInteger(number);
-      const n = number.toString(16).length % 2 !== 0 ? "0" + number.toString(16) : number.toString(16);
-      return padTo(Buffer.from(n, "hex"), params.N_length_bits / 8);
+      const n = number.toString(16).length % 2 !== 0 ? '0' + number.toString(16) : number.toString(16);
+      return padTo(Buffer.from(n, 'hex'), params.N_length_bits / 8);
     }
     function getx(params, salt, I, P) {
       assertIsBuffer(salt, "salt (salt)");
@@ -1600,7 +1600,7 @@ var require_srp = __commonJS({
       return crypto_1.default.createHash(params.hash).update(A_buf).update(M1_buf).update(K_buf).digest();
     }
     function equal(buf1, buf2) {
-      return buf1.toString("hex") === buf2.toString("hex");
+      return buf1.toString('hex') === buf2.toString('hex');
     }
     var SrpClient2 = class {
       /**
@@ -1714,21 +1714,21 @@ var require_srp = __commonJS({
         } else {
           const identity = salt_buf;
           [secret2_buf, salt_buf, identity_buf, password_buf] = [identity_buf, void 0, void 0, void 0];
-          (0, assert_1.default)(identity.username instanceof Buffer || typeof identity.username === "string", "identity.username (I) must be a string or Buffer");
+          (0, assert_1.default)(identity.username instanceof Buffer || typeof identity.username === 'string', "identity.username (I) must be a string or Buffer");
           assertIsBuffer(identity.salt, "identity.salt (s)");
           (0, assert_1.default)("password" in identity || "verifier" in identity, "identity requires a password or verifier");
           if ("verifier" in identity) {
             assertIsBuffer(identity.verifier, "identity.verifier (v)");
           } else {
-            (0, assert_1.default)(identity.password instanceof Buffer || typeof identity.password === "string", "identity.password (p) must be a string or Buffer");
+            (0, assert_1.default)(identity.password instanceof Buffer || typeof identity.password === 'string', "identity.password (p) must be a string or Buffer");
           }
           assertIsBuffer(secret2_buf, "secret2");
-          const username = typeof identity.username === "string" ? Buffer.from(identity.username) : identity.username;
+          const username = typeof identity.username === 'string' ? Buffer.from(identity.username) : identity.username;
           this._b = new BigInteger(secret2_buf);
           if ("verifier" in identity) {
             this._v = new BigInteger(identity.verifier);
           } else {
-            this._v = new BigInteger(SRP2.computeVerifier(params, identity.salt, username, typeof identity.password === "string" ? Buffer.from(identity.password) : identity.password));
+            this._v = new BigInteger(SRP2.computeVerifier(params, identity.salt, username, typeof identity.password === 'string' ? Buffer.from(identity.password) : identity.password));
           }
           this._I = username;
           this._s = identity.salt;
@@ -1801,39 +1801,39 @@ var require_srp = __commonJS({
     exports2.SrpServer = SrpServer2;
   }
 });
-var crypto = require("node:crypto");
+var crypto = require('node:crypto');
 var { SRP, SrpClient, SrpServer } = require_srp();
 var CODE = /^\d{6}$/;
 var SESSION = /^[a-f0-9-]{36}$/;
 var SECRET = /^[a-f0-9]{64}$/;
 var PARAMS = SRP.params.hap;
-var ID = Buffer.from("edu-manager.windows-teacher.pair.v2");
+var ID = Buffer.from('edu-manager.windows-teacher.pair.v2');
 var PROOF_BYTES = 64;
 var PUBLIC_BYTES = PARAMS.N_length_bits / 8;
-var digest = (value) => crypto.createHash("sha256").update(value).digest("hex");
+var digest = (value) => crypto.createHash('sha256').update(value).digest('hex');
 var failure = (status, code, message) => Object.assign(Error(message), { status, code });
 function hex(value, bytes) {
-  if (typeof value !== "string" || value.length !== bytes * 2 || /[^a-f0-9]/.test(value)) throw Error("Invalid pairing message");
-  return Buffer.from(value, "hex");
+  if (typeof value !== 'string' || value.length !== bytes * 2 || /[^a-f0-9]/.test(value)) throw Error('Invalid pairing message');
+  return Buffer.from(value, 'hex');
 }
 function mac(key, context, values) {
-  return crypto.createHmac("sha256", key).update(JSON.stringify([ID.toString(), context, ...values])).digest("hex");
+  return crypto.createHmac('sha256', key).update(JSON.stringify([ID.toString(), context, ...values])).digest('hex');
 }
 function peerBinding(key, challenge) {
   const pin = new crypto.X509Certificate(challenge.cert).fingerprint256;
-  return mac(key, "host-certificate", [challenge.sessionId, challenge.hostId, pin]);
+  return mac(key, 'host-certificate', [challenge.sessionId, challenge.hostId, pin]);
 }
 function makeClaim(key, sessionId) {
-  return mac(key, "device-enrollment", [sessionId]);
+  return mac(key, 'device-enrollment', [sessionId]);
 }
 function equalSecret(left, right) {
-  return SECRET.test(left || "") && SECRET.test(right || "") && crypto.timingSafeEqual(hex(left, 32), hex(right, 32));
+  return SECRET.test(left || '') && SECRET.test(right || '') && crypto.timingSafeEqual(hex(left, 32), hex(right, 32));
 }
 function createPairingCodes({ now = Date.now, saveDevice }) {
   let active;
-  const handshakes = /* @__PURE__ */ new Map();
-  const completed = /* @__PURE__ */ new Map();
-  const expiresIn = 5 * 6e4;
+  const handshakes = new Map();
+  const completed = new Map();
+  const expiresIn = 5 * 60000;
   function sweep() {
     const time = now();
     for (const map of [handshakes, completed]) for (const [id, item] of map) if (item.expiresAt <= time) map.delete(id);
@@ -1852,11 +1852,11 @@ function createPairingCodes({ now = Date.now, saveDevice }) {
   }
   function issue(grant) {
     handshakes.clear();
+    // A replaced code must stop working immediately, even if the RNG repeats.
     const previous = active?.code;
     let code;
-    do {
-      code = String(crypto.randomInt(1e6)).padStart(6, "0");
-    } while (code === previous);
+    do { code = String(crypto.randomInt(1_000_000)).padStart(6, '0'); }
+    while (code === previous);
     const salt = crypto.randomBytes(32);
     const verifier = SRP.computeVerifier(PARAMS, salt, ID, Buffer.from(code));
     active = { code, salt, verifier, expiresAt: now() + expiresIn, attempts: 0, grant };
@@ -1869,22 +1869,22 @@ function createPairingCodes({ now = Date.now, saveDevice }) {
   }
   function requireActive() {
     sweep();
-    if (!active) throw failure(403, "PAIR_CODE_UNAVAILABLE", "配对码已用完或过期，请在主机生成新码。");
+    if (!active) throw failure(403, 'PAIR_CODE_UNAVAILABLE', '配对码已用完或过期，请在主机生成新码。');
     return active;
   }
   function begin(challenge) {
     const pin = requireActive();
-    if (handshakes.size >= 12) throw failure(429, "PAIR_CODE_BUSY", "连接请求较多，请稍后再试或在主机重新生成配对码。");
+    if (handshakes.size >= 12) throw failure(429, 'PAIR_CODE_BUSY', '连接请求较多，请稍后再试或在主机重新生成配对码。');
     const server = new SrpServer(PARAMS, { username: ID, salt: pin.salt, verifier: pin.verifier }, crypto.randomBytes(32));
     const sessionId = crypto.randomUUID();
     const context = { ...challenge, sessionId };
-    handshakes.set(sessionId, { server, context, expiresAt: Math.min(now() + 3e4, pin.expiresAt) });
-    return { ok: true, ...context, salt: pin.salt.toString("hex"), publicKey: server.computeB().toString("hex") };
+    handshakes.set(sessionId, { server, context, expiresAt: Math.min(now() + 30000, pin.expiresAt) });
+    return { ok: true, ...context, salt: pin.salt.toString('hex'), publicKey: server.computeB().toString('hex') };
   }
   function prove(input) {
     const pin = requireActive();
-    const exchange = SESSION.test(input.sessionId || "") && handshakes.get(input.sessionId);
-    if (!exchange || exchange.claim) throw failure(403, "PAIR_SESSION_EXPIRED", "配对会话已过期，请重试。");
+    const exchange = SESSION.test(input.sessionId || '') && handshakes.get(input.sessionId);
+    if (!exchange || exchange.claim) throw failure(403, 'PAIR_SESSION_EXPIRED', '配对会话已过期，请重试。');
     try {
       exchange.server.setA(hex(input.publicKey, PUBLIC_BYTES));
       exchange.server.checkM1(hex(input.proof, PROOF_BYTES));
@@ -1893,28 +1893,28 @@ function createPairingCodes({ now = Date.now, saveDevice }) {
       if (++pin.attempts >= 5) {
         active = void 0;
         handshakes.clear();
-        throw failure(403, "PAIR_CODE_UNAVAILABLE", "输入错误次数过多，请在主机生成新码。");
+        throw failure(403, 'PAIR_CODE_UNAVAILABLE', '输入错误次数过多，请在主机生成新码。');
       }
-      throw failure(403, "PAIR_CODE_INVALID", "配对码不正确，请核对主机上显示的六位数字。");
+      throw failure(403, 'PAIR_CODE_INVALID', '配对码不正确，请核对主机上显示的六位数字。');
     }
     const key = exchange.server.computeK();
-    const proof = exchange.server.computeM2().toString("hex");
+    const proof = exchange.server.computeM2().toString('hex');
     exchange.claim = makeClaim(key, input.sessionId);
     exchange.server = void 0;
     return { ok: true, proof, binding: peerBinding(key, exchange.context) };
   }
   function finish(input) {
     sweep();
-    if (typeof input.token !== "string" || !SECRET.test(input.token)) throw failure(400, "INVALID_PAIRING", "设备信息无效。");
+    if (typeof input.token !== 'string' || !SECRET.test(input.token)) throw failure(400, 'INVALID_PAIRING', '设备信息无效。');
     const replay = completed.get(input.sessionId);
     if (replay && equalSecret(input.claim, replay.claim) && replay.deviceId === input.deviceId && equalSecret(digest(input.token), replay.tokenHash)) {
       return replay.result;
     }
     const pin = requireActive();
     const exchange = handshakes.get(input.sessionId);
-    if (!exchange?.claim || !equalSecret(input.claim, exchange.claim)) throw failure(403, "PAIR_SESSION_EXPIRED", "配对会话已过期，请重试。");
+    if (!exchange?.claim || !equalSecret(input.claim, exchange.claim)) throw failure(403, 'PAIR_SESSION_EXPIRED', '配对会话已过期，请重试。');
     const result = saveDevice(input, pin.grant);
-    completed.set(input.sessionId, { claim: exchange.claim, deviceId: input.deviceId, tokenHash: digest(input.token), result, expiresAt: now() + 3e4 });
+    completed.set(input.sessionId, { claim: exchange.claim, deviceId: input.deviceId, tokenHash: digest(input.token), result, expiresAt: now() + 30000 });
     active = void 0;
     handshakes.clear();
     return result;
@@ -1922,15 +1922,15 @@ function createPairingCodes({ now = Date.now, saveDevice }) {
   return { issue, current, clear, begin, prove, finish };
 }
 function pairingClient(code, challenge) {
-  if (!CODE.test(code) || !SESSION.test(challenge.sessionId || "") || typeof challenge.hostId !== "string") throw Error("配对响应无效。");
+  if (!CODE.test(code) || !SESSION.test(challenge.sessionId || '') || typeof challenge.hostId !== 'string') throw Error('配对响应无效。');
   const client = new SrpClient(PARAMS, hex(challenge.salt, 32), ID, Buffer.from(code), crypto.randomBytes(32));
   client.setB(hex(challenge.publicKey, PUBLIC_BYTES));
   return {
-    proof: { sessionId: challenge.sessionId, publicKey: client.computeA().toString("hex"), proof: client.computeM1().toString("hex") },
+    proof: { sessionId: challenge.sessionId, publicKey: client.computeA().toString('hex'), proof: client.computeM1().toString('hex') },
     confirm(reply) {
       client.checkM2(hex(reply.proof, PROOF_BYTES));
       const key = client.computeK();
-      if (!equalSecret(reply.binding, peerBinding(key, challenge))) throw Error("无法核实主机身份，请重新连接。");
+      if (!equalSecret(reply.binding, peerBinding(key, challenge))) throw Error('无法核实主机身份，请重新连接。');
       return makeClaim(key, challenge.sessionId);
     }
   };

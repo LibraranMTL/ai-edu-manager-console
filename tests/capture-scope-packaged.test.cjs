@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),vm=require('node:vm'),{createRequire}=require('node:module');
-const ts=require('typescript'),stage=path.join(process.env.LOCALAPPDATA,'AI-Education-Manager/recovery-stage/r8-teacher-r7-capture-scope'),load=createRequire(path.join(stage,'electron/main.cjs'));
+const ts=require('typescript'),stage=process.env.EDU_CAPTURE_TEST_PACKAGE_SOURCE||path.resolve(__dirname,'..'),load=createRequire(path.join(stage,'electron/main.cjs'));
 const main=fs.readFileSync(path.join(stage,'electron/main.cjs'),'utf8'),ast=ts.createSourceFile('main.cjs',main,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS);
 function code(name){const rows=[];function visit(n){if(ts.isFunctionDeclaration(n)&&n.name?.text===name)rows.push(n);ts.forEachChild(n,c=>{visit(c)})}visit(ast);assert.equal(rows.length,1,name);return main.slice(rows[0].getStart(ast),rows[0].end);}
 function root(t){const dir=fs.mkdtempSync(path.join(os.tmpdir(),'capture-package-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));return dir;}

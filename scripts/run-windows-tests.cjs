@@ -14,6 +14,8 @@ const cloudTests = fs.readdirSync(path.join(root, 'cloud-report-service'))
   .sort();
 const files = [...windowsTests, ...cloudTests];
 const batchSize = 80;
+const auditAll = process.argv.includes('--audit-all');
+const failedBatches = [];
 
 for (let offset = 0; offset < files.length; offset += batchSize) {
   const batch = files.slice(offset, offset + batchSize);
@@ -25,7 +27,11 @@ for (let offset = 0; offset < files.length; offset += batchSize) {
     windowsHide: true,
   });
   if (result.error) throw result.error;
-  if (result.status !== 0) process.exit(result.status || 1);
+  if (result.status !== 0) {
+    failedBatches.push({ first: offset + 1, last: offset + batch.length });
+    if (!auditAll) process.exit(result.status || 1);
+  }
 }
 
+if (failedBatches.length) { console.error('[windows-tests] failed batches:', JSON.stringify(failedBatches)); process.exit(1); }
 process.stdout.write(`[windows-tests] passed ${files.length} files; Android-only contracts are intentionally outside the Windows candidate gate.\n`);

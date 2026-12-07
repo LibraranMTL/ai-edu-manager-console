@@ -3,6 +3,7 @@
 const { validateSectionedDraft } = require('./learning-report-workflow.cjs');
 const { redactRoutingText } = require('./smart-inbox-content.cjs');
 
+const { reportLocale } = require('../shared/host-language.cjs');
 const PROFILE = 'learning_report_generation.v1';
 const REPORT_KINDS = Object.freeze(['learning_profile', 'learning_changes', 'learning_stage']);
 const scopeKeys = ['studentId', 'periodStart', 'periodEnd', 'growthFingerprint'];
@@ -42,7 +43,7 @@ function reportInput(task) {
     bounded.push(item);
     bytes += size;
   }
-  return { identity, headings, evidence: bounded, kind: task.kind };
+  return { identity, headings, evidence: bounded, kind: task.kind, reportLocale: reportLocale(source.reportLocale) };
 }
 
 function outputSchema(headings) {
@@ -64,21 +65,22 @@ function renderReportDraft(input, result, updated) {
   if (!Array.isArray(result.sections) || result.sections.length !== input.headings.length) throw invalid('报告章节不完整');
   const sections = new Map(result.sections.map(section => [section?.heading, section?.points]));
   const evidence = new Map(input.evidence.map(item => [item.id, item]));
+  const english = input.reportLocale === 'en';
   const body = input.headings.map(heading => {
     const points = sections.get(heading);
     if (!Array.isArray(points) || points.length > 3) throw invalid('报告章节重复、缺失或超出限制');
     const lines = points.map(point => {
       const text = typeof point?.text === 'string' ? point.text.trim() : '';
       const ids = point?.evidenceIds;
-      if (!text || text.length > 400 || /[\r\n<>]|\[依据[:：]|^#/u.test(text) || !Array.isArray(ids) || ids.length < 1 || ids.length > 4
+      if (!text || text.length > 400 || /[\r\n<>]|\[(?:依据[:：]|Evidence:)|^#/iu.test(text) || !Array.isArray(ids) || ids.length < 1 || ids.length > 4
         || new Set(ids).size !== ids.length || ids.some(id => !evidence.has(id))) throw invalid('报告结论缺少可核验的授权证据');
-      const qualifier = ids.some(id => evidence.get(id).status === 'watching') ? '待观察：' : '';
-      return `- ${qualifier}${text} ${ids.map(id => `[依据:${id}]`).join(' ')}`;
+      const qualifier = ids.some(id => evidence.get(id).status === 'watching') ? (english ? 'Under observation: ' : '待观察：') : '';
+      return `- ${qualifier}${text} ${ids.map(id => `[${english ? 'Evidence' : '依据'}:${id}]`).join(' ')}`;
     });
-    return `## ${heading}\n\n${lines.join('\n') || '资料不足。'}`;
+    return `## ${heading}\n\n${lines.join('\n') || (english ? 'Insufficient evidence.' : '资料不足。')}`;
   }).join('\n\n');
   const { studentId, periodStart, periodEnd, growthFingerprint } = input.identity;
-  const draft = `---\nstudent_id: ${studentId}\nperiod_start: ${periodStart}\nperiod_end: ${periodEnd}\ngrowth_fingerprint: ${growthFingerprint}\nupdated: ${updated}\nstatus: pending_review\n---\n\n${body}\n`;
+  const draft = `---\nstudent_id: ${studentId}\nperiod_start: ${periodStart}\nperiod_end: ${periodEnd}\ngrowth_fingerprint: ${growthFingerprint}\nupdated: ${updated}\nreport_locale: ${input.reportLocale || 'zh-CN'}\nstatus: pending_review\n---\n\n${body}\n`;
   const validation = validateSectionedDraft(draft, input.headings);
   if (!validation.valid) throw invalid(validation.errors.join('；'));
   return draft;
@@ -92,6 +94,7 @@ async function generateReportDraft({ adapter, task, updated, timeoutMs, signal, 
     '每个指定章节恰好一项。每节最多 3 条，每条都引用确实支持该描述的输入证据 ID。同一条不得混写其他学生、推断或没有证据的结论。',
     '没有充分证据就返回空 points，禁止虚构。观察项只能表述为待观察，不能写成正式结论。text 只写单行纯文本。',
     'recordedDate 是资料登记日期，不能当作事件发生日期。若资料未明确记录变化及其发生时段，相关变化章节返回空 points，不用历史项目描述代替近期变化。',
+    input.reportLocale === 'en' ? 'Write every text value in English. Use the specified headings exactly. Under-observation evidence is provisional, not a confirmed conclusion. Do not translate or invent evidence IDs. No adequate evidence means empty points.' : '所有正文使用简体中文。',
     JSON.stringify(input),
   ].join('\n');
   const result = await adapter.generate({ prompt, schema, timeoutMs, signal, beforeExecute, onStage, onStarted, purpose: 'learning-report', maxOutputTokens: 4096 });

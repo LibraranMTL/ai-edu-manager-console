@@ -11,7 +11,7 @@ test('idle digest and collaboration monitors use adaptive single-flight scheduli
   assert.match(main, /if \(!activeBeforeScan\.length\) return \{ ok: true, idle: true/);
   assert.match(main, /function digestReceiptMonitorTasks\(\)/);
   assert.match(main, /receiptReconcileDelay\(recoveryBudget\(task\)\.receiptQueries\)/);
-  assert.match(main, /scheduleDigestWorkflowMonitor\(undefined, 'bounded_backoff'\)/);
+  assert.match(main, /scheduleDigestWorkflowMonitor\((?:undefined|void 0), 'bounded_backoff'\)/);
   assert.match(main, /scheduleDigestWorkflowMonitor\(2_500, 'startup_recovery'\)/);
   assert.doesNotMatch(main, /digestWorkflowTimer = setInterval\([^;]*5000/);
   assert.match(main, /scheduleDirectDeliveryMonitor\(directDeliveryMonitorDelay\(\)\)/);

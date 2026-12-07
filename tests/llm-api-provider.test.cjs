@@ -48,7 +48,7 @@ test('structured generation sends no tools and parses bounded JSON output', asyn
   assert.deepEqual(stages, ['possibly_sent', 'transport_acknowledged', 'result_received']);
 });
 
-test('local Ollama Qwen classification requests direct schema output only for that task', async t => {
+test('local Ollama Qwen bounds structured classification, digest and report output without changing generic or remote requests', async t => {
   const requests = [];
   const { provider } = await fixture(t, async (url, options) => {
     requests.push({ ...JSON.parse(options.body), endpoint: new URL(url).pathname });
@@ -59,13 +59,21 @@ test('local Ollama Qwen classification requests direct schema output only for th
   await provider.save({ revision: 0, baseUrl: 'http://127.0.0.1:11434/v1', model: 'qwen4:35b-a3b' });
   await provider.generate(input);
   await provider.generate({ ...input, purpose: 'material-digest' });
+  await provider.generate({ ...input, purpose: 'learning-report' });
+  await provider.generate({ ...input, purpose: 'generic' });
   await provider.save({ revision: 1, baseUrl: 'https://api.example.com/v1', model: 'qwen4:35b-a3b', apiKey: 'synthetic-key' });
   await provider.generate(input);
   assert.equal(requests[0].endpoint, '/v1/chat/completions');
   assert.equal(requests[0].reasoning_effort, 'none');
   assert.equal(requests[0].max_tokens, 3072);
   assert.deepEqual(requests[0].response_format.json_schema.schema, schema);
-  for (const request of requests.slice(1)) {
+  for (const [index, limit, name] of [[1, 8192, 'material_digest'], [2, 4096, 'learning_report']]) {
+    assert.equal(requests[index].reasoning_effort, 'none');
+    assert.equal(requests[index].max_tokens, limit);
+    assert.equal(requests[index].response_format.json_schema.name, name);
+    assert.deepEqual(requests[index].response_format.json_schema.schema, schema);
+  }
+  for (const request of requests.slice(3)) {
     assert.equal(request.endpoint, '/v1/chat/completions');
     assert.equal(request.reasoning_effort, undefined);
     assert.equal(request.response_format.type, 'json_object');

@@ -11,7 +11,11 @@
   "parentArchiveSha256": "808d15323a9a588d9f8547003a67b3b47705125b482867e66f7d042d3c211b58",
   "extractedRoot": "D:/AI-Education-Manager/acceptance/workbuddy-ollama-20261206/r22-lifecycle-startup-source",
   "extractedComparison": {
-    "scope": ["electron", "shared", "dist"],
+    "scope": [
+      "electron",
+      "shared",
+      "dist"
+    ],
     "differentOrMissingPackagedFiles": 0,
     "doesNotProveOriginalSourceRebuild": true
   },
@@ -28,7 +32,12 @@
   "remote": "https://github.com/LibraranMTL/ai-edu-manager-console.git",
   "integrationTarget": "origin/main",
   "observedRemoteMain": "6fe7eccb60442751ffa1fe530dc02265e78276e3",
-  "revalidateAt": ["development_start", "candidate_build", "pre_merge"],
+  "revalidateAt": [
+    "development_start",
+    "candidate_build",
+    "pre_merge"
+  ],
   "implementationStarted": false,
-  "codeMerged": false
+  "codeMerged": false,
+  "recordScope": "Initial frozen observation before implementation; current status is recorded in the implementation acceptance document."
 }

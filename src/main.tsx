@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+const HostLearningWorkflow = React.lazy(() => import('./HostLearningWorkflow').then(m => ({ default: m.HostLearningWorkflow })));
 import { createRoot } from 'react-dom/client';
 const CloudDocumentsPanel = React.lazy(() => import('./CloudDocumentsPanel').then(module => ({ default: module.CloudDocumentsPanel })));
 const AssetCenterPanel = React.lazy(() => import('./AssetCenterPanel').then(module => ({ default: module.AssetCenterPanel })));
@@ -6211,6 +6212,8 @@ function App() {
   const [students, setStudents] = useState<Student[]>(loadStudents);
   const [theme, setTheme] = useState<ThemeName>(loadTheme);
   const [language, setLanguage] = useState<LanguageCode>(loadLanguage);
+  const [learningWorkflowOpen, setLearningWorkflowOpen] = useState(() => loadLanguage() === 'en');
+  useEffect(() => { document.documentElement.lang = language; document.title = language === 'en' ? 'AI Education Manager' : 'AI教育管家控制台'; }, [language]);
   const [draft, setDraft] = useState<StudentDraft>(defaultDraft);
   const [selectedId, setSelectedId] = useState(students[0]?.id ?? '');
   const [activeSection, setActiveSection] = useState<Section>('home');
@@ -16955,6 +16958,7 @@ ${JSON.stringify(items, null, 2)}
              ? '正在处理采集资料'
              : '';
   const activePublishingDraft = publishingDrafts[publishingTemplateId];
+  if (isWindows && learningWorkflowOpen) return <React.Suspense fallback={<main className="panel">{language === 'en' ? 'Loading learning workspace…' : '正在读取学习工作台…'}</main>}><HostLearningWorkflow locale={language === 'en' ? 'en' : 'zh-CN'} onLanguage={changeLanguage} onClose={() => { setLearningWorkflowOpen(false); void bridge()?.getStudents?.().then(raw => { const result = JSON.parse(raw); if (result.ok && Array.isArray(result.students)) setStudents(result.students); }); }} /></React.Suspense>;
 
   return (
     <main
@@ -16963,6 +16967,7 @@ ${JSON.stringify(items, null, 2)}
       data-language={language}
       style={{ '--skin-image': `url(${themeSkinImages[theme]})` } as React.CSSProperties}
     >
+      {isWindows && <button className="workflow-launch" onClick={() => setLearningWorkflowOpen(true)}>{language === 'en' ? 'Learning workflow' : '学习流程 · English'}</button>}
       <aside className="sidebar">
         <div className="brand">
           <div className="brand-mark">

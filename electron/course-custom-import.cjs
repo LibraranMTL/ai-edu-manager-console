@@ -106,8 +106,8 @@ var require_under_dash = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
   }, escapeHtml(html) {
     const regexResult = escapeHtmlRegex.exec(html);
     if (!regexResult) return html;
-    let result = "";
-    let escape = "";
+    let result = '';
+    let escape = '';
     let lastIndex = 0;
     let i = regexResult.index;
     for (; i < html.length; i++) {
@@ -173,10 +173,10 @@ var require_under_dash = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
 var require_col_cache = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager/pnpm-vstore/edu-launcher-app-0.21.2-low-risk/exceljs@4.4.0/node_modules/exceljs/lib/utils/col-cache.js"(exports2, module2) {
   var addressRegex = /^[A-Z]+\d+$/;
   var colCache = { _dictionary: ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z"], _l2nFill: 0, _l2n: {}, _n2l: [], _level(n) {
-    if (n <= 26) {
+    if (n <= 0x1a) {
       return 1;
     }
-    if (n <= 26 * 26) {
+    if (n <= 0x1a * 0x1a) {
       return 2;
     }
     return 3;
@@ -191,7 +191,7 @@ var require_col_cache = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
       throw new Error("Out of bounds. Excel supports columns from 1 to 16384");
     }
     if (this._l2nFill < 1 && level >= 1) {
-      while (n <= 26) {
+      while (n <= 0x1a) {
         c = this._dictionary[n - 1];
         this._n2l[n] = c;
         this._l2n[c] = n;
@@ -201,10 +201,10 @@ var require_col_cache = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
     }
     if (this._l2nFill < 2 && level >= 2) {
       n = 27;
-      while (n <= 26 + 26 * 26) {
-        v = n - (26 + 1);
-        l1 = v % 26;
-        l2 = Math.floor(v / 26);
+      while (n <= 0x1a + 0x1a * 0x1a) {
+        v = n - (0x1a + 1);
+        l1 = v % 0x1a;
+        l2 = Math.floor(v / 0x1a);
         c = this._dictionary[l2] + this._dictionary[l1];
         this._n2l[n] = c;
         this._l2n[c] = n;
@@ -213,12 +213,12 @@ var require_col_cache = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
       this._l2nFill = 2;
     }
     if (this._l2nFill < 3 && level >= 3) {
-      n = 26 + 26 * 26 + 1;
+      n = 0x1a + 0x1a * 0x1a + 1;
       while (n <= 16384) {
-        v = n - (26 * 26 + 26 + 1);
-        l1 = v % 26;
-        l2 = Math.floor(v / 26) % 26;
-        l3 = Math.floor(v / (26 * 26));
+        v = n - (0x1a * 0x1a + 0x1a + 1);
+        l1 = v % 0x1a;
+        l2 = Math.floor(v / 0x1a) % 0x1a;
+        l3 = Math.floor(v / (0x1a * 0x1a));
         c = this._dictionary[l3] + this._dictionary[l2] + this._dictionary[l1];
         this._n2l[n] = c;
         this._l2n[c] = n;
@@ -253,21 +253,21 @@ var require_col_cache = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
       return addr;
     }
     let hasCol = false;
-    let col = "";
+    let col = '';
     let colNumber = 0;
     let hasRow = false;
-    let row = "";
+    let row = '';
     let rowNumber = 0;
     for (let i = 0, char; i < value.length; i++) {
       char = value.charCodeAt(i);
       if (!hasRow && char >= 65 && char <= 90) {
         hasCol = true;
         col += value[i];
-        colNumber = colNumber * 26 + char - 64;
+        colNumber = colNumber * 0x1a + char - 64;
       } else if (char >= 48 && char <= 57) {
         hasRow = true;
         row += value[i];
-        rowNumber = rowNumber * 10 + char - 48;
+        rowNumber = rowNumber * 0x0a + char - 48;
       } else if (hasRow && hasCol && char !== 36) {
         break;
       }
@@ -437,7 +437,7 @@ var require_range = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
         }
         return `'${sheetName}'!`;
       }
-      return "";
+      return '';
     }
     expand(top, left, bottom, right) {
       if (!this.model.top || top < this.top) this.top = top;
@@ -515,7 +515,7 @@ var require_range = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
 } });
 var require_enums = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager/pnpm-vstore/edu-launcher-app-0.21.2-low-risk/exceljs@4.4.0/node_modules/exceljs/lib/doc/enums.js"(exports2, module2) {
   "use strict";
-  module2.exports = { ValueType: { Null: 0, Merge: 1, Number: 2, String: 3, Date: 4, Hyperlink: 5, Formula: 6, SharedString: 7, RichText: 8, Boolean: 9, Error: 10 }, FormulaType: { None: 0, Master: 1, Shared: 2 }, RelationshipType: { None: 0, OfficeDocument: 1, Worksheet: 2, CalcChain: 3, SharedStrings: 4, Styles: 5, Theme: 6, Hyperlink: 7 }, DocumentType: { Xlsx: 1 }, ReadingOrder: { LeftToRight: 1, RightToLeft: 2 }, ErrorValue: { NotApplicable: "#N/A", Ref: "#REF!", Name: "#NAME?", DivZero: "#DIV/0!", Null: "#NULL!", Value: "#VALUE!", Num: "#NUM!" } };
+  module2.exports = { ValueType: { Null: 0, Merge: 1, Number: 2, String: 3, Date: 4, Hyperlink: 5, Formula: 6, SharedString: 7, RichText: 8, Boolean: 9, Error: 0x0a }, FormulaType: { None: 0, Master: 1, Shared: 2 }, RelationshipType: { None: 0, OfficeDocument: 1, Worksheet: 2, CalcChain: 3, SharedStrings: 4, Styles: 5, Theme: 6, Hyperlink: 7 }, DocumentType: { Xlsx: 1 }, ReadingOrder: { LeftToRight: 1, RightToLeft: 2 }, ErrorValue: { NotApplicable: "#N/A", Ref: "#REF!", Name: "#NAME?", DivZero: "#DIV/0!", Null: "#NULL!", Value: "#VALUE!", Num: "#NUM!" } };
 } });
 var require_shared_formula = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager/pnpm-vstore/edu-launcher-app-0.21.2-low-risk/exceljs@4.4.0/node_modules/exceljs/lib/utils/shared-formula.js"(exports2, module2) {
   var colCache = require_col_cache();
@@ -538,14 +538,14 @@ var require_shared_formula = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educa
           return refMatch;
         }
         let col = colCache.l2n(colStr);
-        let row = parseInt(rowStr, 10);
+        let row = parseInt(rowStr, 0x0a);
         if (!colDollar) {
           col += to.col - offset.col;
         }
         if (!rowDollar) {
           row += to.row - offset.row;
         }
-        const res = (sheet || "") + (colDollar || "") + colCache.n2l(col) + (rowDollar || "") + row;
+        const res = (sheet || '') + (colDollar || '') + colCache.n2l(col) + (rowDollar || '') + row;
         return res;
       }
       return refMatch;
@@ -562,7 +562,7 @@ var require_note = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
     get model() {
       let value = null;
       switch (typeof this.note) {
-        case "string":
+        case 'string':
           value = { type: "note", note: { texts: [{ text: this.note }] } };
           break;
         default:
@@ -859,12 +859,12 @@ var require_cell = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
       this.model.address = value;
     }
     toCsvString() {
-      return "";
+      return '';
     }
     release() {
     }
     toString() {
-      return "";
+      return '';
     }
   };
   var NumberValue = class {
@@ -940,7 +940,7 @@ var require_cell = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
       this.model.value = value;
     }
     toString() {
-      return this.model.value.richText.map((t) => t.text).join("");
+      return this.model.value.richText.map((t) => t.text).join('');
     }
     get type() {
       return Cell.Types.RichText;
@@ -1085,7 +1085,7 @@ var require_cell = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
       this.model.address = value;
     }
     toCsvString() {
-      return "";
+      return '';
     }
     release() {
       this._master.releaseMergeRef();
@@ -1135,7 +1135,7 @@ var require_cell = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
     }
     get dependencies() {
       const ranges = this.formula.match(/([a-zA-Z0-9]+!)?[A-Z]{1,3}\d{1,4}:[A-Z]{1,3}\d{1,4}/g);
-      const cells = this.formula.replace(/([a-zA-Z0-9]+!)?[A-Z]{1,3}\d{1,4}:[A-Z]{1,3}\d{1,4}/g, "").match(/([a-zA-Z0-9]+!)?[A-Z]{1,3}\d{1,4}/g);
+      const cells = this.formula.replace(/([a-zA-Z0-9]+!)?[A-Z]{1,3}\d{1,4}:[A-Z]{1,3}\d{1,4}/g, '').match(/([a-zA-Z0-9]+!)?[A-Z]{1,3}\d{1,4}/g);
       return { ranges, cells };
     }
     get formula() {
@@ -1167,10 +1167,10 @@ var require_cell = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
       if (v === null || v === void 0) {
         return Enums.ValueType.Null;
       }
-      if (v instanceof String || typeof v === "string") {
+      if (v instanceof String || typeof v === 'string') {
         return Enums.ValueType.String;
       }
-      if (typeof v === "number") {
+      if (typeof v === 'number') {
         return Enums.ValueType.Number;
       }
       if (v instanceof Date) {
@@ -1199,12 +1199,12 @@ var require_cell = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
       return this._translatedFormula;
     }
     toCsvString() {
-      return `${this.model.result || ""}`;
+      return `${this.model.result || ''}`;
     }
     release() {
     }
     toString() {
-      return this.model.result ? this.model.result.toString() : "";
+      return this.model.result ? this.model.result.toString() : '';
     }
   };
   var SharedStringValue = class {
@@ -1336,13 +1336,13 @@ var require_cell = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
     if (value === null || value === void 0) {
       return Cell.Types.Null;
     }
-    if (value instanceof String || typeof value === "string") {
+    if (value instanceof String || typeof value === 'string') {
       return Cell.Types.String;
     }
-    if (typeof value === "number") {
+    if (typeof value === 'number') {
       return Cell.Types.Number;
     }
-    if (typeof value === "boolean") {
+    if (typeof value === 'boolean') {
       return Cell.Types.Boolean;
     }
     if (value instanceof Date) {
@@ -1417,7 +1417,7 @@ var require_row = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manage
       return cell;
     }
     getCell(col) {
-      if (typeof col === "string") {
+      if (typeof col === 'string') {
         const column = this._worksheet.getColumnKey(col);
         if (column) {
           col = column.number;
@@ -1916,7 +1916,7 @@ var require_anchor = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
         this.nativeColOff = 0;
         this.nativeRow = 0;
         this.nativeRowOff = 0;
-      } else if (typeof address === "string") {
+      } else if (typeof address === 'string') {
         const decoded = colCache.decodeAddress(address);
         this.nativeCol = decoded.col + offset;
         this.nativeColOff = 0;
@@ -1984,7 +1984,7 @@ var require_image = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
       switch (this.type) {
         case "background":
           return { type: this.type, imageId: this.imageId };
-        case "image":
+        case 'image':
           return { type: this.type, imageId: this.imageId, hyperlinks: this.range.hyperlinks, range: { tl: this.range.tl.model, br: this.range.br && this.range.br.model, ext: this.range.ext, editAs: this.range.editAs } };
         default:
           throw new Error("Invalid Image Type");
@@ -1993,8 +1993,8 @@ var require_image = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
     set model({ type, imageId, range, hyperlinks }) {
       this.type = type;
       this.imageId = imageId;
-      if (type === "image") {
-        if (typeof range === "string") {
+      if (type === 'image') {
+        if (typeof range === 'string') {
           const decoded = colCache.decode(range);
           this.range = { tl: new Anchor(this.worksheet, { col: decoded.left, row: decoded.top }, -1), br: new Anchor(this.worksheet, { col: decoded.right, row: decoded.bottom }, 0), editAs: "oneCell" };
         } else {
@@ -2021,7 +2021,7 @@ var require_table = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
       return this.column.name;
     }
     set name(value) {
-      this._set("name", value);
+      this._set('name', value);
     }
     get filterButton() {
       return this.column.filterButton;
@@ -2392,7 +2392,7 @@ var require_data_validations = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
 } });
 var require_encryptor = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager/pnpm-vstore/edu-launcher-app-0.21.2-low-risk/exceljs@4.4.0/node_modules/exceljs/lib/utils/encryptor.js"(exports2, module2) {
   "use strict";
-  var crypto5 = require("crypto");
+  var crypto5 = require('crypto');
   var Encryptor = { hash(algorithm, ...buffers) {
     const hash = crypto5.createHash(algorithm);
     hash.update(Buffer.concat(buffers));
@@ -2434,14 +2434,14 @@ var require_copy_style = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
     setIfExists(style, copied, "protection");
     if (style.border) {
       setIfExists(style, copied, "border");
-      setIfExists(style.border, copied.border, "top", ["color"]);
+      setIfExists(style.border, copied.border, 'top', ["color"]);
       setIfExists(style.border, copied.border, "left", ["color"]);
       setIfExists(style.border, copied.border, "bottom", ["color"]);
       setIfExists(style.border, copied.border, "right", ["color"]);
       setIfExists(style.border, copied.border, "diagonal", ["color"]);
     }
     if (style.fill) {
-      setIfExists(style, copied, "fill", ["fgColor", "bgColor", "center"]);
+      setIfExists(style, copied, "fill", ["fgColor", "bgColor", 'center']);
       if (style.fill.stops) {
         copied.fill.stops = style.fill.stops.map((s) => oneDepthCopy(s, ["color"]));
       }
@@ -2494,10 +2494,10 @@ var require_worksheet = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
         name = `sheet${this.id}`;
       }
       if (this._name === name) return;
-      if (typeof name !== "string") {
+      if (typeof name !== 'string') {
         throw new Error("The name has to be a string.");
       }
-      if (name === "") {
+      if (name === '') {
         throw new Error("The name can't be empty.");
       }
       if (name === "History") {
@@ -2565,7 +2565,7 @@ var require_worksheet = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
       _2.each(this._keys, f);
     }
     getColumn(c) {
-      if (typeof c === "string") {
+      if (typeof c === 'string') {
         const col = this._keys[c];
         if (col) return col;
         c = colCache.l2n(c);
@@ -2927,11 +2927,11 @@ var require_worksheet = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
       }
     }
     addImage(imageId, range) {
-      const model = { type: "image", imageId, range };
+      const model = { type: 'image', imageId, range };
       this._media.push(new Image(this, model));
     }
     getImages() {
-      return this._media.filter((m) => m.type === "image");
+      return this._media.filter((m) => m.type === 'image');
     }
     addBackgroundImage(imageId) {
       const model = { type: "background", imageId };
@@ -2983,7 +2983,7 @@ var require_worksheet = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
       this.conditionalFormattings.push(cf);
     }
     removeConditionalFormatting(filter) {
-      if (typeof filter === "number") {
+      if (typeof filter === 'number') {
         this.conditionalFormattings.splice(filter, 1);
       } else if (filter instanceof Function) {
         this.conditionalFormattings = this.conditionalFormattings.filter(filter);
@@ -3266,7 +3266,7 @@ var require_defined_names = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educat
         c.mark = false;
         return true;
       }
-      for (y = cell.row - 1; vGrow(y, "top"); y--) ;
+      for (y = cell.row - 1; vGrow(y, 'top'); y--) ;
       for (y = cell.row + 1; vGrow(y, "bottom"); y++) ;
       function hGrow(xx, edge) {
         const cells = [];
@@ -3330,7 +3330,7 @@ var require_defined_names = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educat
       value.forEach((definedName) => {
         const matrix = matrixMap[definedName.name] = new CellMatrix();
         definedName.ranges.forEach((rangeStr) => {
-          if (rangeRegexp.test(rangeStr.split("!").pop() || "")) {
+          if (rangeRegexp.test(rangeStr.split("!").pop() || '')) {
             matrix.addCell(rangeStr);
           }
         });
@@ -3408,18 +3408,18 @@ var require_safe_buffer = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educatio
   }
   copyProps(Buffer2, SafeBuffer);
   SafeBuffer.from = function(arg, encodingOrOffset, length) {
-    if (typeof arg === "number") {
+    if (typeof arg === 'number') {
       throw new TypeError("Argument must not be a number");
     }
     return Buffer2(arg, encodingOrOffset, length);
   };
   SafeBuffer.alloc = function(size, fill, encoding) {
-    if (typeof size !== "number") {
+    if (typeof size !== 'number') {
       throw new TypeError("Argument must be a number");
     }
     var buf = Buffer2(size);
     if (fill !== void 0) {
-      if (typeof encoding === "string") {
+      if (typeof encoding === 'string') {
         buf.fill(fill, encoding);
       } else {
         buf.fill(fill);
@@ -3430,13 +3430,13 @@ var require_safe_buffer = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educatio
     return buf;
   };
   SafeBuffer.allocUnsafe = function(size) {
-    if (typeof size !== "number") {
+    if (typeof size !== 'number') {
       throw new TypeError("Argument must be a number");
     }
     return Buffer2(size);
   };
   SafeBuffer.allocUnsafeSlow = function(size) {
-    if (typeof size !== "number") {
+    if (typeof size !== 'number') {
       throw new TypeError("Argument must be a number");
     }
     return buffer.SlowBuffer(size);
@@ -3451,7 +3451,7 @@ var require_util = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
   }
   exports2.isArray = isArray;
   function isBoolean(arg) {
-    return typeof arg === "boolean";
+    return typeof arg === 'boolean';
   }
   exports2.isBoolean = isBoolean;
   function isNull(arg) {
@@ -3463,11 +3463,11 @@ var require_util = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
   }
   exports2.isNullOrUndefined = isNullOrUndefined;
   function isNumber(arg) {
-    return typeof arg === "number";
+    return typeof arg === 'number';
   }
   exports2.isNumber = isNumber;
   function isString(arg) {
-    return typeof arg === "string";
+    return typeof arg === 'string';
   }
   exports2.isString = isString;
   function isSymbol(arg) {
@@ -3499,7 +3499,7 @@ var require_util = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
   }
   exports2.isFunction = isFunction;
   function isPrimitive2(arg) {
-    return arg === null || typeof arg === "boolean" || typeof arg === "number" || typeof arg === "string" || typeof arg === "symbol" || typeof arg === "undefined";
+    return arg === null || typeof arg === 'boolean' || typeof arg === 'number' || typeof arg === 'string' || typeof arg === "symbol" || typeof arg === "undefined";
   }
   exports2.isPrimitive = isPrimitive2;
   exports2.isBuffer = require("buffer").Buffer.isBuffer;
@@ -3531,7 +3531,7 @@ var require_inherits_browser = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
 var require_inherits = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager/pnpm-vstore/edu-launcher-app-0.21.2-low-risk/inherits@2.0.4/node_modules/inherits/inherits.js"(exports2, module2) {
   try {
     util = require("util");
-    if (typeof util.inherits !== "function") throw "";
+    if (typeof util.inherits !== "function") throw '';
     module2.exports = util.inherits;
   } catch (e) {
     module2.exports = require_inherits_browser();
@@ -3583,9 +3583,9 @@ var require_BufferList = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
       this.length = 0;
     };
     BufferList.prototype.join = function join(s) {
-      if (this.length === 0) return "";
+      if (this.length === 0) return '';
       var p = this.head;
-      var ret2 = "" + p.data;
+      var ret2 = '' + p.data;
       while (p = p.next) {
         ret2 += s + p.data;
       }
@@ -3670,7 +3670,7 @@ var require_destroy = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
     }
   }
   function emitErrorNT(self2, err) {
-    self2.emit("error", err);
+    self2.emit('error', err);
   }
   module2.exports = { destroy, undestroy };
 } });
@@ -3795,11 +3795,11 @@ var require_stream_writable = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
     Stream.call(this);
   }
   Writable.prototype.pipe = function() {
-    this.emit("error", new Error("Cannot pipe, not readable"));
+    this.emit('error', new Error("Cannot pipe, not readable"));
   };
   function writeAfterEnd(stream, cb) {
     var er = new Error("write after end");
-    stream.emit("error", er);
+    stream.emit('error', er);
     pna.nextTick(cb, er);
   }
   function validChunk(stream, state, chunk, cb) {
@@ -3807,11 +3807,11 @@ var require_stream_writable = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
     var er = false;
     if (chunk === null) {
       er = new TypeError("May not write null values to stream");
-    } else if (typeof chunk !== "string" && chunk !== void 0 && !state.objectMode) {
+    } else if (typeof chunk !== 'string' && chunk !== void 0 && !state.objectMode) {
       er = new TypeError("Invalid non-string/buffer chunk");
     }
     if (er) {
-      stream.emit("error", er);
+      stream.emit('error', er);
       pna.nextTick(cb, er);
       valid = false;
     }
@@ -3850,13 +3850,13 @@ var require_stream_writable = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
     }
   };
   Writable.prototype.setDefaultEncoding = function setDefaultEncoding(encoding) {
-    if (typeof encoding === "string") encoding = encoding.toLowerCase();
-    if (!(["hex", "utf8", "utf-8", "ascii", "binary", "base64", "ucs2", "ucs-2", "utf16le", "utf-16le", "raw"].indexOf((encoding + "").toLowerCase()) > -1)) throw new TypeError("Unknown encoding: " + encoding);
+    if (typeof encoding === 'string') encoding = encoding.toLowerCase();
+    if (!(['hex', "utf8", "utf-8", 'ascii', "binary", "base64", "ucs2", "ucs-2", "utf16le", "utf-16le", "raw"].indexOf((encoding + '').toLowerCase()) > -1)) throw new TypeError("Unknown encoding: " + encoding);
     this._writableState.defaultEncoding = encoding;
     return this;
   };
   function decodeChunk(state, chunk, encoding) {
-    if (!state.objectMode && state.decodeStrings !== false && typeof chunk === "string") {
+    if (!state.objectMode && state.decodeStrings !== false && typeof chunk === 'string') {
       chunk = Buffer2.from(chunk, encoding);
     }
     return chunk;
@@ -3906,11 +3906,11 @@ var require_stream_writable = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
       pna.nextTick(cb, er);
       pna.nextTick(finishMaybe, stream, state);
       stream._writableState.errorEmitted = true;
-      stream.emit("error", er);
+      stream.emit('error', er);
     } else {
       cb(er);
       stream._writableState.errorEmitted = true;
-      stream.emit("error", er);
+      stream.emit('error', er);
       finishMaybe(stream, state);
     }
   }
@@ -3967,7 +3967,7 @@ var require_stream_writable = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
         count += 1;
       }
       buffer.allBuffers = allBuffers;
-      doWrite(stream, state, true, state.length, buffer, "", holder.finish);
+      doWrite(stream, state, true, state.length, buffer, '', holder.finish);
       state.pendingcb++;
       state.lastBufferedRequest = null;
       if (holder.next) {
@@ -4023,7 +4023,7 @@ var require_stream_writable = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
     stream._final(function(err) {
       state.pendingcb--;
       if (err) {
-        stream.emit("error", err);
+        stream.emit('error', err);
       }
       state.prefinished = true;
       stream.emit("prefinish");
@@ -4126,7 +4126,7 @@ var require_stream_duplex = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educat
     if (options && options.writable === false) this.writable = false;
     this.allowHalfOpen = true;
     if (options && options.allowHalfOpen === false) this.allowHalfOpen = false;
-    this.once("end", onend);
+    this.once('end', onend);
   }
   Object.defineProperty(Duplex.prototype, "writableHighWaterMark", { enumerable: false, get: function() {
     return this._writableState.highWaterMark;
@@ -4160,12 +4160,12 @@ var require_string_decoder = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educa
   "use strict";
   var Buffer2 = require_safe_buffer().Buffer;
   var isEncoding = Buffer2.isEncoding || function(encoding) {
-    encoding = "" + encoding;
+    encoding = '' + encoding;
     switch (encoding && encoding.toLowerCase()) {
-      case "hex":
+      case 'hex':
       case "utf8":
       case "utf-8":
-      case "ascii":
+      case 'ascii':
       case "binary":
       case "base64":
       case "ucs2":
@@ -4195,19 +4195,19 @@ var require_string_decoder = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educa
         case "binary":
           return "latin1";
         case "base64":
-        case "ascii":
-        case "hex":
+        case 'ascii':
+        case 'hex':
           return enc;
         default:
           if (retried) return;
-          enc = ("" + enc).toLowerCase();
+          enc = ('' + enc).toLowerCase();
           retried = true;
       }
     }
   }
   function normalizeEncoding(enc) {
     var nenc = _normalizeEncoding(enc);
-    if (typeof nenc !== "string" && (Buffer2.isEncoding === isEncoding || !isEncoding(enc))) throw new Error("Unknown encoding: " + enc);
+    if (typeof nenc !== 'string' && (Buffer2.isEncoding === isEncoding || !isEncoding(enc))) throw new Error("Unknown encoding: " + enc);
     return nenc || enc;
   }
   exports2.StringDecoder = StringDecoder;
@@ -4239,19 +4239,19 @@ var require_string_decoder = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educa
     this.lastChar = Buffer2.allocUnsafe(nb);
   }
   StringDecoder.prototype.write = function(buf) {
-    if (buf.length === 0) return "";
+    if (buf.length === 0) return '';
     var r;
     var i;
     if (this.lastNeed) {
       r = this.fillLast(buf);
-      if (r === void 0) return "";
+      if (r === void 0) return '';
       i = this.lastNeed;
       this.lastNeed = 0;
     } else {
       i = 0;
     }
     if (i < buf.length) return r ? r + this.text(buf, i) : this.text(buf, i);
-    return r || "";
+    return r || '';
   };
   StringDecoder.prototype.end = utf8End;
   StringDecoder.prototype.text = utf8Text;
@@ -4333,7 +4333,7 @@ var require_string_decoder = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educa
     return buf.toString("utf8", i, end);
   }
   function utf8End(buf) {
-    var r = buf && buf.length ? this.write(buf) : "";
+    var r = buf && buf.length ? this.write(buf) : '';
     if (this.lastNeed) return r + "�";
     return r;
   }
@@ -4358,7 +4358,7 @@ var require_string_decoder = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educa
     return buf.toString("utf16le", i, buf.length - 1);
   }
   function utf16End(buf) {
-    var r = buf && buf.length ? this.write(buf) : "";
+    var r = buf && buf.length ? this.write(buf) : '';
     if (this.lastNeed) {
       var end = this.lastTotal - this.lastNeed;
       return r + this.lastChar.toString("utf16le", 0, end);
@@ -4379,7 +4379,7 @@ var require_string_decoder = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educa
     return buf.toString("base64", i, buf.length - n);
   }
   function base64End(buf) {
-    var r = buf && buf.length ? this.write(buf) : "";
+    var r = buf && buf.length ? this.write(buf) : '';
     if (this.lastNeed) return r + this.lastChar.toString("base64", 0, 3 - this.lastNeed);
     return r;
   }
@@ -4387,7 +4387,7 @@ var require_string_decoder = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educa
     return buf.toString(this.encoding);
   }
   function simpleEnd(buf) {
-    return buf && buf.length ? this.write(buf) : "";
+    return buf && buf.length ? this.write(buf) : '';
   }
 } });
 var require_stream_readable = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager/pnpm-vstore/edu-launcher-app-0.21.2-low-risk/readable-stream@2.3.8/node_modules/readable-stream/lib/_stream_readable.js"(exports2, module2) {
@@ -4425,7 +4425,7 @@ var require_stream_readable = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
   var destroyImpl = require_destroy();
   var StringDecoder;
   util.inherits(Readable, Stream);
-  var kProxyEvents = ["error", "close", "destroy", "pause", "resume"];
+  var kProxyEvents = ['error', "close", "destroy", "pause", "resume"];
   function prependListener(emitter, event, fn) {
     if (typeof emitter.prependListener === "function") return emitter.prependListener(event, fn);
     if (!emitter._events || !emitter._events[event]) emitter.on(event, fn);
@@ -4502,11 +4502,11 @@ var require_stream_readable = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
     var state = this._readableState;
     var skipChunkCheck;
     if (!state.objectMode) {
-      if (typeof chunk === "string") {
+      if (typeof chunk === 'string') {
         encoding = encoding || state.defaultEncoding;
         if (encoding !== state.encoding) {
           chunk = Buffer2.from(chunk, encoding);
-          encoding = "";
+          encoding = '';
         }
         skipChunkCheck = true;
       }
@@ -4527,16 +4527,16 @@ var require_stream_readable = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
       var er;
       if (!skipChunkCheck) er = chunkInvalid(state, chunk);
       if (er) {
-        stream.emit("error", er);
+        stream.emit('error', er);
       } else if (state.objectMode || chunk && chunk.length > 0) {
-        if (typeof chunk !== "string" && !state.objectMode && Object.getPrototypeOf(chunk) !== Buffer2.prototype) {
+        if (typeof chunk !== 'string' && !state.objectMode && Object.getPrototypeOf(chunk) !== Buffer2.prototype) {
           chunk = _uint8ArrayToBuffer(chunk);
         }
         if (addToFront) {
-          if (state.endEmitted) stream.emit("error", new Error("stream.unshift() after end event"));
+          if (state.endEmitted) stream.emit('error', new Error("stream.unshift() after end event"));
           else addChunk(stream, state, chunk, true);
         } else if (state.ended) {
-          stream.emit("error", new Error("stream.push() after EOF"));
+          stream.emit('error', new Error("stream.push() after EOF"));
         } else {
           state.reading = false;
           if (state.decoder && !encoding) {
@@ -4555,7 +4555,7 @@ var require_stream_readable = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
   }
   function addChunk(stream, state, chunk, addToFront) {
     if (state.flowing && state.length === 0 && !state.sync) {
-      stream.emit("data", chunk);
+      stream.emit('data', chunk);
       stream.read(0);
     } else {
       state.length += state.objectMode ? 1 : chunk.length;
@@ -4567,7 +4567,7 @@ var require_stream_readable = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
   }
   function chunkInvalid(state, chunk) {
     var er;
-    if (!_isUint8Array(chunk) && typeof chunk !== "string" && chunk !== void 0 && !state.objectMode) {
+    if (!_isUint8Array(chunk) && typeof chunk !== 'string' && chunk !== void 0 && !state.objectMode) {
       er = new TypeError("Invalid non-string/buffer chunk");
     }
     return er;
@@ -4616,7 +4616,7 @@ var require_stream_readable = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
   }
   Readable.prototype.read = function(n) {
     debug("read", n);
-    n = parseInt(n, 10);
+    n = parseInt(n, 0x0a);
     var state = this._readableState;
     var nOrig = n;
     if (n !== 0) state.emittedReadable = false;
@@ -4662,7 +4662,7 @@ var require_stream_readable = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
       if (!state.ended) state.needReadable = true;
       if (nOrig !== n && state.ended) endReadable(this);
     }
-    if (ret2 !== null) this.emit("data", ret2);
+    if (ret2 !== null) this.emit('data', ret2);
     return ret2;
   };
   function onEofChunk(stream, state) {
@@ -4709,7 +4709,7 @@ var require_stream_readable = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
     state.readingMore = false;
   }
   Readable.prototype._read = function(n) {
-    this.emit("error", new Error("_read() is not implemented"));
+    this.emit('error', new Error("_read() is not implemented"));
   };
   Readable.prototype.pipe = function(dest, pipeOpts) {
     var src = this;
@@ -4730,7 +4730,7 @@ var require_stream_readable = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
     var doEnd = (!pipeOpts || pipeOpts.end !== false) && dest !== process.stdout && dest !== process.stderr;
     var endFn = doEnd ? onend : unpipe;
     if (state.endEmitted) pna.nextTick(endFn);
-    else src.once("end", endFn);
+    else src.once('end', endFn);
     dest.on("unpipe", onunpipe);
     function onunpipe(readable, unpipeInfo) {
       debug("onunpipe");
@@ -4753,16 +4753,16 @@ var require_stream_readable = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
       dest.removeListener("close", onclose);
       dest.removeListener("finish", onfinish);
       dest.removeListener("drain", ondrain);
-      dest.removeListener("error", onerror);
+      dest.removeListener('error', onerror);
       dest.removeListener("unpipe", onunpipe);
-      src.removeListener("end", onend);
-      src.removeListener("end", unpipe);
-      src.removeListener("data", ondata);
+      src.removeListener('end', onend);
+      src.removeListener('end', unpipe);
+      src.removeListener('data', ondata);
       cleanedUp = true;
       if (state.awaitDrain && (!dest._writableState || dest._writableState.needDrain)) ondrain();
     }
     var increasedAwaitDrain = false;
-    src.on("data", ondata);
+    src.on('data', ondata);
     function ondata(chunk) {
       debug("ondata");
       increasedAwaitDrain = false;
@@ -4779,10 +4779,10 @@ var require_stream_readable = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
     function onerror(er) {
       debug("onerror", er);
       unpipe();
-      dest.removeListener("error", onerror);
-      if (EElistenerCount(dest, "error") === 0) dest.emit("error", er);
+      dest.removeListener('error', onerror);
+      if (EElistenerCount(dest, 'error') === 0) dest.emit('error', er);
     }
-    prependListener(dest, "error", onerror);
+    prependListener(dest, 'error', onerror);
     function onclose() {
       dest.removeListener("finish", onfinish);
       unpipe();
@@ -4810,7 +4810,7 @@ var require_stream_readable = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
       var state = src._readableState;
       debug("pipeOnDrain", state.awaitDrain);
       if (state.awaitDrain) state.awaitDrain--;
-      if (state.awaitDrain === 0 && EElistenerCount(src, "data")) {
+      if (state.awaitDrain === 0 && EElistenerCount(src, 'data')) {
         state.flowing = true;
         flow(src);
       }
@@ -4850,7 +4850,7 @@ var require_stream_readable = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
   };
   Readable.prototype.on = function(ev, fn) {
     var res = Stream.prototype.on.call(this, ev, fn);
-    if (ev === "data") {
+    if (ev === 'data') {
       if (this._readableState.flowing !== false) this.resume();
     } else if (ev === "readable") {
       var state = this._readableState;
@@ -4916,7 +4916,7 @@ var require_stream_readable = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
     var _this = this;
     var state = this._readableState;
     var paused = false;
-    stream.on("end", function() {
+    stream.on('end', function() {
       debug("wrapped end");
       if (state.decoder && !state.ended) {
         var chunk = state.decoder.end();
@@ -4924,7 +4924,7 @@ var require_stream_readable = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
       }
       _this.push(null);
     });
-    stream.on("data", function(chunk) {
+    stream.on('data', function(chunk) {
       debug("wrapped data");
       if (state.decoder) chunk = state.decoder.write(chunk);
       if (state.objectMode && (chunk === null || chunk === void 0)) return;
@@ -4965,7 +4965,7 @@ var require_stream_readable = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
     var ret2;
     if (state.objectMode) ret2 = state.buffer.shift();
     else if (!n || n >= state.length) {
-      if (state.decoder) ret2 = state.buffer.join("");
+      if (state.decoder) ret2 = state.buffer.join('');
       else if (state.buffer.length === 1) ret2 = state.buffer.head.data;
       else ret2 = state.buffer.concat(state.length);
       state.buffer.clear();
@@ -5052,7 +5052,7 @@ var require_stream_readable = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
     if (!state.endEmitted && state.length === 0) {
       state.endEmitted = true;
       stream.readable = false;
-      stream.emit("end");
+      stream.emit('end');
     }
   }
   function indexOf(xs, x) {
@@ -5074,7 +5074,7 @@ var require_stream_transform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
     ts.transforming = false;
     var cb = ts.writecb;
     if (!cb) {
-      return this.emit("error", new Error("write callback called multiple times"));
+      return this.emit('error', new Error("write callback called multiple times"));
     }
     ts.writechunk = null;
     ts.writecb = null;
@@ -5142,7 +5142,7 @@ var require_stream_transform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
     });
   };
   function done(stream, er, data) {
-    if (er) return stream.emit("error", er);
+    if (er) return stream.emit('error', er);
     if (data != null) stream.push(data);
     if (stream._writableState.length) throw new Error("Calling transform done when ws.length != 0");
     if (stream._transformState.transforming) throw new Error("Calling transform done when still transforming");
@@ -5228,7 +5228,7 @@ var require_base64 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
     var output = [];
     var chr1, chr2, chr3, enc1, enc2, enc3, enc4;
     var i = 0, len = input.length, remainingBytes = len;
-    var isArray = utils.getTypeOf(input) !== "string";
+    var isArray = utils.getTypeOf(input) !== 'string';
     while (i < input.length) {
       remainingBytes = len - i;
       if (!isArray) {
@@ -5246,7 +5246,7 @@ var require_base64 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
       enc4 = remainingBytes > 2 ? chr3 & 63 : 64;
       output.push(_keyStr.charAt(enc1) + _keyStr.charAt(enc2) + _keyStr.charAt(enc3) + _keyStr.charAt(enc4));
     }
-    return output.join("");
+    return output.join('');
   };
   exports2.decode = function(input) {
     var chr1, chr2, chr3;
@@ -5256,7 +5256,7 @@ var require_base64 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
     if (input.substr(0, dataUrlPrefix.length) === dataUrlPrefix) {
       throw new Error("Invalid base64 input, it looks like a data url.");
     }
-    input = input.replace(/[^A-Za-z0-9+/=]/g, "");
+    input = input.replace(/[^A-Za-z0-9+/=]/g, '');
     var totalLength = input.length * 3 / 4;
     if (input.charAt(input.length - 1) === _keyStr.charAt(64)) {
       totalLength--;
@@ -5298,7 +5298,7 @@ var require_nodejsUtils = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educatio
     if (Buffer.from && Buffer.from !== Uint8Array.from) {
       return Buffer.from(data, encoding);
     } else {
-      if (typeof data === "number") {
+      if (typeof data === 'number') {
         throw new Error('The "data" argument must not be a number');
       }
       return new Buffer(data, encoding);
@@ -5325,7 +5325,7 @@ var require_lib = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manage
     if (Mutation) {
       called = 0;
       observer = new Mutation(nextTick);
-      element = global.document.createTextNode("");
+      element = global.document.createTextNode('');
       observer.observe(element, { characterData: true });
       scheduleDrain = function() {
         element.data = called = ++called % 2;
@@ -5493,7 +5493,7 @@ var require_lib2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
   }
   handlers.resolve = function(self2, value) {
     var result = tryCatch2(getThen, value);
-    if (result.status === "error") {
+    if (result.status === 'error') {
       return handlers.reject(self2, result.value);
     }
     var thenable = result.value;
@@ -5557,7 +5557,7 @@ var require_lib2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
       thenable(onSuccess, onError);
     }
     var result = tryCatch2(tryToUnwrap);
-    if (result.status === "error") {
+    if (result.status === 'error') {
       onError(result.value);
     }
   }
@@ -5567,7 +5567,7 @@ var require_lib2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
       out.value = func(value);
       out.status = "success";
     } catch (e) {
-      out.status = "error";
+      out.status = 'error';
       out.value = e;
     }
     return out;
@@ -5674,7 +5674,7 @@ var require_setImmediate = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educati
     var registerImmediate;
     function setImmediate2(callback) {
       if (typeof callback !== "function") {
-        callback = new Function("" + callback);
+        callback = new Function('' + callback);
       }
       var args = new Array(arguments.length - 1);
       for (var i = 0; i < args.length; i++) {
@@ -5739,7 +5739,7 @@ var require_setImmediate = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educati
         global2.onmessage = function() {
           postMessageIsAsynchronous = false;
         };
-        global2.postMessage("", "*");
+        global2.postMessage('', "*");
         global2.onmessage = oldOnMessage;
         return postMessageIsAsynchronous;
       }
@@ -5747,7 +5747,7 @@ var require_setImmediate = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educati
     function installPostMessageImplementation() {
       var messagePrefix = "setImmediate$" + Math.random() + "$";
       var onGlobalMessage = function(event) {
-        if (event.source === global2 && typeof event.data === "string" && event.data.indexOf(messagePrefix) === 0) {
+        if (event.source === global2 && typeof event.data === 'string' && event.data.indexOf(messagePrefix) === 0) {
           runIfPresent(+event.data.slice(messagePrefix.length));
         }
       };
@@ -5841,7 +5841,7 @@ var require_utils = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
   }
   function stringToArrayLike(str, array) {
     for (var i = 0; i < str.length; ++i) {
-      array[i] = str.charCodeAt(i) & 255;
+      array[i] = str.charCodeAt(i) & 0xff;
     }
     return array;
   }
@@ -5858,9 +5858,9 @@ var require_utils = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
       }
       k += chunk;
     }
-    return result.join("");
+    return result.join('');
   }, stringifyByChar: function(array) {
-    var resultStr = "";
+    var resultStr = '';
     for (var i = 0; i < array.length; i++) {
       resultStr += String.fromCharCode(array[i]);
     }
@@ -5904,23 +5904,23 @@ var require_utils = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
     return arrayTo;
   }
   var transform = {};
-  transform["string"] = { "string": identity, "array": function(input) {
+  transform['string'] = { 'string': identity, "array": function(input) {
     return stringToArrayLike(input, new Array(input.length));
   }, "arraybuffer": function(input) {
-    return transform["string"]["uint8array"](input).buffer;
+    return transform['string']["uint8array"](input).buffer;
   }, "uint8array": function(input) {
     return stringToArrayLike(input, new Uint8Array(input.length));
   }, "nodebuffer": function(input) {
     return stringToArrayLike(input, nodejsUtils.allocBuffer(input.length));
   } };
-  transform["array"] = { "string": arrayLikeToString, "array": identity, "arraybuffer": function(input) {
+  transform["array"] = { 'string': arrayLikeToString, "array": identity, "arraybuffer": function(input) {
     return new Uint8Array(input).buffer;
   }, "uint8array": function(input) {
     return new Uint8Array(input);
   }, "nodebuffer": function(input) {
     return nodejsUtils.newBufferFrom(input);
   } };
-  transform["arraybuffer"] = { "string": function(input) {
+  transform["arraybuffer"] = { 'string': function(input) {
     return arrayLikeToString(new Uint8Array(input));
   }, "array": function(input) {
     return arrayLikeToArrayLike(new Uint8Array(input), new Array(input.byteLength));
@@ -5929,14 +5929,14 @@ var require_utils = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
   }, "nodebuffer": function(input) {
     return nodejsUtils.newBufferFrom(new Uint8Array(input));
   } };
-  transform["uint8array"] = { "string": arrayLikeToString, "array": function(input) {
+  transform["uint8array"] = { 'string': arrayLikeToString, "array": function(input) {
     return arrayLikeToArrayLike(input, new Array(input.length));
   }, "arraybuffer": function(input) {
     return input.buffer;
   }, "uint8array": identity, "nodebuffer": function(input) {
     return nodejsUtils.newBufferFrom(input);
   } };
-  transform["nodebuffer"] = { "string": arrayLikeToString, "array": function(input) {
+  transform["nodebuffer"] = { 'string': arrayLikeToString, "array": function(input) {
     return arrayLikeToArrayLike(input, new Array(input.length));
   }, "arraybuffer": function(input) {
     return transform["nodebuffer"]["uint8array"](input).buffer;
@@ -5945,7 +5945,7 @@ var require_utils = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
   }, "nodebuffer": identity };
   exports2.transformTo = function(outputType, input) {
     if (!input) {
-      input = "";
+      input = '';
     }
     if (!outputType) {
       return input;
@@ -5960,7 +5960,7 @@ var require_utils = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
     var result = [];
     for (var index = 0; index < parts.length; index++) {
       var part = parts[index];
-      if (part === "." || part === "" && index !== 0 && index !== parts.length - 1) {
+      if (part === "." || part === '' && index !== 0 && index !== parts.length - 1) {
         continue;
       } else if (part === "..") {
         result.pop();
@@ -5971,8 +5971,8 @@ var require_utils = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
     return result.join("/");
   };
   exports2.getTypeOf = function(input) {
-    if (typeof input === "string") {
-      return "string";
+    if (typeof input === 'string') {
+      return 'string';
     }
     if (Object.prototype.toString.call(input) === "[object Array]") {
       return "array";
@@ -5996,10 +5996,10 @@ var require_utils = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
   exports2.MAX_VALUE_16BITS = 65535;
   exports2.MAX_VALUE_32BITS = -1;
   exports2.pretty = function(str) {
-    var res = "", code, i;
-    for (i = 0; i < (str || "").length; i++) {
+    var res = '', code, i;
+    for (i = 0; i < (str || '').length; i++) {
       code = str.charCodeAt(i);
-      res += "\\x" + (code < 16 ? "0" : "") + code.toString(16).toUpperCase();
+      res += "\\x" + (code < 16 ? "0" : '') + code.toString(16).toUpperCase();
     }
     return res;
   };
@@ -6050,7 +6050,7 @@ var require_utils = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
       }
       if (dataType === "arraybuffer") {
         data = exports2.transformTo("uint8array", data);
-      } else if (dataType === "string") {
+      } else if (dataType === 'string') {
         if (isBase64) {
           data = base64.decode(data);
         } else if (isBinary) {
@@ -6073,22 +6073,22 @@ var require_GenericWorker = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educat
     this.isPaused = true;
     this.isFinished = false;
     this.isLocked = false;
-    this._listeners = { "data": [], "end": [], "error": [] };
+    this._listeners = { 'data': [], 'end': [], 'error': [] };
     this.previous = null;
   }
   GenericWorker.prototype = { push: function(chunk) {
-    this.emit("data", chunk);
+    this.emit('data', chunk);
   }, end: function() {
     if (this.isFinished) {
       return false;
     }
     this.flush();
     try {
-      this.emit("end");
+      this.emit('end');
       this.cleanUp();
       this.isFinished = true;
     } catch (e) {
-      this.emit("error", e);
+      this.emit('error', e);
     }
     return true;
   }, error: function(e) {
@@ -6099,7 +6099,7 @@ var require_GenericWorker = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educat
       this.generatedError = e;
     } else {
       this.isFinished = true;
-      this.emit("error", e);
+      this.emit('error', e);
       if (this.previous) {
         this.previous.error(e);
       }
@@ -6128,13 +6128,13 @@ var require_GenericWorker = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educat
     this.mergeStreamInfo();
     this.previous = previous;
     var self2 = this;
-    previous.on("data", function(chunk) {
+    previous.on('data', function(chunk) {
       self2.processChunk(chunk);
     });
-    previous.on("end", function() {
+    previous.on('end', function() {
       self2.end();
     });
-    previous.on("error", function(e) {
+    previous.on('error', function(e) {
       self2.error(e);
     });
     return this;
@@ -6212,7 +6212,7 @@ var require_utf8 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
       if ((c & 64512) === 55296 && m_pos + 1 < str_len) {
         c2 = str.charCodeAt(m_pos + 1);
         if ((c2 & 64512) === 56320) {
-          c = 65536 + (c - 55296 << 10) + (c2 - 56320);
+          c = 65536 + (c - 55296 << 0x0a) + (c2 - 56320);
           m_pos++;
         }
       }
@@ -6228,7 +6228,7 @@ var require_utf8 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
       if ((c & 64512) === 55296 && m_pos + 1 < str_len) {
         c2 = str.charCodeAt(m_pos + 1);
         if ((c2 & 64512) === 56320) {
-          c = 65536 + (c - 55296 << 10) + (c2 - 56320);
+          c = 65536 + (c - 55296 << 0x0a) + (c2 - 56320);
           m_pos++;
         }
       }
@@ -6297,7 +6297,7 @@ var require_utf8 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
         utf16buf[out++] = c;
       } else {
         c -= 65536;
-        utf16buf[out++] = 55296 | c >> 10 & 1023;
+        utf16buf[out++] = 55296 | c >> 0x0a & 1023;
         utf16buf[out++] = 56320 | c & 1023;
       }
     }
@@ -6393,16 +6393,16 @@ var require_NodejsStreamOutputAdapter = __commonJS({ "C:/Users/bxw00/AppData/Loc
     Readable.call(this, options);
     this._helper = helper;
     var self2 = this;
-    helper.on("data", function(data, meta) {
+    helper.on('data', function(data, meta) {
       if (!self2.push(data)) {
         self2._helper.pause();
       }
       if (updateCb) {
         updateCb(meta);
       }
-    }).on("error", function(e) {
-      self2.emit("error", e);
-    }).on("end", function() {
+    }).on('error', function(e) {
+      self2.emit('error', e);
+    }).on('end', function() {
       self2.push(null);
     });
   }
@@ -6442,8 +6442,8 @@ var require_StreamHelper = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educati
       totalLength += dataArray[i].length;
     }
     switch (type) {
-      case "string":
-        return dataArray.join("");
+      case 'string':
+        return dataArray.join('');
       case "array":
         return Array.prototype.concat.apply([], dataArray);
       case "uint8array":
@@ -6463,15 +6463,15 @@ var require_StreamHelper = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educati
     return new external.Promise(function(resolve, reject) {
       var dataArray = [];
       var chunkType = helper._internalType, resultType = helper._outputType, mimeType = helper._mimeType;
-      helper.on("data", function(data, meta) {
+      helper.on('data', function(data, meta) {
         dataArray.push(data);
         if (updateCallback) {
           updateCallback(meta);
         }
-      }).on("error", function(err) {
+      }).on('error', function(err) {
         dataArray = [];
         reject(err);
-      }).on("end", function() {
+      }).on('end', function() {
         try {
           var result = transformZipOutput(resultType, concat(chunkType, dataArray), mimeType);
           resolve(result);
@@ -6490,7 +6490,7 @@ var require_StreamHelper = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educati
         internalType = "uint8array";
         break;
       case "base64":
-        internalType = "string";
+        internalType = 'string';
         break;
     }
     try {
@@ -6501,7 +6501,7 @@ var require_StreamHelper = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educati
       this._worker = worker.pipe(new ConvertWorker(internalType));
       worker.lock();
     } catch (e) {
-      this._worker = new GenericWorker("error");
+      this._worker = new GenericWorker('error');
       this._worker.error(e);
     }
   }
@@ -6509,7 +6509,7 @@ var require_StreamHelper = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educati
     return accumulate(this, updateCb);
   }, on: function(evt, fn) {
     var self2 = this;
-    if (evt === "data") {
+    if (evt === 'data') {
       this._worker.on(evt, function(chunk) {
         fn.call(self2, chunk.data, chunk.meta);
       });
@@ -6559,7 +6559,7 @@ var require_DataWorker = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
     this.index = 0;
     this.max = 0;
     this.data = null;
-    this.type = "";
+    this.type = '';
     this._tickScheduled = false;
     dataP.then(function(data) {
       self2.dataIsReady = true;
@@ -6609,7 +6609,7 @@ var require_DataWorker = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
       return this.end();
     } else {
       switch (this.type) {
-        case "string":
+        case 'string':
           data = this.data.substring(this.index, nextIndex);
           break;
         case "uint8array":
@@ -6645,7 +6645,7 @@ var require_crc32 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
     var t = crcTable, end = pos + len;
     crc = crc ^ -1;
     for (var i = pos; i < end; i++) {
-      crc = crc >>> 8 ^ t[(crc ^ buf[i]) & 255];
+      crc = crc >>> 8 ^ t[(crc ^ buf[i]) & 0xff];
     }
     return crc ^ -1;
   }
@@ -6653,7 +6653,7 @@ var require_crc32 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
     var t = crcTable, end = pos + len;
     crc = crc ^ -1;
     for (var i = pos; i < end; i++) {
-      crc = crc >>> 8 ^ t[(crc ^ str.charCodeAt(i)) & 255];
+      crc = crc >>> 8 ^ t[(crc ^ str.charCodeAt(i)) & 0xff];
     }
     return crc ^ -1;
   }
@@ -6661,7 +6661,7 @@ var require_crc32 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
     if (typeof input === "undefined" || !input.length) {
       return 0;
     }
-    var isArray = utils.getTypeOf(input) !== "string";
+    var isArray = utils.getTypeOf(input) !== 'string';
     if (isArray) {
       return crc32(crc | 0, input, input.length, 0);
     } else {
@@ -6720,7 +6720,7 @@ var require_compressedObject = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
   CompressedObject.prototype = { getContentWorker: function() {
     var worker = new DataWorker(external.Promise.resolve(this.compressedContent)).pipe(this.compression.uncompressWorker()).pipe(new DataLengthProbe("data_length"));
     var that = this;
-    worker.on("end", function() {
+    worker.on('end', function() {
       if (this.streamInfo["data_length"] !== that.uncompressedSize) {
         throw new Error("Bug : uncompressed data size mismatch");
       }
@@ -6753,15 +6753,15 @@ var require_zipObject = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
     this.options = { compression: options.compression, compressionOptions: options.compressionOptions };
   };
   ZipObject.prototype = { internalStream: function(type) {
-    var result = null, outputType = "string";
+    var result = null, outputType = 'string';
     try {
       if (!type) {
         throw new Error("No output type specified.");
       }
       outputType = type.toLowerCase();
-      var askUnicodeString = outputType === "string" || outputType === "text";
+      var askUnicodeString = outputType === 'string' || outputType === "text";
       if (outputType === "binarystring" || outputType === "text") {
-        outputType = "string";
+        outputType = 'string';
       }
       result = this._decompressWorker();
       var isUnicodeString = !this._dataBinary;
@@ -6772,10 +6772,10 @@ var require_zipObject = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
         result = result.pipe(new utf8.Utf8DecodeWorker());
       }
     } catch (e) {
-      result = new GenericWorker("error");
+      result = new GenericWorker('error');
       result.error(e);
     }
-    return new StreamHelper(result, outputType, "");
+    return new StreamHelper(result, outputType, '');
   }, async: function(type, onUpdate) {
     return this.internalStream(type).accumulate(onUpdate);
   }, nodeStream: function(type, onUpdate) {
@@ -6920,9 +6920,9 @@ var require_trees = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
   var REPZ_3_10 = 17;
   var REPZ_11_138 = 18;
   var extra_lbits = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
-  var extra_dbits = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
+  var extra_dbits = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 0x0a, 0x0a, 11, 11, 12, 12, 0x0d, 0x0d];
   var extra_blbits = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 3, 7];
-  var bl_order = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+  var bl_order = [16, 17, 18, 0, 8, 7, 9, 6, 0x0a, 5, 11, 4, 12, 3, 0x0d, 2, 14, 1, 15];
   var DIST_CODE_LEN = 512;
   var static_ltree = new Array((L_CODES + 2) * 2);
   zero(static_ltree);
@@ -6956,8 +6956,8 @@ var require_trees = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
     return dist < 256 ? _dist_code[dist] : _dist_code[256 + (dist >>> 7)];
   }
   function put_short(s, w) {
-    s.pending_buf[s.pending++] = w & 255;
-    s.pending_buf[s.pending++] = w >>> 8 & 255;
+    s.pending_buf[s.pending++] = w & 0xff;
+    s.pending_buf[s.pending++] = w >>> 8 & 0xff;
   }
   function send_bits(s, value, length) {
     if (s.bi_valid > Buf_size - length) {
@@ -6988,7 +6988,7 @@ var require_trees = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
       s.bi_buf = 0;
       s.bi_valid = 0;
     } else if (s.bi_valid >= 8) {
-      s.pending_buf[s.pending++] = s.bi_buf & 255;
+      s.pending_buf[s.pending++] = s.bi_buf & 0xff;
       s.bi_buf >>= 8;
       s.bi_valid -= 8;
     }
@@ -7115,7 +7115,7 @@ var require_trees = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
       n++;
       bl_count[8]++;
     }
-    while (n <= 255) {
+    while (n <= 0xff) {
       static_ltree[n * 2 + 1] = 9;
       n++;
       bl_count[9]++;
@@ -7301,7 +7301,7 @@ var require_trees = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
           s.bl_tree[curlen * 2]++;
         }
         s.bl_tree[REP_3_6 * 2]++;
-      } else if (count <= 10) {
+      } else if (count <= 0x0a) {
         s.bl_tree[REPZ_3_10 * 2]++;
       } else {
         s.bl_tree[REPZ_11_138 * 2]++;
@@ -7348,7 +7348,7 @@ var require_trees = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
         }
         send_code(s, REP_3_6, s.bl_tree);
         send_bits(s, count - 3, 2);
-      } else if (count <= 10) {
+      } else if (count <= 0x0a) {
         send_code(s, REPZ_3_10, s.bl_tree);
         send_bits(s, count - 3, 3);
       } else {
@@ -7401,7 +7401,7 @@ var require_trees = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
         return Z_BINARY;
       }
     }
-    if (s.dyn_ltree[9 * 2] !== 0 || s.dyn_ltree[10 * 2] !== 0 || s.dyn_ltree[13 * 2] !== 0) {
+    if (s.dyn_ltree[9 * 2] !== 0 || s.dyn_ltree[0x0a * 2] !== 0 || s.dyn_ltree[0x0d * 2] !== 0) {
       return Z_TEXT;
     }
     for (n = 32; n < LITERALS; n++) {
@@ -7467,9 +7467,9 @@ var require_trees = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
     }
   }
   function _tr_tally(s, dist, lc) {
-    s.pending_buf[s.d_buf + s.last_lit * 2] = dist >>> 8 & 255;
-    s.pending_buf[s.d_buf + s.last_lit * 2 + 1] = dist & 255;
-    s.pending_buf[s.l_buf + s.last_lit] = lc & 255;
+    s.pending_buf[s.d_buf + s.last_lit * 2] = dist >>> 8 & 0xff;
+    s.pending_buf[s.d_buf + s.last_lit * 2 + 1] = dist & 0xff;
+    s.pending_buf[s.l_buf + s.last_lit] = lc & 0xff;
     s.last_lit++;
     if (dist === 0) {
       s.dyn_ltree[lc * 2]++;
@@ -7523,7 +7523,7 @@ var require_crc322 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
     var t = crcTable, end = pos + len;
     crc ^= -1;
     for (var i = pos; i < end; i++) {
-      crc = crc >>> 8 ^ t[(crc ^ buf[i]) & 255];
+      crc = crc >>> 8 ^ t[(crc ^ buf[i]) & 0xff];
     }
     return crc ^ -1;
   }
@@ -7531,7 +7531,7 @@ var require_crc322 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
 } });
 var require_messages = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager/pnpm-vstore/edu-launcher-app-0.21.2-low-risk/pako@1.0.11/node_modules/pako/lib/zlib/messages.js"(exports2, module2) {
   "use strict";
-  module2.exports = { 2: "need dictionary", 1: "stream end", 0: "", "-1": "file error", "-2": "stream error", "-3": "data error", "-4": "insufficient memory", "-5": "buffer error", "-6": "incompatible version" };
+  module2.exports = { 2: "need dictionary", 1: "stream end", 0: '', "-1": "file error", "-2": "stream error", "-3": "data error", "-4": "insufficient memory", "-5": "buffer error", "-6": "incompatible version" };
 } });
 var require_deflate = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager/pnpm-vstore/edu-launcher-app-0.21.2-low-risk/pako@1.0.11/node_modules/pako/lib/zlib/deflate.js"(exports2) {
   "use strict";
@@ -7625,8 +7625,8 @@ var require_deflate = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
     s.pending_buf[s.pending++] = b;
   }
   function putShortMSB(s, b) {
-    s.pending_buf[s.pending++] = b >>> 8 & 255;
-    s.pending_buf[s.pending++] = b & 255;
+    s.pending_buf[s.pending++] = b >>> 8 & 0xff;
+    s.pending_buf[s.pending++] = b & 0xff;
   }
   function read_buf(strm, buf, start, size) {
     var len = strm.avail_in;
@@ -8247,15 +8247,15 @@ var require_deflate = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
           s.status = BUSY_STATE;
         } else {
           put_byte(s, (s.gzhead.text ? 1 : 0) + (s.gzhead.hcrc ? 2 : 0) + (!s.gzhead.extra ? 0 : 4) + (!s.gzhead.name ? 0 : 8) + (!s.gzhead.comment ? 0 : 16));
-          put_byte(s, s.gzhead.time & 255);
-          put_byte(s, s.gzhead.time >> 8 & 255);
-          put_byte(s, s.gzhead.time >> 16 & 255);
-          put_byte(s, s.gzhead.time >> 24 & 255);
+          put_byte(s, s.gzhead.time & 0xff);
+          put_byte(s, s.gzhead.time >> 8 & 0xff);
+          put_byte(s, s.gzhead.time >> 16 & 0xff);
+          put_byte(s, s.gzhead.time >> 24 & 0xff);
           put_byte(s, s.level === 9 ? 2 : s.strategy >= Z_HUFFMAN_ONLY || s.level < 2 ? 4 : 0);
-          put_byte(s, s.gzhead.os & 255);
+          put_byte(s, s.gzhead.os & 0xff);
           if (s.gzhead.extra && s.gzhead.extra.length) {
-            put_byte(s, s.gzhead.extra.length & 255);
-            put_byte(s, s.gzhead.extra.length >> 8 & 255);
+            put_byte(s, s.gzhead.extra.length & 0xff);
+            put_byte(s, s.gzhead.extra.length >> 8 & 0xff);
           }
           if (s.gzhead.hcrc) {
             strm.adler = crc32(strm.adler, s.pending_buf, s.pending, 0);
@@ -8303,7 +8303,7 @@ var require_deflate = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
               break;
             }
           }
-          put_byte(s, s.gzhead.extra[s.gzindex] & 255);
+          put_byte(s, s.gzhead.extra[s.gzindex] & 0xff);
           s.gzindex++;
         }
         if (s.gzhead.hcrc && s.pending > beg) {
@@ -8333,7 +8333,7 @@ var require_deflate = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
             }
           }
           if (s.gzindex < s.gzhead.name.length) {
-            val = s.gzhead.name.charCodeAt(s.gzindex++) & 255;
+            val = s.gzhead.name.charCodeAt(s.gzindex++) & 0xff;
           } else {
             val = 0;
           }
@@ -8366,7 +8366,7 @@ var require_deflate = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
             }
           }
           if (s.gzindex < s.gzhead.comment.length) {
-            val = s.gzhead.comment.charCodeAt(s.gzindex++) & 255;
+            val = s.gzhead.comment.charCodeAt(s.gzindex++) & 0xff;
           } else {
             val = 0;
           }
@@ -8388,8 +8388,8 @@ var require_deflate = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
           flush_pending(strm);
         }
         if (s.pending + 2 <= s.pending_buf_size) {
-          put_byte(s, strm.adler & 255);
-          put_byte(s, strm.adler >> 8 & 255);
+          put_byte(s, strm.adler & 0xff);
+          put_byte(s, strm.adler >> 8 & 0xff);
           strm.adler = 0;
           s.status = BUSY_STATE;
         }
@@ -8448,14 +8448,14 @@ var require_deflate = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
       return Z_STREAM_END;
     }
     if (s.wrap === 2) {
-      put_byte(s, strm.adler & 255);
-      put_byte(s, strm.adler >> 8 & 255);
-      put_byte(s, strm.adler >> 16 & 255);
-      put_byte(s, strm.adler >> 24 & 255);
-      put_byte(s, strm.total_in & 255);
-      put_byte(s, strm.total_in >> 8 & 255);
-      put_byte(s, strm.total_in >> 16 & 255);
-      put_byte(s, strm.total_in >> 24 & 255);
+      put_byte(s, strm.adler & 0xff);
+      put_byte(s, strm.adler >> 8 & 0xff);
+      put_byte(s, strm.adler >> 16 & 0xff);
+      put_byte(s, strm.adler >> 24 & 0xff);
+      put_byte(s, strm.total_in & 0xff);
+      put_byte(s, strm.total_in >> 8 & 0xff);
+      put_byte(s, strm.total_in >> 16 & 0xff);
+      put_byte(s, strm.total_in >> 24 & 0xff);
     } else {
       putShortMSB(s, strm.adler >>> 16);
       putShortMSB(s, strm.adler & 65535);
@@ -8581,7 +8581,7 @@ var require_strings = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
       if ((c & 64512) === 55296 && m_pos + 1 < str_len) {
         c2 = str.charCodeAt(m_pos + 1);
         if ((c2 & 64512) === 56320) {
-          c = 65536 + (c - 55296 << 10) + (c2 - 56320);
+          c = 65536 + (c - 55296 << 0x0a) + (c2 - 56320);
           m_pos++;
         }
       }
@@ -8593,7 +8593,7 @@ var require_strings = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
       if ((c & 64512) === 55296 && m_pos + 1 < str_len) {
         c2 = str.charCodeAt(m_pos + 1);
         if ((c2 & 64512) === 56320) {
-          c = 65536 + (c - 55296 << 10) + (c2 - 56320);
+          c = 65536 + (c - 55296 << 0x0a) + (c2 - 56320);
           m_pos++;
         }
       }
@@ -8621,7 +8621,7 @@ var require_strings = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
         return String.fromCharCode.apply(null, utils.shrinkBuf(buf, len));
       }
     }
-    var result = "";
+    var result = '';
     for (var i = 0; i < len; i++) {
       result += String.fromCharCode(buf[i]);
     }
@@ -8666,7 +8666,7 @@ var require_strings = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
         utf16buf[out++] = c;
       } else {
         c -= 65536;
-        utf16buf[out++] = 55296 | c >> 10 & 1023;
+        utf16buf[out++] = 55296 | c >> 0x0a & 1023;
         utf16buf[out++] = 56320 | c & 1023;
       }
     }
@@ -8702,7 +8702,7 @@ var require_zstream = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
     this.next_out = 0;
     this.avail_out = 0;
     this.total_out = 0;
-    this.msg = "";
+    this.msg = '';
     this.state = null;
     this.data_type = 2;
     this.adler = 0;
@@ -8727,7 +8727,7 @@ var require_deflate2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
   var Z_DEFLATED = 8;
   function Deflate(options) {
     if (!(this instanceof Deflate)) return new Deflate(options);
-    this.options = utils.assign({ level: Z_DEFAULT_COMPRESSION, method: Z_DEFLATED, chunkSize: 16384, windowBits: 15, memLevel: 8, strategy: Z_DEFAULT_STRATEGY, to: "" }, options || {});
+    this.options = utils.assign({ level: Z_DEFAULT_COMPRESSION, method: Z_DEFLATED, chunkSize: 16384, windowBits: 15, memLevel: 8, strategy: Z_DEFAULT_STRATEGY, to: '' }, options || {});
     var opt = this.options;
     if (opt.raw && opt.windowBits > 0) {
       opt.windowBits = -opt.windowBits;
@@ -8735,7 +8735,7 @@ var require_deflate2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
       opt.windowBits += 16;
     }
     this.err = 0;
-    this.msg = "";
+    this.msg = '';
     this.ended = false;
     this.chunks = [];
     this.strm = new ZStream();
@@ -8749,7 +8749,7 @@ var require_deflate2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
     }
     if (opt.dictionary) {
       var dict;
-      if (typeof opt.dictionary === "string") {
+      if (typeof opt.dictionary === 'string') {
         dict = strings.string2buf(opt.dictionary);
       } else if (toString.call(opt.dictionary) === "[object ArrayBuffer]") {
         dict = new Uint8Array(opt.dictionary);
@@ -8771,7 +8771,7 @@ var require_deflate2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
       return false;
     }
     _mode = mode === ~~mode ? mode : mode === true ? Z_FINISH : Z_NO_FLUSH;
-    if (typeof data === "string") {
+    if (typeof data === 'string') {
       strm.input = strings.string2buf(data);
     } else if (toString.call(data) === "[object ArrayBuffer]") {
       strm.input = new Uint8Array(data);
@@ -8793,7 +8793,7 @@ var require_deflate2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
         return false;
       }
       if (strm.avail_out === 0 || strm.avail_in === 0 && (_mode === Z_FINISH || _mode === Z_SYNC_FLUSH)) {
-        if (this.options.to === "string") {
+        if (this.options.to === 'string') {
           this.onData(strings.buf2binstring(utils.shrinkBuf(strm.output, strm.next_out)));
         } else {
           this.onData(utils.shrinkBuf(strm.output, strm.next_out));
@@ -8818,8 +8818,8 @@ var require_deflate2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
   };
   Deflate.prototype.onEnd = function(status) {
     if (status === Z_OK) {
-      if (this.options.to === "string") {
-        this.result = this.chunks.join("");
+      if (this.options.to === 'string') {
+        this.result = this.chunks.join('');
       } else {
         this.result = utils.flattenChunks(this.chunks);
       }
@@ -8911,7 +8911,7 @@ var require_inffast = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
         op = here >>> 24;
         hold >>>= op;
         bits -= op;
-        op = here >>> 16 & 255;
+        op = here >>> 16 & 0xff;
         if (op === 0) {
           output[_out++] = here & 65535;
         } else if (op & 16) {
@@ -8937,7 +8937,7 @@ var require_inffast = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
             op = here >>> 24;
             hold >>>= op;
             bits -= op;
-            op = here >>> 16 & 255;
+            op = here >>> 16 & 0xff;
             if (op & 16) {
               dist = here & 65535;
               op &= 15;
@@ -9082,10 +9082,10 @@ var require_inftrees = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
   var CODES = 0;
   var LENS = 1;
   var DISTS = 2;
-  var lbase = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258, 0, 0];
-  var lext = [16, 16, 16, 16, 16, 16, 16, 16, 17, 17, 17, 17, 18, 18, 18, 18, 19, 19, 19, 19, 20, 20, 20, 20, 21, 21, 21, 21, 16, 72, 78];
-  var dbase = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577, 0, 0];
-  var dext = [16, 16, 16, 16, 17, 17, 18, 18, 19, 19, 20, 20, 21, 21, 22, 22, 23, 23, 24, 24, 25, 25, 26, 26, 27, 27, 28, 28, 29, 29, 64, 64];
+  var lbase = [3, 4, 5, 6, 7, 8, 9, 0x0a, 11, 0x0d, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258, 0, 0];
+  var lext = [16, 16, 16, 16, 16, 16, 16, 16, 17, 17, 17, 17, 18, 18, 18, 18, 19, 19, 19, 19, 20, 20, 20, 20, 21, 21, 21, 21, 16, 72, 0x4e];
+  var dbase = [1, 2, 3, 4, 5, 7, 9, 0x0d, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577, 0, 0];
+  var dext = [16, 16, 16, 16, 17, 17, 18, 18, 19, 19, 20, 20, 21, 21, 22, 22, 23, 23, 24, 24, 25, 25, 0x1a, 0x1a, 27, 27, 28, 28, 29, 29, 64, 64];
   module2.exports = function inflate_table(type, lens, lens_index, codes, table, table_index, work, opts) {
     var bits = opts.bits;
     var len = 0;
@@ -9281,10 +9281,10 @@ var require_inflate = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
   var NAME = 7;
   var COMMENT = 8;
   var HCRC = 9;
-  var DICTID = 10;
+  var DICTID = 0x0a;
   var DICT = 11;
   var TYPE = 12;
-  var TYPEDO = 13;
+  var TYPEDO = 0x0d;
   var STORED = 14;
   var COPY_ = 15;
   var COPY = 16;
@@ -9297,7 +9297,7 @@ var require_inflate = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
   var DIST = 23;
   var DISTEXT = 24;
   var MATCH = 25;
-  var LIT = 26;
+  var LIT = 0x1a;
   var CHECK = 27;
   var LENGTH = 28;
   var DONE = 29;
@@ -9309,7 +9309,7 @@ var require_inflate = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
   var MAX_WBITS = 15;
   var DEF_WBITS = MAX_WBITS;
   function zswap32(q) {
-    return (q >>> 24 & 255) + (q >>> 8 & 65280) + ((q & 65280) << 8) + ((q & 255) << 24);
+    return (q >>> 24 & 0xff) + (q >>> 8 & 65280) + ((q & 65280) << 8) + ((q & 0xff) << 24);
   }
   function InflateState() {
     this.mode = 0;
@@ -9355,7 +9355,7 @@ var require_inflate = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
     }
     state = strm.state;
     strm.total_in = strm.total_out = state.total = 0;
-    strm.msg = "";
+    strm.msg = '';
     if (state.wrap) {
       strm.adler = state.wrap & 1;
     }
@@ -9517,7 +9517,7 @@ var require_inflate = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
     var hbuf = new utils.Buf8(4);
     var opts;
     var n;
-    var order = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+    var order = [16, 17, 18, 0, 8, 7, 9, 6, 0x0a, 5, 11, 4, 12, 3, 0x0d, 2, 14, 1, 15];
     if (!strm || !strm.state || !strm.output || !strm.input && strm.avail_in !== 0) {
       return Z_STREAM_ERROR;
     }
@@ -9553,8 +9553,8 @@ var require_inflate = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
           }
           if (state.wrap & 2 && hold === 35615) {
             state.check = 0;
-            hbuf[0] = hold & 255;
-            hbuf[1] = hold >>> 8 & 255;
+            hbuf[0] = hold & 0xff;
+            hbuf[1] = hold >>> 8 & 0xff;
             state.check = crc32(state.check, hbuf, 2, 0);
             hold = 0;
             bits = 0;
@@ -9565,7 +9565,7 @@ var require_inflate = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
           if (state.head) {
             state.head.done = false;
           }
-          if (!(state.wrap & 1) || (((hold & 255) << 8) + (hold >> 8)) % 31) {
+          if (!(state.wrap & 1) || (((hold & 0xff) << 8) + (hold >> 8)) % 31) {
             strm.msg = "incorrect header check";
             state.mode = BAD;
             break;
@@ -9601,7 +9601,7 @@ var require_inflate = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
             bits += 8;
           }
           state.flags = hold;
-          if ((state.flags & 255) !== Z_DEFLATED) {
+          if ((state.flags & 0xff) !== Z_DEFLATED) {
             strm.msg = "unknown compression method";
             state.mode = BAD;
             break;
@@ -9615,8 +9615,8 @@ var require_inflate = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
             state.head.text = hold >> 8 & 1;
           }
           if (state.flags & 512) {
-            hbuf[0] = hold & 255;
-            hbuf[1] = hold >>> 8 & 255;
+            hbuf[0] = hold & 0xff;
+            hbuf[1] = hold >>> 8 & 0xff;
             state.check = crc32(state.check, hbuf, 2, 0);
           }
           hold = 0;
@@ -9635,10 +9635,10 @@ var require_inflate = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
             state.head.time = hold;
           }
           if (state.flags & 512) {
-            hbuf[0] = hold & 255;
-            hbuf[1] = hold >>> 8 & 255;
-            hbuf[2] = hold >>> 16 & 255;
-            hbuf[3] = hold >>> 24 & 255;
+            hbuf[0] = hold & 0xff;
+            hbuf[1] = hold >>> 8 & 0xff;
+            hbuf[2] = hold >>> 16 & 0xff;
+            hbuf[3] = hold >>> 24 & 0xff;
             state.check = crc32(state.check, hbuf, 4, 0);
           }
           hold = 0;
@@ -9654,12 +9654,12 @@ var require_inflate = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
             bits += 8;
           }
           if (state.head) {
-            state.head.xflags = hold & 255;
+            state.head.xflags = hold & 0xff;
             state.head.os = hold >> 8;
           }
           if (state.flags & 512) {
-            hbuf[0] = hold & 255;
-            hbuf[1] = hold >>> 8 & 255;
+            hbuf[0] = hold & 0xff;
+            hbuf[1] = hold >>> 8 & 0xff;
             state.check = crc32(state.check, hbuf, 2, 0);
           }
           hold = 0;
@@ -9680,8 +9680,8 @@ var require_inflate = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
               state.head.extra_len = hold;
             }
             if (state.flags & 512) {
-              hbuf[0] = hold & 255;
-              hbuf[1] = hold >>> 8 & 255;
+              hbuf[0] = hold & 0xff;
+              hbuf[1] = hold >>> 8 & 0xff;
               state.check = crc32(state.check, hbuf, 2, 0);
             }
             hold = 0;
@@ -9967,7 +9967,7 @@ var require_inflate = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
             for (; ; ) {
               here = state.lencode[hold & (1 << state.lenbits) - 1];
               here_bits = here >>> 24;
-              here_op = here >>> 16 & 255;
+              here_op = here >>> 16 & 0xff;
               here_val = here & 65535;
               if (here_bits <= bits) {
                 break;
@@ -10107,7 +10107,7 @@ var require_inflate = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
           for (; ; ) {
             here = state.lencode[hold & (1 << state.lenbits) - 1];
             here_bits = here >>> 24;
-            here_op = here >>> 16 & 255;
+            here_op = here >>> 16 & 0xff;
             here_val = here & 65535;
             if (here_bits <= bits) {
               break;
@@ -10126,7 +10126,7 @@ var require_inflate = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
             for (; ; ) {
               here = state.lencode[last_val + ((hold & (1 << last_bits + last_op) - 1) >> last_bits)];
               here_bits = here >>> 24;
-              here_op = here >>> 16 & 255;
+              here_op = here >>> 16 & 0xff;
               here_val = here & 65535;
               if (last_bits + here_bits <= bits) {
                 break;
@@ -10184,7 +10184,7 @@ var require_inflate = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
           for (; ; ) {
             here = state.distcode[hold & (1 << state.distbits) - 1];
             here_bits = here >>> 24;
-            here_op = here >>> 16 & 255;
+            here_op = here >>> 16 & 0xff;
             here_val = here & 65535;
             if (here_bits <= bits) {
               break;
@@ -10203,7 +10203,7 @@ var require_inflate = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
             for (; ; ) {
               here = state.distcode[last_val + ((hold & (1 << last_bits + last_op) - 1) >> last_bits)];
               here_bits = here >>> 24;
-              here_op = here >>> 16 & 255;
+              here_op = here >>> 16 & 0xff;
               here_val = here & 65535;
               if (last_bits + here_bits <= bits) {
                 break;
@@ -10460,8 +10460,8 @@ var require_gzheader = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
     this.os = 0;
     this.extra = null;
     this.extra_len = 0;
-    this.name = "";
-    this.comment = "";
+    this.name = '';
+    this.comment = '';
     this.hcrc = 0;
     this.done = false;
   }
@@ -10479,7 +10479,7 @@ var require_inflate2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
   var toString = Object.prototype.toString;
   function Inflate(options) {
     if (!(this instanceof Inflate)) return new Inflate(options);
-    this.options = utils.assign({ chunkSize: 16384, windowBits: 0, to: "" }, options || {});
+    this.options = utils.assign({ chunkSize: 16384, windowBits: 0, to: '' }, options || {});
     var opt = this.options;
     if (opt.raw && opt.windowBits >= 0 && opt.windowBits < 16) {
       opt.windowBits = -opt.windowBits;
@@ -10496,7 +10496,7 @@ var require_inflate2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
       }
     }
     this.err = 0;
-    this.msg = "";
+    this.msg = '';
     this.ended = false;
     this.chunks = [];
     this.strm = new ZStream();
@@ -10508,7 +10508,7 @@ var require_inflate2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
     this.header = new GZheader();
     zlib_inflate.inflateGetHeader(this.strm, this.header);
     if (opt.dictionary) {
-      if (typeof opt.dictionary === "string") {
+      if (typeof opt.dictionary === 'string') {
         opt.dictionary = strings.string2buf(opt.dictionary);
       } else if (toString.call(opt.dictionary) === "[object ArrayBuffer]") {
         opt.dictionary = new Uint8Array(opt.dictionary);
@@ -10532,7 +10532,7 @@ var require_inflate2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
       return false;
     }
     _mode = mode === ~~mode ? mode : mode === true ? c.Z_FINISH : c.Z_NO_FLUSH;
-    if (typeof data === "string") {
+    if (typeof data === 'string') {
       strm.input = strings.binstring2buf(data);
     } else if (toString.call(data) === "[object ArrayBuffer]") {
       strm.input = new Uint8Array(data);
@@ -10562,7 +10562,7 @@ var require_inflate2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
       }
       if (strm.next_out) {
         if (strm.avail_out === 0 || status === c.Z_STREAM_END || strm.avail_in === 0 && (_mode === c.Z_FINISH || _mode === c.Z_SYNC_FLUSH)) {
-          if (this.options.to === "string") {
+          if (this.options.to === 'string') {
             next_out_utf8 = strings.utf8border(strm.output, strm.next_out);
             tail = strm.next_out - next_out_utf8;
             utf8str = strings.buf2string(strm.output, next_out_utf8);
@@ -10602,8 +10602,8 @@ var require_inflate2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
   };
   Inflate.prototype.onEnd = function(status) {
     if (status === c.Z_OK) {
-      if (this.options.to === "string") {
-        this.result = this.chunks.join("");
+      if (this.options.to === 'string') {
+        this.result = this.chunks.join('');
       } else {
         this.result = utils.flattenChunks(this.chunks);
       }
@@ -10715,9 +10715,9 @@ var require_ZipFileWorker = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educat
   var crc32 = require_crc32();
   var signature = require_signature();
   var decToHex = function(dec, bytes) {
-    var hex = "", i;
+    var hex = '', i;
     for (i = 0; i < bytes; i++) {
-      hex += String.fromCharCode(dec & 255);
+      hex += String.fromCharCode(dec & 0xff);
       dec = dec >>> 8;
     }
     return hex;
@@ -10733,7 +10733,7 @@ var require_ZipFileWorker = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educat
     return (dosPermissions || 0) & 63;
   };
   var generateZipParts = function(streamInfo, streamedContent, streamingEnded, offset, platform, encodeFileName) {
-    var file = streamInfo["file"], compression = streamInfo["compression"], useCustomEncoding = encodeFileName !== utf8.utf8encode, encodedFileName = utils.transformTo("string", encodeFileName(file.name)), utfEncodedFileName = utils.transformTo("string", utf8.utf8encode(file.name)), comment = file.comment, encodedComment = utils.transformTo("string", encodeFileName(comment)), utfEncodedComment = utils.transformTo("string", utf8.utf8encode(comment)), useUTF8ForFileName = utfEncodedFileName.length !== file.name.length, useUTF8ForComment = utfEncodedComment.length !== comment.length, dosTime, dosDate, extraFields = "", unicodePathExtraField = "", unicodeCommentExtraField = "", dir = file.dir, date = file.date;
+    var file = streamInfo["file"], compression = streamInfo["compression"], useCustomEncoding = encodeFileName !== utf8.utf8encode, encodedFileName = utils.transformTo('string', encodeFileName(file.name)), utfEncodedFileName = utils.transformTo('string', utf8.utf8encode(file.name)), comment = file.comment, encodedComment = utils.transformTo('string', encodeFileName(comment)), utfEncodedComment = utils.transformTo('string', utf8.utf8encode(comment)), useUTF8ForFileName = utfEncodedFileName.length !== file.name.length, useUTF8ForComment = utfEncodedComment.length !== comment.length, dosTime, dosDate, extraFields = '', unicodePathExtraField = '', unicodeCommentExtraField = '', dir = file.dir, date = file.date;
     var dataInfo = { crc32: 0, compressedSize: 0, uncompressedSize: 0 };
     if (!streamedContent || streamingEnded) {
       dataInfo.crc32 = streamInfo["crc32"];
@@ -10777,7 +10777,7 @@ var require_ZipFileWorker = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educat
       unicodeCommentExtraField = decToHex(1, 1) + decToHex(crc32(encodedComment), 4) + utfEncodedComment;
       extraFields += "uc" + decToHex(unicodeCommentExtraField.length, 2) + unicodeCommentExtraField;
     }
-    var header = "";
+    var header = '';
     header += "\n\0";
     header += decToHex(bitflag, 2);
     header += compression.magic;
@@ -10793,13 +10793,13 @@ var require_ZipFileWorker = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educat
     return { fileRecord, dirRecord };
   };
   var generateCentralDirectoryEnd = function(entriesCount, centralDirLength, localDirLength, comment, encodeFileName) {
-    var dirEnd = "";
-    var encodedComment = utils.transformTo("string", encodeFileName(comment));
+    var dirEnd = '';
+    var encodedComment = utils.transformTo('string', encodeFileName(comment));
     dirEnd = signature.CENTRAL_DIRECTORY_END + "\0\0\0\0" + decToHex(entriesCount, 2) + decToHex(entriesCount, 2) + decToHex(centralDirLength, 4) + decToHex(localDirLength, 4) + decToHex(encodedComment.length, 2) + encodedComment;
     return dirEnd;
   };
   var generateDataDescriptors = function(streamInfo) {
-    var descriptor = "";
+    var descriptor = '';
     descriptor = signature.DATA_DESCRIPTOR + decToHex(streamInfo["crc32"], 4) + decToHex(streamInfo["compressedSize"], 4) + decToHex(streamInfo["uncompressedSize"], 4);
     return descriptor;
   };
@@ -10877,10 +10877,10 @@ var require_ZipFileWorker = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educat
   ZipFileWorker.prototype.registerPrevious = function(previous) {
     this._sources.push(previous);
     var self2 = this;
-    previous.on("data", function(chunk) {
+    previous.on('data', function(chunk) {
       self2.processChunk(chunk);
     });
-    previous.on("end", function() {
+    previous.on('end', function() {
       self2.closedSource(self2.previous.streamInfo);
       if (self2._sources.length) {
         self2.prepareNextSource();
@@ -10888,7 +10888,7 @@ var require_ZipFileWorker = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educat
         self2.end();
       }
     });
-    previous.on("error", function(e) {
+    previous.on('error', function(e) {
       self2.error(e);
     });
     return this;
@@ -10949,7 +10949,7 @@ var require_generate = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
         var compression = getCompression(file.options.compression, options.compression);
         var compressionOptions = file.options.compressionOptions || options.compressionOptions || {};
         var dir = file.dir, date = file.date;
-        file._compressWorker(compression, compressionOptions).withStreamInfo("file", { name: relativePath, dir, date, comment: file.comment || "", unixPermissions: file.unixPermissions, dosPermissions: file.dosPermissions }).pipe(zipFileWorker);
+        file._compressWorker(compression, compressionOptions).withStreamInfo("file", { name: relativePath, dir, date, comment: file.comment || '', unixPermissions: file.unixPermissions, dosPermissions: file.dosPermissions }).pipe(zipFileWorker);
       });
       zipFileWorker.entriesCount = entriesCount;
     } catch (e) {
@@ -10972,15 +10972,15 @@ var require_NodejsStreamInputAdapter = __commonJS({ "C:/Users/bxw00/AppData/Loca
     var self2 = this;
     this._stream = stream;
     stream.pause();
-    stream.on("data", function(chunk) {
+    stream.on('data', function(chunk) {
       self2.push({ data: chunk, meta: { percent: 0 } });
-    }).on("error", function(e) {
+    }).on('error', function(e) {
       if (self2.isPaused) {
         this.generatedError = e;
       } else {
         self2.error(e);
       }
-    }).on("end", function() {
+    }).on('end', function() {
       if (self2.isPaused) {
         self2._upstreamEnded = true;
       } else {
@@ -11027,7 +11027,7 @@ var require_object = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
     if (o.compression !== null) {
       o.compression = o.compression.toUpperCase();
     }
-    if (typeof o.unixPermissions === "string") {
+    if (typeof o.unixPermissions === 'string') {
       o.unixPermissions = parseInt(o.unixPermissions, 8);
     }
     if (o.unixPermissions && o.unixPermissions & 16384) {
@@ -11042,7 +11042,7 @@ var require_object = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
     if (o.createFolders && (parent = parentFolder(name))) {
       folderAdd.call(this, parent, true);
     }
-    var isUnicodeString = dataType === "string" && o.binary === false && o.base64 === false;
+    var isUnicodeString = dataType === 'string' && o.binary === false && o.base64 === false;
     if (!originalOptions || typeof originalOptions.binary === "undefined") {
       o.binary = !isUnicodeString;
     }
@@ -11050,9 +11050,9 @@ var require_object = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
     if (isCompressedEmpty || o.dir || !data || data.length === 0) {
       o.base64 = false;
       o.binary = true;
-      data = "";
+      data = '';
       o.compression = "STORE";
-      dataType = "string";
+      dataType = 'string';
     }
     var zipObjectContent = null;
     if (data instanceof CompressedObject || data instanceof GenericWorker) {
@@ -11070,7 +11070,7 @@ var require_object = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
       path2 = path2.substring(0, path2.length - 1);
     }
     var lastSlash = path2.lastIndexOf("/");
-    return lastSlash > 0 ? path2.substring(0, lastSlash) : "";
+    return lastSlash > 0 ? path2.substring(0, lastSlash) : '';
   };
   var forceTrailingSlash = function(path2) {
     if (path2.slice(-1) !== "/") {
@@ -11167,11 +11167,11 @@ var require_object = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
   }, generateInternalStream: function(options) {
     var worker, opts = {};
     try {
-      opts = utils.extend(options || {}, { streamFiles: false, compression: "STORE", compressionOptions: null, type: "", platform: "DOS", comment: null, mimeType: "application/zip", encodeFileName: utf8.utf8encode });
+      opts = utils.extend(options || {}, { streamFiles: false, compression: "STORE", compressionOptions: null, type: '', platform: "DOS", comment: null, mimeType: "application/zip", encodeFileName: utf8.utf8encode });
       opts.type = opts.type.toLowerCase();
       opts.compression = opts.compression.toUpperCase();
       if (opts.type === "binarystring") {
-        opts.type = "string";
+        opts.type = 'string';
       }
       if (!opts.type) {
         throw new Error("No output type specified.");
@@ -11183,13 +11183,13 @@ var require_object = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
       if (opts.platform === "win32") {
         opts.platform = "DOS";
       }
-      var comment = opts.comment || this.comment || "";
+      var comment = opts.comment || this.comment || '';
       worker = generate.generateWorker(this, opts, comment);
     } catch (e) {
-      worker = new GenericWorker("error");
+      worker = new GenericWorker('error');
       worker.error(e);
     }
-    return new StreamHelper(worker, opts.type || "string", opts.mimeType);
+    return new StreamHelper(worker, opts.type || 'string', opts.mimeType);
   }, generateAsync: function(options, onUpdate) {
     return this.generateInternalStream(options).accumulate(onUpdate);
   }, generateNodeStream: function(options, onUpdate) {
@@ -11231,7 +11231,7 @@ var require_DataReader = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
     this.index += size;
     return result;
   }, readString: function(size) {
-    return utils.transformTo("string", this.readData(size));
+    return utils.transformTo('string', this.readData(size));
   }, readData: function() {
   }, lastIndexOfSignature: function() {
   }, readAndCheckSignature: function() {
@@ -11248,7 +11248,7 @@ var require_ArrayReader = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educatio
   function ArrayReader(data) {
     DataReader.call(this, data);
     for (var i = 0; i < this.data.length; i++) {
-      data[i] = data[i] & 255;
+      data[i] = data[i] & 0xff;
     }
   }
   utils.inherits(ArrayReader, DataReader);
@@ -11351,7 +11351,7 @@ var require_readerFor = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
   module2.exports = function(data) {
     var type = utils.getTypeOf(data);
     utils.checkSupport(type);
-    if (type === "string" && !support.uint8array) {
+    if (type === 'string' && !support.uint8array) {
       return new StringReader(data);
     }
     if (type === "nodebuffer") {
@@ -11405,7 +11405,7 @@ var require_zipEntry = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
     }
     compression = findCompression(this.compressionMethod);
     if (compression === null) {
-      throw new Error("Corrupted zip : compression " + utils.pretty(this.compressionMethod) + " unknown (inner file : " + utils.transformTo("string", this.fileName) + ")");
+      throw new Error("Corrupted zip : compression " + utils.pretty(this.compressionMethod) + " unknown (inner file : " + utils.transformTo('string', this.fileName) + ")");
     }
     this.decompressed = new CompressedObject(this.compressedSize, this.uncompressedSize, this.crc32, compression, reader.readData(this.compressedSize));
   }, readCentralPart: function(reader) {
@@ -11676,9 +11676,9 @@ var require_load = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
   function checkEntryCRC32(zipEntry) {
     return new external.Promise(function(resolve, reject) {
       var worker = zipEntry.decompressed.getContentWorker().pipe(new Crc32Probe());
-      worker.on("error", function(e) {
+      worker.on('error', function(e) {
         reject(e);
-      }).on("end", function() {
+      }).on('end', function() {
         if (worker.streamInfo.crc32 !== zipEntry.decompressed.crc32) {
           reject(new Error("Corrupted zip : CRC32 mismatch"));
         } else {
@@ -11736,7 +11736,7 @@ var require_lib3 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
     }
     this.files = /* @__PURE__ */ Object.create(null);
     this.comment = null;
-    this.root = "";
+    this.root = '';
     this.clone = function() {
       var newObj = new JSZip();
       for (var i in this) {
@@ -11814,7 +11814,7 @@ var require_buffer_list = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educatio
     return Constructor;
   }
   function _toPropertyKey(arg) {
-    var key = _toPrimitive(arg, "string");
+    var key = _toPrimitive(arg, 'string');
     return typeof key === "symbol" ? key : String(key);
   }
   function _toPrimitive(input, hint) {
@@ -11825,7 +11825,7 @@ var require_buffer_list = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educatio
       if (typeof res !== "object") return res;
       throw new TypeError("@@toPrimitive must return a primitive value.");
     }
-    return (hint === "string" ? String : Number)(input);
+    return (hint === 'string' ? String : Number)(input);
   }
   var _require = require("buffer");
   var Buffer2 = _require.Buffer;
@@ -11864,9 +11864,9 @@ var require_buffer_list = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educatio
       this.head = this.tail = null;
       this.length = 0;
     } }, { key: "join", value: function join(s) {
-      if (this.length === 0) return "";
+      if (this.length === 0) return '';
       var p = this.head;
-      var ret2 = "" + p.data;
+      var ret2 = '' + p.data;
       while (p = p.next) ret2 += s + p.data;
       return ret2;
     } }, { key: "concat", value: function concat(n) {
@@ -12022,13 +12022,13 @@ var require_destroy2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
     }
   }
   function emitErrorNT(self2, err) {
-    self2.emit("error", err);
+    self2.emit('error', err);
   }
   function errorOrDestroy(stream, err) {
     var rState = stream._readableState;
     var wState = stream._writableState;
     if (rState && rState.autoDestroy || wState && wState.autoDestroy) stream.destroy(err);
-    else stream.emit("error", err);
+    else stream.emit('error', err);
   }
   module2.exports = { destroy, undestroy, errorOrDestroy };
 } });
@@ -12040,7 +12040,7 @@ var require_errors = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
       Base = Error;
     }
     function getMessage(arg1, arg2, arg3) {
-      if (typeof message === "string") {
+      if (typeof message === 'string') {
         return message;
       } else {
         return message(arg1, arg2, arg3);
@@ -12080,7 +12080,7 @@ var require_errors = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
     return str.substring(this_len - search.length, this_len) === search;
   }
   function includes(str, search, start) {
-    if (typeof start !== "number") {
+    if (typeof start !== 'number') {
       start = 0;
     }
     if (start + search.length > str.length) {
@@ -12094,9 +12094,9 @@ var require_errors = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
   }, TypeError);
   createErrorType("ERR_INVALID_ARG_TYPE", function(name, expected, actual) {
     let determiner;
-    if (typeof expected === "string" && startsWith(expected, "not ")) {
+    if (typeof expected === 'string' && startsWith(expected, "not ")) {
       determiner = "must not be";
-      expected = expected.replace(/^not /, "");
+      expected = expected.replace(/^not /, '');
     } else {
       determiner = "must be";
     }
@@ -12190,7 +12190,7 @@ var require_stream_writable2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
   function WritableState(options, stream, isDuplex) {
     Duplex = Duplex || require_stream_duplex2();
     options = options || {};
-    if (typeof isDuplex !== "boolean") isDuplex = stream instanceof Duplex;
+    if (typeof isDuplex !== 'boolean') isDuplex = stream instanceof Duplex;
     this.objectMode = !!options.objectMode;
     if (isDuplex) this.objectMode = this.objectMode || !!options.writableObjectMode;
     this.highWaterMark = getHighWaterMark(this, options, "writableHighWaterMark", isDuplex);
@@ -12279,8 +12279,8 @@ var require_stream_writable2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
     var er;
     if (chunk === null) {
       er = new ERR_STREAM_NULL_VALUES();
-    } else if (typeof chunk !== "string" && !state.objectMode) {
-      er = new ERR_INVALID_ARG_TYPE("chunk", ["string", "Buffer"], chunk);
+    } else if (typeof chunk !== 'string' && !state.objectMode) {
+      er = new ERR_INVALID_ARG_TYPE("chunk", ['string', "Buffer"], chunk);
     }
     if (er) {
       errorOrDestroy(stream, er);
@@ -12321,8 +12321,8 @@ var require_stream_writable2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
     }
   };
   Writable.prototype.setDefaultEncoding = function setDefaultEncoding(encoding) {
-    if (typeof encoding === "string") encoding = encoding.toLowerCase();
-    if (!(["hex", "utf8", "utf-8", "ascii", "binary", "base64", "ucs2", "ucs-2", "utf16le", "utf-16le", "raw"].indexOf((encoding + "").toLowerCase()) > -1)) throw new ERR_UNKNOWN_ENCODING(encoding);
+    if (typeof encoding === 'string') encoding = encoding.toLowerCase();
+    if (!(['hex', "utf8", "utf-8", 'ascii', "binary", "base64", "ucs2", "ucs-2", "utf16le", "utf-16le", "raw"].indexOf((encoding + '').toLowerCase()) > -1)) throw new ERR_UNKNOWN_ENCODING(encoding);
     this._writableState.defaultEncoding = encoding;
     return this;
   };
@@ -12330,7 +12330,7 @@ var require_stream_writable2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
     return this._writableState && this._writableState.getBuffer();
   } });
   function decodeChunk(state, chunk, encoding) {
-    if (!state.objectMode && state.decodeStrings !== false && typeof chunk === "string") {
+    if (!state.objectMode && state.decodeStrings !== false && typeof chunk === 'string') {
       chunk = Buffer2.from(chunk, encoding);
     }
     return chunk;
@@ -12443,7 +12443,7 @@ var require_stream_writable2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
         count += 1;
       }
       buffer.allBuffers = allBuffers;
-      doWrite(stream, state, true, state.length, buffer, "", holder.finish);
+      doWrite(stream, state, true, state.length, buffer, '', holder.finish);
       state.pendingcb++;
       state.lastBufferedRequest = null;
       if (holder.next) {
@@ -12608,7 +12608,7 @@ var require_stream_duplex2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educa
       if (options.writable === false) this.writable = false;
       if (options.allowHalfOpen === false) {
         this.allowHalfOpen = false;
-        this.once("end", onend);
+        this.once('end', onend);
       }
     }
   }
@@ -12704,23 +12704,23 @@ var require_end_of_stream = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educat
       if (stream.req) onrequest();
       else stream.on("request", onrequest);
     } else if (writable && !stream._writableState) {
-      stream.on("end", onlegacyfinish);
+      stream.on('end', onlegacyfinish);
       stream.on("close", onlegacyfinish);
     }
-    stream.on("end", onend);
+    stream.on('end', onend);
     stream.on("finish", onfinish);
-    if (opts.error !== false) stream.on("error", onerror);
+    if (opts.error !== false) stream.on('error', onerror);
     stream.on("close", onclose);
     return function() {
       stream.removeListener("complete", onfinish);
       stream.removeListener("abort", onclose);
       stream.removeListener("request", onrequest);
       if (stream.req) stream.req.removeListener("finish", onfinish);
-      stream.removeListener("end", onlegacyfinish);
+      stream.removeListener('end', onlegacyfinish);
       stream.removeListener("close", onlegacyfinish);
       stream.removeListener("finish", onfinish);
-      stream.removeListener("end", onend);
-      stream.removeListener("error", onerror);
+      stream.removeListener('end', onend);
+      stream.removeListener('error', onerror);
       stream.removeListener("close", onclose);
     };
   }
@@ -12739,7 +12739,7 @@ var require_async_iterator = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educa
     return obj2;
   }
   function _toPropertyKey(arg) {
-    var key = _toPrimitive(arg, "string");
+    var key = _toPrimitive(arg, 'string');
     return typeof key === "symbol" ? key : String(key);
   }
   function _toPrimitive(input, hint) {
@@ -12750,12 +12750,12 @@ var require_async_iterator = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educa
       if (typeof res !== "object") return res;
       throw new TypeError("@@toPrimitive must return a primitive value.");
     }
-    return (hint === "string" ? String : Number)(input);
+    return (hint === 'string' ? String : Number)(input);
   }
   var finished = require_end_of_stream();
   var kLastResolve = Symbol("lastResolve");
   var kLastReject = Symbol("lastReject");
-  var kError = Symbol("error");
+  var kError = Symbol('error');
   var kEnded = Symbol("ended");
   var kLastPromise = Symbol("lastPromise");
   var kHandlePromise = Symbol("handlePromise");
@@ -12943,7 +12943,7 @@ var require_from = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
     return obj2;
   }
   function _toPropertyKey(arg) {
-    var key = _toPrimitive(arg, "string");
+    var key = _toPrimitive(arg, 'string');
     return typeof key === "symbol" ? key : String(key);
   }
   function _toPrimitive(input, hint) {
@@ -12954,7 +12954,7 @@ var require_from = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
       if (typeof res !== "object") return res;
       throw new TypeError("@@toPrimitive must return a primitive value.");
     }
-    return (hint === "string" ? String : Number)(input);
+    return (hint === 'string' ? String : Number)(input);
   }
   var ERR_INVALID_ARG_TYPE = require_errors().codes.ERR_INVALID_ARG_TYPE;
   function from(Readable, iterable, opts) {
@@ -13037,7 +13037,7 @@ var require_stream_readable2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
   var from;
   require_inherits()(Readable, Stream);
   var errorOrDestroy = destroyImpl.errorOrDestroy;
-  var kProxyEvents = ["error", "close", "destroy", "pause", "resume"];
+  var kProxyEvents = ['error', "close", "destroy", "pause", "resume"];
   function prependListener(emitter, event, fn) {
     if (typeof emitter.prependListener === "function") return emitter.prependListener(event, fn);
     if (!emitter._events || !emitter._events[event]) emitter.on(event, fn);
@@ -13047,7 +13047,7 @@ var require_stream_readable2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
   function ReadableState(options, stream, isDuplex) {
     Duplex = Duplex || require_stream_duplex2();
     options = options || {};
-    if (typeof isDuplex !== "boolean") isDuplex = stream instanceof Duplex;
+    if (typeof isDuplex !== 'boolean') isDuplex = stream instanceof Duplex;
     this.objectMode = !!options.objectMode;
     if (isDuplex) this.objectMode = this.objectMode || !!options.readableObjectMode;
     this.highWaterMark = getHighWaterMark(this, options, "readableHighWaterMark", isDuplex);
@@ -13111,11 +13111,11 @@ var require_stream_readable2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
     var state = this._readableState;
     var skipChunkCheck;
     if (!state.objectMode) {
-      if (typeof chunk === "string") {
+      if (typeof chunk === 'string') {
         encoding = encoding || state.defaultEncoding;
         if (encoding !== state.encoding) {
           chunk = Buffer2.from(chunk, encoding);
-          encoding = "";
+          encoding = '';
         }
         skipChunkCheck = true;
       }
@@ -13139,7 +13139,7 @@ var require_stream_readable2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
       if (er) {
         errorOrDestroy(stream, er);
       } else if (state.objectMode || chunk && chunk.length > 0) {
-        if (typeof chunk !== "string" && !state.objectMode && Object.getPrototypeOf(chunk) !== Buffer2.prototype) {
+        if (typeof chunk !== 'string' && !state.objectMode && Object.getPrototypeOf(chunk) !== Buffer2.prototype) {
           chunk = _uint8ArrayToBuffer(chunk);
         }
         if (addToFront) {
@@ -13169,7 +13169,7 @@ var require_stream_readable2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
   function addChunk(stream, state, chunk, addToFront) {
     if (state.flowing && state.length === 0 && !state.sync) {
       state.awaitDrain = 0;
-      stream.emit("data", chunk);
+      stream.emit('data', chunk);
     } else {
       state.length += state.objectMode ? 1 : chunk.length;
       if (addToFront) state.buffer.unshift(chunk);
@@ -13180,8 +13180,8 @@ var require_stream_readable2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
   }
   function chunkInvalid(state, chunk) {
     var er;
-    if (!_isUint8Array(chunk) && typeof chunk !== "string" && chunk !== void 0 && !state.objectMode) {
-      er = new ERR_INVALID_ARG_TYPE("chunk", ["string", "Buffer", "Uint8Array"], chunk);
+    if (!_isUint8Array(chunk) && typeof chunk !== 'string' && chunk !== void 0 && !state.objectMode) {
+      er = new ERR_INVALID_ARG_TYPE("chunk", ['string', "Buffer", "Uint8Array"], chunk);
     }
     return er;
   }
@@ -13194,13 +13194,13 @@ var require_stream_readable2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
     this._readableState.decoder = decoder;
     this._readableState.encoding = this._readableState.decoder.encoding;
     var p = this._readableState.buffer.head;
-    var content = "";
+    var content = '';
     while (p !== null) {
       content += decoder.write(p.data);
       p = p.next;
     }
     this._readableState.buffer.clear();
-    if (content !== "") this._readableState.buffer.push(content);
+    if (content !== '') this._readableState.buffer.push(content);
     this._readableState.length = content.length;
     return this;
   };
@@ -13236,7 +13236,7 @@ var require_stream_readable2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
   }
   Readable.prototype.read = function(n) {
     debug("read", n);
-    n = parseInt(n, 10);
+    n = parseInt(n, 0x0a);
     var state = this._readableState;
     var nOrig = n;
     if (n !== 0) state.emittedReadable = false;
@@ -13283,7 +13283,7 @@ var require_stream_readable2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
       if (!state.ended) state.needReadable = true;
       if (nOrig !== n && state.ended) endReadable(this);
     }
-    if (ret2 !== null) this.emit("data", ret2);
+    if (ret2 !== null) this.emit('data', ret2);
     return ret2;
   };
   function onEofChunk(stream, state) {
@@ -13364,7 +13364,7 @@ var require_stream_readable2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
     var doEnd = (!pipeOpts || pipeOpts.end !== false) && dest !== process.stdout && dest !== process.stderr;
     var endFn = doEnd ? onend : unpipe;
     if (state.endEmitted) process.nextTick(endFn);
-    else src.once("end", endFn);
+    else src.once('end', endFn);
     dest.on("unpipe", onunpipe);
     function onunpipe(readable, unpipeInfo) {
       debug("onunpipe");
@@ -13387,15 +13387,15 @@ var require_stream_readable2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
       dest.removeListener("close", onclose);
       dest.removeListener("finish", onfinish);
       dest.removeListener("drain", ondrain);
-      dest.removeListener("error", onerror);
+      dest.removeListener('error', onerror);
       dest.removeListener("unpipe", onunpipe);
-      src.removeListener("end", onend);
-      src.removeListener("end", unpipe);
-      src.removeListener("data", ondata);
+      src.removeListener('end', onend);
+      src.removeListener('end', unpipe);
+      src.removeListener('data', ondata);
       cleanedUp = true;
       if (state.awaitDrain && (!dest._writableState || dest._writableState.needDrain)) ondrain();
     }
-    src.on("data", ondata);
+    src.on('data', ondata);
     function ondata(chunk) {
       debug("ondata");
       var ret2 = dest.write(chunk);
@@ -13411,10 +13411,10 @@ var require_stream_readable2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
     function onerror(er) {
       debug("onerror", er);
       unpipe();
-      dest.removeListener("error", onerror);
-      if (EElistenerCount(dest, "error") === 0) errorOrDestroy(dest, er);
+      dest.removeListener('error', onerror);
+      if (EElistenerCount(dest, 'error') === 0) errorOrDestroy(dest, er);
     }
-    prependListener(dest, "error", onerror);
+    prependListener(dest, 'error', onerror);
     function onclose() {
       dest.removeListener("finish", onfinish);
       unpipe();
@@ -13442,7 +13442,7 @@ var require_stream_readable2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
       var state = src._readableState;
       debug("pipeOnDrain", state.awaitDrain);
       if (state.awaitDrain) state.awaitDrain--;
-      if (state.awaitDrain === 0 && EElistenerCount(src, "data")) {
+      if (state.awaitDrain === 0 && EElistenerCount(src, 'data')) {
         state.flowing = true;
         flow(src);
       }
@@ -13481,7 +13481,7 @@ var require_stream_readable2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
   Readable.prototype.on = function(ev, fn) {
     var res = Stream.prototype.on.call(this, ev, fn);
     var state = this._readableState;
-    if (ev === "data") {
+    if (ev === 'data') {
       state.readableListening = this.listenerCount("readable") > 0;
       if (state.flowing !== false) this.resume();
     } else if (ev === "readable") {
@@ -13519,7 +13519,7 @@ var require_stream_readable2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
     state.readableListening = self2.listenerCount("readable") > 0;
     if (state.resumeScheduled && !state.paused) {
       state.flowing = true;
-    } else if (self2.listenerCount("data") > 0) {
+    } else if (self2.listenerCount('data') > 0) {
       self2.resume();
     }
   }
@@ -13572,7 +13572,7 @@ var require_stream_readable2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
     var _this = this;
     var state = this._readableState;
     var paused = false;
-    stream.on("end", function() {
+    stream.on('end', function() {
       debug("wrapped end");
       if (state.decoder && !state.ended) {
         var chunk = state.decoder.end();
@@ -13580,7 +13580,7 @@ var require_stream_readable2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
       }
       _this.push(null);
     });
-    stream.on("data", function(chunk) {
+    stream.on('data', function(chunk) {
       debug("wrapped data");
       if (state.decoder) chunk = state.decoder.write(chunk);
       if (state.objectMode && (chunk === null || chunk === void 0)) return;
@@ -13642,7 +13642,7 @@ var require_stream_readable2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
     var ret2;
     if (state.objectMode) ret2 = state.buffer.shift();
     else if (!n || n >= state.length) {
-      if (state.decoder) ret2 = state.buffer.join("");
+      if (state.decoder) ret2 = state.buffer.join('');
       else if (state.buffer.length === 1) ret2 = state.buffer.first();
       else ret2 = state.buffer.concat(state.length);
       state.buffer.clear();
@@ -13664,7 +13664,7 @@ var require_stream_readable2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
     if (!state.endEmitted && state.length === 0) {
       state.endEmitted = true;
       stream.readable = false;
-      stream.emit("end");
+      stream.emit('end');
       if (state.autoDestroy) {
         var wState = stream._writableState;
         if (!wState || wState.autoDestroy && wState.finished) {
@@ -13703,7 +13703,7 @@ var require_stream_transform2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Ed
     ts.transforming = false;
     var cb = ts.writecb;
     if (cb === null) {
-      return this.emit("error", new ERR_MULTIPLE_CALLBACK());
+      return this.emit('error', new ERR_MULTIPLE_CALLBACK());
     }
     ts.writechunk = null;
     ts.writecb = null;
@@ -13769,7 +13769,7 @@ var require_stream_transform2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Ed
     });
   };
   function done(stream, er, data) {
-    if (er) return stream.emit("error", er);
+    if (er) return stream.emit('error', er);
     if (data != null) stream.push(data);
     if (stream._writableState.length) throw new ERR_TRANSFORM_WITH_LENGTH_0();
     if (stream._transformState.transforming) throw new ERR_TRANSFORM_ALREADY_TRANSFORMING();
@@ -13886,7 +13886,7 @@ var require_readable2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
   }
 } });
 var require_utils2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager/pnpm-vstore/edu-launcher-app-0.21.2-low-risk/exceljs@4.4.0/node_modules/exceljs/lib/utils/utils.js"(exports2, module2) {
-  var fs2 = require("fs");
+  var fs2 = require('fs');
   var inherits2 = function(cls, superCtor, statics, prototype) {
     cls.super_ = superCtor;
     if (!prototype) {
@@ -13934,8 +13934,8 @@ var require_utils2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
   }, xmlEncode(text) {
     const regexResult = xmlDecodeRegex.exec(text);
     if (!regexResult) return text;
-    let result = "";
-    let escape = "";
+    let result = '';
+    let escape = '';
     let lastIndex = 0;
     let i = regexResult.index;
     for (; i < text.length; i++) {
@@ -13957,11 +13957,11 @@ var require_utils2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
           escape = "&gt;";
           break;
         case 127:
-          escape = "";
+          escape = '';
           break;
         default: {
-          if (charCode <= 31 && (charCode <= 8 || charCode >= 11 && charCode !== 13)) {
-            escape = "";
+          if (charCode <= 31 && (charCode <= 8 || charCode >= 11 && charCode !== 0x0d)) {
+            escape = '';
             break;
           }
           continue;
@@ -13991,14 +13991,14 @@ var require_utils2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
       }
     });
   }, validInt(value) {
-    const i = parseInt(value, 10);
+    const i = parseInt(value, 0x0a);
     return !Number.isNaN(i) ? i : 0;
   }, isDateFmt(fmt) {
     if (!fmt) {
       return false;
     }
-    fmt = fmt.replace(/\[[^\]]*]/g, "");
-    fmt = fmt.replace(/"[^"]*"/g, "");
+    fmt = fmt.replace(/\[[^\]]*]/g, '');
+    fmt = fmt.replace(/"[^"]*"/g, '');
     const result = fmt.match(/[ymdhMsb]+/) !== null;
     return result;
   }, fs: { exists(path2) {
@@ -14008,9 +14008,9 @@ var require_utils2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
       });
     });
   } }, toIsoDateString(dt) {
-    return dt.toIsoString().subsstr(0, 10);
+    return dt.toIsoString().subsstr(0, 0x0a);
   }, parseBoolean(value) {
-    return value === true || value === "true" || value === 1 || value === "1";
+    return value === true || value === "true" || value === 1 || value === '1';
   } };
   module2.exports = utils;
 } });
@@ -14228,7 +14228,7 @@ var require_stream_buf = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
       chunk = new StringBufChunk(data);
     } else if (data instanceof Buffer) {
       chunk = new BufferChunk(data);
-    } else if (typeof data === "string" || data instanceof String || data instanceof ArrayBuffer) {
+    } else if (typeof data === 'string' || data instanceof String || data instanceof ArrayBuffer) {
       chunk = new StringChunk(data, encoding);
     } else {
       throw new Error("Chunk must be one of type String, Buffer or StringBuf.");
@@ -14248,7 +14248,7 @@ var require_stream_buf = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
       }
     } else {
       if (!this.paused) {
-        this.emit("data", chunk.toBuffer());
+        this.emit('data', chunk.toBuffer());
       }
       this._writeToBuffers(chunk);
       this.emit("readable");
@@ -14326,7 +14326,7 @@ var require_browser_buffer_encode = __commonJS({ "C:/Users/bxw00/AppData/Local/A
   var textEncoder = typeof TextEncoder === "undefined" ? null : new TextEncoder("utf-8");
   var { Buffer: Buffer2 } = require("buffer");
   function stringToBuffer(str) {
-    if (typeof str !== "string") {
+    if (typeof str !== 'string') {
       return str;
     }
     if (textEncoder) {
@@ -14352,7 +14352,7 @@ var require_zip_stream = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
       if (options.hasOwnProperty("base64") && options.base64) {
         this.zip.file(options.name, data, { base64: true });
       } else {
-        if (process.browser && typeof data === "string") {
+        if (process.browser && typeof data === 'string') {
           data = stringToBuffer(data);
         }
         this.zip.file(options.name, data);
@@ -14411,7 +14411,7 @@ var require_xml_stream = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
           pushAttribute(tmp, name, value);
         }
       });
-      xml.push(tmp.join(""));
+      xml.push(tmp.join(''));
     }
   }
   var XmlStream = class {
@@ -14521,7 +14521,7 @@ var require_xml_stream = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
     }
     get xml() {
       this.closeAll();
-      return this._xml.join("");
+      return this._xml.join('');
     }
   };
   XmlStream.StdDocAttributes = { version: "1.0", encoding: "UTF-8", standalone: "yes" };
@@ -14530,7 +14530,7 @@ var require_xml_stream = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
 var require_browser_buffer_decode = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager/pnpm-vstore/edu-launcher-app-0.21.2-low-risk/exceljs@4.4.0/node_modules/exceljs/lib/utils/browser-buffer-decode.js"(exports2) {
   var textDecoder = typeof TextDecoder === "undefined" ? null : new TextDecoder("utf-8");
   function bufferToString(chunk) {
-    if (typeof chunk === "string") {
+    if (typeof chunk === 'string') {
       return chunk;
     }
     if (textDecoder) {
@@ -14561,8 +14561,8 @@ var require_ed5 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manage
   exports2.NAME_RE = new RegExp("^[" + exports2.NAME_START_CHAR + "][" + exports2.NAME_CHAR + "]*$", "u");
   exports2.NMTOKEN_RE = new RegExp("^[" + exports2.NAME_CHAR + "]+$", "u");
   var TAB = 9;
-  var NL = 10;
-  var CR = 13;
+  var NL = 0x0a;
+  var CR = 0x0d;
   var SPACE = 32;
   exports2.S_LIST = [SPACE, NL, CR, TAB];
   function isChar(c) {
@@ -14574,7 +14574,7 @@ var require_ed5 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manage
   }
   exports2.isS = isS;
   function isNameStartChar(c) {
-    return c >= 65 && c <= 90 || c >= 97 && c <= 122 || c === 58 || c === 95 || c === 8204 || c === 8205 || c >= 192 && c <= 214 || c >= 216 && c <= 246 || c >= 248 && c <= 767 || c >= 880 && c <= 893 || c >= 895 && c <= 8191 || c >= 8304 && c <= 8591 || c >= 11264 && c <= 12271 || c >= 12289 && c <= 55295 || c >= 63744 && c <= 64975 || c >= 65008 && c <= 65533 || c >= 65536 && c <= 983039;
+    return c >= 65 && c <= 90 || c >= 97 && c <= 122 || c === 58 || c === 95 || c === 8204 || c === 8205 || c >= 192 && c <= 214 || c >= 0xd8 && c <= 246 || c >= 248 && c <= 767 || c >= 880 && c <= 893 || c >= 895 && c <= 8191 || c >= 8304 && c <= 8591 || c >= 11264 && c <= 12271 || c >= 12289 && c <= 55295 || c >= 63744 && c <= 64975 || c >= 65008 && c <= 65533 || c >= 65536 && c <= 983039;
   }
   exports2.isNameStartChar = isNameStartChar;
   function isNameChar(c) {
@@ -14605,8 +14605,8 @@ var require_ed2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manage
   exports2.NAME_RE = new RegExp("^[" + exports2.NAME_START_CHAR + "][" + exports2.NAME_CHAR + "]*$", "u");
   exports2.NMTOKEN_RE = new RegExp("^[" + exports2.NAME_CHAR + "]+$", "u");
   var TAB = 9;
-  var NL = 10;
-  var CR = 13;
+  var NL = 0x0a;
+  var CR = 0x0d;
   var SPACE = 32;
   exports2.S_LIST = [SPACE, NL, CR, TAB];
   function isChar(c) {
@@ -14618,7 +14618,7 @@ var require_ed2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manage
   }
   exports2.isRestrictedChar = isRestrictedChar;
   function isCharAndNotRestricted(c) {
-    return c === 9 || c === 10 || c === 13 || c > 31 && c < 127 || c === 133 || c > 159 && c <= 55295 || c >= 57344 && c <= 65533 || c >= 65536 && c <= 1114111;
+    return c === 9 || c === 0x0a || c === 0x0d || c > 31 && c < 127 || c === 133 || c > 159 && c <= 55295 || c >= 57344 && c <= 65533 || c >= 65536 && c <= 1114111;
   }
   exports2.isCharAndNotRestricted = isCharAndNotRestricted;
   function isS(c) {
@@ -14626,7 +14626,7 @@ var require_ed2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manage
   }
   exports2.isS = isS;
   function isNameStartChar(c) {
-    return c >= 65 && c <= 90 || c >= 97 && c <= 122 || c === 58 || c === 95 || c === 8204 || c === 8205 || c >= 192 && c <= 214 || c >= 216 && c <= 246 || c >= 248 && c <= 767 || c >= 880 && c <= 893 || c >= 895 && c <= 8191 || c >= 8304 && c <= 8591 || c >= 11264 && c <= 12271 || c >= 12289 && c <= 55295 || c >= 63744 && c <= 64975 || c >= 65008 && c <= 65533 || c >= 65536 && c <= 983039;
+    return c >= 65 && c <= 90 || c >= 97 && c <= 122 || c === 58 || c === 95 || c === 8204 || c === 8205 || c >= 192 && c <= 214 || c >= 0xd8 && c <= 246 || c >= 248 && c <= 767 || c >= 880 && c <= 893 || c >= 895 && c <= 8191 || c >= 8304 && c <= 8591 || c >= 11264 && c <= 12271 || c >= 12289 && c <= 55295 || c >= 63744 && c <= 64975 || c >= 65008 && c <= 65533 || c >= 65536 && c <= 983039;
   }
   exports2.isNameStartChar = isNameStartChar;
   function isNameChar(c) {
@@ -14650,7 +14650,7 @@ var require_ed3 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manage
   exports2.NC_NAME_CHAR_RE = new RegExp("^[" + exports2.NC_NAME_CHAR + "]$", "u");
   exports2.NC_NAME_RE = new RegExp("^[" + exports2.NC_NAME_START_CHAR + "][" + exports2.NC_NAME_CHAR + "]*$", "u");
   function isNCNameStartChar(c) {
-    return c >= 65 && c <= 90 || c === 95 || c >= 97 && c <= 122 || c >= 192 && c <= 214 || c >= 216 && c <= 246 || c >= 248 && c <= 767 || c >= 880 && c <= 893 || c >= 895 && c <= 8191 || c >= 8204 && c <= 8205 || c >= 8304 && c <= 8591 || c >= 11264 && c <= 12271 || c >= 12289 && c <= 55295 || c >= 63744 && c <= 64975 || c >= 65008 && c <= 65533 || c >= 65536 && c <= 983039;
+    return c >= 65 && c <= 90 || c === 95 || c >= 97 && c <= 122 || c >= 192 && c <= 214 || c >= 0xd8 && c <= 246 || c >= 248 && c <= 767 || c >= 880 && c <= 893 || c >= 895 && c <= 8191 || c >= 8204 && c <= 8205 || c >= 8304 && c <= 8591 || c >= 11264 && c <= 12271 || c >= 12289 && c <= 55295 || c >= 63744 && c <= 64975 || c >= 65008 && c <= 65533 || c >= 65536 && c <= 983039;
   }
   exports2.isNCNameStartChar = isNCNameStartChar;
   function isNCNameChar(c) {
@@ -14690,10 +14690,10 @@ var require_saxes = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
   var S_DTD_OPEN_WAKA_BANG = 7;
   var S_DTD_COMMENT = 8;
   var S_DTD_COMMENT_ENDING = 9;
-  var S_DTD_COMMENT_ENDED = 10;
+  var S_DTD_COMMENT_ENDED = 0x0a;
   var S_DTD_PI = 11;
   var S_DTD_PI_ENDING = 12;
-  var S_TEXT = 13;
+  var S_TEXT = 0x0d;
   var S_ENTITY = 14;
   var S_OPEN_WAKA = 15;
   var S_OPEN_WAKA_BANG = 16;
@@ -14706,7 +14706,7 @@ var require_saxes = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
   var S_PI_FIRST_CHAR = 23;
   var S_PI_REST = 24;
   var S_PI_BODY = 25;
-  var S_PI_ENDING = 26;
+  var S_PI_ENDING = 0x1a;
   var S_XML_DECL_NAME_START = 27;
   var S_XML_DECL_NAME = 28;
   var S_XML_DECL_EQ = 29;
@@ -14726,8 +14726,8 @@ var require_saxes = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
   var S_CLOSE_TAG = 43;
   var S_CLOSE_TAG_SAW_WHITE = 44;
   var TAB = 9;
-  var NL = 10;
-  var CR = 13;
+  var NL = 0x0a;
+  var CR = 0x0d;
   var SPACE = 32;
   var BANG = 33;
   var DQUOTE = 34;
@@ -14766,13 +14766,13 @@ var require_saxes = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
     }
     switch (uri) {
       case XMLNS_NAMESPACE:
-        parser.fail(prefix === "" ? `the default namespace may not be set to ${uri}.` : `may not assign a prefix (even "xmlns") to the URI ${XMLNS_NAMESPACE}.`);
+        parser.fail(prefix === '' ? `the default namespace may not be set to ${uri}.` : `may not assign a prefix (even "xmlns") to the URI ${XMLNS_NAMESPACE}.`);
         break;
       case XML_NAMESPACE:
         switch (prefix) {
           case "xml":
             break;
-          case "":
+          case '':
             parser.fail(`the default namespace may not be set to ${uri}.`);
             break;
           default:
@@ -14792,7 +14792,7 @@ var require_saxes = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
   var FORBIDDEN_START = 0;
   var FORBIDDEN_BRACKET = 1;
   var FORBIDDEN_BRACKET_BRACKET = 2;
-  exports2.EVENTS = ["xmldecl", "text", "processinginstruction", "doctype", "comment", "opentagstart", "attribute", "opentag", "closetag", "cdata", "error", "end", "ready"];
+  exports2.EVENTS = ["xmldecl", "text", "processinginstruction", "doctype", "comment", "opentagstart", "attribute", "opentag", "closetag", "cdata", 'error', 'end', "ready"];
   var EVENT_NAME_TO_HANDLER_NAME = { xmldecl: "xmldeclHandler", text: "textHandler", processinginstruction: "piHandler", doctype: "doctypeHandler", comment: "commentHandler", opentagstart: "openTagStartHandler", attribute: "attributeHandler", opentag: "openTagHandler", closetag: "closeTagHandler", cdata: "cdataHandler", error: "errorHandler", end: "endHandler", ready: "readyHandler" };
   var SaxesParser = class {
     constructor(opt) {
@@ -14828,16 +14828,16 @@ var require_saxes = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
     }
     _init() {
       var _a;
-      this.openWakaBang = "";
-      this.text = "";
-      this.name = "";
-      this.piTarget = "";
-      this.entity = "";
+      this.openWakaBang = '';
+      this.text = '';
+      this.name = '';
+      this.piTarget = '';
+      this.entity = '';
       this.q = null;
       this.tags = [];
       this.tag = null;
       this.topNS = null;
-      this.chunk = "";
+      this.chunk = '';
       this.chunkPosition = 0;
       this.i = 0;
       this.prevI = 0;
@@ -14881,7 +14881,7 @@ var require_saxes = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
     }
     makeError(message) {
       var _a;
-      let msg = (_a = this.fileName) !== null && _a !== void 0 ? _a : "";
+      let msg = (_a = this.fileName) !== null && _a !== void 0 ? _a : '';
       if (this.trackPosition) {
         if (msg.length > 0) {
           msg += ":";
@@ -14910,7 +14910,7 @@ var require_saxes = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
       let end = false;
       if (chunk === null) {
         end = true;
-        chunk = "";
+        chunk = '';
       } else if (typeof chunk === "object") {
         chunk = chunk.toString();
       }
@@ -15146,7 +15146,7 @@ var require_saxes = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
       switch (c) {
         case GREATER: {
           (_a = this.doctypeHandler) === null || _a === void 0 ? void 0 : _a.call(this, this.text);
-          this.text = "";
+          this.text = '';
           this.state = S_TEXT;
           this.doctype = true;
           break;
@@ -15200,7 +15200,7 @@ var require_saxes = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
       switch (c) {
         case BANG:
           this.state = S_DTD_OPEN_WAKA_BANG;
-          this.openWakaBang = "";
+          this.openWakaBang = '';
           break;
         case QUESTION:
           this.state = S_DTD_PI;
@@ -15215,7 +15215,7 @@ var require_saxes = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
       this.text += char;
       if (owb !== "-") {
         this.state = owb === "--" ? S_DTD_COMMENT : S_DTD;
-        this.openWakaBang = "";
+        this.openWakaBang = '';
       }
     }
     sDTDComment() {
@@ -15274,12 +15274,12 @@ var require_saxes = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
             const entity = this.entity + chunk.slice(start, this.prevI);
             this.state = entityReturnState;
             let parsed;
-            if (entity === "") {
+            if (entity === '') {
               this.fail("empty entity name.");
               parsed = "&;";
             } else {
               parsed = this.parseEntity(entity);
-              this.entity = "";
+              this.entity = '';
             }
             if (entityReturnState !== S_TEXT || this.textHandler !== void 0) {
               this.text += parsed;
@@ -15307,7 +15307,7 @@ var require_saxes = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
             break;
           case BANG:
             this.state = S_OPEN_WAKA_BANG;
-            this.openWakaBang = "";
+            this.openWakaBang = '';
             this.xmlDeclPossible = false;
             break;
           case QUESTION:
@@ -15333,18 +15333,18 @@ var require_saxes = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
             this.reportedTextAfterRoot = true;
           }
           this.state = S_CDATA;
-          this.openWakaBang = "";
+          this.openWakaBang = '';
           break;
         case "--":
           this.state = S_COMMENT;
-          this.openWakaBang = "";
+          this.openWakaBang = '';
           break;
         case "DOCTYPE":
           this.state = S_DOCTYPE;
           if (this.doctype || this.sawRoot) {
             this.fail("inappropriately located doctype declaration.");
           }
-          this.openWakaBang = "";
+          this.openWakaBang = '';
           break;
         default:
           if (this.openWakaBang.length >= 7) {
@@ -15363,7 +15363,7 @@ var require_saxes = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
       if (c === MINUS) {
         this.state = S_COMMENT_ENDED;
         (_a = this.commentHandler) === null || _a === void 0 ? void 0 : _a.call(this, this.text);
-        this.text = "";
+        this.text = '';
       } else {
         this.text += `-${String.fromCodePoint(c)}`;
         this.state = S_COMMENT;
@@ -15399,7 +15399,7 @@ var require_saxes = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
       switch (c) {
         case GREATER: {
           (_a = this.cdataHandler) === null || _a === void 0 ? void 0 : _a.call(this, this.text);
-          this.text = "";
+          this.text = '';
           this.state = S_TEXT;
           break;
         }
@@ -15474,7 +15474,7 @@ var require_saxes = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
           this.fail("the XML declaration must appear at the start of the document.");
         }
         (_a = this.piHandler) === null || _a === void 0 ? void 0 : _a.call(this, { target: piTarget, body: this.text });
-        this.piTarget = this.text = "";
+        this.piTarget = this.text = '';
         this.state = S_TEXT;
       } else if (c === QUESTION) {
         this.text += "?";
@@ -15500,7 +15500,7 @@ var require_saxes = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
       if (c === QUESTION) {
         this.state = S_XML_DECL_ENDING;
         this.name += this.text;
-        this.text = "";
+        this.text = '';
         this.fail("XML declaration is incomplete.");
         return;
       }
@@ -15508,7 +15508,7 @@ var require_saxes = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
         return;
       }
       this.name += this.text;
-      this.text = "";
+      this.text = '';
       if (!this.xmlDeclExpects.includes(this.name)) {
         switch (this.name.length) {
           case 0:
@@ -15560,7 +15560,7 @@ var require_saxes = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
       const c = this.captureTo([this.q, QUESTION]);
       if (c === QUESTION) {
         this.state = S_XML_DECL_ENDING;
-        this.text = "";
+        this.text = '';
         this.fail("XML declaration is incomplete.");
         return;
       }
@@ -15568,7 +15568,7 @@ var require_saxes = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
         return;
       }
       const value = this.text;
-      this.text = "";
+      this.text = '';
       switch (this.name) {
         case "version": {
           this.xmlDeclExpects = ["encoding", "standalone"];
@@ -15597,7 +15597,7 @@ var require_saxes = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
           break;
         default:
       }
-      this.name = "";
+      this.name = '';
       this.state = S_XML_DECL_SEPARATOR;
     }
     sXMLDeclSeparator() {
@@ -15622,8 +15622,8 @@ var require_saxes = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
           this.fail("XML declaration must contain a version.");
         }
         (_a = this.xmldeclHandler) === null || _a === void 0 ? void 0 : _a.call(this, this.xmlDecl);
-        this.name = "";
-        this.piTarget = this.text = "";
+        this.name = '';
+        this.piTarget = this.text = '';
         this.state = S_TEXT;
       } else {
         this.fail("The character ? is disallowed anywhere in XML declarations.");
@@ -15637,7 +15637,7 @@ var require_saxes = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
         return;
       }
       const tag = this.tag = { name: this.name, attributes: /* @__PURE__ */ Object.create(null) };
-      this.name = "";
+      this.name = '';
       if (this.xmlnsOpt) {
         this.topNS = tag.ns = /* @__PURE__ */ Object.create(null);
       }
@@ -15693,7 +15693,7 @@ var require_saxes = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
       } else if (c === GREATER) {
         this.fail("attribute without value.");
         this.pushAttrib(this.name, this.name);
-        this.name = this.text = "";
+        this.name = this.text = '';
         this.openTag();
       } else if (c !== EOC) {
         this.fail("disallowed character in attribute name.");
@@ -15709,8 +15709,8 @@ var require_saxes = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
           break;
         default:
           this.fail("attribute without value.");
-          this.text = "";
-          this.name = "";
+          this.text = '';
+          this.name = '';
           if (c === GREATER) {
             this.openTag();
           } else if (isNameStartChar(c)) {
@@ -15740,7 +15740,7 @@ var require_saxes = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
         switch (this.getCode()) {
           case q:
             this.pushAttrib(this.name, this.text + chunk.slice(start, this.prevI));
-            this.name = this.text = "";
+            this.name = this.text = '';
             this.q = null;
             this.state = S_ATTRIB_VALUE_CLOSED;
             return;
@@ -15799,7 +15799,7 @@ var require_saxes = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
             this.fail('the string "]]>" is disallowed in char data.');
           }
           this.pushAttrib(this.name, this.text);
-          this.name = this.text = "";
+          this.name = this.text = '';
           if (c === GREATER) {
             this.openTag();
           } else {
@@ -15840,7 +15840,7 @@ var require_saxes = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
               const slice = chunk.slice(start, this.prevI);
               if (text.length !== 0) {
                 handler(text + slice);
-                this.text = "";
+                this.text = '';
               } else if (slice.length !== 0) {
                 handler(slice);
               }
@@ -15909,7 +15909,7 @@ var require_saxes = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
               const slice = chunk.slice(start, this.prevI);
               if (text.length !== 0) {
                 handler(text + slice);
-                this.text = "";
+                this.text = '';
               } else if (slice.length !== 0) {
                 handler(slice);
               }
@@ -15962,15 +15962,15 @@ var require_saxes = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
       (_a = this.attributeHandler) === null || _a === void 0 ? void 0 : _a.call(this, attr);
       if (prefix === "xmlns") {
         const trimmed = value.trim();
-        if (this.currentXMLVersion === "1.0" && trimmed === "") {
+        if (this.currentXMLVersion === "1.0" && trimmed === '') {
           this.fail("invalid attempt to undefine prefix in XML 1.0");
         }
         this.topNS[local] = trimmed;
         nsPairCheck(this, local, trimmed);
       } else if (name === "xmlns") {
         const trimmed = value.trim();
-        this.topNS[""] = trimmed;
-        nsPairCheck(this, "", trimmed);
+        this.topNS[''] = trimmed;
+        nsPairCheck(this, '', trimmed);
       }
     }
     pushAttribPlain(name, value) {
@@ -15995,7 +15995,7 @@ var require_saxes = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
       const { text } = this;
       if (text.length !== 0) {
         (_a = this.textHandler) === null || _a === void 0 ? void 0 : _a.call(this, text);
-        this.text = "";
+        this.text = '';
       }
       this._closed = true;
       (_b = this.endHandler) === null || _b === void 0 ? void 0 : _b.call(this);
@@ -16024,11 +16024,11 @@ var require_saxes = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
     qname(name) {
       const colon = name.indexOf(":");
       if (colon === -1) {
-        return { prefix: "", local: name };
+        return { prefix: '', local: name };
       }
       const local = name.slice(colon + 1);
       const prefix = name.slice(0, colon);
-      if (prefix === "" || local === "" || local.includes(":")) {
+      if (prefix === '' || local === '' || local.includes(":")) {
         this.fail(`malformed name: ${name}.`);
       }
       return { prefix, local };
@@ -16041,12 +16041,12 @@ var require_saxes = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
         const { prefix, local } = this.qname(tag.name);
         tag.prefix = prefix;
         tag.local = local;
-        const uri = tag.uri = (_a = this.resolve(prefix)) !== null && _a !== void 0 ? _a : "";
-        if (prefix !== "") {
+        const uri = tag.uri = (_a = this.resolve(prefix)) !== null && _a !== void 0 ? _a : '';
+        if (prefix !== '') {
           if (prefix === "xmlns") {
             this.fail('tags may not have "xmlns" as prefix.');
           }
-          if (uri === "") {
+          if (uri === '') {
             this.fail(`unbound namespace prefix: ${JSON.stringify(prefix)}.`);
             tag.uri = prefix;
           }
@@ -16056,13 +16056,13 @@ var require_saxes = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
         return;
       }
       const { attributes } = tag;
-      const seen = /* @__PURE__ */ new Set();
+      const seen = new Set();
       for (const attr of attribList) {
         const { name, prefix, local } = attr;
         let uri;
         let eqname;
-        if (prefix === "") {
-          uri = name === "xmlns" ? XMLNS_NAMESPACE : "";
+        if (prefix === '') {
+          uri = name === "xmlns" ? XMLNS_NAMESPACE : '';
           eqname = name;
         } else {
           uri = this.resolve(prefix);
@@ -16101,7 +16101,7 @@ var require_saxes = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
       (_a = this.openTagHandler) === null || _a === void 0 ? void 0 : _a.call(this, tag);
       tags.push(tag);
       this.state = S_TEXT;
-      this.name = "";
+      this.name = '';
     }
     openSelfClosingTag() {
       var _a, _b, _c;
@@ -16116,13 +16116,13 @@ var require_saxes = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
         this.closedRoot = true;
       }
       this.state = S_TEXT;
-      this.name = "";
+      this.name = '';
     }
     closeTag() {
       const { tags, name } = this;
       this.state = S_TEXT;
-      this.name = "";
-      if (name === "") {
+      this.name = '';
+      if (name === '') {
         this.fail("weird empty close tag.");
         this.text += "</>";
         return;
@@ -16158,7 +16158,7 @@ var require_saxes = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
       if (entity[1] === "x" && /^#x[0-9a-f]+$/i.test(entity)) {
         num = parseInt(entity.slice(2), 16);
       } else if (/^#[0-9]+$/.test(entity)) {
-        num = parseInt(entity.slice(1), 10);
+        num = parseInt(entity.slice(1), 0x0a);
       }
       if (!this.isChar(num)) {
         this.fail("malformed character entity.");
@@ -16179,7 +16179,7 @@ var require_parse_sax = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
     }
     const saxesParser = new SaxesParser();
     let error;
-    saxesParser.on("error", (err) => {
+    saxesParser.on('error', (err) => {
       error = err;
     });
     let events = [];
@@ -16274,18 +16274,18 @@ var require_base_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
           return dflt;
         }
       } else if (always || value !== dflt) {
-        return value ? "1" : "0";
+        return value ? '1' : "0";
       }
       return void 0;
     }
     static toBoolValue(attr, dflt) {
-      return attr === void 0 ? dflt : attr === "1";
+      return attr === void 0 ? dflt : attr === '1';
     }
     static toIntAttribute(value, dflt, always = false) {
       return _BaseXform.toAttribute(value, dflt, always);
     }
     static toIntValue(attr, dflt) {
-      return attr === void 0 ? dflt : parseInt(attr, 10);
+      return attr === void 0 ? dflt : parseInt(attr, 0x0a);
     }
     static toFloatAttribute(value, dflt, always = false) {
       return _BaseXform.toAttribute(value, dflt, always);
@@ -16447,7 +16447,7 @@ var require_color_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educatio
         } else if (model.indexed !== void 0) {
           xmlStream.addAttribute("indexed", model.indexed);
         } else {
-          xmlStream.addAttribute("auto", "1");
+          xmlStream.addAttribute("auto", '1');
         }
         xmlStream.closeNode();
         return true;
@@ -16459,12 +16459,12 @@ var require_color_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educatio
         if (node.attributes.rgb) {
           this.model = { argb: node.attributes.rgb };
         } else if (node.attributes.theme) {
-          this.model = { theme: parseInt(node.attributes.theme, 10) };
+          this.model = { theme: parseInt(node.attributes.theme, 0x0a) };
           if (node.attributes.tint) {
             this.model.tint = parseFloat(node.attributes.tint);
           }
         } else if (node.attributes.indexed) {
-          this.model = { indexed: parseInt(node.attributes.indexed, 10) };
+          this.model = { indexed: parseInt(node.attributes.indexed, 0x0a) };
         } else {
           this.model = void 0;
         }
@@ -16534,7 +16534,7 @@ var require_integer_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educat
     parseOpen(node) {
       if (node.name === this.tag) {
         if (this.attr) {
-          this.model = parseInt(node.attributes[this.attr], 10);
+          this.model = parseInt(node.attributes[this.attr], 0x0a);
         } else {
           this.text = [];
         }
@@ -16549,7 +16549,7 @@ var require_integer_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educat
     }
     parseClose() {
       if (!this.attr) {
-        this.model = parseInt(this.text.join("") || 0, 10);
+        this.model = parseInt(this.text.join('') || 0, 0x0a);
       }
       return false;
     }
@@ -16595,7 +16595,7 @@ var require_string_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educati
     }
     parseClose() {
       if (!this.attr) {
-        this.model = this.text.join("");
+        this.model = this.text.join('');
       }
       return false;
     }
@@ -16651,7 +16651,7 @@ var require_font_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
       super();
       this.options = options || _FontXform.OPTIONS;
       this.map = { b: { prop: "bold", xform: new BooleanXform({ tag: "b", attr: "val" }) }, i: { prop: "italic", xform: new BooleanXform({ tag: "i", attr: "val" }) }, u: { prop: "underline", xform: new UnderlineXform() }, charset: { prop: "charset", xform: new IntegerXform({ tag: "charset", attr: "val" }) }, color: { prop: "color", xform: new ColorXform() }, condense: { prop: "condense", xform: new BooleanXform({ tag: "condense", attr: "val" }) }, extend: { prop: "extend", xform: new BooleanXform({ tag: "extend", attr: "val" }) }, family: { prop: "family", xform: new IntegerXform({ tag: "family", attr: "val" }) }, outline: { prop: "outline", xform: new BooleanXform({ tag: "outline", attr: "val" }) }, vertAlign: { prop: "vertAlign", xform: new StringXform({ tag: "vertAlign", attr: "val" }) }, scheme: { prop: "scheme", xform: new StringXform({ tag: "scheme", attr: "val" }) }, shadow: { prop: "shadow", xform: new BooleanXform({ tag: "shadow", attr: "val" }) }, strike: { prop: "strike", xform: new BooleanXform({ tag: "strike", attr: "val" }) }, sz: { prop: "size", xform: new IntegerXform({ tag: "sz", attr: "val" }) } };
-      this.map[this.options.fontNameTag] = { prop: "name", xform: new StringXform({ tag: this.options.fontNameTag, attr: "val" }) };
+      this.map[this.options.fontNameTag] = { prop: 'name', xform: new StringXform({ tag: this.options.fontNameTag, attr: "val" }) };
     }
     get tag() {
       return this.options.tagName;
@@ -16703,7 +16703,7 @@ var require_font_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
       }
     }
   };
-  FontXform.OPTIONS = { tagName: "font", fontNameTag: "name" };
+  FontXform.OPTIONS = { tagName: "font", fontNameTag: 'name' };
   module2.exports = FontXform;
 } });
 var require_fill_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager/pnpm-vstore/edu-launcher-app-0.21.2-low-risk/exceljs@4.4.0/node_modules/exceljs/lib/xlsx/xform/style/fill-xform.js"(exports2, module2) {
@@ -16759,7 +16759,7 @@ var require_fill_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
       this.map = { fgColor: new ColorXform("fgColor"), bgColor: new ColorXform("bgColor") };
     }
     get name() {
-      return "pattern";
+      return 'pattern';
     }
     get tag() {
       return "patternFill";
@@ -16782,7 +16782,7 @@ var require_fill_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
       }
       switch (node.name) {
         case "patternFill":
-          this.model = { type: "pattern", pattern: node.attributes.patternType };
+          this.model = { type: 'pattern', pattern: node.attributes.patternType };
           return true;
         default:
           this.parser = this.map[node.name];
@@ -16828,8 +16828,8 @@ var require_fill_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
         case "angle":
           xmlStream.addAttribute("degree", model.degree);
           break;
-        case "path":
-          xmlStream.addAttribute("type", "path");
+        case 'path':
+          xmlStream.addAttribute("type", 'path');
           if (model.center.left) {
             xmlStream.addAttribute("left", model.center.left);
             if (model.center.right === void 0) {
@@ -16840,7 +16840,7 @@ var require_fill_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
             xmlStream.addAttribute("right", model.center.right);
           }
           if (model.center.top) {
-            xmlStream.addAttribute("top", model.center.top);
+            xmlStream.addAttribute('top', model.center.top);
             if (model.center.bottom === void 0) {
               xmlStream.addAttribute("bottom", model.center.top);
             }
@@ -16868,9 +16868,9 @@ var require_fill_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
           const model = this.model = { stops: [] };
           if (node.attributes.degree) {
             model.gradient = "angle";
-            model.degree = parseInt(node.attributes.degree, 10);
-          } else if (node.attributes.type === "path") {
-            model.gradient = "path";
+            model.degree = parseInt(node.attributes.degree, 0x0a);
+          } else if (node.attributes.type === 'path') {
+            model.gradient = 'path';
             model.center = { left: node.attributes.left ? parseFloat(node.attributes.left) : 0, top: node.attributes.top ? parseFloat(node.attributes.top) : 0 };
             if (node.attributes.right !== node.attributes.left) {
               model.center.right = node.attributes.right ? parseFloat(node.attributes.right) : 0;
@@ -16917,7 +16917,7 @@ var require_fill_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
       xmlStream.addRollback();
       xmlStream.openNode("fill");
       switch (model.type) {
-        case "pattern":
+        case 'pattern':
           this.map.patternFill.render(xmlStream, model);
           break;
         case "gradient":
@@ -16968,7 +16968,7 @@ var require_fill_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
       return _FillXform.validPatternValues[value];
     }
   };
-  FillXform.validPatternValues = ["none", "solid", "darkVertical", "darkGray", "mediumGray", "lightGray", "gray125", "gray0625", "darkHorizontal", "darkVertical", "darkDown", "darkUp", "darkGrid", "darkTrellis", "lightHorizontal", "lightVertical", "lightDown", "lightUp", "lightGrid", "lightTrellis", "lightGrid"].reduce((p, v) => {
+  FillXform.validPatternValues = ["none", 'solid', "darkVertical", "darkGray", "mediumGray", "lightGray", "gray125", "gray0625", "darkHorizontal", "darkVertical", "darkDown", "darkUp", "darkGrid", "darkTrellis", "lightHorizontal", "lightVertical", "lightDown", "lightUp", "lightGrid", "lightTrellis", "lightGrid"].reduce((p, v) => {
     p[v] = true;
     return p;
   }, {});
@@ -17050,24 +17050,24 @@ var require_border_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educati
       return _EdgeXform.validStyleValues[value];
     }
   };
-  EdgeXform.validStyleValues = ["thin", "dashed", "dotted", "dashDot", "hair", "dashDotDot", "slantDashDot", "mediumDashed", "mediumDashDotDot", "mediumDashDot", "medium", "double", "thick"].reduce((p, v) => {
+  EdgeXform.validStyleValues = ['thin', "dashed", "dotted", "dashDot", "hair", "dashDotDot", "slantDashDot", "mediumDashed", "mediumDashDotDot", "mediumDashDot", "medium", "double", "thick"].reduce((p, v) => {
     p[v] = true;
     return p;
   }, {});
   var BorderXform = class extends BaseXform {
     constructor() {
       super();
-      this.map = { top: new EdgeXform("top"), left: new EdgeXform("left"), bottom: new EdgeXform("bottom"), right: new EdgeXform("right"), diagonal: new EdgeXform("diagonal") };
+      this.map = { top: new EdgeXform('top'), left: new EdgeXform("left"), bottom: new EdgeXform("bottom"), right: new EdgeXform("right"), diagonal: new EdgeXform("diagonal") };
     }
     render(xmlStream, model) {
       const { color } = model;
       xmlStream.openNode("border");
       if (model.diagonal && model.diagonal.style) {
         if (model.diagonal.up) {
-          xmlStream.addAttribute("diagonalUp", "1");
+          xmlStream.addAttribute("diagonalUp", '1');
         }
         if (model.diagonal.down) {
-          xmlStream.addAttribute("diagonalDown", "1");
+          xmlStream.addAttribute("diagonalDown", '1');
         }
       }
       function add(edgeModel, edgeXform) {
@@ -17127,7 +17127,7 @@ var require_border_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educati
         };
         add("left", this.map.left.model);
         add("right", this.map.right.model);
-        add("top", this.map.top.model);
+        add('top', this.map.top.model);
         add("bottom", this.map.bottom.model);
         add("diagonal", this.map.diagonal.model, { up: this.diagonalUp, down: this.diagonalDown });
       }
@@ -17137,7 +17137,7 @@ var require_border_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educati
   module2.exports = BorderXform;
 } });
 var require_defaultnumformats = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager/pnpm-vstore/edu-launcher-app-0.21.2-low-risk/exceljs@4.4.0/node_modules/exceljs/lib/xlsx/defaultnumformats.js"(exports2, module2) {
-  module2.exports = { 0: { f: "General" }, 1: { f: "0" }, 2: { f: "0.00" }, 3: { f: "#,##0" }, 4: { f: "#,##0.00" }, 9: { f: "0%" }, 10: { f: "0.00%" }, 11: { f: "0.00E+00" }, 12: { f: "# ?/?" }, 13: { f: "# ??/??" }, 14: { f: "mm-dd-yy" }, 15: { f: "d-mmm-yy" }, 16: { f: "d-mmm" }, 17: { f: "mmm-yy" }, 18: { f: "h:mm AM/PM" }, 19: { f: "h:mm:ss AM/PM" }, 20: { f: "h:mm" }, 21: { f: "h:mm:ss" }, 22: { f: 'm/d/yy "h":mm' }, 27: { "zh-tw": "[$-404]e/m/d", "zh-cn": 'yyyy"年"m"月"', "ja-jp": "[$-411]ge.m.d", "ko-kr": 'yyyy"年" mm"月" dd"日"' }, 28: { "zh-tw": '[$-404]e"年"m"月"d"日"', "zh-cn": 'm"月"d"日"', "ja-jp": '[$-411]ggge"年"m"月"d"日"', "ko-kr": "mm-dd" }, 29: { "zh-tw": '[$-404]e"年"m"月"d"日"', "zh-cn": 'm"月"d"日"', "ja-jp": '[$-411]ggge"年"m"月"d"日"', "ko-kr": "mm-dd" }, 30: { "zh-tw": "m/d/yy ", "zh-cn": "m-d-yy", "ja-jp": "m/d/yy", "ko-kr": "mm-dd-yy" }, 31: { "zh-tw": 'yyyy"年"m"月"d"日"', "zh-cn": 'yyyy"年"m"月"d"日"', "ja-jp": 'yyyy"年"m"月"d"日"', "ko-kr": 'yyyy"년" mm"월" dd"일"' }, 32: { "zh-tw": 'hh"時"mm"分"', "zh-cn": 'h"时"mm"分"', "ja-jp": 'h"時"mm"分"', "ko-kr": 'h"시" mm"분"' }, 33: { "zh-tw": 'hh"時"mm"分"ss"秒"', "zh-cn": 'h"时"mm"分"ss"秒"', "ja-jp": 'h"時"mm"分"ss"秒"', "ko-kr": 'h"시" mm"분" ss"초"' }, 34: { "zh-tw": '上午/下午 hh"時"mm"分"', "zh-cn": '上午/下午 h"时"mm"分"', "ja-jp": 'yyyy"年"m"月"', "ko-kr": "yyyy-mm-dd" }, 35: { "zh-tw": '上午/下午 hh"時"mm"分"ss"秒"', "zh-cn": '上午/下午 h"时"mm"分"ss"秒"', "ja-jp": 'm"月"d"日"', "ko-kr": "yyyy-mm-dd" }, 36: { "zh-tw": "[$-404]e/m/d", "zh-cn": 'yyyy"年"m"月"', "ja-jp": "[$-411]ge.m.d", "ko-kr": 'yyyy"年" mm"月" dd"日"' }, 37: { f: "#,##0 ;(#,##0)" }, 38: { f: "#,##0 ;[Red](#,##0)" }, 39: { f: "#,##0.00 ;(#,##0.00)" }, 40: { f: "#,##0.00 ;[Red](#,##0.00)" }, 45: { f: "mm:ss" }, 46: { f: "[h]:mm:ss" }, 47: { f: "mmss.0" }, 48: { f: "##0.0E+0" }, 49: { f: "@" }, 50: { "zh-tw": "[$-404]e/m/d", "zh-cn": 'yyyy"年"m"月"', "ja-jp": "[$-411]ge.m.d", "ko-kr": 'yyyy"年" mm"月" dd"日"' }, 51: { "zh-tw": '[$-404]e"年"m"月"d"日"', "zh-cn": 'm"月"d"日"', "ja-jp": '[$-411]ggge"年"m"月"d"日"', "ko-kr": "mm-dd" }, 52: { "zh-tw": '上午/下午 hh"時"mm"分"', "zh-cn": 'yyyy"年"m"月"', "ja-jp": 'yyyy"年"m"月"', "ko-kr": "yyyy-mm-dd" }, 53: { "zh-tw": '上午/下午 hh"時"mm"分"ss"秒"', "zh-cn": 'm"月"d"日"', "ja-jp": 'm"月"d"日"', "ko-kr": "yyyy-mm-dd" }, 54: { "zh-tw": '[$-404]e"年"m"月"d"日"', "zh-cn": 'm"月"d"日"', "ja-jp": '[$-411]ggge"年"m"月"d"日"', "ko-kr": "mm-dd" }, 55: { "zh-tw": '上午/下午 hh"時"mm"分"', "zh-cn": '上午/下午 h"时"mm"分"', "ja-jp": 'yyyy"年"m"月"', "ko-kr": "yyyy-mm-dd" }, 56: { "zh-tw": '上午/下午 hh"時"mm"分"ss"秒"', "zh-cn": '上午/下午 h"时"mm"分"ss"秒"', "ja-jp": 'm"月"d"日"', "ko-kr": "yyyy-mm-dd" }, 57: { "zh-tw": "[$-404]e/m/d", "zh-cn": 'yyyy"年"m"月"', "ja-jp": "[$-411]ge.m.d", "ko-kr": 'yyyy"年" mm"月" dd"日"' }, 58: { "zh-tw": '[$-404]e"年"m"月"d"日"', "zh-cn": 'm"月"d"日"', "ja-jp": '[$-411]ggge"年"m"月"d"日"', "ko-kr": "mm-dd" }, 59: { "th-th": "t0" }, 60: { "th-th": "t0.00" }, 61: { "th-th": "t#,##0" }, 62: { "th-th": "t#,##0.00" }, 67: { "th-th": "t0%" }, 68: { "th-th": "t0.00%" }, 69: { "th-th": "t# ?/?" }, 70: { "th-th": "t# ??/??" }, 81: { "th-th": "d/m/bb" } };
+  module2.exports = { 0: { f: "General" }, 1: { f: "0" }, 2: { f: "0.00" }, 3: { f: "#,##0" }, 4: { f: "#,##0.00" }, 9: { f: "0%" }, 0x0a: { f: "0.00%" }, 11: { f: "0.00E+00" }, 12: { f: "# ?/?" }, 0x0d: { f: "# ??/??" }, 14: { f: "mm-dd-yy" }, 15: { f: "d-mmm-yy" }, 16: { f: "d-mmm" }, 17: { f: "mmm-yy" }, 18: { f: "h:mm AM/PM" }, 19: { f: "h:mm:ss AM/PM" }, 20: { f: "h:mm" }, 21: { f: "h:mm:ss" }, 22: { f: 'm/d/yy "h":mm' }, 27: { "zh-tw": "[$-404]e/m/d", "zh-cn": 'yyyy"年"m"月"', "ja-jp": "[$-411]ge.m.d", "ko-kr": 'yyyy"年" mm"月" dd"日"' }, 28: { "zh-tw": '[$-404]e"年"m"月"d"日"', "zh-cn": 'm"月"d"日"', "ja-jp": '[$-411]ggge"年"m"月"d"日"', "ko-kr": "mm-dd" }, 29: { "zh-tw": '[$-404]e"年"m"月"d"日"', "zh-cn": 'm"月"d"日"', "ja-jp": '[$-411]ggge"年"m"月"d"日"', "ko-kr": "mm-dd" }, 30: { "zh-tw": "m/d/yy ", "zh-cn": "m-d-yy", "ja-jp": "m/d/yy", "ko-kr": "mm-dd-yy" }, 31: { "zh-tw": 'yyyy"年"m"月"d"日"', "zh-cn": 'yyyy"年"m"月"d"日"', "ja-jp": 'yyyy"年"m"月"d"日"', "ko-kr": 'yyyy"년" mm"월" dd"일"' }, 32: { "zh-tw": 'hh"時"mm"分"', "zh-cn": 'h"时"mm"分"', "ja-jp": 'h"時"mm"分"', "ko-kr": 'h"시" mm"분"' }, 33: { "zh-tw": 'hh"時"mm"分"ss"秒"', "zh-cn": 'h"时"mm"分"ss"秒"', "ja-jp": 'h"時"mm"分"ss"秒"', "ko-kr": 'h"시" mm"분" ss"초"' }, 34: { "zh-tw": '上午/下午 hh"時"mm"分"', "zh-cn": '上午/下午 h"时"mm"分"', "ja-jp": 'yyyy"年"m"月"', "ko-kr": "yyyy-mm-dd" }, 35: { "zh-tw": '上午/下午 hh"時"mm"分"ss"秒"', "zh-cn": '上午/下午 h"时"mm"分"ss"秒"', "ja-jp": 'm"月"d"日"', "ko-kr": "yyyy-mm-dd" }, 36: { "zh-tw": "[$-404]e/m/d", "zh-cn": 'yyyy"年"m"月"', "ja-jp": "[$-411]ge.m.d", "ko-kr": 'yyyy"年" mm"月" dd"日"' }, 37: { f: "#,##0 ;(#,##0)" }, 38: { f: "#,##0 ;[Red](#,##0)" }, 39: { f: "#,##0.00 ;(#,##0.00)" }, 40: { f: "#,##0.00 ;[Red](#,##0.00)" }, 45: { f: "mm:ss" }, 46: { f: "[h]:mm:ss" }, 47: { f: "mmss.0" }, 48: { f: "##0.0E+0" }, 49: { f: "@" }, 50: { "zh-tw": "[$-404]e/m/d", "zh-cn": 'yyyy"年"m"月"', "ja-jp": "[$-411]ge.m.d", "ko-kr": 'yyyy"年" mm"月" dd"日"' }, 51: { "zh-tw": '[$-404]e"年"m"月"d"日"', "zh-cn": 'm"月"d"日"', "ja-jp": '[$-411]ggge"年"m"月"d"日"', "ko-kr": "mm-dd" }, 52: { "zh-tw": '上午/下午 hh"時"mm"分"', "zh-cn": 'yyyy"年"m"月"', "ja-jp": 'yyyy"年"m"月"', "ko-kr": "yyyy-mm-dd" }, 53: { "zh-tw": '上午/下午 hh"時"mm"分"ss"秒"', "zh-cn": 'm"月"d"日"', "ja-jp": 'm"月"d"日"', "ko-kr": "yyyy-mm-dd" }, 54: { "zh-tw": '[$-404]e"年"m"月"d"日"', "zh-cn": 'm"月"d"日"', "ja-jp": '[$-411]ggge"年"m"月"d"日"', "ko-kr": "mm-dd" }, 55: { "zh-tw": '上午/下午 hh"時"mm"分"', "zh-cn": '上午/下午 h"时"mm"分"', "ja-jp": 'yyyy"年"m"月"', "ko-kr": "yyyy-mm-dd" }, 56: { "zh-tw": '上午/下午 hh"時"mm"分"ss"秒"', "zh-cn": '上午/下午 h"时"mm"分"ss"秒"', "ja-jp": 'm"月"d"日"', "ko-kr": "yyyy-mm-dd" }, 57: { "zh-tw": "[$-404]e/m/d", "zh-cn": 'yyyy"年"m"月"', "ja-jp": "[$-411]ge.m.d", "ko-kr": 'yyyy"年" mm"月" dd"日"' }, 58: { "zh-tw": '[$-404]e"年"m"月"d"日"', "zh-cn": 'm"月"d"日"', "ja-jp": '[$-411]ggge"年"m"月"d"日"', "ko-kr": "mm-dd" }, 59: { "th-th": "t0" }, 60: { "th-th": "t0.00" }, 61: { "th-th": "t#,##0" }, 62: { "th-th": "t#,##0.00" }, 67: { "th-th": "t0%" }, 68: { "th-th": "t0.00%" }, 69: { "th-th": "t# ?/?" }, 70: { "th-th": "t# ??/??" }, 81: { "th-th": "d/m/bb" } };
 } });
 var require_numfmt_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager/pnpm-vstore/edu-launcher-app-0.21.2-low-risk/exceljs@4.4.0/node_modules/exceljs/lib/xlsx/xform/style/numfmt-xform.js"(exports2, module2) {
   var _2 = require_under_dash();
@@ -17147,7 +17147,7 @@ var require_numfmt_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educati
     const hash = {};
     _2.each(defaultNumFormats, (dnf, id) => {
       if (dnf.f) {
-        hash[dnf.f] = parseInt(id, 10);
+        hash[dnf.f] = parseInt(id, 0x0a);
       }
     });
     return hash;
@@ -17168,7 +17168,7 @@ var require_numfmt_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educati
     parseOpen(node) {
       switch (node.name) {
         case "numFmt":
-          this.model = { id: parseInt(node.attributes.numFmtId, 10), formatCode: node.attributes.formatCode.replace(/[\\](.)/g, "$1") };
+          this.model = { id: parseInt(node.attributes.numFmtId, 0x0a), formatCode: node.attributes.formatCode.replace(/[\\](.)/g, '$1') };
           return true;
         default:
           return false;
@@ -17192,16 +17192,16 @@ var require_alignment_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
   var Enums = require_enums();
   var utils = require_utils2();
   var BaseXform = require_base_xform();
-  var validation = { horizontalValues: ["left", "center", "right", "fill", "centerContinuous", "distributed", "justify"].reduce((p, v) => {
+  var validation = { horizontalValues: ["left", 'center', "right", "fill", "centerContinuous", "distributed", "justify"].reduce((p, v) => {
     p[v] = true;
     return p;
   }, {}), horizontal(value) {
     return this.horizontalValues[value] ? value : void 0;
-  }, verticalValues: ["top", "middle", "bottom", "distributed", "justify"].reduce((p, v) => {
+  }, verticalValues: ['top', 'middle', "bottom", "distributed", "justify"].reduce((p, v) => {
     p[v] = true;
     return p;
   }, {}), vertical(value) {
-    if (value === "middle") return "center";
+    if (value === 'middle') return 'center';
     return this.verticalValues[value] ? value : void 0;
   }, wrapText(value) {
     return value ? true : void 0;
@@ -17232,7 +17232,7 @@ var require_alignment_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
     textRotation = validation.textRotation(textRotation);
     if (textRotation) {
       if (textRotation === "vertical") {
-        return 255;
+        return 0xff;
       }
       const tr = Math.round(textRotation);
       if (tr >= 0 && tr <= 90) {
@@ -17246,7 +17246,7 @@ var require_alignment_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
   }, toModel(textRotation) {
     const tr = utils.validInt(textRotation);
     if (tr !== void 0) {
-      if (tr === 255) {
+      if (tr === 0xff) {
         return "vertical";
       }
       if (tr >= 0 && tr <= 90) {
@@ -17274,8 +17274,8 @@ var require_alignment_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
       }
       add("horizontal", validation.horizontal(model.horizontal));
       add("vertical", validation.vertical(model.vertical));
-      add("wrapText", validation.wrapText(model.wrapText) ? "1" : false);
-      add("shrinkToFit", validation.shrinkToFit(model.shrinkToFit) ? "1" : false);
+      add("wrapText", validation.wrapText(model.wrapText) ? '1' : false);
+      add("shrinkToFit", validation.shrinkToFit(model.shrinkToFit) ? '1' : false);
       add("indent", validation.indent(model.indent));
       add("textRotation", textRotationXform.toXml(model.textRotation));
       add("readingOrder", validation.readingOrder(model.readingOrder));
@@ -17296,12 +17296,12 @@ var require_alignment_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
         }
       }
       add(node.attributes.horizontal, "horizontal", node.attributes.horizontal);
-      add(node.attributes.vertical, "vertical", node.attributes.vertical === "center" ? "middle" : node.attributes.vertical);
+      add(node.attributes.vertical, "vertical", node.attributes.vertical === 'center' ? 'middle' : node.attributes.vertical);
       add(node.attributes.wrapText, "wrapText", utils.parseBoolean(node.attributes.wrapText));
       add(node.attributes.shrinkToFit, "shrinkToFit", utils.parseBoolean(node.attributes.shrinkToFit));
-      add(node.attributes.indent, "indent", parseInt(node.attributes.indent, 10));
+      add(node.attributes.indent, "indent", parseInt(node.attributes.indent, 0x0a));
       add(node.attributes.textRotation, "textRotation", textRotationXform.toModel(node.attributes.textRotation));
-      add(node.attributes.readingOrder, "readingOrder", node.attributes.readingOrder === "2" ? "rtl" : "ltr");
+      add(node.attributes.readingOrder, "readingOrder", node.attributes.readingOrder === '2' ? "rtl" : "ltr");
       this.model = valid ? model : null;
     }
     parseText() {
@@ -17335,7 +17335,7 @@ var require_protection_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
         }
       }
       add("locked", validation.boolean(model.locked, true) ? void 0 : "0");
-      add("hidden", validation.boolean(model.hidden, false) ? "1" : void 0);
+      add("hidden", validation.boolean(model.hidden, false) ? '1' : void 0);
       xmlStream.closeNode();
       if (isValid) {
         xmlStream.commit();
@@ -17344,7 +17344,7 @@ var require_protection_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
       }
     }
     parseOpen(node) {
-      const model = { locked: !(node.attributes.locked === "0"), hidden: node.attributes.hidden === "1" };
+      const model = { locked: !(node.attributes.locked === "0"), hidden: node.attributes.hidden === '1' };
       const isSignificant = !model.locked || model.hidden;
       this.model = isSignificant ? model : null;
     }
@@ -17375,22 +17375,22 @@ var require_style_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educatio
         xmlStream.addAttribute("xfId", model.xfId || 0);
       }
       if (model.numFmtId) {
-        xmlStream.addAttribute("applyNumberFormat", "1");
+        xmlStream.addAttribute("applyNumberFormat", '1');
       }
       if (model.fontId) {
-        xmlStream.addAttribute("applyFont", "1");
+        xmlStream.addAttribute("applyFont", '1');
       }
       if (model.fillId) {
-        xmlStream.addAttribute("applyFill", "1");
+        xmlStream.addAttribute("applyFill", '1');
       }
       if (model.borderId) {
-        xmlStream.addAttribute("applyBorder", "1");
+        xmlStream.addAttribute("applyBorder", '1');
       }
       if (model.alignment) {
-        xmlStream.addAttribute("applyAlignment", "1");
+        xmlStream.addAttribute("applyAlignment", '1');
       }
       if (model.protection) {
-        xmlStream.addAttribute("applyProtection", "1");
+        xmlStream.addAttribute("applyProtection", '1');
       }
       if (model.alignment) {
         this.map.alignment.render(xmlStream, model.alignment);
@@ -17407,9 +17407,9 @@ var require_style_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educatio
       }
       switch (node.name) {
         case "xf":
-          this.model = { numFmtId: parseInt(node.attributes.numFmtId, 10), fontId: parseInt(node.attributes.fontId, 10), fillId: parseInt(node.attributes.fillId, 10), borderId: parseInt(node.attributes.borderId, 10) };
+          this.model = { numFmtId: parseInt(node.attributes.numFmtId, 0x0a), fontId: parseInt(node.attributes.fontId, 0x0a), fillId: parseInt(node.attributes.fillId, 0x0a), borderId: parseInt(node.attributes.borderId, 0x0a) };
           if (this.xfId) {
-            this.model.xfId = parseInt(node.attributes.xfId, 10);
+            this.model.xfId = parseInt(node.attributes.xfId, 0x0a);
           }
           return true;
         case "alignment":
@@ -17552,8 +17552,8 @@ var require_styles_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educati
       this.initIndex();
       this._addBorder({});
       this._addStyle({ numFmtId: 0, fontId: 0, fillId: 0, borderId: 0, xfId: 0 });
-      this._addFill({ type: "pattern", pattern: "none" });
-      this._addFill({ type: "pattern", pattern: "gray125" });
+      this._addFill({ type: 'pattern', pattern: "none" });
+      this._addFill({ type: 'pattern', pattern: "gray125" });
       this.weakMap = /* @__PURE__ */ new WeakMap();
     }
     render(xmlStream, model) {
@@ -17802,7 +17802,7 @@ var require_styles_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educati
   var StylesXformMock = class extends StylesXform {
     constructor() {
       super();
-      this.model = { styles: [{ numFmtId: 0, fontId: 0, fillId: 0, borderId: 0, xfId: 0 }], numFmts: [], fonts: [{ size: 11, color: { theme: 1 }, name: "Calibri", family: 2, scheme: "minor" }], borders: [{}], fills: [{ type: "pattern", pattern: "none" }, { type: "pattern", pattern: "gray125" }] };
+      this.model = { styles: [{ numFmtId: 0, fontId: 0, fillId: 0, borderId: 0, xfId: 0 }], numFmts: [], fonts: [{ size: 11, color: { theme: 1 }, name: "Calibri", family: 2, scheme: "minor" }], borders: [{}], fills: [{ type: 'pattern', pattern: "none" }, { type: 'pattern', pattern: "gray125" }] };
     }
     parseStream(stream) {
       stream.autodrain();
@@ -17841,10 +17841,10 @@ var require_date_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
       this.attrs = options.attrs;
       this._format = options.format || function(dt) {
         try {
-          if (Number.isNaN(dt.getTime())) return "";
+          if (Number.isNaN(dt.getTime())) return '';
           return dt.toISOString();
         } catch (e) {
-          return "";
+          return '';
         }
       };
       this._parse = options.parse || function(str) {
@@ -17881,7 +17881,7 @@ var require_date_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
     }
     parseClose() {
       if (!this.attr) {
-        this.model = this._parse(this.text.join(""));
+        this.model = this._parse(this.text.join(''));
       }
       return false;
     }
@@ -17961,7 +17961,7 @@ var require_core_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
     }
   };
   CoreXform.DateFormat = function(dt) {
-    return dt.toISOString().replace(/[.]\d{3}/, "");
+    return dt.toISOString().replace(/[.]\d{3}/, '');
   };
   CoreXform.DateAttrs = { "xsi:type": "dcterms:W3CDTF" };
   CoreXform.CORE_PROPERTY_ATTRIBUTES = { "xmlns:cp": "http://schemas.openxmlformats.org/package/2006/metadata/core-properties", "xmlns:dc": "http://purl.org/dc/elements/1.1/", "xmlns:dcterms": "http://purl.org/dc/terms/", "xmlns:dcmitype": "http://purl.org/dc/dcmitype/", "xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance" };
@@ -17982,7 +17982,7 @@ var require_text_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
       xmlStream.closeNode();
     }
     get model() {
-      return this._text.join("").replace(/_x([0-9A-F]{4})_/g, ($0, $1) => String.fromCharCode(parseInt($1, 16)));
+      return this._text.join('').replace(/_x([0-9A-F]{4})_/g, ($0, $1) => String.fromCharCode(parseInt($1, 16)));
     }
     parseOpen(node) {
       switch (node.name) {
@@ -18109,7 +18109,7 @@ var require_phonetic_text_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-
         return true;
       }
       if (name === this.tag) {
-        this.model = { sb: parseInt(node.attributes.sb, 10), eb: parseInt(node.attributes.eb, 10) };
+        this.model = { sb: parseInt(node.attributes.sb, 0x0a), eb: parseInt(node.attributes.eb, 0x0a) };
         return true;
       }
       this.parser = this.map[name];
@@ -18178,7 +18178,7 @@ var require_shared_string_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-
             this.map.r.render(xmlStream, text);
           });
         } else {
-          this.map.t.render(xmlStream, "");
+          this.map.t.render(xmlStream, '');
         }
       } else if (model !== void 0 && model !== null) {
         this.map.t.render(xmlStream, model);
@@ -18429,7 +18429,7 @@ var require_content_types_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-
       xmlStream.openNode("Types", _ContentTypesXform.PROPERTY_ATTRIBUTES);
       const mediaHash = {};
       (model.media || []).forEach((medium) => {
-        if (medium.type === "image") {
+        if (medium.type === 'image') {
           const imageType = medium.extension;
           if (!mediaHash[imageType]) {
             mediaHash[imageType] = true;
@@ -18550,7 +18550,7 @@ var require_app_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
       xmlStream.leafNode("ScaleCrop", void 0, "false");
       this.map.HeadingPairs.render(xmlStream, model.worksheets);
       this.map.TitleOfParts.render(xmlStream, model.worksheets);
-      this.map.Company.render(xmlStream, model.company || "");
+      this.map.Company.render(xmlStream, model.company || '');
       this.map.Manager.render(xmlStream, model.manager);
       xmlStream.leafNode("LinksUpToDate", void 0, "false");
       xmlStream.leafNode("SharedDoc", void 0, "false");
@@ -18597,7 +18597,7 @@ var require_app_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
     }
   };
   AppXform.DateFormat = function(dt) {
-    return dt.toISOString().replace(/[.]\d{3,6}/, "");
+    return dt.toISOString().replace(/[.]\d{3,6}/, '');
   };
   AppXform.DateAttrs = { "xsi:type": "dcterms:W3CDTF" };
   AppXform.PROPERTY_ATTRIBUTES = { xmlns: "http://schemas.openxmlformats.org/officeDocument/2006/extended-properties", "xmlns:vt": "http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes" };
@@ -18627,9 +18627,9 @@ var require_defined_name_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-E
       this._parsedText.push(text);
     }
     parseClose() {
-      this.model = { name: this._parsedName, ranges: extractRanges(this._parsedText.join("")) };
+      this.model = { name: this._parsedName, ranges: extractRanges(this._parsedText.join('')) };
       if (this._parsedLocalSheetId !== void 0) {
-        this.model.localSheetId = parseInt(this._parsedLocalSheetId, 10);
+        this.model.localSheetId = parseInt(this._parsedLocalSheetId, 0x0a);
       }
       return false;
     }
@@ -18645,7 +18645,7 @@ var require_defined_name_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-E
   function extractRanges(parsedText) {
     const ranges = [];
     let quotesOpened = false;
-    let last = "";
+    let last = '';
     parsedText.split(",").forEach((item) => {
       if (!item) {
         return;
@@ -18667,7 +18667,7 @@ var require_defined_name_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-E
         if (isValidRange(last + item)) {
           ranges.push(last + item);
         }
-        last = "";
+        last = '';
       } else {
         quotesOpened = true;
         last += `${item},`;
@@ -18686,7 +18686,7 @@ var require_sheet_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educatio
     }
     parseOpen(node) {
       if (node.name === "sheet") {
-        this.model = { name: utils.xmlDecode(node.attributes.name), id: parseInt(node.attributes.sheetId, 10), state: node.attributes.state, rId: node.attributes["r:id"] };
+        this.model = { name: utils.xmlDecode(node.attributes.name), id: parseInt(node.attributes.sheetId, 0x0a), state: node.attributes.state, rId: node.attributes["r:id"] };
         return true;
       }
       return false;
@@ -18703,7 +18703,7 @@ var require_workbook_view_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-
   var BaseXform = require_base_xform();
   var WorkbookViewXform = class extends BaseXform {
     render(xmlStream, model) {
-      const attributes = { xWindow: model.x || 0, yWindow: model.y || 0, windowWidth: model.width || 12e3, windowHeight: model.height || 24e3, firstSheet: model.firstSheet, activeTab: model.activeTab };
+      const attributes = { xWindow: model.x || 0, yWindow: model.y || 0, windowWidth: model.width || 12_000, windowHeight: model.height || 24e3, firstSheet: model.firstSheet, activeTab: model.activeTab };
       if (model.visibility && model.visibility !== "visible") {
         attributes.visibility = model.visibility;
       }
@@ -18719,7 +18719,7 @@ var require_workbook_view_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-
           }
         };
         const addN = function(name, value, dflt) {
-          const n = value !== void 0 ? model[name] = parseInt(value, 10) : dflt;
+          const n = value !== void 0 ? model[name] = parseInt(value, 0x0a) : dflt;
           if (n !== void 0) {
             model[name] = n;
           }
@@ -18751,7 +18751,7 @@ var require_workbook_properties_xform = __commonJS({ "C:/Users/bxw00/AppData/Loc
     }
     parseOpen(node) {
       if (node.name === "workbookPr") {
-        this.model = { date1904: node.attributes.date1904 === "1" };
+        this.model = { date1904: node.attributes.date1904 === '1' };
         return true;
       }
       return false;
@@ -18899,7 +18899,7 @@ var require_workbook_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educa
         if (!rel) {
           return;
         }
-        worksheet = model.worksheetHash[`xl/${rel.Target.replace(/^(\s|\/xl\/)+/, "")}`];
+        worksheet = model.worksheetHash[`xl/${rel.Target.replace(/^(\s|\/xl\/)+/, '')}`];
         if (worksheet) {
           worksheet.name = sheet.name;
           worksheet.id = sheet.id;
@@ -18930,13 +18930,13 @@ var require_workbook_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educa
             const rowRangeMatches = rangeString.match(rowRangeRegex);
             if (rowRangeMatches && rowRangeMatches.length) {
               const range = rowRangeMatches[0];
-              worksheet.pageSetup.printTitlesRow = range.replace(dollarRegex, "");
+              worksheet.pageSetup.printTitlesRow = range.replace(dollarRegex, '');
             }
             const columnRangeRegex = /\$[A-Z]+:\$[A-Z]+/;
             const columnRangeMatches = rangeString.match(columnRangeRegex);
             if (columnRangeMatches && columnRangeMatches.length) {
               const range = columnRangeMatches[0];
-              worksheet.pageSetup.printTitlesColumn = range.replace(dollarRegex, "");
+              worksheet.pageSetup.printTitlesColumn = range.replace(dollarRegex, '');
             }
           }
         } else {
@@ -19010,13 +19010,13 @@ var require_cell_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
     if (v === null || v === void 0) {
       return Enums.ValueType.Null;
     }
-    if (v instanceof String || typeof v === "string") {
+    if (v instanceof String || typeof v === 'string') {
       return Enums.ValueType.String;
     }
-    if (typeof v === "number") {
+    if (typeof v === 'number') {
       return Enums.ValueType.Number;
     }
-    if (typeof v === "boolean") {
+    if (typeof v === 'boolean') {
       return Enums.ValueType.Boolean;
     }
     if (v instanceof Date) {
@@ -19169,7 +19169,7 @@ var require_cell_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
           break;
         case Enums.ValueType.Boolean:
           xmlStream.addAttribute("t", "b");
-          xmlStream.leafNode("v", null, model.value ? "1" : "0");
+          xmlStream.leafNode("v", null, model.value ? '1' : "0");
           break;
         case Enums.ValueType.Error:
           xmlStream.addAttribute("t", "e");
@@ -19224,7 +19224,7 @@ var require_cell_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
           this.model = { address: node.attributes.r };
           this.t = node.attributes.t;
           if (node.attributes.s) {
-            this.model.styleId = parseInt(node.attributes.s, 10);
+            this.model.styleId = parseInt(node.attributes.s, 0x0a);
           }
           return true;
         case "f":
@@ -19278,7 +19278,7 @@ var require_cell_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
               if (this.t === "str") {
                 model.result = utils.xmlDecode(model.value);
               } else if (this.t === "b") {
-                model.result = parseInt(model.value, 10) !== 0;
+                model.result = parseInt(model.value, 0x0a) !== 0;
               } else if (this.t === "e") {
                 model.result = { error: model.value };
               } else {
@@ -19290,7 +19290,7 @@ var require_cell_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
             switch (this.t) {
               case "s":
                 model.type = Enums.ValueType.String;
-                model.value = parseInt(model.value, 10);
+                model.value = parseInt(model.value, 0x0a);
                 break;
               case "str":
                 model.type = Enums.ValueType.String;
@@ -19301,7 +19301,7 @@ var require_cell_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
                 break;
               case "b":
                 model.type = Enums.ValueType.Boolean;
-                model.value = parseInt(model.value, 10) !== 0;
+                model.value = parseInt(model.value, 0x0a) !== 0;
                 break;
               case "e":
                 model.type = Enums.ValueType.Error;
@@ -19356,7 +19356,7 @@ var require_cell_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
       }
       switch (model.type) {
         case Enums.ValueType.String:
-          if (typeof model.value === "number") {
+          if (typeof model.value === 'number') {
             if (options.sharedStrings) {
               model.value = options.sharedStrings.getString(model.value);
             }
@@ -19436,24 +19436,24 @@ var require_row_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
       xmlStream.addAttribute("r", model.number);
       if (model.height) {
         xmlStream.addAttribute("ht", model.height);
-        xmlStream.addAttribute("customHeight", "1");
+        xmlStream.addAttribute("customHeight", '1');
       }
       if (model.hidden) {
-        xmlStream.addAttribute("hidden", "1");
+        xmlStream.addAttribute("hidden", '1');
       }
       if (model.min > 0 && model.max > 0 && model.min <= model.max) {
         xmlStream.addAttribute("spans", `${model.min}:${model.max}`);
       }
       if (model.styleId) {
         xmlStream.addAttribute("s", model.styleId);
-        xmlStream.addAttribute("customFormat", "1");
+        xmlStream.addAttribute("customFormat", '1');
       }
       xmlStream.addAttribute("x14ac:dyDescent", "0.25");
       if (model.outlineLevel) {
         xmlStream.addAttribute("outlineLevel", model.outlineLevel);
       }
       if (model.collapsed) {
-        xmlStream.addAttribute("collapsed", "1");
+        xmlStream.addAttribute("collapsed", '1');
       }
       const cellXform = this.map.c;
       model.cells.forEach((cellModel) => {
@@ -19468,10 +19468,10 @@ var require_row_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
       }
       if (node.name === "row") {
         this.numRowsSeen += 1;
-        const spans = node.attributes.spans ? node.attributes.spans.split(":").map((span) => parseInt(span, 10)) : [void 0, void 0];
-        const model = this.model = { number: parseInt(node.attributes.r, 10), min: spans[0], max: spans[1], cells: [] };
+        const spans = node.attributes.spans ? node.attributes.spans.split(":").map((span) => parseInt(span, 0x0a)) : [void 0, void 0];
+        const model = this.model = { number: parseInt(node.attributes.r, 0x0a), min: spans[0], max: spans[1], cells: [] };
         if (node.attributes.s) {
-          model.styleId = parseInt(node.attributes.s, 10);
+          model.styleId = parseInt(node.attributes.s, 0x0a);
         }
         if (utils.parseBoolean(node.attributes.hidden)) {
           model.hidden = true;
@@ -19483,7 +19483,7 @@ var require_row_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
           model.height = parseFloat(node.attributes.ht);
         }
         if (node.attributes.outlineLevel) {
-          model.outlineLevel = parseInt(node.attributes.outlineLevel, 10);
+          model.outlineLevel = parseInt(node.attributes.outlineLevel, 0x0a);
         }
         if (utils.parseBoolean(node.attributes.collapsed)) {
           model.collapsed = true;
@@ -19552,25 +19552,25 @@ var require_col_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
         xmlStream.addAttribute("style", model.styleId);
       }
       if (model.hidden) {
-        xmlStream.addAttribute("hidden", "1");
+        xmlStream.addAttribute("hidden", '1');
       }
       if (model.bestFit) {
-        xmlStream.addAttribute("bestFit", "1");
+        xmlStream.addAttribute("bestFit", '1');
       }
       if (model.outlineLevel) {
         xmlStream.addAttribute("outlineLevel", model.outlineLevel);
       }
       if (model.collapsed) {
-        xmlStream.addAttribute("collapsed", "1");
+        xmlStream.addAttribute("collapsed", '1');
       }
-      xmlStream.addAttribute("customWidth", "1");
+      xmlStream.addAttribute("customWidth", '1');
       xmlStream.closeNode();
     }
     parseOpen(node) {
       if (node.name === "col") {
-        const model = this.model = { min: parseInt(node.attributes.min || "0", 10), max: parseInt(node.attributes.max || "0", 10), width: node.attributes.width === void 0 ? void 0 : parseFloat(node.attributes.width || "0") };
+        const model = this.model = { min: parseInt(node.attributes.min || "0", 0x0a), max: parseInt(node.attributes.max || "0", 0x0a), width: node.attributes.width === void 0 ? void 0 : parseFloat(node.attributes.width || "0") };
         if (node.attributes.style) {
-          model.styleId = parseInt(node.attributes.style, 10);
+          model.styleId = parseInt(node.attributes.style, 0x0a);
         }
         if (utils.parseBoolean(node.attributes.hidden)) {
           model.hidden = true;
@@ -19579,7 +19579,7 @@ var require_col_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
           model.bestFit = true;
         }
         if (node.attributes.outlineLevel) {
-          model.outlineLevel = parseInt(node.attributes.outlineLevel, 10);
+          model.outlineLevel = parseInt(node.attributes.outlineLevel, 0x0a);
         }
         if (utils.parseBoolean(node.attributes.collapsed)) {
           model.collapsed = true;
@@ -19768,11 +19768,11 @@ var require_data_validations_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/
               xmlStream.addAttribute("operator", value.operator);
             }
             if (value.allowBlank) {
-              xmlStream.addAttribute("allowBlank", "1");
+              xmlStream.addAttribute("allowBlank", '1');
             }
           }
           if (value.showInputMessage) {
-            xmlStream.addAttribute("showInputMessage", "1");
+            xmlStream.addAttribute("showInputMessage", '1');
           }
           if (value.promptTitle) {
             xmlStream.addAttribute("promptTitle", value.promptTitle);
@@ -19781,7 +19781,7 @@ var require_data_validations_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/
             xmlStream.addAttribute("prompt", value.prompt);
           }
           if (value.showErrorMessage) {
-            xmlStream.addAttribute("showErrorMessage", "1");
+            xmlStream.addAttribute("showErrorMessage", '1');
           }
           if (value.errorStyle) {
             xmlStream.addAttribute("errorStyle", value.errorStyle);
@@ -19790,7 +19790,7 @@ var require_data_validations_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/
             xmlStream.addAttribute("errorTitle", value.errorTitle);
           }
           if (value.error) {
-            xmlStream.addAttribute("error", value.error);
+            xmlStream.addAttribute('error', value.error);
           }
           xmlStream.addAttribute("sqref", value.sqref);
           (value.formulae || []).forEach((formula, index) => {
@@ -19833,7 +19833,7 @@ var require_data_validations_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/
           assign(dataValidation, node.attributes, "prompt");
           assign(dataValidation, node.attributes, "errorStyle");
           assign(dataValidation, node.attributes, "errorTitle");
-          assign(dataValidation, node.attributes, "error");
+          assign(dataValidation, node.attributes, 'error');
           this._dataValidation = dataValidation;
           return true;
         }
@@ -19874,11 +19874,11 @@ var require_data_validations_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/
         }
         case "formula1":
         case "formula2": {
-          let formula = this._formula.join("");
+          let formula = this._formula.join('');
           switch (this._dataValidation.type) {
             case "whole":
             case "textLength":
-              formula = parseInt(formula, 10);
+              formula = parseInt(formula, 0x0a);
               break;
             case "decimal":
               formula = parseFloat(formula);
@@ -19908,14 +19908,14 @@ var require_page_setup_properties_xform = __commonJS({ "C:/Users/bxw00/AppData/L
     }
     render(xmlStream, model) {
       if (model && model.fitToPage) {
-        xmlStream.leafNode(this.tag, { fitToPage: model.fitToPage ? "1" : void 0 });
+        xmlStream.leafNode(this.tag, { fitToPage: model.fitToPage ? '1' : void 0 });
         return true;
       }
       return false;
     }
     parseOpen(node) {
       if (node.name === this.tag) {
-        this.model = { fitToPage: node.attributes.fitToPage === "1" };
+        this.model = { fitToPage: node.attributes.fitToPage === '1' };
         return true;
       }
       return false;
@@ -20049,7 +20049,7 @@ var require_sheet_format_properties_xform = __commonJS({ "C:/Users/bxw00/AppData
           attributes.defaultColWidth = model.defaultColWidth;
         }
         if (!model.defaultRowHeight || model.defaultRowHeight !== 15) {
-          attributes.customHeight = "1";
+          attributes.customHeight = '1';
         }
         if (_2.some(attributes, (value) => value !== void 0)) {
           xmlStream.leafNode("sheetFormatPr", attributes);
@@ -20058,7 +20058,7 @@ var require_sheet_format_properties_xform = __commonJS({ "C:/Users/bxw00/AppData
     }
     parseOpen(node) {
       if (node.name === "sheetFormatPr") {
-        this.model = { defaultRowHeight: parseFloat(node.attributes.defaultRowHeight || "0"), dyDescent: parseFloat(node.attributes["x14ac:dyDescent"] || "0"), outlineLevelRow: parseInt(node.attributes.outlineLevelRow || "0", 10), outlineLevelCol: parseInt(node.attributes.outlineLevelCol || "0", 10) };
+        this.model = { defaultRowHeight: parseFloat(node.attributes.defaultRowHeight || "0"), dyDescent: parseFloat(node.attributes["x14ac:dyDescent"] || "0"), outlineLevelRow: parseInt(node.attributes.outlineLevelRow || "0", 0x0a), outlineLevelCol: parseInt(node.attributes.outlineLevelCol || "0", 0x0a) };
         if (node.attributes.defaultColWidth) {
           this.model.defaultColWidth = parseFloat(node.attributes.defaultColWidth);
         }
@@ -20077,14 +20077,14 @@ var require_sheet_format_properties_xform = __commonJS({ "C:/Users/bxw00/AppData
 var require_sheet_view_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager/pnpm-vstore/edu-launcher-app-0.21.2-low-risk/exceljs@4.4.0/node_modules/exceljs/lib/xlsx/xform/sheet/sheet-view-xform.js"(exports2, module2) {
   var colCache = require_col_cache();
   var BaseXform = require_base_xform();
-  var VIEW_STATES = { frozen: "frozen", frozenSplit: "frozen", split: "split" };
+  var VIEW_STATES = { frozen: 'frozen', frozenSplit: 'frozen', split: "split" };
   var SheetViewXform = class extends BaseXform {
     get tag() {
       return "sheetView";
     }
     prepare(model) {
       switch (model.state) {
-        case "frozen":
+        case 'frozen':
         case "split":
           break;
         default:
@@ -20099,8 +20099,8 @@ var require_sheet_view_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
           xmlStream.addAttribute(name, value);
         }
       };
-      add("rightToLeft", "1", model.rightToLeft === true);
-      add("tabSelected", "1", model.tabSelected);
+      add("rightToLeft", '1', model.rightToLeft === true);
+      add("tabSelected", '1', model.tabSelected);
       add("showRuler", "0", model.showRuler === false);
       add("showRowColHeaders", "0", model.showRowColHeaders === false);
       add("showGridLines", "0", model.showGridLines === false);
@@ -20112,12 +20112,12 @@ var require_sheet_view_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
       let ySplit;
       let activePane;
       switch (model.state) {
-        case "frozen":
+        case 'frozen':
           xSplit = model.xSplit || 0;
           ySplit = model.ySplit || 0;
           topLeftCell = model.topLeftCell || colCache.getAddress(ySplit + 1, xSplit + 1).address;
           activePane = model.xSplit && model.ySplit && "bottomRight" || model.xSplit && "topRight" || "bottomLeft";
-          xmlStream.leafNode("pane", { xSplit: model.xSplit || void 0, ySplit: model.ySplit || void 0, topLeftCell, activePane, state: "frozen" });
+          xmlStream.leafNode("pane", { xSplit: model.xSplit || void 0, ySplit: model.ySplit || void 0, topLeftCell, activePane, state: 'frozen' });
           xmlStream.leafNode("selection", { pane: activePane, activeCell: model.activeCell, sqref: model.activeCell });
           break;
         case "split":
@@ -20140,12 +20140,12 @@ var require_sheet_view_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
     parseOpen(node) {
       switch (node.name) {
         case "sheetView":
-          this.sheetView = { workbookViewId: parseInt(node.attributes.workbookViewId, 10), rightToLeft: node.attributes.rightToLeft === "1", tabSelected: node.attributes.tabSelected === "1", showRuler: !(node.attributes.showRuler === "0"), showRowColHeaders: !(node.attributes.showRowColHeaders === "0"), showGridLines: !(node.attributes.showGridLines === "0"), zoomScale: parseInt(node.attributes.zoomScale || "100", 10), zoomScaleNormal: parseInt(node.attributes.zoomScaleNormal || "100", 10), style: node.attributes.view };
+          this.sheetView = { workbookViewId: parseInt(node.attributes.workbookViewId, 0x0a), rightToLeft: node.attributes.rightToLeft === '1', tabSelected: node.attributes.tabSelected === '1', showRuler: !(node.attributes.showRuler === "0"), showRowColHeaders: !(node.attributes.showRowColHeaders === "0"), showGridLines: !(node.attributes.showGridLines === "0"), zoomScale: parseInt(node.attributes.zoomScale || "100", 0x0a), zoomScaleNormal: parseInt(node.attributes.zoomScaleNormal || "100", 0x0a), style: node.attributes.view };
           this.pane = void 0;
           this.selections = {};
           return true;
         case "pane":
-          this.pane = { xSplit: parseInt(node.attributes.xSplit || "0", 10), ySplit: parseInt(node.attributes.ySplit || "0", 10), topLeftCell: node.attributes.topLeftCell, activePane: node.attributes.activePane || "topLeft", state: node.attributes.state };
+          this.pane = { xSplit: parseInt(node.attributes.xSplit || "0", 0x0a), ySplit: parseInt(node.attributes.ySplit || "0", 0x0a), topLeftCell: node.attributes.topLeftCell, activePane: node.attributes.activePane || "topLeft", state: node.attributes.state };
           return true;
         case "selection": {
           const name = node.attributes.pane || "topLeft";
@@ -20210,14 +20210,14 @@ var require_sheet_protection_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/
     }
     render(xmlStream, model) {
       if (model) {
-        const attributes = { sheet: booleanToXml(model.sheet, "1"), selectLockedCells: model.selectLockedCells === false ? "1" : void 0, selectUnlockedCells: model.selectUnlockedCells === false ? "1" : void 0, formatCells: booleanToXml(model.formatCells, "0"), formatColumns: booleanToXml(model.formatColumns, "0"), formatRows: booleanToXml(model.formatRows, "0"), insertColumns: booleanToXml(model.insertColumns, "0"), insertRows: booleanToXml(model.insertRows, "0"), insertHyperlinks: booleanToXml(model.insertHyperlinks, "0"), deleteColumns: booleanToXml(model.deleteColumns, "0"), deleteRows: booleanToXml(model.deleteRows, "0"), sort: booleanToXml(model.sort, "0"), autoFilter: booleanToXml(model.autoFilter, "0"), pivotTables: booleanToXml(model.pivotTables, "0") };
+        const attributes = { sheet: booleanToXml(model.sheet, '1'), selectLockedCells: model.selectLockedCells === false ? '1' : void 0, selectUnlockedCells: model.selectUnlockedCells === false ? '1' : void 0, formatCells: booleanToXml(model.formatCells, "0"), formatColumns: booleanToXml(model.formatColumns, "0"), formatRows: booleanToXml(model.formatRows, "0"), insertColumns: booleanToXml(model.insertColumns, "0"), insertRows: booleanToXml(model.insertRows, "0"), insertHyperlinks: booleanToXml(model.insertHyperlinks, "0"), deleteColumns: booleanToXml(model.deleteColumns, "0"), deleteRows: booleanToXml(model.deleteRows, "0"), sort: booleanToXml(model.sort, "0"), autoFilter: booleanToXml(model.autoFilter, "0"), pivotTables: booleanToXml(model.pivotTables, "0") };
         if (model.sheet) {
           attributes.algorithmName = model.algorithmName;
           attributes.hashValue = model.hashValue;
           attributes.saltValue = model.saltValue;
           attributes.spinCount = model.spinCount;
-          attributes.objects = booleanToXml(model.objects === false, "1");
-          attributes.scenarios = booleanToXml(model.scenarios === false, "1");
+          attributes.objects = booleanToXml(model.objects === false, '1');
+          attributes.scenarios = booleanToXml(model.scenarios === false, '1');
         }
         if (_2.some(attributes, (value) => value !== void 0)) {
           xmlStream.leafNode(this.tag, attributes);
@@ -20227,12 +20227,12 @@ var require_sheet_protection_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/
     parseOpen(node) {
       switch (node.name) {
         case this.tag:
-          this.model = { sheet: xmlToBoolean(node.attributes.sheet, "1"), objects: node.attributes.objects === "1" ? false : void 0, scenarios: node.attributes.scenarios === "1" ? false : void 0, selectLockedCells: node.attributes.selectLockedCells === "1" ? false : void 0, selectUnlockedCells: node.attributes.selectUnlockedCells === "1" ? false : void 0, formatCells: xmlToBoolean(node.attributes.formatCells, "0"), formatColumns: xmlToBoolean(node.attributes.formatColumns, "0"), formatRows: xmlToBoolean(node.attributes.formatRows, "0"), insertColumns: xmlToBoolean(node.attributes.insertColumns, "0"), insertRows: xmlToBoolean(node.attributes.insertRows, "0"), insertHyperlinks: xmlToBoolean(node.attributes.insertHyperlinks, "0"), deleteColumns: xmlToBoolean(node.attributes.deleteColumns, "0"), deleteRows: xmlToBoolean(node.attributes.deleteRows, "0"), sort: xmlToBoolean(node.attributes.sort, "0"), autoFilter: xmlToBoolean(node.attributes.autoFilter, "0"), pivotTables: xmlToBoolean(node.attributes.pivotTables, "0") };
+          this.model = { sheet: xmlToBoolean(node.attributes.sheet, '1'), objects: node.attributes.objects === '1' ? false : void 0, scenarios: node.attributes.scenarios === '1' ? false : void 0, selectLockedCells: node.attributes.selectLockedCells === '1' ? false : void 0, selectUnlockedCells: node.attributes.selectUnlockedCells === '1' ? false : void 0, formatCells: xmlToBoolean(node.attributes.formatCells, "0"), formatColumns: xmlToBoolean(node.attributes.formatColumns, "0"), formatRows: xmlToBoolean(node.attributes.formatRows, "0"), insertColumns: xmlToBoolean(node.attributes.insertColumns, "0"), insertRows: xmlToBoolean(node.attributes.insertRows, "0"), insertHyperlinks: xmlToBoolean(node.attributes.insertHyperlinks, "0"), deleteColumns: xmlToBoolean(node.attributes.deleteColumns, "0"), deleteRows: xmlToBoolean(node.attributes.deleteRows, "0"), sort: xmlToBoolean(node.attributes.sort, "0"), autoFilter: xmlToBoolean(node.attributes.autoFilter, "0"), pivotTables: xmlToBoolean(node.attributes.pivotTables, "0") };
           if (node.attributes.algorithmName) {
             this.model.algorithmName = node.attributes.algorithmName;
             this.model.hashValue = node.attributes.hashValue;
             this.model.saltValue = node.attributes.saltValue;
-            this.model.spinCount = parseInt(node.attributes.spinCount, 10);
+            this.model.spinCount = parseInt(node.attributes.spinCount, 0x0a);
           }
           return true;
         default:
@@ -20283,7 +20283,7 @@ var require_page_setup_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
   var _2 = require_under_dash();
   var BaseXform = require_base_xform();
   function booleanToXml(model) {
-    return model ? "1" : void 0;
+    return model ? '1' : void 0;
   }
   function pageOrderToXml(model) {
     switch (model) {
@@ -20313,7 +20313,7 @@ var require_page_setup_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
     }
   }
   function pageSizeToModel(value) {
-    return value !== void 0 ? parseInt(value, 10) : void 0;
+    return value !== void 0 ? parseInt(value, 0x0a) : void 0;
   }
   var PageSetupXform = class extends BaseXform {
     get tag() {
@@ -20330,7 +20330,7 @@ var require_page_setup_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
     parseOpen(node) {
       switch (node.name) {
         case this.tag:
-          this.model = { paperSize: pageSizeToModel(node.attributes.paperSize), orientation: node.attributes.orientation || "portrait", horizontalDpi: parseInt(node.attributes.horizontalDpi || "4294967295", 10), verticalDpi: parseInt(node.attributes.verticalDpi || "4294967295", 10), pageOrder: node.attributes.pageOrder || "downThenOver", blackAndWhite: node.attributes.blackAndWhite === "1", draft: node.attributes.draft === "1", cellComments: node.attributes.cellComments || "None", errors: node.attributes.errors || "displayed", scale: parseInt(node.attributes.scale || "100", 10), fitToWidth: parseInt(node.attributes.fitToWidth || "1", 10), fitToHeight: parseInt(node.attributes.fitToHeight || "1", 10), firstPageNumber: parseInt(node.attributes.firstPageNumber || "1", 10), useFirstPageNumber: node.attributes.useFirstPageNumber === "1", usePrinterDefaults: node.attributes.usePrinterDefaults === "1", copies: parseInt(node.attributes.copies || "1", 10) };
+          this.model = { paperSize: pageSizeToModel(node.attributes.paperSize), orientation: node.attributes.orientation || "portrait", horizontalDpi: parseInt(node.attributes.horizontalDpi || "4294967295", 0x0a), verticalDpi: parseInt(node.attributes.verticalDpi || "4294967295", 0x0a), pageOrder: node.attributes.pageOrder || "downThenOver", blackAndWhite: node.attributes.blackAndWhite === '1', draft: node.attributes.draft === '1', cellComments: node.attributes.cellComments || "None", errors: node.attributes.errors || "displayed", scale: parseInt(node.attributes.scale || "100", 0x0a), fitToWidth: parseInt(node.attributes.fitToWidth || '1', 0x0a), fitToHeight: parseInt(node.attributes.fitToHeight || '1', 0x0a), firstPageNumber: parseInt(node.attributes.firstPageNumber || '1', 0x0a), useFirstPageNumber: node.attributes.useFirstPageNumber === '1', usePrinterDefaults: node.attributes.usePrinterDefaults === '1', copies: parseInt(node.attributes.copies || '1', 0x0a) };
           return true;
         default:
           return false;
@@ -20348,7 +20348,7 @@ var require_print_options_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-
   var _2 = require_under_dash();
   var BaseXform = require_base_xform();
   function booleanToXml(model) {
-    return model ? "1" : void 0;
+    return model ? '1' : void 0;
   }
   var PrintOptionsXform = class extends BaseXform {
     get tag() {
@@ -20365,7 +20365,7 @@ var require_print_options_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-
     parseOpen(node) {
       switch (node.name) {
         case this.tag:
-          this.model = { showRowColHeaders: node.attributes.headings === "1", showGridLines: node.attributes.gridLines === "1", horizontalCentered: node.attributes.horizontalCentered === "1", verticalCentered: node.attributes.verticalCentered === "1" };
+          this.model = { showRowColHeaders: node.attributes.headings === '1', showGridLines: node.attributes.gridLines === '1', horizontalCentered: node.attributes.horizontalCentered === '1', verticalCentered: node.attributes.verticalCentered === '1' };
           return true;
         default:
           return false;
@@ -20388,11 +20388,11 @@ var require_auto_filter_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Ed
     }
     render(xmlStream, model) {
       if (model) {
-        if (typeof model === "string") {
+        if (typeof model === 'string') {
           xmlStream.leafNode("autoFilter", { ref: model });
         } else {
           const getAddress = function(addr) {
-            if (typeof addr === "string") {
+            if (typeof addr === 'string') {
               return addr;
             }
             return colCache.getAddress(addr.row, addr.column).address;
@@ -20561,34 +20561,34 @@ var require_header_footer_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-
         let createTag = false;
         xmlStream.openNode("headerFooter");
         if (model.differentFirst) {
-          xmlStream.addAttribute("differentFirst", "1");
+          xmlStream.addAttribute("differentFirst", '1');
           createTag = true;
         }
         if (model.differentOddEven) {
-          xmlStream.addAttribute("differentOddEven", "1");
+          xmlStream.addAttribute("differentOddEven", '1');
           createTag = true;
         }
-        if (model.oddHeader && typeof model.oddHeader === "string") {
+        if (model.oddHeader && typeof model.oddHeader === 'string') {
           xmlStream.leafNode("oddHeader", null, model.oddHeader);
           createTag = true;
         }
-        if (model.oddFooter && typeof model.oddFooter === "string") {
+        if (model.oddFooter && typeof model.oddFooter === 'string') {
           xmlStream.leafNode("oddFooter", null, model.oddFooter);
           createTag = true;
         }
-        if (model.evenHeader && typeof model.evenHeader === "string") {
+        if (model.evenHeader && typeof model.evenHeader === 'string') {
           xmlStream.leafNode("evenHeader", null, model.evenHeader);
           createTag = true;
         }
-        if (model.evenFooter && typeof model.evenFooter === "string") {
+        if (model.evenFooter && typeof model.evenFooter === 'string') {
           xmlStream.leafNode("evenFooter", null, model.evenFooter);
           createTag = true;
         }
-        if (model.firstHeader && typeof model.firstHeader === "string") {
+        if (model.firstHeader && typeof model.firstHeader === 'string') {
           xmlStream.leafNode("firstHeader", null, model.firstHeader);
           createTag = true;
         }
-        if (model.firstFooter && typeof model.firstFooter === "string") {
+        if (model.firstFooter && typeof model.firstFooter === 'string') {
           xmlStream.leafNode("firstFooter", null, model.firstFooter);
           createTag = true;
         }
@@ -20778,7 +20778,7 @@ var require_ext_lst_ref_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Ed
       xmlStream.leafNode(this.tag, null, model);
     }
     parseOpen() {
-      this.model = "";
+      this.model = '';
     }
     parseText(text) {
       this.model += text;
@@ -20839,7 +20839,7 @@ var require_formula_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educat
       xmlStream.leafNode(this.tag, null, model);
     }
     parseOpen() {
-      this.model = "";
+      this.model = '';
     }
     parseText(text) {
       this.model += text;
@@ -21044,7 +21044,7 @@ var require_cf_rule_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educat
       xmlStream.closeNode();
     }
     renderTop10(xmlStream, model) {
-      xmlStream.leafNode(this.tag, { type: "top10", dxfId: model.dxfId, priority: model.priority, percent: BaseXform.toBoolAttribute(model.percent, false), bottom: BaseXform.toBoolAttribute(model.bottom, false), rank: BaseXform.toIntValue(model.rank, 10, true) });
+      xmlStream.leafNode(this.tag, { type: "top10", dxfId: model.dxfId, priority: model.priority, percent: BaseXform.toBoolAttribute(model.percent, false), bottom: BaseXform.toBoolAttribute(model.bottom, false), rank: BaseXform.toIntValue(model.rank, 0x0a, true) });
     }
     renderAboveAverage(xmlStream, model) {
       xmlStream.leafNode(this.tag, { type: "aboveAverage", dxfId: model.dxfId, priority: model.priority, aboveAverage: BaseXform.toBoolAttribute(model.aboveAverage, true) });
@@ -21221,7 +21221,7 @@ function rng() {
 }
 var import_crypto, rnds8Pool, poolPtr;
 var init_rng = __esm({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager/pnpm-vstore/edu-launcher-app-0.21.2-low-risk/uuid@8.3.2/node_modules/uuid/dist/esm-node/rng.js"() {
-  import_crypto = __toESM(require("crypto"));
+  import_crypto = __toESM(require('crypto'));
   rnds8Pool = new Uint8Array(256);
   poolPtr = rnds8Pool.length;
 } });
@@ -21230,7 +21230,7 @@ var init_regex = __esm({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager/pnpm
   regex_default = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}|00000000-0000-0000-0000-000000000000)$/i;
 } });
 function validate(uuid) {
-  return typeof uuid === "string" && regex_default.test(uuid);
+  return typeof uuid === 'string' && regex_default.test(uuid);
 }
 var validate_default;
 var init_validate = __esm({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager/pnpm-vstore/edu-launcher-app-0.21.2-low-risk/uuid@8.3.2/node_modules/uuid/dist/esm-node/validate.js"() {
@@ -21238,7 +21238,7 @@ var init_validate = __esm({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager/p
   validate_default = validate;
 } });
 function stringify(arr, offset = 0) {
-  const uuid = (byteToHex[arr[offset + 0]] + byteToHex[arr[offset + 1]] + byteToHex[arr[offset + 2]] + byteToHex[arr[offset + 3]] + "-" + byteToHex[arr[offset + 4]] + byteToHex[arr[offset + 5]] + "-" + byteToHex[arr[offset + 6]] + byteToHex[arr[offset + 7]] + "-" + byteToHex[arr[offset + 8]] + byteToHex[arr[offset + 9]] + "-" + byteToHex[arr[offset + 10]] + byteToHex[arr[offset + 11]] + byteToHex[arr[offset + 12]] + byteToHex[arr[offset + 13]] + byteToHex[arr[offset + 14]] + byteToHex[arr[offset + 15]]).toLowerCase();
+  const uuid = (byteToHex[arr[offset + 0]] + byteToHex[arr[offset + 1]] + byteToHex[arr[offset + 2]] + byteToHex[arr[offset + 3]] + "-" + byteToHex[arr[offset + 4]] + byteToHex[arr[offset + 5]] + "-" + byteToHex[arr[offset + 6]] + byteToHex[arr[offset + 7]] + "-" + byteToHex[arr[offset + 8]] + byteToHex[arr[offset + 9]] + "-" + byteToHex[arr[offset + 0x0a]] + byteToHex[arr[offset + 11]] + byteToHex[arr[offset + 12]] + byteToHex[arr[offset + 0x0d]] + byteToHex[arr[offset + 14]] + byteToHex[arr[offset + 15]]).toLowerCase();
   if (!validate_default(uuid)) {
     throw TypeError("Stringified UUID is invalid");
   }
@@ -21285,17 +21285,17 @@ function v1(options, buf, offset) {
   _clockseq = clockseq;
   msecs += 122192928e5;
   const tl = ((msecs & 268435455) * 1e4 + nsecs) % 4294967296;
-  b[i++] = tl >>> 24 & 255;
-  b[i++] = tl >>> 16 & 255;
-  b[i++] = tl >>> 8 & 255;
-  b[i++] = tl & 255;
+  b[i++] = tl >>> 24 & 0xff;
+  b[i++] = tl >>> 16 & 0xff;
+  b[i++] = tl >>> 8 & 0xff;
+  b[i++] = tl & 0xff;
   const tmh = msecs / 4294967296 * 1e4 & 268435455;
-  b[i++] = tmh >>> 8 & 255;
-  b[i++] = tmh & 255;
+  b[i++] = tmh >>> 8 & 0xff;
+  b[i++] = tmh & 0xff;
   b[i++] = tmh >>> 24 & 15 | 16;
-  b[i++] = tmh >>> 16 & 255;
+  b[i++] = tmh >>> 16 & 0xff;
   b[i++] = clockseq >>> 8 | 128;
-  b[i++] = clockseq & 255;
+  b[i++] = clockseq & 0xff;
   for (let n = 0; n < 6; ++n) {
     b[i + n] = node[n];
   }
@@ -21316,21 +21316,21 @@ function parse(uuid) {
   let v;
   const arr = new Uint8Array(16);
   arr[0] = (v = parseInt(uuid.slice(0, 8), 16)) >>> 24;
-  arr[1] = v >>> 16 & 255;
-  arr[2] = v >>> 8 & 255;
-  arr[3] = v & 255;
-  arr[4] = (v = parseInt(uuid.slice(9, 13), 16)) >>> 8;
-  arr[5] = v & 255;
+  arr[1] = v >>> 16 & 0xff;
+  arr[2] = v >>> 8 & 0xff;
+  arr[3] = v & 0xff;
+  arr[4] = (v = parseInt(uuid.slice(9, 0x0d), 16)) >>> 8;
+  arr[5] = v & 0xff;
   arr[6] = (v = parseInt(uuid.slice(14, 18), 16)) >>> 8;
-  arr[7] = v & 255;
+  arr[7] = v & 0xff;
   arr[8] = (v = parseInt(uuid.slice(19, 23), 16)) >>> 8;
-  arr[9] = v & 255;
-  arr[10] = (v = parseInt(uuid.slice(24, 36), 16)) / 1099511627776 & 255;
-  arr[11] = v / 4294967296 & 255;
-  arr[12] = v >>> 24 & 255;
-  arr[13] = v >>> 16 & 255;
-  arr[14] = v >>> 8 & 255;
-  arr[15] = v & 255;
+  arr[9] = v & 0xff;
+  arr[0x0a] = (v = parseInt(uuid.slice(24, 36), 16)) / 1099511627776 & 0xff;
+  arr[11] = v / 4294967296 & 0xff;
+  arr[12] = v >>> 24 & 0xff;
+  arr[0x0d] = v >>> 16 & 0xff;
+  arr[14] = v >>> 8 & 0xff;
+  arr[15] = v & 0xff;
   return arr;
 }
 var parse_default;
@@ -21348,10 +21348,10 @@ function stringToBytes(str) {
 }
 function v35_default(name, version2, hashfunc) {
   function generateUUID(value, namespace, buf, offset) {
-    if (typeof value === "string") {
+    if (typeof value === 'string') {
       value = stringToBytes(value);
     }
-    if (typeof namespace === "string") {
+    if (typeof namespace === 'string') {
       namespace = parse_default(namespace);
     }
     if (namespace.length !== 16) {
@@ -21390,14 +21390,14 @@ var init_v35 = __esm({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager/pnpm-v
 function md5(bytes) {
   if (Array.isArray(bytes)) {
     bytes = Buffer.from(bytes);
-  } else if (typeof bytes === "string") {
+  } else if (typeof bytes === 'string') {
     bytes = Buffer.from(bytes, "utf8");
   }
   return import_crypto2.default.createHash("md5").update(bytes).digest();
 }
 var import_crypto2, md5_default;
 var init_md5 = __esm({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager/pnpm-vstore/edu-launcher-app-0.21.2-low-risk/uuid@8.3.2/node_modules/uuid/dist/esm-node/md5.js"() {
-  import_crypto2 = __toESM(require("crypto"));
+  import_crypto2 = __toESM(require('crypto'));
   md5_default = md5;
 } });
 var v3, v3_default;
@@ -21430,21 +21430,21 @@ var init_v4 = __esm({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager/pnpm-vs
 function sha1(bytes) {
   if (Array.isArray(bytes)) {
     bytes = Buffer.from(bytes);
-  } else if (typeof bytes === "string") {
+  } else if (typeof bytes === 'string') {
     bytes = Buffer.from(bytes, "utf8");
   }
   return import_crypto3.default.createHash("sha1").update(bytes).digest();
 }
 var import_crypto3, sha1_default;
 var init_sha1 = __esm({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager/pnpm-vstore/edu-launcher-app-0.21.2-low-risk/uuid@8.3.2/node_modules/uuid/dist/esm-node/sha1.js"() {
-  import_crypto3 = __toESM(require("crypto"));
+  import_crypto3 = __toESM(require('crypto'));
   sha1_default = sha1;
 } });
 var v5, v5_default;
 var init_v5 = __esm({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager/pnpm-vstore/edu-launcher-app-0.21.2-low-risk/uuid@8.3.2/node_modules/uuid/dist/esm-node/v5.js"() {
   init_v35();
   init_sha1();
-  v5 = v35_default("v5", 80, sha1_default);
+  v5 = v35_default("v5", 0x50, sha1_default);
   v5_default = v5;
 } });
 var nil_default;
@@ -21485,7 +21485,7 @@ var require_f_ext_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educatio
       xmlStream.leafNode(this.tag, null, model);
     }
     parseOpen() {
-      this.model = "";
+      this.model = '';
     }
     parseText(text) {
       this.model += text;
@@ -21711,7 +21711,7 @@ var require_sqref_ext_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
       xmlStream.leafNode(this.tag, null, model);
     }
     parseOpen() {
-      this.model = "";
+      this.model = '';
     }
     parseText(text) {
       this.model += text;
@@ -21978,7 +21978,7 @@ var require_worksheet_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
           rels.push({ Id: rId, Type: RelType.Image, Target: `../media/${bookImage.name}.${bookImage.extension}` });
           model.background = { rId };
           model.image = options.media[medium.imageId];
-        } else if (medium.type === "image") {
+        } else if (medium.type === 'image') {
           let { drawing } = model;
           bookImage = options.media[medium.imageId];
           if (!drawing) {
@@ -22154,7 +22154,7 @@ var require_worksheet_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
           const drawing = options.drawings[drawingName];
           drawing.anchors.forEach((anchor) => {
             if (anchor.medium) {
-              const image = { type: "image", imageId: anchor.medium.index, range: anchor.range, hyperlinks: anchor.picture.hyperlinks };
+              const image = { type: 'image', imageId: anchor.medium.index, range: anchor.range, hyperlinks: anchor.picture.hyperlinks };
               model.media.push(image);
             }
           });
@@ -22495,7 +22495,7 @@ var require_c_nv_pic_pr_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Ed
     }
     render(xmlStream) {
       xmlStream.openNode(this.tag);
-      xmlStream.leafNode("a:picLocks", { noChangeAspect: "1" });
+      xmlStream.leafNode("a:picLocks", { noChangeAspect: '1' });
       xmlStream.closeNode();
     }
     parseOpen(node) {
@@ -22706,7 +22706,7 @@ var require_ext_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
     }
     parseOpen(node) {
       if (node.name === this.tag) {
-        this.model = { width: parseInt(node.attributes.cx || "0", 10) / EMU_PER_PIXEL_AT_96_DPI, height: parseInt(node.attributes.cy || "0", 10) / EMU_PER_PIXEL_AT_96_DPI };
+        this.model = { width: parseInt(node.attributes.cx || "0", 0x0a) / EMU_PER_PIXEL_AT_96_DPI, height: parseInt(node.attributes.cy || "0", 0x0a) / EMU_PER_PIXEL_AT_96_DPI };
         return true;
       }
       return false;
@@ -22774,7 +22774,7 @@ var require_drawing_xform2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educa
   var TwoCellAnchorXform = require_two_cell_anchor_xform();
   var OneCellAnchorXform = require_one_cell_anchor_xform();
   function getAnchorType(model) {
-    const range = typeof model.range === "string" ? colCache.decode(model.range) : model.range;
+    const range = typeof model.range === 'string' ? colCache.decode(model.range) : model.range;
     return range.br ? "xdr:twoCellAnchor" : "xdr:oneCellAnchor";
   }
   var DrawingXform = class _DrawingXform extends BaseXform {
@@ -22919,12 +22919,12 @@ var require_filter_column_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-
     }
     render(xmlStream, model) {
       if (model.customFilters) {
-        xmlStream.openNode(this.tag, { colId: model.colId, hiddenButton: model.filterButton ? "0" : "1" });
+        xmlStream.openNode(this.tag, { colId: model.colId, hiddenButton: model.filterButton ? "0" : '1' });
         this.map.customFilters.render(xmlStream, model.customFilters);
         xmlStream.closeNode();
         return true;
       }
-      xmlStream.leafNode(this.tag, { colId: model.colId, hiddenButton: model.filterButton ? "0" : "1" });
+      xmlStream.leafNode(this.tag, { colId: model.colId, hiddenButton: model.filterButton ? "0" : '1' });
       return true;
     }
     parseOpen(node) {
@@ -23067,13 +23067,13 @@ var require_table_style_info_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/
       return "tableStyleInfo";
     }
     render(xmlStream, model) {
-      xmlStream.leafNode(this.tag, { name: model.theme ? model.theme : void 0, showFirstColumn: model.showFirstColumn ? "1" : "0", showLastColumn: model.showLastColumn ? "1" : "0", showRowStripes: model.showRowStripes ? "1" : "0", showColumnStripes: model.showColumnStripes ? "1" : "0" });
+      xmlStream.leafNode(this.tag, { name: model.theme ? model.theme : void 0, showFirstColumn: model.showFirstColumn ? '1' : "0", showLastColumn: model.showLastColumn ? '1' : "0", showRowStripes: model.showRowStripes ? '1' : "0", showColumnStripes: model.showColumnStripes ? '1' : "0" });
       return true;
     }
     parseOpen(node) {
       if (node.name === this.tag) {
         const { attributes } = node;
-        this.model = { theme: attributes.name ? attributes.name : null, showFirstColumn: attributes.showFirstColumn === "1", showLastColumn: attributes.showLastColumn === "1", showRowStripes: attributes.showRowStripes === "1", showColumnStripes: attributes.showColumnStripes === "1" };
+        this.model = { theme: attributes.name ? attributes.name : null, showFirstColumn: attributes.showFirstColumn === '1', showLastColumn: attributes.showLastColumn === '1', showRowStripes: attributes.showRowStripes === '1', showColumnStripes: attributes.showColumnStripes === '1' };
         return true;
       }
       return false;
@@ -23107,7 +23107,7 @@ var require_table_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educatio
     }
     render(xmlStream, model) {
       xmlStream.openXml(XmlStream.StdDocAttributes);
-      xmlStream.openNode(this.tag, { ..._TableXform.TABLE_ATTRIBUTES, id: model.id, name: model.name, displayName: model.displayName || model.name, ref: model.tableRef, totalsRowCount: model.totalsRow ? "1" : void 0, totalsRowShown: model.totalsRow ? void 0 : "1", headerRowCount: model.headerRow ? "1" : "0" });
+      xmlStream.openNode(this.tag, { ..._TableXform.TABLE_ATTRIBUTES, id: model.id, name: model.name, displayName: model.displayName || model.name, ref: model.tableRef, totalsRowCount: model.totalsRow ? '1' : void 0, totalsRowShown: model.totalsRow ? void 0 : '1', headerRowCount: model.headerRow ? '1' : "0" });
       this.map.autoFilter.render(xmlStream, model);
       this.map.tableColumns.render(xmlStream, model.columns);
       this.map.tableStyleInfo.render(xmlStream, model.style);
@@ -23122,7 +23122,7 @@ var require_table_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educatio
       switch (name) {
         case this.tag:
           this.reset();
-          this.model = { name: attributes.name, displayName: attributes.displayName || attributes.name, tableRef: attributes.ref, totalsRow: attributes.totalsRowCount === "1", headerRow: attributes.headerRowCount === "1" };
+          this.model = { name: attributes.name, displayName: attributes.displayName || attributes.name, tableRef: attributes.ref, totalsRow: attributes.totalsRowCount === '1', headerRow: attributes.headerRowCount === '1' };
           break;
         default:
           this.parser = this.map[node.name];
@@ -23299,8 +23299,8 @@ var require_vml_textbox_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Ed
       return `${parseFloat(value) * multiple.toFixed(2)}${unit}`;
     }
     reverseConversionUnit(inset) {
-      return (inset || "").split(",").map((margin) => {
-        return Number(parseFloat(this.conversionUnit(parseFloat(margin), 0.1, "")).toFixed(2));
+      return (inset || '').split(",").map((margin) => {
+        return Number(parseFloat(this.conversionUnit(parseFloat(margin), 0.1, '')).toFixed(2));
       });
     }
     render(xmlStream, model) {
@@ -23309,7 +23309,7 @@ var require_vml_textbox_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Ed
         let { inset } = model.note && model.note.margins;
         if (Array.isArray(inset)) {
           inset = inset.map((margin) => {
-            return this.conversionUnit(margin, 10, "mm");
+            return this.conversionUnit(margin, 0x0a, "mm");
           }).join(",");
         }
         if (inset) {
@@ -23377,7 +23377,7 @@ var require_vml_anchor_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
     parseOpen(node) {
       switch (node.name) {
         case this.tag:
-          this.text = "";
+          this.text = '';
           return true;
         default:
           return false;
@@ -23408,7 +23408,7 @@ var require_vml_protection_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI
     parseOpen(node) {
       switch (node.name) {
         case this.tag:
-          this.text = "";
+          this.text = '';
           return true;
         default:
           return false;
@@ -23489,7 +23489,7 @@ var require_vml_client_data_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/A
       switch (node.name) {
         case this.tag:
           this.reset();
-          this.model = { anchor: [], protection: {}, editAs: "" };
+          this.model = { anchor: [], protection: {}, editAs: '' };
           break;
         default:
           this.parser = this.map[node.name];
@@ -23560,7 +23560,7 @@ var require_vml_shape_xform = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
       switch (node.name) {
         case this.tag:
           this.reset();
-          this.model = { margins: { insetmode: node.attributes["o:insetmode"] }, anchor: "", editAs: "", protection: {} };
+          this.model = { margins: { insetmode: node.attributes["o:insetmode"] }, anchor: '', editAs: '', protection: {} };
           break;
         default:
           this.parser = this.map[node.name];
@@ -23681,7 +23681,7 @@ var require_theme1 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
   module2.exports = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Office Theme"> <a:themeElements> <a:clrScheme name="Office"> <a:dk1> <a:sysClr val="windowText" lastClr="000000"/> </a:dk1> <a:lt1> <a:sysClr val="window" lastClr="FFFFFF"/> </a:lt1> <a:dk2> <a:srgbClr val="1F497D"/> </a:dk2> <a:lt2> <a:srgbClr val="EEECE1"/> </a:lt2> <a:accent1> <a:srgbClr val="4F81BD"/> </a:accent1> <a:accent2> <a:srgbClr val="C0504D"/> </a:accent2> <a:accent3> <a:srgbClr val="9BBB59"/> </a:accent3> <a:accent4> <a:srgbClr val="8064A2"/> </a:accent4> <a:accent5> <a:srgbClr val="4BACC6"/> </a:accent5> <a:accent6> <a:srgbClr val="F79646"/> </a:accent6> <a:hlink> <a:srgbClr val="0000FF"/> </a:hlink> <a:folHlink> <a:srgbClr val="800080"/> </a:folHlink> </a:clrScheme> <a:fontScheme name="Office"> <a:majorFont> <a:latin typeface="Cambria"/> <a:ea typeface=""/> <a:cs typeface=""/> <a:font script="Jpan" typeface="ＭＳ Ｐゴシック"/> <a:font script="Hang" typeface="맑은 고딕"/> <a:font script="Hans" typeface="宋体"/> <a:font script="Hant" typeface="新細明體"/> <a:font script="Arab" typeface="Times New Roman"/> <a:font script="Hebr" typeface="Times New Roman"/> <a:font script="Thai" typeface="Tahoma"/> <a:font script="Ethi" typeface="Nyala"/> <a:font script="Beng" typeface="Vrinda"/> <a:font script="Gujr" typeface="Shruti"/> <a:font script="Khmr" typeface="MoolBoran"/> <a:font script="Knda" typeface="Tunga"/> <a:font script="Guru" typeface="Raavi"/> <a:font script="Cans" typeface="Euphemia"/> <a:font script="Cher" typeface="Plantagenet Cherokee"/> <a:font script="Yiii" typeface="Microsoft Yi Baiti"/> <a:font script="Tibt" typeface="Microsoft Himalaya"/> <a:font script="Thaa" typeface="MV Boli"/> <a:font script="Deva" typeface="Mangal"/> <a:font script="Telu" typeface="Gautami"/> <a:font script="Taml" typeface="Latha"/> <a:font script="Syrc" typeface="Estrangelo Edessa"/> <a:font script="Orya" typeface="Kalinga"/> <a:font script="Mlym" typeface="Kartika"/> <a:font script="Laoo" typeface="DokChampa"/> <a:font script="Sinh" typeface="Iskoola Pota"/> <a:font script="Mong" typeface="Mongolian Baiti"/> <a:font script="Viet" typeface="Times New Roman"/> <a:font script="Uigh" typeface="Microsoft Uighur"/> <a:font script="Geor" typeface="Sylfaen"/> </a:majorFont> <a:minorFont> <a:latin typeface="Calibri"/> <a:ea typeface=""/> <a:cs typeface=""/> <a:font script="Jpan" typeface="ＭＳ Ｐゴシック"/> <a:font script="Hang" typeface="맑은 고딕"/> <a:font script="Hans" typeface="宋体"/> <a:font script="Hant" typeface="新細明體"/> <a:font script="Arab" typeface="Arial"/> <a:font script="Hebr" typeface="Arial"/> <a:font script="Thai" typeface="Tahoma"/> <a:font script="Ethi" typeface="Nyala"/> <a:font script="Beng" typeface="Vrinda"/> <a:font script="Gujr" typeface="Shruti"/> <a:font script="Khmr" typeface="DaunPenh"/> <a:font script="Knda" typeface="Tunga"/> <a:font script="Guru" typeface="Raavi"/> <a:font script="Cans" typeface="Euphemia"/> <a:font script="Cher" typeface="Plantagenet Cherokee"/> <a:font script="Yiii" typeface="Microsoft Yi Baiti"/> <a:font script="Tibt" typeface="Microsoft Himalaya"/> <a:font script="Thaa" typeface="MV Boli"/> <a:font script="Deva" typeface="Mangal"/> <a:font script="Telu" typeface="Gautami"/> <a:font script="Taml" typeface="Latha"/> <a:font script="Syrc" typeface="Estrangelo Edessa"/> <a:font script="Orya" typeface="Kalinga"/> <a:font script="Mlym" typeface="Kartika"/> <a:font script="Laoo" typeface="DokChampa"/> <a:font script="Sinh" typeface="Iskoola Pota"/> <a:font script="Mong" typeface="Mongolian Baiti"/> <a:font script="Viet" typeface="Arial"/> <a:font script="Uigh" typeface="Microsoft Uighur"/> <a:font script="Geor" typeface="Sylfaen"/> </a:minorFont> </a:fontScheme> <a:fmtScheme name="Office"> <a:fillStyleLst> <a:solidFill> <a:schemeClr val="phClr"/> </a:solidFill> <a:gradFill rotWithShape="1"> <a:gsLst> <a:gs pos="0"> <a:schemeClr val="phClr"> <a:tint val="50000"/> <a:satMod val="300000"/> </a:schemeClr> </a:gs> <a:gs pos="35000"> <a:schemeClr val="phClr"> <a:tint val="37000"/> <a:satMod val="300000"/> </a:schemeClr> </a:gs> <a:gs pos="100000"> <a:schemeClr val="phClr"> <a:tint val="15000"/> <a:satMod val="350000"/> </a:schemeClr> </a:gs> </a:gsLst> <a:lin ang="16200000" scaled="1"/> </a:gradFill> <a:gradFill rotWithShape="1"> <a:gsLst> <a:gs pos="0"> <a:schemeClr val="phClr"> <a:tint val="100000"/> <a:shade val="100000"/> <a:satMod val="130000"/> </a:schemeClr> </a:gs> <a:gs pos="100000"> <a:schemeClr val="phClr"> <a:tint val="50000"/> <a:shade val="100000"/> <a:satMod val="350000"/> </a:schemeClr> </a:gs> </a:gsLst> <a:lin ang="16200000" scaled="0"/> </a:gradFill> </a:fillStyleLst> <a:lnStyleLst> <a:ln w="9525" cap="flat" cmpd="sng" algn="ctr"> <a:solidFill> <a:schemeClr val="phClr"> <a:shade val="95000"/> <a:satMod val="105000"/> </a:schemeClr> </a:solidFill> <a:prstDash val="solid"/> </a:ln> <a:ln w="25400" cap="flat" cmpd="sng" algn="ctr"> <a:solidFill> <a:schemeClr val="phClr"/> </a:solidFill> <a:prstDash val="solid"/> </a:ln> <a:ln w="38100" cap="flat" cmpd="sng" algn="ctr"> <a:solidFill> <a:schemeClr val="phClr"/> </a:solidFill> <a:prstDash val="solid"/> </a:ln> </a:lnStyleLst> <a:effectStyleLst> <a:effectStyle> <a:effectLst> <a:outerShdw blurRad="40000" dist="20000" dir="5400000" rotWithShape="0"> <a:srgbClr val="000000"> <a:alpha val="38000"/> </a:srgbClr> </a:outerShdw> </a:effectLst> </a:effectStyle> <a:effectStyle> <a:effectLst> <a:outerShdw blurRad="40000" dist="23000" dir="5400000" rotWithShape="0"> <a:srgbClr val="000000"> <a:alpha val="35000"/> </a:srgbClr> </a:outerShdw> </a:effectLst> </a:effectStyle> <a:effectStyle> <a:effectLst> <a:outerShdw blurRad="40000" dist="23000" dir="5400000" rotWithShape="0"> <a:srgbClr val="000000"> <a:alpha val="35000"/> </a:srgbClr> </a:outerShdw> </a:effectLst> <a:scene3d> <a:camera prst="orthographicFront"> <a:rot lat="0" lon="0" rev="0"/> </a:camera> <a:lightRig rig="threePt" dir="t"> <a:rot lat="0" lon="0" rev="1200000"/> </a:lightRig> </a:scene3d> <a:sp3d> <a:bevelT w="63500" h="25400"/> </a:sp3d> </a:effectStyle> </a:effectStyleLst> <a:bgFillStyleLst> <a:solidFill> <a:schemeClr val="phClr"/> </a:solidFill> <a:gradFill rotWithShape="1"> <a:gsLst> <a:gs pos="0"> <a:schemeClr val="phClr"> <a:tint val="40000"/> <a:satMod val="350000"/> </a:schemeClr> </a:gs> <a:gs pos="40000"> <a:schemeClr val="phClr"> <a:tint val="45000"/> <a:shade val="99000"/> <a:satMod val="350000"/> </a:schemeClr> </a:gs> <a:gs pos="100000"> <a:schemeClr val="phClr"> <a:shade val="20000"/> <a:satMod val="255000"/> </a:schemeClr> </a:gs> </a:gsLst> <a:path path="circle"> <a:fillToRect l="50000" t="-80000" r="50000" b="180000"/> </a:path> </a:gradFill> <a:gradFill rotWithShape="1"> <a:gsLst> <a:gs pos="0"> <a:schemeClr val="phClr"> <a:tint val="80000"/> <a:satMod val="300000"/> </a:schemeClr> </a:gs> <a:gs pos="100000"> <a:schemeClr val="phClr"> <a:shade val="30000"/> <a:satMod val="200000"/> </a:schemeClr> </a:gs> </a:gsLst> <a:path path="circle"> <a:fillToRect l="50000" t="50000" r="50000" b="50000"/> </a:path> </a:gradFill> </a:bgFillStyleLst> </a:fmtScheme> </a:themeElements> <a:objectDefaults> <a:spDef> <a:spPr/> <a:bodyPr/> <a:lstStyle/> <a:style> <a:lnRef idx="1"> <a:schemeClr val="accent1"/> </a:lnRef> <a:fillRef idx="3"> <a:schemeClr val="accent1"/> </a:fillRef> <a:effectRef idx="2"> <a:schemeClr val="accent1"/> </a:effectRef> <a:fontRef idx="minor"> <a:schemeClr val="lt1"/> </a:fontRef> </a:style> </a:spDef> <a:lnDef> <a:spPr/> <a:bodyPr/> <a:lstStyle/> <a:style> <a:lnRef idx="2"> <a:schemeClr val="accent1"/> </a:lnRef> <a:fillRef idx="0"> <a:schemeClr val="accent1"/> </a:fillRef> <a:effectRef idx="1"> <a:schemeClr val="accent1"/> </a:effectRef> <a:fontRef idx="minor"> <a:schemeClr val="tx1"/> </a:fontRef> </a:style> </a:lnDef> </a:objectDefaults> <a:extraClrSchemeLst/> </a:theme>';
 } });
 var require_xlsx = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager/pnpm-vstore/edu-launcher-app-0.21.2-low-risk/exceljs@4.4.0/node_modules/exceljs/lib/xlsx/xlsx.js"(exports2, module2) {
-  var fs2 = require("fs");
+  var fs2 = require('fs');
   var JSZip = require_lib3();
   var { PassThrough } = require_readable2();
   var ZipStream = require_zip_stream();
@@ -23821,11 +23821,11 @@ var require_xlsx = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
           streamBuf.on("finish", () => {
             model.mediaIndex[filename] = model.media.length;
             model.mediaIndex[name] = model.media.length;
-            const medium = { type: "image", name, extension, buffer: streamBuf.toBuffer() };
+            const medium = { type: 'image', name, extension, buffer: streamBuf.toBuffer() };
             model.media.push(medium);
             resolve();
           });
-          entry.on("error", (error) => {
+          entry.on('error', (error) => {
             reject(error);
           });
           entry.pipe(streamBuf);
@@ -23850,8 +23850,8 @@ var require_xlsx = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
     async _processThemeEntry(entry, model, name) {
       await new Promise((resolve, reject) => {
         const stream = new StreamBuf();
-        entry.on("error", reject);
-        stream.on("error", reject);
+        entry.on('error', reject);
+        stream.on('error', reject);
         stream.on("finish", () => {
           model.themes[name] = stream.read().toString();
           resolve();
@@ -23897,7 +23897,7 @@ var require_xlsx = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
             if (process.browser) {
               content = bufferToString(await entry.async("nodebuffer"));
             } else {
-              content = await entry.async("string");
+              content = await entry.async('string');
             }
             const chunkSize = 16 * 1024;
             for (let i = 0; i < content.length; i += chunkSize) {
@@ -23998,7 +23998,7 @@ var require_xlsx = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
     }
     async addMedia(zip, model) {
       await Promise.all(model.media.map(async (medium) => {
-        if (medium.type === "image") {
+        if (medium.type === 'image') {
           const filename = `xl/media/${medium.name}.${medium.extension}`;
           if (medium.filename) {
             const data = await fsReadFileAsync(medium.filename);
@@ -24126,7 +24126,7 @@ var require_xlsx = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
         zip.on("finish", () => {
           resolve(this);
         });
-        zip.on("error", reject);
+        zip.on('error', reject);
         zip.finalize();
       });
     }
@@ -24182,7 +24182,7 @@ var require_xlsx = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
         stream.on("finish", () => {
           resolve();
         });
-        stream.on("error", (error) => {
+        stream.on('error', (error) => {
           reject(error);
         });
         this.write(stream, options).then(() => {
@@ -24227,9 +24227,9 @@ var require_FormatterOptions = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
       if ((opts === null || opts === void 0 ? void 0 : opts.quote) === true) {
         this.quote = '"';
       } else if ((opts === null || opts === void 0 ? void 0 : opts.quote) === false) {
-        this.quote = "";
+        this.quote = '';
       }
-      if (typeof (opts === null || opts === void 0 ? void 0 : opts.escape) !== "string") {
+      if (typeof (opts === null || opts === void 0 ? void 0 : opts.escape) !== 'string') {
         this.escape = this.quote;
       }
       this.shouldWriteHeaders = !!this.headers && ((_a = opts.writeHeaders) !== null && _a !== void 0 ? _a : true);
@@ -24420,8 +24420,8 @@ var require_lodash2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
   var funcToString = funcProto.toString;
   var hasOwnProperty = objectProto.hasOwnProperty;
   var maskSrcKey = (function() {
-    var uid = /[^.]+$/.exec(coreJsData && coreJsData.keys && coreJsData.keys.IE_PROTO || "");
-    return uid ? "Symbol(src)_1." + uid : "";
+    var uid = /[^.]+$/.exec(coreJsData && coreJsData.keys && coreJsData.keys.IE_PROTO || '');
+    return uid ? "Symbol(src)_1." + uid : '';
   })();
   var nativeObjectToString = objectProto.toString;
   var reIsNative = RegExp("^" + funcToString.call(hasOwnProperty).replace(reRegExpChar, "\\$&").replace(/hasOwnProperty|(function).*?(?=\\\()| for .+?(?=\\\])/g, "$1.*?") + "$");
@@ -24545,7 +24545,7 @@ var require_lodash2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
   }
   function mapCacheClear() {
     this.size = 0;
-    this.__data__ = { "hash": new Hash(), "map": new (Map2 || ListCache)(), "string": new Hash() };
+    this.__data__ = { "hash": new Hash(), "map": new (Map2 || ListCache)(), 'string': new Hash() };
   }
   function mapCacheDelete(key) {
     var result = getMapData(this, key)["delete"](key);
@@ -24779,7 +24779,7 @@ var require_lodash2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
         return object.name == other.name && object.message == other.message;
       case regexpTag:
       case stringTag:
-        return object == other + "";
+        return object == other + '';
       case mapTag:
         var convert = mapToArray;
       case setTag:
@@ -24851,7 +24851,7 @@ var require_lodash2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
   }
   function getMapData(map, key) {
     var data = map.__data__;
-    return isKeyable(key) ? data[typeof key == "string" ? "string" : "hash"] : data.map;
+    return isKeyable(key) ? data[typeof key == 'string' ? 'string' : "hash"] : data.map;
   }
   function getNative(object, key) {
     var value = getValue(object, key);
@@ -24886,7 +24886,7 @@ var require_lodash2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
   var getTag = baseGetTag;
   if (DataView && getTag(new DataView(new ArrayBuffer(1))) != dataViewTag || Map2 && getTag(new Map2()) != mapTag || Promise2 && getTag(Promise2.resolve()) != promiseTag || Set2 && getTag(new Set2()) != setTag || WeakMap2 && getTag(new WeakMap2()) != weakMapTag) {
     getTag = function(value) {
-      var result = baseGetTag(value), Ctor = result == objectTag ? value.constructor : void 0, ctorString = Ctor ? toSource(Ctor) : "";
+      var result = baseGetTag(value), Ctor = result == objectTag ? value.constructor : void 0, ctorString = Ctor ? toSource(Ctor) : '';
       if (ctorString) {
         switch (ctorString) {
           case dataViewCtorString:
@@ -24906,11 +24906,11 @@ var require_lodash2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
   }
   function isIndex(value, length) {
     length = length == null ? MAX_SAFE_INTEGER : length;
-    return !!length && (typeof value == "number" || reIsUint.test(value)) && (value > -1 && value % 1 == 0 && value < length);
+    return !!length && (typeof value == 'number' || reIsUint.test(value)) && (value > -1 && value % 1 == 0 && value < length);
   }
   function isKeyable(value) {
     var type = typeof value;
-    return type == "string" || type == "number" || type == "symbol" || type == "boolean" ? value !== "__proto__" : value === null;
+    return type == 'string' || type == 'number' || type == "symbol" || type == 'boolean' ? value !== "__proto__" : value === null;
   }
   function isMasked(func) {
     return !!maskSrcKey && maskSrcKey in func;
@@ -24929,11 +24929,11 @@ var require_lodash2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
       } catch (e) {
       }
       try {
-        return func + "";
+        return func + '';
       } catch (e) {
       }
     }
-    return "";
+    return '';
   }
   function eq(value, other) {
     return value === other || value !== value && other !== other;
@@ -24959,7 +24959,7 @@ var require_lodash2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
     return tag == funcTag || tag == genTag || tag == asyncTag || tag == proxyTag;
   }
   function isLength(value) {
-    return typeof value == "number" && value > -1 && value % 1 == 0 && value <= MAX_SAFE_INTEGER;
+    return typeof value == 'number' && value > -1 && value % 1 == 0 && value <= MAX_SAFE_INTEGER;
   }
   function isObject2(value) {
     var type = typeof value;
@@ -25012,13 +25012,13 @@ var require_lodash5 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
   var symbolProto = Symbol2 ? Symbol2.prototype : void 0;
   var symbolToString = symbolProto ? symbolProto.toString : void 0;
   function baseToString(value) {
-    if (typeof value == "string") {
+    if (typeof value == 'string') {
       return value;
     }
     if (isSymbol(value)) {
-      return symbolToString ? symbolToString.call(value) : "";
+      return symbolToString ? symbolToString.call(value) : '';
     }
-    var result = value + "";
+    var result = value + '';
     return result == "0" && 1 / value == -INFINITY ? "-0" : result;
   }
   function isObjectLike(value) {
@@ -25028,7 +25028,7 @@ var require_lodash5 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
     return typeof value == "symbol" || isObjectLike(value) && objectToString.call(value) == symbolTag;
   }
   function toString(value) {
-    return value == null ? "" : baseToString(value);
+    return value == null ? '' : baseToString(value);
   }
   function escapeRegExp(string) {
     string = toString(string);
@@ -25075,9 +25075,9 @@ var require_FieldFormatter = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educa
       return false;
     }
     format(field, fieldIndex, isHeader) {
-      const preparedField = `${lodash_isnil_1.default(field) ? "" : field}`.replace(/\0/g, "");
+      const preparedField = `${lodash_isnil_1.default(field) ? '' : field}`.replace(/\0/g, '');
       const { formatterOptions } = this;
-      if (formatterOptions.quote !== "") {
+      if (formatterOptions.quote !== '') {
         const shouldEscape = preparedField.indexOf(formatterOptions.quote) !== -1;
         if (shouldEscape) {
           return this.quoteField(preparedField.replace(this.REPLACE_REGEXP, formatterOptions.escapedQuote));
@@ -25229,7 +25229,7 @@ var require_RowFormatter = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educati
           if (col) {
             return col[1];
           }
-          return "";
+          return '';
         });
       }
       if (_RowFormatter.isRowArray(row) && !this.shouldWriteHeaders) {
@@ -25248,7 +25248,7 @@ var require_RowFormatter = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educati
       const { rowCount } = this;
       this.rowCount += 1;
       if (rowCount) {
-        return [this.formatterOptions.rowDelimiter, formattedCols].join("");
+        return [this.formatterOptions.rowDelimiter, formattedCols].join('');
       }
       return formattedCols;
     }
@@ -25361,7 +25361,7 @@ var require_src = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manage
   exports2.writeToPath = exports2.writeToString = exports2.writeToBuffer = exports2.writeToStream = exports2.write = exports2.format = exports2.FormatterOptions = exports2.CsvFormatterStream = void 0;
   var util_1 = require("util");
   var stream_1 = require("stream");
-  var fs2 = __importStar(require("fs"));
+  var fs2 = __importStar(require('fs'));
   var FormatterOptions_1 = require_FormatterOptions();
   var CsvFormatterStream_1 = require_CsvFormatterStream();
   __exportStar(require_types(), exports2);
@@ -25380,7 +25380,7 @@ var require_src = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manage
       csvStream.write(row, void 0, cb);
     });
     rows.reduce((prev, row) => prev.then(() => promiseWrite(row)), Promise.resolve()).then(() => csvStream.end()).catch((err) => {
-      csvStream.emit("error", err);
+      csvStream.emit('error', err);
     });
     return csvStream;
   };
@@ -25392,7 +25392,7 @@ var require_src = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manage
       writeCb();
     } });
     return new Promise((res, rej) => {
-      ws.on("error", rej).on("finish", () => res(Buffer.concat(buffers)));
+      ws.on('error', rej).on("finish", () => res(Buffer.concat(buffers)));
       exports2.write(rows, opts).pipe(ws);
     });
   };
@@ -25613,7 +25613,7 @@ var require_lodash7 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
     var result = false;
     if (value != null && typeof value.toString != "function") {
       try {
-        result = !!(value + "");
+        result = !!(value + '');
       } catch (e) {
       }
     }
@@ -25631,8 +25631,8 @@ var require_lodash7 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
   var objectProto = Object.prototype;
   var coreJsData = root["__core-js_shared__"];
   var maskSrcKey = (function() {
-    var uid = /[^.]+$/.exec(coreJsData && coreJsData.keys && coreJsData.keys.IE_PROTO || "");
-    return uid ? "Symbol(src)_1." + uid : "";
+    var uid = /[^.]+$/.exec(coreJsData && coreJsData.keys && coreJsData.keys.IE_PROTO || '');
+    return uid ? "Symbol(src)_1." + uid : '';
   })();
   var funcToString = funcProto.toString;
   var hasOwnProperty = objectProto.hasOwnProperty;
@@ -25732,7 +25732,7 @@ var require_lodash7 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
     }
   }
   function mapCacheClear() {
-    this.__data__ = { "hash": new Hash(), "map": new (Map2 || ListCache)(), "string": new Hash() };
+    this.__data__ = { "hash": new Hash(), "map": new (Map2 || ListCache)(), 'string': new Hash() };
   }
   function mapCacheDelete(key) {
     return getMapData(this, key)["delete"](key);
@@ -25828,7 +25828,7 @@ var require_lodash7 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
   };
   function getMapData(map, key) {
     var data = map.__data__;
-    return isKeyable(key) ? data[typeof key == "string" ? "string" : "hash"] : data.map;
+    return isKeyable(key) ? data[typeof key == 'string' ? 'string' : "hash"] : data.map;
   }
   function getNative(object, key) {
     var value = getValue(object, key);
@@ -25836,7 +25836,7 @@ var require_lodash7 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
   }
   function isKeyable(value) {
     var type = typeof value;
-    return type == "string" || type == "number" || type == "symbol" || type == "boolean" ? value !== "__proto__" : value === null;
+    return type == 'string' || type == 'number' || type == "symbol" || type == 'boolean' ? value !== "__proto__" : value === null;
   }
   function isMasked(func) {
     return !!maskSrcKey && maskSrcKey in func;
@@ -25848,11 +25848,11 @@ var require_lodash7 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
       } catch (e) {
       }
       try {
-        return func + "";
+        return func + '';
       } catch (e) {
       }
     }
-    return "";
+    return '';
   }
   function uniq(array) {
     return array && array.length ? baseUniq(array) : [];
@@ -25861,7 +25861,7 @@ var require_lodash7 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
     return value === other || value !== value && other !== other;
   }
   function isFunction(value) {
-    var tag = isObject2(value) ? objectToString.call(value) : "";
+    var tag = isObject2(value) ? objectToString.call(value) : '';
     return tag == funcTag || tag == genTag;
   }
   function isObject2(value) {
@@ -25973,7 +25973,7 @@ var require_lodash8 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
     var result = false;
     if (value != null && typeof value.toString != "function") {
       try {
-        result = !!(value + "");
+        result = !!(value + '');
       } catch (e) {
       }
     }
@@ -26003,8 +26003,8 @@ var require_lodash8 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
   var objectProto = Object.prototype;
   var coreJsData = root["__core-js_shared__"];
   var maskSrcKey = (function() {
-    var uid = /[^.]+$/.exec(coreJsData && coreJsData.keys && coreJsData.keys.IE_PROTO || "");
-    return uid ? "Symbol(src)_1." + uid : "";
+    var uid = /[^.]+$/.exec(coreJsData && coreJsData.keys && coreJsData.keys.IE_PROTO || '');
+    return uid ? "Symbol(src)_1." + uid : '';
   })();
   var funcToString = funcProto.toString;
   var hasOwnProperty = objectProto.hasOwnProperty;
@@ -26119,7 +26119,7 @@ var require_lodash8 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
     }
   }
   function mapCacheClear() {
-    this.__data__ = { "hash": new Hash(), "map": new (Map2 || ListCache)(), "string": new Hash() };
+    this.__data__ = { "hash": new Hash(), "map": new (Map2 || ListCache)(), 'string': new Hash() };
   }
   function mapCacheDelete(key) {
     return getMapData(this, key)["delete"](key);
@@ -26359,13 +26359,13 @@ var require_lodash8 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
     };
   }
   function baseToString(value) {
-    if (typeof value == "string") {
+    if (typeof value == 'string') {
       return value;
     }
     if (isSymbol(value)) {
-      return symbolToString ? symbolToString.call(value) : "";
+      return symbolToString ? symbolToString.call(value) : '';
     }
-    var result = value + "";
+    var result = value + '';
     return result == "0" && 1 / value == -INFINITY ? "-0" : result;
   }
   function castPath(value) {
@@ -26469,7 +26469,7 @@ var require_lodash8 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
         return object.name == other.name && object.message == other.message;
       case regexpTag:
       case stringTag:
-        return object == other + "";
+        return object == other + '';
       case mapTag:
         var convert = mapToArray;
       case setTag:
@@ -26538,7 +26538,7 @@ var require_lodash8 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
   }
   function getMapData(map, key) {
     var data = map.__data__;
-    return isKeyable(key) ? data[typeof key == "string" ? "string" : "hash"] : data.map;
+    return isKeyable(key) ? data[typeof key == 'string' ? 'string' : "hash"] : data.map;
   }
   function getMatchData(object) {
     var result = keys(object), length = result.length;
@@ -26591,21 +26591,21 @@ var require_lodash8 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
   }
   function isIndex(value, length) {
     length = length == null ? MAX_SAFE_INTEGER : length;
-    return !!length && (typeof value == "number" || reIsUint.test(value)) && (value > -1 && value % 1 == 0 && value < length);
+    return !!length && (typeof value == 'number' || reIsUint.test(value)) && (value > -1 && value % 1 == 0 && value < length);
   }
   function isKey(value, object) {
     if (isArray(value)) {
       return false;
     }
     var type = typeof value;
-    if (type == "number" || type == "symbol" || type == "boolean" || value == null || isSymbol(value)) {
+    if (type == 'number' || type == "symbol" || type == 'boolean' || value == null || isSymbol(value)) {
       return true;
     }
     return reIsPlainProp.test(value) || !reIsDeepProp.test(value) || object != null && value in Object(object);
   }
   function isKeyable(value) {
     var type = typeof value;
-    return type == "string" || type == "number" || type == "symbol" || type == "boolean" ? value !== "__proto__" : value === null;
+    return type == 'string' || type == 'number' || type == "symbol" || type == 'boolean' ? value !== "__proto__" : value === null;
   }
   function isMasked(func) {
     return !!maskSrcKey && maskSrcKey in func;
@@ -26629,18 +26629,18 @@ var require_lodash8 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
     string = toString(string);
     var result = [];
     if (reLeadingDot.test(string)) {
-      result.push("");
+      result.push('');
     }
     string.replace(rePropName, function(match, number, quote, string2) {
-      result.push(quote ? string2.replace(reEscapeChar, "$1") : number || match);
+      result.push(quote ? string2.replace(reEscapeChar, '$1') : number || match);
     });
     return result;
   });
   function toKey(value) {
-    if (typeof value == "string" || isSymbol(value)) {
+    if (typeof value == 'string' || isSymbol(value)) {
       return value;
     }
-    var result = value + "";
+    var result = value + '';
     return result == "0" && 1 / value == -INFINITY ? "-0" : result;
   }
   function toSource(func) {
@@ -26650,11 +26650,11 @@ var require_lodash8 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
       } catch (e) {
       }
       try {
-        return func + "";
+        return func + '';
       } catch (e) {
       }
     }
-    return "";
+    return '';
   }
   var groupBy = createAggregator(function(result, value, key) {
     if (hasOwnProperty.call(result, key)) {
@@ -26694,11 +26694,11 @@ var require_lodash8 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
     return isObjectLike(value) && isArrayLike(value);
   }
   function isFunction(value) {
-    var tag = isObject2(value) ? objectToString.call(value) : "";
+    var tag = isObject2(value) ? objectToString.call(value) : '';
     return tag == funcTag || tag == genTag;
   }
   function isLength(value) {
-    return typeof value == "number" && value > -1 && value % 1 == 0 && value <= MAX_SAFE_INTEGER;
+    return typeof value == 'number' && value > -1 && value % 1 == 0 && value <= MAX_SAFE_INTEGER;
   }
   function isObject2(value) {
     var type = typeof value;
@@ -26712,7 +26712,7 @@ var require_lodash8 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
   }
   var isTypedArray = nodeIsTypedArray ? baseUnary(nodeIsTypedArray) : baseIsTypedArray;
   function toString(value) {
-    return value == null ? "" : baseToString(value);
+    return value == null ? '' : baseToString(value);
   }
   function get(object, path2, defaultValue) {
     var result = object == null ? void 0 : baseGet(object, path2);
@@ -26810,7 +26810,7 @@ var require_HeaderTransformer = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Ed
         if (!lodash_isundefined_1.default(header)) {
           const val = row[i];
           if (lodash_isundefined_1.default(val)) {
-            rowMap[header] = "";
+            rowMap[header] = '';
           } else {
             rowMap[header] = val;
           }
@@ -26997,7 +26997,7 @@ var require_NonQuotedColumnParser = __commonJS({ "C:/Users/bxw00/AppData/Local/A
         characters.push(nextToken.token);
         scanner.advancePastToken(nextToken);
       }
-      return this.columnFormatter.format(characters.join(""));
+      return this.columnFormatter.format(characters.join(''));
     }
   };
   exports2.NonQuotedColumnParser = NonQuotedColumnParser;
@@ -27022,7 +27022,7 @@ var require_QuotedColumnParser = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-E
       if (!foundClosingQuote) {
         scanner.advanceTo(originalCursor);
         if (!scanner.hasMoreData) {
-          throw new Error(`Parse Error: missing closing: '${this.parserOptions.quote || ""}' in line: at '${scanner.lineFromCursor.replace(/[\r\n]/g, "\\n'")}'`);
+          throw new Error(`Parse Error: missing closing: '${this.parserOptions.quote || ''}' in line: at '${scanner.lineFromCursor.replace(/[\r\n]/g, "\\n'")}'`);
         }
         return null;
       }
@@ -27059,7 +27059,7 @@ var require_QuotedColumnParser = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-E
         }
         scanner.advancePastToken(nextToken);
       }
-      return { col: this.columnFormatter.format(characters.join("")), foundClosingQuote };
+      return { col: this.columnFormatter.format(characters.join('')), foundClosingQuote };
     }
     checkForMalformedColumn(scanner) {
       const { parserOptions } = this;
@@ -27068,7 +27068,7 @@ var require_QuotedColumnParser = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-E
         const isNextTokenADelimiter = Token_1.Token.isTokenDelimiter(nextNonSpaceToken, parserOptions);
         const isNextTokenARowDelimiter = Token_1.Token.isTokenRowDelimiter(nextNonSpaceToken);
         if (!(isNextTokenADelimiter || isNextTokenARowDelimiter)) {
-          const linePreview = scanner.lineFromCursor.substr(0, 10).replace(/[\r\n]/g, "\\n'");
+          const linePreview = scanner.lineFromCursor.substr(0, 0x0a).replace(/[\r\n]/g, "\\n'");
           throw new Error(`Parse Error: expected: '${parserOptions.escapedDelimiter}' OR new line got: '${nextNonSpaceToken.token}'. at '${linePreview}`);
         }
         scanner.advanceToToken(nextNonSpaceToken);
@@ -27130,7 +27130,7 @@ var require_RowParser = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
   exports2.RowParser = void 0;
   var column_1 = require_column2();
   var Token_1 = require_Token();
-  var EMPTY_STRING = "";
+  var EMPTY_STRING = '';
   var RowParser = class {
     constructor(parserOptions) {
       this.parserOptions = parserOptions;
@@ -27172,7 +27172,7 @@ var require_RowParser = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
     getStartToken(scanner, columns) {
       const currentToken = scanner.nextNonSpaceToken;
       if (currentToken !== null && Token_1.Token.isTokenDelimiter(currentToken, this.parserOptions)) {
-        columns.push("");
+        columns.push('');
         return scanner.nextNonSpaceToken;
       }
       return currentToken;
@@ -27183,11 +27183,11 @@ var require_RowParser = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
         scanner.advancePastToken(currentToken);
         const nextToken = scanner.nextCharacterToken;
         if (!scanner.hasMoreCharacters || nextToken !== null && Token_1.Token.isTokenRowDelimiter(nextToken)) {
-          columns.push("");
+          columns.push('');
           return true;
         }
         if (nextToken !== null && Token_1.Token.isTokenDelimiter(nextToken, parserOptions)) {
-          columns.push("");
+          columns.push('');
           return true;
         }
       }
@@ -27308,7 +27308,7 @@ var require_CsvParserStream = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
   var CsvParserStream = class _CsvParserStream extends stream_1.Transform {
     constructor(parserOptions) {
       super({ objectMode: parserOptions.objectMode });
-      this.lines = "";
+      this.lines = '';
       this.rowCount = 0;
       this.parsedRowCount = 0;
       this.parsedLineCount = 0;
@@ -27338,10 +27338,10 @@ var require_CsvParserStream = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
       return this;
     }
     emit(event, ...rest) {
-      if (event === "end") {
+      if (event === 'end') {
         if (!this.endEmitted) {
           this.endEmitted = true;
-          super.emit("end", this.rowCount);
+          super.emit('end', this.rowCount);
         }
         return false;
       }
@@ -27523,7 +27523,7 @@ var require_src2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
   };
   Object.defineProperty(exports2, "__esModule", { value: true });
   exports2.parseString = exports2.parseFile = exports2.parseStream = exports2.parse = exports2.ParserOptions = exports2.CsvParserStream = void 0;
-  var fs2 = __importStar(require("fs"));
+  var fs2 = __importStar(require('fs'));
   var stream_1 = require("stream");
   var ParserOptions_1 = require_ParserOptions();
   var CsvParserStream_1 = require_CsvParserStream();
@@ -27635,12 +27635,12 @@ var require_customParseFormat = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Ed
     }], S: [n, function(e2) {
       this.milliseconds = 100 * +e2;
     }], SS: [r, function(e2) {
-      this.milliseconds = 10 * +e2;
+      this.milliseconds = 0x0a * +e2;
     }], SSS: [/\d{3}/, function(e2) {
       this.milliseconds = +e2;
     }], s: [i, f("seconds")], ss: [i, f("seconds")], m: [i, f("minutes")], mm: [i, f("minutes")], H: [i, f("hours")], h: [i, f("hours")], HH: [i, f("hours")], hh: [i, f("hours")], D: [i, f("day")], DD: [r, f("day")], Do: [o, function(e2) {
       var t2 = s.ordinal, n2 = e2.match(/\d+/);
-      if (this.day = n2[0], t2) for (var r2 = 1; r2 <= 31; r2 += 1) t2(r2).replace(/\[|\]/g, "") === e2 && (this.day = r2);
+      if (this.day = n2[0], t2) for (var r2 = 1; r2 <= 31; r2 += 1) t2(r2).replace(/\[|\]/g, '') === e2 && (this.day = r2);
     }], w: [i, f("week")], ww: [r, f("week")], M: [i, f("month")], MM: [r, f("month")], MMM: [o, function(e2) {
       var t2 = u("months"), n2 = (u("monthsShort") || t2.map((function(e3) {
         return e3.slice(0, 3);
@@ -27664,15 +27664,15 @@ var require_customParseFormat = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Ed
         }));
       }))).match(t), a2 = o2.length, f2 = 0; f2 < a2; f2 += 1) {
         var h2 = o2[f2], u2 = c[h2], d2 = u2 && u2[0], l3 = u2 && u2[1];
-        o2[f2] = l3 ? { regex: d2, parser: l3 } : h2.replace(/^\[|\]$/g, "");
+        o2[f2] = l3 ? { regex: d2, parser: l3 } : h2.replace(/^\[|\]$/g, '');
       }
       return function(e2) {
         for (var t2 = {}, n3 = 0, r3 = 0; n3 < a2; n3 += 1) {
           var i3 = o2[n3];
-          if ("string" == typeof i3) r3 += i3.length;
+          if ('string' == typeof i3) r3 += i3.length;
           else {
             var s2 = i3.regex, f3 = i3.parser, h3 = e2.slice(r3), u3 = s2.exec(h3)[0];
-            f3.call(t2, u3), e2 = e2.replace(u3, "");
+            f3.call(t2, u3), e2 = e2.replace(u3, '');
           }
         }
         return (function(e3) {
@@ -27691,7 +27691,7 @@ var require_customParseFormat = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Ed
         var t3 = e3.date, r3 = e3.utc, o2 = e3.args;
         this.$u = r3;
         var a2 = o2[1];
-        if ("string" == typeof a2) {
+        if ('string' == typeof a2) {
           var f2 = true === o2[2], h2 = true === o2[3], u2 = f2 || h2, d2 = o2[2];
           h2 && (d2 = o2[2]), s = this.$locale(), !f2 && d2 && (s = n2.Ls[d2]), this.$d = (function(e4, t4, n3, r4) {
             try {
@@ -27701,9 +27701,9 @@ var require_customParseFormat = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Ed
               var D, w = f3 || 0, g = h3 || 0, y = u3 || 0, L = d3 || 0;
               return c3 ? new Date(Date.UTC(p, v, Y, w, g, y, L + 60 * c3.offset * 1e3)) : n3 ? new Date(Date.UTC(p, v, Y, w, g, y, L)) : (D = new Date(p, v, Y, w, g, y, L), m2 && (D = r4(D).week(m2).toDate()), D);
             } catch (e5) {
-              return /* @__PURE__ */ new Date("");
+              return /* @__PURE__ */ new Date('');
             }
-          })(t3, a2, r3, n2), this.init(), d2 && true !== d2 && (this.$L = this.locale(d2).$L), u2 && t3 != this.format(a2) && (this.$d = /* @__PURE__ */ new Date("")), s = {};
+          })(t3, a2, r3, n2), this.init(), d2 && true !== d2 && (this.$L = this.locale(d2).$L), u2 && t3 != this.format(a2) && (this.$d = /* @__PURE__ */ new Date('')), s = {};
         } else if (a2 instanceof Array) for (var c2 = a2.length, m = 1; m <= c2; m += 1) {
           o2[1] = a2[m - 1];
           var M = n2.apply(this, o2);
@@ -27711,7 +27711,7 @@ var require_customParseFormat = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Ed
             this.$d = M.$d, this.$L = M.$L, this.init();
             break;
           }
-          m === c2 && (this.$d = /* @__PURE__ */ new Date(""));
+          m === c2 && (this.$d = /* @__PURE__ */ new Date(''));
         }
         else i2.call(this, e3);
       };
@@ -27750,11 +27750,11 @@ var require_utc = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manage
       u.utcOffset = function(s2, f2) {
         var n2 = this.$utils().u;
         if (n2(s2)) return this.$u ? 0 : n2(this.$offset) ? a.call(this) : this.$offset;
-        if ("string" == typeof s2 && (s2 = (function(t2) {
-          void 0 === t2 && (t2 = "");
+        if ('string' == typeof s2 && (s2 = (function(t2) {
+          void 0 === t2 && (t2 = '');
           var s3 = t2.match(i);
           if (!s3) return null;
-          var f3 = ("" + s3[0]).match(e) || ["-", 0, 0], n3 = f3[0], u3 = 60 * +f3[1] + +f3[2];
+          var f3 = ('' + s3[0]).match(e) || ["-", 0, 0], n3 = f3[0], u3 = 60 * +f3[1] + +f3[2];
           return 0 === u3 ? 0 : "+" === n3 ? u3 : -u3;
         })(s2), null === s2)) return this;
         var u2 = Math.abs(s2) <= 16 ? 60 * s2 : s2;
@@ -27766,7 +27766,7 @@ var require_utc = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manage
       };
       var h = u.format;
       u.format = function(t2) {
-        var i2 = t2 || (this.$u ? "YYYY-MM-DDTHH:mm:ss[Z]" : "");
+        var i2 = t2 || (this.$u ? "YYYY-MM-DDTHH:mm:ss[Z]" : '');
         return h.call(this, i2);
       }, u.valueOf = function() {
         var t2 = this.$utils().u(this.$offset) ? 0 : this.$offset + (this.$x.$localOffset || this.$d.getTimezoneOffset());
@@ -27798,10 +27798,10 @@ var require_dayjs_min = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
     "use strict";
     var t = 1e3, e = 6e4, n = 36e5, r = "millisecond", i = "second", s = "minute", u = "hour", a = "day", o = "week", c = "month", f = "quarter", h = "year", d = "date", l2 = "Invalid Date", $ = /^(\d{4})[-/]?(\d{1,2})?[-/]?(\d{0,2})[Tt\s]*(\d{1,2})?:?(\d{1,2})?:?(\d{1,2})?[.:]?(\d+)?$/, y = /\[([^\]]+)]|YYYY|YY|M{1,4}|D{1,2}|d{1,4}|H{1,2}|h{1,2}|a|A|m{1,2}|s{1,2}|Z{1,2}|SSS/g, M = { name: "en", weekdays: "Sunday_Monday_Tuesday_Wednesday_Thursday_Friday_Saturday".split("_"), months: "January_February_March_April_May_June_July_August_September_October_November_December".split("_"), ordinal: function(t2) {
       var e2 = ["th", "st", "nd", "rd"], n2 = t2 % 100;
-      return "[" + t2 + (e2[(n2 - 20) % 10] || e2[n2] || e2[0]) + "]";
+      return "[" + t2 + (e2[(n2 - 20) % 0x0a] || e2[n2] || e2[0]) + "]";
     } }, m = function(t2, e2, n2) {
       var r2 = String(t2);
-      return !r2 || r2.length >= e2 ? t2 : "" + Array(e2 + 1 - r2.length).join(n2) + t2;
+      return !r2 || r2.length >= e2 ? t2 : '' + Array(e2 + 1 - r2.length).join(n2) + t2;
     }, v = { s: m, z: function(t2) {
       var e2 = -t2.utcOffset(), n2 = Math.abs(e2), r2 = Math.floor(n2 / 60), i2 = n2 % 60;
       return (e2 <= 0 ? "+" : "-") + m(r2, 2, "0") + ":" + m(i2, 2, "0");
@@ -27812,7 +27812,7 @@ var require_dayjs_min = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
     }, a: function(t2) {
       return t2 < 0 ? Math.ceil(t2) || 0 : Math.floor(t2);
     }, p: function(t2) {
-      return { M: c, y: h, w: o, d: a, D: d, h: u, m: s, s: i, ms: r, Q: f }[t2] || String(t2 || "").toLowerCase().replace(/s$/, "");
+      return { M: c, y: h, w: o, d: a, D: d, h: u, m: s, s: i, ms: r, Q: f }[t2] || String(t2 || '').toLowerCase().replace(/s$/, '');
     }, u: function(t2) {
       return void 0 === t2;
     } }, g = "en", D = {};
@@ -27822,7 +27822,7 @@ var require_dayjs_min = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
     }, w = function t2(e2, n2, r2) {
       var i2;
       if (!e2) return g;
-      if ("string" == typeof e2) {
+      if ('string' == typeof e2) {
         var s2 = e2.toLowerCase();
         D[s2] && (i2 = s2), n2 && (D[s2] = n2, i2 = s2);
         var u2 = e2.split("-");
@@ -27851,7 +27851,7 @@ var require_dayjs_min = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
           if (null === e2) return /* @__PURE__ */ new Date(NaN);
           if (b.u(e2)) return /* @__PURE__ */ new Date();
           if (e2 instanceof Date) return new Date(e2);
-          if ("string" == typeof e2 && !/Z$/i.test(e2)) {
+          if ('string' == typeof e2 && !/Z$/i.test(e2)) {
             var r2 = e2.match($);
             if (r2) {
               var i2 = r2[2] - 1 || 0, s2 = (r2[7] || "0").substring(0, 3);
@@ -27886,7 +27886,7 @@ var require_dayjs_min = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
           return r2 ? i2 : i2.endOf(a);
         }, $2 = function(t3, e3) {
           return b.w(n2.toDate()[t3].apply(n2.toDate("s"), (r2 ? [0, 0, 0, 0] : [23, 59, 59, 999]).slice(e3)), n2);
-        }, y2 = this.$W, M3 = this.$M, m3 = this.$D, v2 = "set" + (this.$u ? "UTC" : "");
+        }, y2 = this.$W, M3 = this.$M, m3 = this.$D, v2 = "set" + (this.$u ? "UTC" : '');
         switch (f2) {
           case h:
             return r2 ? l3(1, 0) : l3(31, 11);
@@ -27910,7 +27910,7 @@ var require_dayjs_min = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
       }, m2.endOf = function(t2) {
         return this.startOf(t2, false);
       }, m2.$set = function(t2, e2) {
-        var n2, o2 = b.p(t2), f2 = "set" + (this.$u ? "UTC" : ""), l3 = (n2 = {}, n2[a] = f2 + "Date", n2[d] = f2 + "Date", n2[c] = f2 + "Month", n2[h] = f2 + "FullYear", n2[u] = f2 + "Hours", n2[s] = f2 + "Minutes", n2[i] = f2 + "Seconds", n2[r] = f2 + "Milliseconds", n2)[o2], $2 = o2 === a ? this.$D + (e2 - this.$W) : e2;
+        var n2, o2 = b.p(t2), f2 = "set" + (this.$u ? "UTC" : ''), l3 = (n2 = {}, n2[a] = f2 + "Date", n2[d] = f2 + "Date", n2[c] = f2 + "Month", n2[h] = f2 + "FullYear", n2[u] = f2 + "Hours", n2[s] = f2 + "Minutes", n2[i] = f2 + "Seconds", n2[r] = f2 + "Milliseconds", n2)[o2], $2 = o2 === a ? this.$D + (e2 - this.$W) : e2;
         if (o2 === c || o2 === h) {
           var y2 = this.clone().set(d, 1);
           y2.$d[l3]($2), y2.init(), this.$d = y2.set(d, Math.min(this.$D, y2.daysInMonth())).$d;
@@ -27999,7 +27999,7 @@ var require_dayjs_min = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
                 return i2;
             }
             return null;
-          })(t3) || i2.replace(":", "");
+          })(t3) || i2.replace(":", '');
         }));
       }, m2.utcOffset = function() {
         return 15 * -Math.round(this.$d.getTimezoneOffset() / 15);
@@ -28068,7 +28068,7 @@ var require_dayjs_min = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
   }));
 } });
 var require_csv = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager/pnpm-vstore/edu-launcher-app-0.21.2-low-risk/exceljs@4.4.0/node_modules/exceljs/lib/csv/csv.js"(exports2, module2) {
-  var fs2 = require("fs");
+  var fs2 = require('fs');
   var fastCsv = require_src3();
   var customParseFormat = require_customParseFormat();
   var utc = require_utc();
@@ -28097,7 +28097,7 @@ var require_csv = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manage
         const worksheet = this.workbook.addWorksheet(options.sheetName);
         const dateFormats = options.dateFormats || ["YYYY-MM-DD[T]HH:mm:ssZ", "YYYY-MM-DD[T]HH:mm:ss", "MM-DD-YYYY", "YYYY-MM-DD"];
         const map = options.map || function(datum) {
-          if (datum === "") {
+          if (datum === '') {
             return null;
           }
           const datumNumber = Number(datum);
@@ -28123,12 +28123,12 @@ var require_csv = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manage
           }
           return datum;
         };
-        const csvStream = fastCsv.parse(options.parserOptions).on("data", (data) => {
+        const csvStream = fastCsv.parse(options.parserOptions).on('data', (data) => {
           worksheet.addRow(data.map(map));
-        }).on("end", () => {
+        }).on('end', () => {
           csvStream.emit("worksheet", worksheet);
         });
-        csvStream.on("worksheet", resolve).on("error", reject);
+        csvStream.on("worksheet", resolve).on('error', reject);
         stream.pipe(csvStream);
       });
     }
@@ -28143,16 +28143,16 @@ var require_csv = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manage
         stream.on("finish", () => {
           resolve();
         });
-        csvStream.on("error", reject);
+        csvStream.on('error', reject);
         csvStream.pipe(stream);
         const { dateFormat, dateUTC } = options;
         const map = options.map || ((value) => {
           if (value) {
             if (value.text || value.hyperlink) {
-              return value.hyperlink || value.text || "";
+              return value.hyperlink || value.text || '';
             }
             if (value.formula || value.result) {
-              return value.result || "";
+              return value.result || '';
             }
             if (value instanceof Date) {
               if (dateFormat) {
@@ -28209,18 +28209,18 @@ var require_workbook = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
   var CSV = require_csv();
   var Workbook = class {
     constructor() {
-      this.category = "";
-      this.company = "";
+      this.category = '';
+      this.company = '';
       this.created = /* @__PURE__ */ new Date();
-      this.description = "";
-      this.keywords = "";
-      this.manager = "";
+      this.description = '';
+      this.keywords = '';
+      this.manager = '';
       this.modified = this.created;
       this.properties = {};
       this.calcProperties = {};
       this._worksheets = [];
-      this.subject = "";
-      this.title = "";
+      this.subject = '';
+      this.title = '';
       this.views = [];
       this.media = [];
       this._definedNames = new DefinedNames();
@@ -28244,7 +28244,7 @@ var require_workbook = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
     addWorksheet(name, options) {
       const id = this.nextId;
       if (options) {
-        if (typeof options === "string") {
+        if (typeof options === 'string') {
           console.trace('tabColor argument is now deprecated. Please use workbook.addWorksheet(name, {properties: { tabColor: { argb: "rbg value" } }');
           options = { properties: { tabColor: { argb: options } } };
         } else if (options.argb || options.theme || options.indexed) {
@@ -28271,10 +28271,10 @@ var require_workbook = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
       if (id === void 0) {
         return this._worksheets.find(Boolean);
       }
-      if (typeof id === "number") {
+      if (typeof id === 'number') {
         return this._worksheets[id];
       }
-      if (typeof id === "string") {
+      if (typeof id === 'string') {
         return this._worksheets.find((worksheet) => worksheet && worksheet.name === id);
       }
       return void 0;
@@ -28295,7 +28295,7 @@ var require_workbook = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
     }
     addImage(image) {
       const id = this.media.length;
-      this.media.push(Object.assign({}, image, { type: "image" }));
+      this.media.push(Object.assign({}, image, { type: 'image' }));
       return id;
     }
     getImage(id) {
@@ -28414,7 +28414,7 @@ var require_brace_expansion = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
   var escComma = "\0COMMA" + Math.random() + "\0";
   var escPeriod = "\0PERIOD" + Math.random() + "\0";
   function numeric(str) {
-    return parseInt(str, 10) == str ? parseInt(str, 10) : str.charCodeAt(0);
+    return parseInt(str, 0x0a) == str ? parseInt(str, 0x0a) : str.charCodeAt(0);
   }
   function escapeBraces(str) {
     return str.split("\\\\").join(escSlash).split("\\{").join(escOpen).split("\\}").join(escClose).split("\\,").join(escComma).split("\\.").join(escPeriod);
@@ -28423,7 +28423,7 @@ var require_brace_expansion = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
     return str.split(escSlash).join("\\").split(escOpen).join("{").split(escClose).join("}").split(escComma).join(",").split(escPeriod).join(".");
   }
   function parseCommaParts(str) {
-    if (!str) return [""];
+    if (!str) return [''];
     var parts = [];
     var m = balanced("{", "}", str);
     if (!m) return str.split(",");
@@ -28466,7 +28466,7 @@ var require_brace_expansion = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
     var m = balanced("{", "}", str);
     if (!m) return [str];
     var pre = m.pre;
-    var post = m.post.length ? expand(m.post, max, false) : [""];
+    var post = m.post.length ? expand(m.post, max, false) : [''];
     if (/\$$/.test(m.pre)) {
       for (var k = 0; k < post.length && k < max; k++) {
         var expansion = pre + "{" + m.body + "}" + post[k];
@@ -28516,7 +28516,7 @@ var require_brace_expansion = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
           var c;
           if (isAlphaSequence) {
             c = String.fromCharCode(i);
-            if (c === "\\") c = "";
+            if (c === "\\") c = '';
           } else {
             c = String(i);
             if (pad) {
@@ -28565,7 +28565,7 @@ var require_minimatch = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
   var star = qmark + "*?";
   var twoStarDot = "(?:(?!(?:\\/|^)(?:\\.{1,2})($|\\/)).)*?";
   var twoStarNoDot = "(?:(?!(?:\\/|^)\\.).)*?";
-  var charSet = (s) => s.split("").reduce((set, c) => {
+  var charSet = (s) => s.split('').reduce((set, c) => {
     set[c] = true;
     return set;
   }, {});
@@ -28608,7 +28608,7 @@ var require_minimatch = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
   };
   var MAX_PATTERN_LENGTH = 1024 * 64;
   var assertValidPattern = (pattern) => {
-    if (typeof pattern !== "string") {
+    if (typeof pattern !== 'string') {
       throw new TypeError("invalid pattern");
     }
     if (pattern.length > MAX_PATTERN_LENGTH) {
@@ -28625,8 +28625,8 @@ var require_minimatch = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
     }
     return list;
   };
-  var globUnescape = (s) => s.replace(/\\(.)/g, "$1");
-  var charUnescape = (s) => s.replace(/\\([^-\]])/g, "$1");
+  var globUnescape = (s) => s.replace(/\\(.)/g, '$1');
+  var charUnescape = (s) => s.replace(/\\([^-\]])/g, '$1');
   var regExpEscape = (s) => s.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, "\\$&");
   var braExpEscape = (s) => s.replace(/[[\]\\]/g, "\\$&");
   var Minimatch = class {
@@ -28723,7 +28723,7 @@ var require_minimatch = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
         if (this._matchOne(file, tail, partial, tailStart, 0)) {
           fileTailMatch = tail.length;
         } else {
-          if (file[file.length - 1] !== "" || fileIndex + tail.length === file.length) {
+          if (file[file.length - 1] !== '' || fileIndex + tail.length === file.length) {
             return false;
           }
           if (!this._matchOne(file, tail, partial, tailStart - 1, 0)) {
@@ -28802,7 +28802,7 @@ var require_minimatch = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
         this.debug(pattern, p, f);
         if (p === false || p === GLOBSTAR) return false;
         let hit;
-        if (typeof p === "string") {
+        if (typeof p === 'string') {
           hit = f === p;
           this.debug("string match", p, f, hit);
         } else {
@@ -28816,7 +28816,7 @@ var require_minimatch = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
       } else if (fi === fl) {
         return partial;
       } else if (pi === pl) {
-        return fi === fl - 1 && file[fi] === "";
+        return fi === fl - 1 && file[fi] === '';
       }
       throw new Error("wtf?");
     }
@@ -28830,8 +28830,8 @@ var require_minimatch = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
         if (!options.noglobstar) return GLOBSTAR;
         else pattern = "*";
       }
-      if (pattern === "") return "";
-      let re = "";
+      if (pattern === '') return '';
+      let re = '';
       let hasMagic = false;
       let escaping = false;
       const patternListStack = [];
@@ -28845,8 +28845,8 @@ var require_minimatch = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
       let sp;
       let dotTravAllowed = pattern.charAt(0) === ".";
       let dotFileAllowed = options.dot || dotTravAllowed;
-      const patternStart = () => dotTravAllowed ? "" : dotFileAllowed ? "(?!(?:^|\\/)\\.{1,2}(?:$|\\/))" : "(?!\\.)";
-      const subPatternStart = (p) => p.charAt(0) === "." ? "" : options.dot ? "(?!(?:^|\\/)\\.{1,2}(?:$|\\/))" : "(?!\\.)";
+      const patternStart = () => dotTravAllowed ? '' : dotFileAllowed ? "(?!(?:^|\\/)\\.{1,2}(?:$|\\/))" : "(?!\\.)";
+      const subPatternStart = (p) => p.charAt(0) === "." ? '' : options.dot ? "(?!(?:^|\\/)\\.{1,2}(?:$|\\/))" : "(?!\\.)";
       const clearStateChar = () => {
         if (stateChar) {
           switch (stateChar) {
@@ -29031,13 +29031,13 @@ var require_minimatch = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
         const openParensBefore = nlBefore.split("(").length - closeParensBefore;
         let cleanAfter = nlAfter;
         for (let i = 0; i < openParensBefore; i++) {
-          cleanAfter = cleanAfter.replace(/\)[+*?]?/, "");
+          cleanAfter = cleanAfter.replace(/\)[+*?]?/, '');
         }
         nlAfter = cleanAfter;
-        const dollar = nlAfter === "" && isSub !== SUBPARSE ? "(?:$|\\/)" : "";
+        const dollar = nlAfter === '' && isSub !== SUBPARSE ? "(?:$|\\/)" : '';
         re = nlBefore + nlFirst + nlAfter + dollar + nlLast;
       }
-      if (re !== "" && hasMagic) {
+      if (re !== '' && hasMagic) {
         re = "(?=.)" + re;
       }
       if (addPatternStart) {
@@ -29052,7 +29052,7 @@ var require_minimatch = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
       if (!hasMagic) {
         return globUnescape(pattern);
       }
-      const flags = options.nocase ? "i" : "";
+      const flags = options.nocase ? "i" : '';
       try {
         return Object.assign(new RegExp("^" + re + "$", flags), { _glob: pattern, _src: re });
       } catch (er) {
@@ -29068,9 +29068,9 @@ var require_minimatch = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
       }
       const options = this.options;
       const twoStar = options.noglobstar ? star : options.dot ? twoStarDot : twoStarNoDot;
-      const flags = options.nocase ? "i" : "";
+      const flags = options.nocase ? "i" : '';
       let re = set.map((pattern) => {
-        pattern = pattern.map((p) => typeof p === "string" ? regExpEscape(p) : p === GLOBSTAR ? GLOBSTAR : p._src).reduce((set2, p) => {
+        pattern = pattern.map((p) => typeof p === 'string' ? regExpEscape(p) : p === GLOBSTAR ? GLOBSTAR : p._src).reduce((set2, p) => {
           if (!(set2[set2.length - 1] === GLOBSTAR && p === GLOBSTAR)) {
             set2.push(p);
           }
@@ -29107,7 +29107,7 @@ var require_minimatch = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
     match(f, partial = this.partial) {
       this.debug("match", f, this.pattern);
       if (this.comment) return false;
-      if (this.empty) return f === "";
+      if (this.empty) return f === '';
       if (f === "/" && partial) return true;
       const options = this.options;
       if (path2.sep !== "/") {
@@ -29145,10 +29145,10 @@ var require_minimatch = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
 } });
 var require_readdir_glob = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager/pnpm-vstore/edu-launcher-app-0.21.2-low-risk/readdir-glob@1.1.3/node_modules/readdir-glob/index.js"(exports2, module2) {
   module2.exports = readdirGlob;
-  var fs2 = require("fs");
+  var fs2 = require('fs');
   var { EventEmitter } = require("events");
   var { Minimatch } = require_minimatch();
-  var { resolve } = require("path");
+  var { resolve } = require('path');
   function readdir(dir, strict) {
     return new Promise((resolve2, reject) => {
       fs2.readdir(dir, { withFileTypes: true }, (err, files) => {
@@ -29233,7 +29233,7 @@ var require_readdir_glob = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educati
     }
   }
   async function* explore(path2, followSymlinks, useStat, shouldSkip) {
-    yield* exploreWalkAsync("", path2, followSymlinks, useStat, shouldSkip, true);
+    yield* exploreWalkAsync('', path2, followSymlinks, useStat, shouldSkip, true);
   }
   function readOptions(options) {
     return { pattern: options.pattern, dot: !!options.dot, noglobstar: !!options.noglobstar, matchBase: !!options.matchBase, nocase: !!options.nocase, ignore: options.ignore, skip: options.skip, follow: !!options.follow, stat: !!options.stat, nodir: !!options.nodir, mark: !!options.mark, silent: !!options.silent, absolute: !!options.absolute };
@@ -29268,8 +29268,8 @@ var require_readdir_glob = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educati
       if (cb) {
         this._matches = [];
         this.on("match", (match) => this._matches.push(this.options.absolute ? match.absolute : match.relative));
-        this.on("error", (err) => cb(err));
-        this.on("end", () => cb(null, this._matches));
+        this.on('error', (err) => cb(err));
+        this.on('end', () => cb(null, this._matches));
       }
       setTimeout(() => this._next(), 0);
     }
@@ -29277,7 +29277,7 @@ var require_readdir_glob = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educati
       return this.skipMatchers.some((m) => m.match(relative));
     }
     _fileMatches(relative, isDirectory) {
-      const file = relative + (isDirectory ? "/" : "");
+      const file = relative + (isDirectory ? "/" : '');
       return (this.matchers.length === 0 || this.matchers.some((m) => m.match(file))) && !this.ignoreMatchers.some((m) => m.match(file)) && (!this.options.nodir || !isDirectory);
     }
     _next() {
@@ -29300,11 +29300,11 @@ var require_readdir_glob = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educati
             }
             this._next(this.iterator);
           } else {
-            this.emit("end");
+            this.emit('end');
           }
         }).catch((err) => {
           this.abort();
-          this.emit("error", err);
+          this.emit('error', err);
           if (!err.code && !this.options.silent) {
             console.error(err);
           }
@@ -29461,7 +29461,7 @@ var require_async = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
       });
     }
     function isArrayLike(value) {
-      return value && typeof value.length === "number" && value.length >= 0 && value.length % 1 === 0;
+      return value && typeof value.length === 'number' && value.length >= 0 && value.length % 1 === 0;
     }
     const breakLoop = {};
     function once(fn) {
@@ -29683,7 +29683,7 @@ var require_async = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
       return callback;
     }
     function auto(tasks, concurrency, callback) {
-      if (typeof concurrency !== "number") {
+      if (typeof concurrency !== 'number') {
         callback = concurrency;
         concurrency = null;
       }
@@ -29824,7 +29824,7 @@ var require_async = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
     var FN_ARG_SPLIT = /,/;
     var FN_ARG = /(=.+)?(\s*)$/;
     function stripComments(string) {
-      let stripped = "";
+      let stripped = '';
       let index2 = 0;
       let endBlockComment = string.indexOf("*/");
       while (index2 < string.length) {
@@ -29855,7 +29855,7 @@ var require_async = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
       }
       if (!match) throw new Error("could not parse args in autoInject\nSource:\n" + src);
       let [, args] = match;
-      return args.replace(/\s/g, "").split(FN_ARG_SPLIT).map((arg) => arg.replace(FN_ARG, "").trim());
+      return args.replace(/\s/g, '').split(FN_ARG_SPLIT).map((arg) => arg.replace(FN_ARG, '').trim());
     }
     function autoInject(tasks, callback) {
       var newTasks = {};
@@ -30033,7 +30033,7 @@ var require_async = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
             }
             task.callback(err, ...args);
             if (err != null) {
-              trigger("error", err, task.data);
+              trigger('error', err, task.data);
             }
           }
           if (numRunning <= q.concurrency - q.buffer) {
@@ -30141,7 +30141,7 @@ var require_async = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
         q.paused = false;
         setImmediate$1(q.process);
       } };
-      Object.defineProperties(q, { saturated: { writable: false, value: eventMethod("saturated") }, unsaturated: { writable: false, value: eventMethod("unsaturated") }, empty: { writable: false, value: eventMethod("empty") }, drain: { writable: false, value: eventMethod("drain") }, error: { writable: false, value: eventMethod("error") } });
+      Object.defineProperties(q, { saturated: { writable: false, value: eventMethod("saturated") }, unsaturated: { writable: false, value: eventMethod("unsaturated") }, empty: { writable: false, value: eventMethod("empty") }, drain: { writable: false, value: eventMethod("drain") }, error: { writable: false, value: eventMethod('error') } });
       return q;
     }
     function cargo$1(worker, payload) {
@@ -30721,7 +30721,7 @@ var require_async = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
         acc.times = +t.times || DEFAULT_TIMES;
         acc.intervalFunc = typeof t.interval === "function" ? t.interval : constant(+t.interval || DEFAULT_INTERVAL);
         acc.errorFilter = t.errorFilter;
-      } else if (typeof t === "number" || typeof t === "string") {
+      } else if (typeof t === 'number' || typeof t === 'string') {
         acc.times = +t || DEFAULT_TIMES;
       } else {
         throw new Error("Invalid arguments for async.retry");
@@ -31085,7 +31085,7 @@ var require_polyfills = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
                   else cb(er);
                 });
               }, backoff);
-              if (backoff < 100) backoff += 10;
+              if (backoff < 100) backoff += 0x0a;
               return;
             }
             if (cb) cb(er);
@@ -31101,7 +31101,7 @@ var require_polyfills = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
         if (callback_ && typeof callback_ === "function") {
           var eagCounter = 0;
           callback = function(er, _2, __) {
-            if (er && er.code === "EAGAIN" && eagCounter < 10) {
+            if (er && er.code === "EAGAIN" && eagCounter < 0x0a) {
               eagCounter++;
               return fs$read.call(fs2, fd, buffer, offset, length, position, callback);
             }
@@ -31120,7 +31120,7 @@ var require_polyfills = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
           try {
             return fs$readSync.call(fs2, fd, buffer, offset, length, position);
           } catch (er) {
-            if (er.code === "EAGAIN" && eagCounter < 10) {
+            if (er.code === "EAGAIN" && eagCounter < 0x0a) {
               eagCounter++;
               continue;
             }
@@ -31306,12 +31306,12 @@ var require_legacy_streams = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educa
       }
       if (this.encoding) this.setEncoding(this.encoding);
       if (this.start !== void 0) {
-        if ("number" !== typeof this.start) {
+        if ('number' !== typeof this.start) {
           throw TypeError("start must be a Number");
         }
         if (this.end === void 0) {
           this.end = Infinity;
-        } else if ("number" !== typeof this.end) {
+        } else if ('number' !== typeof this.end) {
           throw TypeError("end must be a Number");
         }
         if (this.start > this.end) {
@@ -31327,7 +31327,7 @@ var require_legacy_streams = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educa
       }
       fs2.open(this.path, this.flags, this.mode, function(err, fd) {
         if (err) {
-          self2.emit("error", err);
+          self2.emit('error', err);
           self2.readable = false;
           return;
         }
@@ -31353,7 +31353,7 @@ var require_legacy_streams = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educa
         this[key] = options[key];
       }
       if (this.start !== void 0) {
-        if ("number" !== typeof this.start) {
+        if ('number' !== typeof this.start) {
           throw TypeError("start must be a Number");
         }
         if (this.start < 0) {
@@ -31388,7 +31388,7 @@ var require_clone = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
   }
 } });
 var require_graceful_fs = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager/pnpm-vstore/edu-launcher-app-0.21.2-low-risk/graceful-fs@4.2.11/node_modules/graceful-fs/graceful-fs.js"(exports2, module2) {
-  var fs2 = require("fs");
+  var fs2 = require('fs');
   var polyfills = require_polyfills();
   var legacy = require_legacy_streams();
   var clone = require_clone();
@@ -31411,7 +31411,7 @@ var require_graceful_fs = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educatio
   }
   var debug = noop;
   if (util.debuglog) debug = util.debuglog("gfs4");
-  else if (/\bgfs4\b/i.test(process.env.NODE_DEBUG || "")) debug = function() {
+  else if (/\bgfs4\b/i.test(process.env.NODE_DEBUG || '')) debug = function() {
     var m = util.format.apply(util, arguments);
     m = "GFS4: " + m.split(/\n/).join("\nGFS4: ");
     console.error(m);
@@ -31439,7 +31439,7 @@ var require_graceful_fs = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educatio
       Object.defineProperty(closeSync, previousSymbol, { value: fs$closeSync });
       return closeSync;
     })(fs2.closeSync);
-    if (/\bgfs4\b/i.test(process.env.NODE_DEBUG || "")) {
+    if (/\bgfs4\b/i.test(process.env.NODE_DEBUG || '')) {
       process.on("exit", function() {
         debug(fs2[gracefulQueue]);
         require("assert").equal(fs2[gracefulQueue].length, 0);
@@ -31586,7 +31586,7 @@ var require_graceful_fs = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educatio
       open(that.path, that.flags, that.mode, function(err, fd) {
         if (err) {
           if (that.autoClose) that.destroy();
-          that.emit("error", err);
+          that.emit('error', err);
         } else {
           that.fd = fd;
           that.emit("open", fd);
@@ -31603,7 +31603,7 @@ var require_graceful_fs = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educatio
       open(that.path, that.flags, that.mode, function(err, fd) {
         if (err) {
           that.destroy();
-          that.emit("error", err);
+          that.emit('error', err);
         } else {
           that.fd = fd;
           that.emit("open", fd);
@@ -31702,8 +31702,8 @@ var require_lazystream = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
     PassThrough.call(this, options);
     beforeFirstCall(this, "_read", function() {
       var source = fn.call(this, options);
-      var emit = this.emit.bind(this, "error");
-      source.on("error", emit);
+      var emit = this.emit.bind(this, 'error');
+      source.on('error', emit);
       source.pipe(this);
     });
     this.emit("readable");
@@ -31713,8 +31713,8 @@ var require_lazystream = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
     PassThrough.call(this, options);
     beforeFirstCall(this, "_write", function() {
       var destination = fn.call(this, options);
-      var emit = this.emit.bind(this, "error");
-      destination.on("error", emit);
+      var emit = this.emit.bind(this, 'error');
+      destination.on('error', emit);
       this.pipe(destination);
     });
     this.emit("writable");
@@ -31728,13 +31728,13 @@ var require_normalize_path = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educa
   * Released under the MIT License.
   */
   module2.exports = function(path2, stripTrailing) {
-    if (typeof path2 !== "string") {
+    if (typeof path2 !== 'string') {
       throw new TypeError("expected path to be a string");
     }
     if (path2 === "\\" || path2 === "/") return "/";
     var len = path2.length;
     if (len <= 1) return path2;
-    var prefix = "";
+    var prefix = '';
     if (len > 4 && path2[3] === "\\") {
       var ch = path2[2];
       if ((ch === "?" || ch === ".") && path2.slice(0, 2) === "\\\\") {
@@ -31743,7 +31743,7 @@ var require_normalize_path = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educa
       }
     }
     var segs = path2.split(/[/\\]+/);
-    if (stripTrailing !== false && segs[segs.length - 1] === "") {
+    if (stripTrailing !== false && segs[segs.length - 1] === '') {
       segs.pop();
     }
     return prefix + segs.join("/");
@@ -31860,14 +31860,14 @@ var require_lodash9 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
   }
   function isIndex(value, length) {
     length = length == null ? MAX_SAFE_INTEGER : length;
-    return !!length && (typeof value == "number" || reIsUint.test(value)) && (value > -1 && value % 1 == 0 && value < length);
+    return !!length && (typeof value == 'number' || reIsUint.test(value)) && (value > -1 && value % 1 == 0 && value < length);
   }
   function isIterateeCall(value, index, object) {
     if (!isObject2(object)) {
       return false;
     }
     var type = typeof index;
-    if (type == "number" ? isArrayLike(object) && isIndex(index, object.length) : type == "string" && index in object) {
+    if (type == 'number' ? isArrayLike(object) && isIndex(index, object.length) : type == 'string' && index in object) {
       return eq(object[index], value);
     }
     return false;
@@ -31899,11 +31899,11 @@ var require_lodash9 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
     return isObjectLike(value) && isArrayLike(value);
   }
   function isFunction(value) {
-    var tag = isObject2(value) ? objectToString.call(value) : "";
+    var tag = isObject2(value) ? objectToString.call(value) : '';
     return tag == funcTag || tag == genTag;
   }
   function isLength(value) {
-    return typeof value == "number" && value > -1 && value % 1 == 0 && value <= MAX_SAFE_INTEGER;
+    return typeof value == 'number' && value > -1 && value % 1 == 0 && value <= MAX_SAFE_INTEGER;
   }
   function isObject2(value) {
     var type = typeof value;
@@ -31981,11 +31981,11 @@ var require_lodash10 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
     return isObjectLike(value) && isArrayLike(value);
   }
   function isFunction(value) {
-    var tag = isObject2(value) ? objectToString.call(value) : "";
+    var tag = isObject2(value) ? objectToString.call(value) : '';
     return tag == funcTag || tag == genTag;
   }
   function isLength(value) {
-    return typeof value == "number" && value > -1 && value % 1 == 0 && value <= MAX_SAFE_INTEGER;
+    return typeof value == 'number' && value > -1 && value % 1 == 0 && value <= MAX_SAFE_INTEGER;
   }
   function isObject2(value) {
     var type = typeof value;
@@ -32087,7 +32087,7 @@ var require_lodash11 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
     var result = false;
     if (value != null && typeof value.toString != "function") {
       try {
-        result = !!(value + "");
+        result = !!(value + '');
       } catch (e) {
       }
     }
@@ -32098,8 +32098,8 @@ var require_lodash11 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
   var objectProto = Object.prototype;
   var coreJsData = root["__core-js_shared__"];
   var maskSrcKey = (function() {
-    var uid = /[^.]+$/.exec(coreJsData && coreJsData.keys && coreJsData.keys.IE_PROTO || "");
-    return uid ? "Symbol(src)_1." + uid : "";
+    var uid = /[^.]+$/.exec(coreJsData && coreJsData.keys && coreJsData.keys.IE_PROTO || '');
+    return uid ? "Symbol(src)_1." + uid : '';
   })();
   var funcToString = funcProto.toString;
   var hasOwnProperty = objectProto.hasOwnProperty;
@@ -32202,7 +32202,7 @@ var require_lodash11 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
     }
   }
   function mapCacheClear() {
-    this.__data__ = { "hash": new Hash(), "map": new (Map2 || ListCache)(), "string": new Hash() };
+    this.__data__ = { "hash": new Hash(), "map": new (Map2 || ListCache)(), 'string': new Hash() };
   }
   function mapCacheDelete(key) {
     return getMapData(this, key)["delete"](key);
@@ -32323,7 +32323,7 @@ var require_lodash11 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
   }
   function getMapData(map, key) {
     var data = map.__data__;
-    return isKeyable(key) ? data[typeof key == "string" ? "string" : "hash"] : data.map;
+    return isKeyable(key) ? data[typeof key == 'string' ? 'string' : "hash"] : data.map;
   }
   function getNative(object, key) {
     var value = getValue(object, key);
@@ -32334,7 +32334,7 @@ var require_lodash11 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
   }
   function isKeyable(value) {
     var type = typeof value;
-    return type == "string" || type == "number" || type == "symbol" || type == "boolean" ? value !== "__proto__" : value === null;
+    return type == 'string' || type == 'number' || type == "symbol" || type == 'boolean' ? value !== "__proto__" : value === null;
   }
   function isMasked(func) {
     return !!maskSrcKey && maskSrcKey in func;
@@ -32346,11 +32346,11 @@ var require_lodash11 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
       } catch (e) {
       }
       try {
-        return func + "";
+        return func + '';
       } catch (e) {
       }
     }
-    return "";
+    return '';
   }
   var difference = baseRest(function(array, values) {
     return isArrayLikeObject(array) ? baseDifference(array, baseFlatten(values, 1, isArrayLikeObject, true)) : [];
@@ -32369,11 +32369,11 @@ var require_lodash11 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
     return isObjectLike(value) && isArrayLike(value);
   }
   function isFunction(value) {
-    var tag = isObject2(value) ? objectToString.call(value) : "";
+    var tag = isObject2(value) ? objectToString.call(value) : '';
     return tag == funcTag || tag == genTag;
   }
   function isLength(value) {
-    return typeof value == "number" && value > -1 && value % 1 == 0 && value <= MAX_SAFE_INTEGER;
+    return typeof value == 'number' && value > -1 && value % 1 == 0 && value <= MAX_SAFE_INTEGER;
   }
   function isObject2(value) {
     var type = typeof value;
@@ -32464,7 +32464,7 @@ var require_lodash12 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
     var result = false;
     if (value != null && typeof value.toString != "function") {
       try {
-        result = !!(value + "");
+        result = !!(value + '');
       } catch (e) {
       }
     }
@@ -32482,8 +32482,8 @@ var require_lodash12 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
   var objectProto = Object.prototype;
   var coreJsData = root["__core-js_shared__"];
   var maskSrcKey = (function() {
-    var uid = /[^.]+$/.exec(coreJsData && coreJsData.keys && coreJsData.keys.IE_PROTO || "");
-    return uid ? "Symbol(src)_1." + uid : "";
+    var uid = /[^.]+$/.exec(coreJsData && coreJsData.keys && coreJsData.keys.IE_PROTO || '');
+    return uid ? "Symbol(src)_1." + uid : '';
   })();
   var funcToString = funcProto.toString;
   var hasOwnProperty = objectProto.hasOwnProperty;
@@ -32587,7 +32587,7 @@ var require_lodash12 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
     }
   }
   function mapCacheClear() {
-    this.__data__ = { "hash": new Hash(), "map": new (Map2 || ListCache)(), "string": new Hash() };
+    this.__data__ = { "hash": new Hash(), "map": new (Map2 || ListCache)(), 'string': new Hash() };
   }
   function mapCacheDelete(key) {
     return getMapData(this, key)["delete"](key);
@@ -32717,7 +32717,7 @@ var require_lodash12 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
   };
   function getMapData(map, key) {
     var data = map.__data__;
-    return isKeyable(key) ? data[typeof key == "string" ? "string" : "hash"] : data.map;
+    return isKeyable(key) ? data[typeof key == 'string' ? 'string' : "hash"] : data.map;
   }
   function getNative(object, key) {
     var value = getValue(object, key);
@@ -32728,7 +32728,7 @@ var require_lodash12 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
   }
   function isKeyable(value) {
     var type = typeof value;
-    return type == "string" || type == "number" || type == "symbol" || type == "boolean" ? value !== "__proto__" : value === null;
+    return type == 'string' || type == 'number' || type == "symbol" || type == 'boolean' ? value !== "__proto__" : value === null;
   }
   function isMasked(func) {
     return !!maskSrcKey && maskSrcKey in func;
@@ -32740,11 +32740,11 @@ var require_lodash12 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
       } catch (e) {
       }
       try {
-        return func + "";
+        return func + '';
       } catch (e) {
       }
     }
-    return "";
+    return '';
   }
   var union = baseRest(function(arrays) {
     return baseUniq(baseFlatten(arrays, 1, isArrayLikeObject, true));
@@ -32763,11 +32763,11 @@ var require_lodash12 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
     return isObjectLike(value) && isArrayLike(value);
   }
   function isFunction(value) {
-    var tag = isObject2(value) ? objectToString.call(value) : "";
+    var tag = isObject2(value) ? objectToString.call(value) : '';
     return tag == funcTag || tag == genTag;
   }
   function isLength(value) {
-    return typeof value == "number" && value > -1 && value % 1 == 0 && value <= MAX_SAFE_INTEGER;
+    return typeof value == 'number' && value > -1 && value % 1 == 0 && value <= MAX_SAFE_INTEGER;
   }
   function isObject2(value) {
     var type = typeof value;
@@ -32786,7 +32786,7 @@ var require_lodash13 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
     var result = false;
     if (value != null && typeof value.toString != "function") {
       try {
-        result = !!(value + "");
+        result = !!(value + '');
       } catch (e) {
       }
     }
@@ -32821,9 +32821,9 @@ var require_lodash13 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
   module2.exports = isPlainObject;
 } });
 var require_old = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager/pnpm-vstore/edu-launcher-app-0.21.2-low-risk/fs.realpath@1.0.0/node_modules/fs.realpath/old.js"(exports2) {
-  var pathModule = require("path");
+  var pathModule = require('path');
   var isWindows = process.platform === "win32";
-  var fs2 = require("fs");
+  var fs2 = require('fs');
   var DEBUG = process.env.NODE_DEBUG && /fs/.test(process.env.NODE_DEBUG);
   function rethrow() {
     var callback;
@@ -32882,7 +32882,7 @@ var require_old = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manage
       pos = m[0].length;
       current = m[0];
       base = m[0];
-      previous = "";
+      previous = '';
       if (isWindows && !knownHard[base]) {
         fs2.lstatSync(base);
         knownHard[base] = true;
@@ -32949,7 +32949,7 @@ var require_old = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manage
       pos = m[0].length;
       current = m[0];
       base = m[0];
-      previous = "";
+      previous = '';
       if (isWindows && !knownHard[base]) {
         fs2.lstat(base, function(err) {
           if (err) return cb(err);
@@ -33019,7 +33019,7 @@ var require_fs = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager
   realpath.realpathSync = realpathSync;
   realpath.monkeypatch = monkeypatch;
   realpath.unmonkeypatch = unmonkeypatch;
-  var fs2 = require("fs");
+  var fs2 = require('fs');
   var origRealpath = fs2.realpath;
   var origRealpathSync = fs2.realpathSync;
   var version2 = process.version;
@@ -33091,7 +33091,7 @@ var require_brace_expansion2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
   var escComma = "\0COMMA" + Math.random() + "\0";
   var escPeriod = "\0PERIOD" + Math.random() + "\0";
   function numeric(str) {
-    return parseInt(str, 10) == str ? parseInt(str, 10) : str.charCodeAt(0);
+    return parseInt(str, 0x0a) == str ? parseInt(str, 0x0a) : str.charCodeAt(0);
   }
   function escapeBraces(str) {
     return str.split("\\\\").join(escSlash).split("\\{").join(escOpen).split("\\}").join(escClose).split("\\,").join(escComma).split("\\.").join(escPeriod);
@@ -33100,7 +33100,7 @@ var require_brace_expansion2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
     return str.split(escSlash).join("\\").split(escOpen).join("{").split(escClose).join("}").split(escComma).join(",").split(escPeriod).join(".");
   }
   function parseCommaParts(str) {
-    if (!str) return [""];
+    if (!str) return [''];
     var parts = [];
     var m = balanced("{", "}", str);
     if (!m) return str.split(",");
@@ -33161,7 +33161,7 @@ var require_brace_expansion2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
       if (n.length === 1) {
         n = expand(n[0], max, false).map(embrace);
         if (n.length === 1) {
-          var post = m.post.length ? expand(m.post, max, false) : [""];
+          var post = m.post.length ? expand(m.post, max, false) : [''];
           return post.map(function(p) {
             return m.pre + n[0] + p;
           });
@@ -33169,7 +33169,7 @@ var require_brace_expansion2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
       }
     }
     var pre = m.pre;
-    var post = m.post.length ? expand(m.post, max, false) : [""];
+    var post = m.post.length ? expand(m.post, max, false) : [''];
     var N;
     if (isSequence) {
       var x = numeric(n[0]);
@@ -33188,7 +33188,7 @@ var require_brace_expansion2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
         var c;
         if (isAlphaSequence) {
           c = String.fromCharCode(i);
-          if (c === "\\") c = "";
+          if (c === "\\") c = '';
         } else {
           c = String(i);
           if (pad) {
@@ -33221,7 +33221,7 @@ var require_minimatch2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
   minimatch.Minimatch = Minimatch;
   var path2 = (function() {
     try {
-      return require("path");
+      return require('path');
     } catch (e) {
     }
   })() || { sep: "/" };
@@ -33235,7 +33235,7 @@ var require_minimatch2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
   var twoStarNoDot = "(?:(?!(?:\\/|^)\\.).)*?";
   var reSpecials = charSet("().*{}+?[]^$\\!");
   function charSet(s) {
-    return s.split("").reduce(function(set, c) {
+    return s.split('').reduce(function(set, c) {
       set[c] = true;
       return set;
     }, {});
@@ -33391,7 +33391,7 @@ var require_minimatch2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
   }
   var MAX_PATTERN_LENGTH = 1024 * 64;
   var assertValidPattern = function(pattern) {
-    if (typeof pattern !== "string") {
+    if (typeof pattern !== 'string') {
       throw new TypeError("invalid pattern");
     }
     if (pattern.length > MAX_PATTERN_LENGTH) {
@@ -33407,8 +33407,8 @@ var require_minimatch2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
       if (!options.noglobstar) return GLOBSTAR;
       else pattern = "*";
     }
-    if (pattern === "") return "";
-    var re = "";
+    if (pattern === '') return '';
+    var re = '';
     var hasMagic = !!options.nocase;
     var escaping = false;
     var patternListStack = [];
@@ -33417,7 +33417,7 @@ var require_minimatch2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
     var inClass = false;
     var reClassStart = -1;
     var classStart = -1;
-    var patternStart = pattern.charAt(0) === "." ? "" : options.dot ? "(?!(?:^|\\/)\\.{1,2}(?:$|\\/))" : "(?!\\.)";
+    var patternStart = pattern.charAt(0) === "." ? '' : options.dot ? "(?!(?:^|\\/)\\.{1,2}(?:$|\\/))" : "(?!\\.)";
     var self2 = this;
     function clearStateChar() {
       if (stateChar) {
@@ -33590,17 +33590,17 @@ var require_minimatch2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
       var openParensBefore = nlBefore.split("(").length - 1;
       var cleanAfter = nlAfter;
       for (i = 0; i < openParensBefore; i++) {
-        cleanAfter = cleanAfter.replace(/\)[+*?]?/, "");
+        cleanAfter = cleanAfter.replace(/\)[+*?]?/, '');
       }
       nlAfter = cleanAfter;
-      var dollar = "";
-      if (nlAfter === "" && isSub !== SUBPARSE) {
+      var dollar = '';
+      if (nlAfter === '' && isSub !== SUBPARSE) {
         dollar = "$";
       }
       var newRe = nlBefore + nlFirst + nlAfter + dollar + nlLast;
       re = newRe;
     }
-    if (re !== "" && hasMagic) {
+    if (re !== '' && hasMagic) {
       re = "(?=.)" + re;
     }
     if (addPatternStart) {
@@ -33612,7 +33612,7 @@ var require_minimatch2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
     if (!hasMagic) {
       return globUnescape(pattern);
     }
-    var flags = options.nocase ? "i" : "";
+    var flags = options.nocase ? "i" : '';
     try {
       var regExp = new RegExp("^" + re + "$", flags);
     } catch (er) {
@@ -33635,10 +33635,10 @@ var require_minimatch2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
     }
     var options = this.options;
     var twoStar = options.noglobstar ? star : options.dot ? twoStarDot : twoStarNoDot;
-    var flags = options.nocase ? "i" : "";
+    var flags = options.nocase ? "i" : '';
     var re = set.map(function(pattern) {
       return pattern.map(function(p) {
-        return p === GLOBSTAR ? twoStar : typeof p === "string" ? regExpEscape(p) : p._src;
+        return p === GLOBSTAR ? twoStar : typeof p === 'string' ? regExpEscape(p) : p._src;
       }).join("\\/");
     }).join("|");
     re = "^(?:" + re + ")$";
@@ -33665,7 +33665,7 @@ var require_minimatch2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
     if (typeof partial === "undefined") partial = this.partial;
     this.debug("match", f, this.pattern);
     if (this.comment) return false;
-    if (this.empty) return f === "";
+    if (this.empty) return f === '';
     if (f === "/" && partial) return true;
     var options = this.options;
     if (path2.sep !== "/") {
@@ -33735,7 +33735,7 @@ var require_minimatch2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
       if (this._matchOne(file, tail, partial, tailStart, 0)) {
         fileTailMatch = tail.length;
       } else {
-        if (file[file.length - 1] !== "" || fileIndex + tail.length === file.length) {
+        if (file[file.length - 1] !== '' || fileIndex + tail.length === file.length) {
           return false;
         }
         tailStart--;
@@ -33817,7 +33817,7 @@ var require_minimatch2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
       this.debug(pattern, p, f);
       if (p === false || p === GLOBSTAR) return false;
       var hit;
-      if (typeof p === "string") {
+      if (typeof p === 'string') {
         hit = f === p;
         this.debug("string match", p, f, hit);
       } else {
@@ -33831,12 +33831,12 @@ var require_minimatch2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
     } else if (fi === fl) {
       return partial;
     } else if (pi === pl) {
-      return fi === fl - 1 && file[fi] === "";
+      return fi === fl - 1 && file[fi] === '';
     }
     throw new Error("wtf?");
   };
   function globUnescape(s) {
-    return s.replace(/\\(.)/g, "$1");
+    return s.replace(/\\(.)/g, '$1');
   }
   function regExpEscape(s) {
     return s.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, "\\$&");
@@ -33850,7 +33850,7 @@ var require_path_is_absolute = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
   function win32(path2) {
     var splitDeviceRe = /^([a-zA-Z]:|[\\\/]{2}[^\\\/]+[\\\/]+[^\\\/]+)?([\\\/])?([\s\S]*?)$/;
     var result = splitDeviceRe.exec(path2);
-    var device = result[1] || "";
+    var device = result[1] || '';
     var isUnc = Boolean(device && device.charAt(1) !== ":");
     return Boolean(result[2] || isUnc);
   }
@@ -33869,8 +33869,8 @@ var require_common2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
   function ownProp(obj2, field) {
     return Object.prototype.hasOwnProperty.call(obj2, field);
   }
-  var fs2 = require("fs");
-  var path2 = require("path");
+  var fs2 = require('fs');
+  var path2 = require('path');
   var minimatch = require_minimatch2();
   var isAbsolute = require_path_is_absolute();
   var Minimatch = minimatch.Minimatch;
@@ -33887,7 +33887,7 @@ var require_common2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
   function ignoreMap(pattern) {
     var gmatcher = null;
     if (pattern.slice(-3) === "/**") {
-      var gpattern = pattern.replace(/(\/\*\*)+$/, "");
+      var gpattern = pattern.replace(/(\/\*\*)+$/, '');
       gmatcher = new Minimatch(gpattern, { dot: true });
     }
     return { matcher: new Minimatch(pattern, { dot: true }), gmatcher };
@@ -34003,7 +34003,7 @@ var require_common2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
     var abs = f;
     if (f.charAt(0) === "/") {
       abs = path2.join(self2.root, f);
-    } else if (isAbsolute(f) || f === "") {
+    } else if (isAbsolute(f) || f === '') {
       abs = f;
     } else if (self2.changedCwd) {
       abs = path2.resolve(self2.cwd, f);
@@ -34034,7 +34034,7 @@ var require_sync = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
   var Minimatch = minimatch.Minimatch;
   var Glob = require_glob().Glob;
   var util = require("util");
-  var path2 = require("path");
+  var path2 = require('path');
   var assert = require("assert");
   var isAbsolute = require_path_is_absolute();
   var common = require_common2();
@@ -34082,7 +34082,7 @@ var require_sync = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
   GlobSync.prototype._process = function(pattern, index, inGlobStar) {
     assert.ok(this instanceof GlobSync);
     var n = 0;
-    while (typeof pattern[n] === "string") {
+    while (typeof pattern[n] === 'string') {
       n++;
     }
     var prefix;
@@ -34101,7 +34101,7 @@ var require_sync = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
     var read;
     if (prefix === null) read = ".";
     else if (isAbsolute(prefix) || isAbsolute(pattern.map(function(p) {
-      return typeof p === "string" ? p : "[*]";
+      return typeof p === 'string' ? p : "[*]";
     }).join("/"))) {
       if (!prefix || !isAbsolute(prefix)) prefix = "/" + prefix;
       read = prefix;
@@ -34432,7 +34432,7 @@ var require_glob = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
   var Minimatch = minimatch.Minimatch;
   var inherits2 = require_inherits();
   var EE = require("events").EventEmitter;
-  var path2 = require("path");
+  var path2 = require('path');
   var assert = require("assert");
   var isAbsolute = require_path_is_absolute();
   var globSync = require_sync();
@@ -34475,7 +34475,7 @@ var require_glob = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
     if (!pattern) return false;
     if (set.length > 1) return true;
     for (var j = 0; j < set[0].length; j++) {
-      if (typeof set[0][j] !== "string") return true;
+      if (typeof set[0][j] !== 'string') return true;
     }
     return false;
   };
@@ -34497,8 +34497,8 @@ var require_glob = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
     this.matches = new Array(n);
     if (typeof cb === "function") {
       cb = once(cb);
-      this.on("error", cb);
-      this.on("end", function(matches) {
+      this.on('error', cb);
+      this.on('end', function(matches) {
         cb(null, matches);
       });
     }
@@ -34532,7 +34532,7 @@ var require_glob = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
     if (this.aborted) return;
     if (this.realpath && !this._didRealpath) return this._realpath();
     common.finish(this);
-    this.emit("end", this.found);
+    this.emit('end', this.found);
   };
   Glob.prototype._realpath = function() {
     if (this._didRealpath) return;
@@ -34558,7 +34558,7 @@ var require_glob = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
       rp.realpath(p, self2.realpathCache, function(er, real) {
         if (!er) set[real] = true;
         else if (er.syscall === "stat") set[p] = true;
-        else self2.emit("error", er);
+        else self2.emit('error', er);
         if (--n === 0) {
           self2.matches[index] = set;
           cb();
@@ -34615,7 +34615,7 @@ var require_glob = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
       return;
     }
     var n = 0;
-    while (typeof pattern[n] === "string") {
+    while (typeof pattern[n] === 'string') {
       n++;
     }
     var prefix;
@@ -34634,7 +34634,7 @@ var require_glob = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
     var read;
     if (prefix === null) read = ".";
     else if (isAbsolute(prefix) || isAbsolute(pattern.map(function(p) {
-      return typeof p === "string" ? p : "[*]";
+      return typeof p === 'string' ? p : "[*]";
     }).join("/"))) {
       if (!prefix || !isAbsolute(prefix)) prefix = "/" + prefix;
       read = prefix;
@@ -34779,7 +34779,7 @@ var require_glob = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
           var error = new Error(er.code + " invalid cwd " + this.cwd);
           error.path = this.cwd;
           error.code = er.code;
-          this.emit("error", error);
+          this.emit('error', error);
           this.abort();
         }
         break;
@@ -34792,7 +34792,7 @@ var require_glob = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
       default:
         this.cache[this._makeAbs(f)] = false;
         if (this.strict) {
-          this.emit("error", er);
+          this.emit('error', er);
           this.abort();
         }
         if (!this.silent) console.error("glob error", er);
@@ -34898,7 +34898,7 @@ var require_glob = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
 } });
 var require_file = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager/pnpm-vstore/edu-launcher-app-0.21.2-low-risk/archiver-utils@2.1.0/node_modules/archiver-utils/file.js"(exports2, module2) {
   var fs2 = require_graceful_fs();
-  var path2 = require("path");
+  var path2 = require('path');
   var flatten = require_lodash10();
   var difference = require_lodash11();
   var union = require_lodash12();
@@ -34937,7 +34937,7 @@ var require_file = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
     });
     if (options.filter) {
       matches = matches.filter(function(filepath) {
-        filepath = path2.join(options.cwd || "", filepath);
+        filepath = path2.join(options.cwd || '', filepath);
         try {
           if (typeof options.filter === "function") {
             return options.filter(filepath);
@@ -34953,7 +34953,7 @@ var require_file = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
   };
   file.expandMapping = function(patterns, destBase, options) {
     options = Object.assign({ rename: function(destBase2, destPath) {
-      return path2.join(destBase2 || "", destPath);
+      return path2.join(destBase2 || '', destPath);
     } }, options);
     var files = [];
     var fileByDest = {};
@@ -35039,7 +35039,7 @@ var require_file = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
 } });
 var require_archiver_utils = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager/pnpm-vstore/edu-launcher-app-0.21.2-low-risk/archiver-utils@2.1.0/node_modules/archiver-utils/index.js"(exports2, module2) {
   var fs2 = require_graceful_fs();
-  var path2 = require("path");
+  var path2 = require('path');
   var nutil = require("util");
   var lazystream = require_lazystream();
   var normalizePath = require_normalize_path();
@@ -35051,12 +35051,12 @@ var require_archiver_utils = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educa
   utils.collectStream = function(source, callback) {
     var collection = [];
     var size = 0;
-    source.on("error", callback);
-    source.on("data", function(chunk) {
+    source.on('error', callback);
+    source.on('data', function(chunk) {
       collection.push(chunk);
       size += chunk.length;
     });
-    source.on("end", function() {
+    source.on('end', function() {
       var buf = new Buffer(size);
       var offset = 0;
       collection.forEach(function(data) {
@@ -35070,7 +35070,7 @@ var require_archiver_utils = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educa
     dateish = dateish || /* @__PURE__ */ new Date();
     if (dateish instanceof Date) {
       dateish = dateish;
-    } else if (typeof dateish === "string") {
+    } else if (typeof dateish === 'string') {
       dateish = new Date(dateish);
     } else {
       dateish = /* @__PURE__ */ new Date();
@@ -35093,7 +35093,7 @@ var require_archiver_utils = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educa
   utils.normalizeInputSource = function(source) {
     if (source === null) {
       return new Buffer(0);
-    } else if (typeof source === "string") {
+    } else if (typeof source === 'string') {
       return new Buffer(source);
     } else if (utils.isStream(source) && !source._readableState) {
       var normalized = new PassThrough();
@@ -35103,13 +35103,13 @@ var require_archiver_utils = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educa
     return source;
   };
   utils.sanitizePath = function(filepath) {
-    return normalizePath(filepath, false).replace(/^\w+:/, "").replace(/^(\.\.\/|\/)+/, "");
+    return normalizePath(filepath, false).replace(/^\w+:/, '').replace(/^(\.\.\/|\/)+/, '');
   };
   utils.trailingSlashIt = function(str) {
     return str.slice(-1) !== "/" ? str + "/" : str;
   };
   utils.unixifyPath = function(filepath) {
-    return normalizePath(filepath, false).replace(/^\w+:/, "");
+    return normalizePath(filepath, false).replace(/^\w+:/, '');
   };
   utils.walkdir = function(dirpath, base, callback) {
     var results = [];
@@ -35174,10 +35174,10 @@ var require_core = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
   * @license [MIT]{@link https://github.com/archiverjs/node-archiver/blob/master/LICENSE}
   * @copyright (c) 2012-2014 Chris Talkington, contributors.
   */
-  var fs2 = require("fs");
+  var fs2 = require('fs');
   var glob = require_readdir_glob();
   var async = require_async();
-  var path2 = require("path");
+  var path2 = require('path');
   var util = require_archiver_utils();
   var inherits2 = require("util").inherits;
   var ArchiverError = require_error();
@@ -35187,7 +35187,7 @@ var require_core = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
     if (!(this instanceof Archiver)) {
       return new Archiver(format, options);
     }
-    if (typeof format !== "string") {
+    if (typeof format !== 'string') {
       options = format;
       format = "zip";
     }
@@ -35269,7 +35269,7 @@ var require_core = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
         return;
       }
       if (err) {
-        this.emit("error", err);
+        this.emit('error', err);
         setImmediate(callback);
         return;
       }
@@ -35288,11 +35288,11 @@ var require_core = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
     } else if (typeof this._module.end === "function") {
       this._module.end();
     } else {
-      this.emit("error", new ArchiverError("NOENDMETHOD"));
+      this.emit('error', new ArchiverError("NOENDMETHOD"));
     }
   };
   Archiver.prototype._modulePipe = function() {
-    this._module.on("error", this._onModuleError.bind(this));
+    this._module.on('error', this._onModuleError.bind(this));
     this._module.pipe(this);
     this._state.modulePiped = true;
   };
@@ -35313,7 +35313,7 @@ var require_core = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
     }
     var isDir = data.type === "directory";
     if (data.name) {
-      if (typeof data.prefix === "string" && "" !== data.prefix) {
+      if (typeof data.prefix === 'string' && '' !== data.prefix) {
         data.name = data.prefix + "/" + data.name;
         data.prefix = null;
       }
@@ -35325,7 +35325,7 @@ var require_core = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
         data.name += "/";
       }
     }
-    if (typeof data.mode === "number") {
+    if (typeof data.mode === 'number') {
       if (win32) {
         data.mode &= 511;
       } else {
@@ -35351,7 +35351,7 @@ var require_core = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
     return data;
   };
   Archiver.prototype._onModuleError = function(err) {
-    this.emit("error", err);
+    this.emit('error', err);
   };
   Archiver.prototype._onQueueDrain = function() {
     if (this._state.finalizing || this._state.finalized || this._state.aborted) {
@@ -35451,16 +35451,16 @@ var require_core = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
   };
   Archiver.prototype.append = function(source, data) {
     if (this._state.finalize || this._state.aborted) {
-      this.emit("error", new ArchiverError("QUEUECLOSED"));
+      this.emit('error', new ArchiverError("QUEUECLOSED"));
       return this;
     }
     data = this._normalizeEntryData(data);
-    if (typeof data.name !== "string" || data.name.length === 0) {
-      this.emit("error", new ArchiverError("ENTRYNAMEREQUIRED"));
+    if (typeof data.name !== 'string' || data.name.length === 0) {
+      this.emit('error', new ArchiverError("ENTRYNAMEREQUIRED"));
       return this;
     }
     if (data.type === "directory" && !this._moduleSupports("directory")) {
-      this.emit("error", new ArchiverError("DIRECTORYNOTSUPPORTED", { name: data.name }));
+      this.emit('error', new ArchiverError("DIRECTORYNOTSUPPORTED", { name: data.name }));
       return this;
     }
     source = util.normalizeInputSource(source);
@@ -35469,7 +35469,7 @@ var require_core = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
     } else if (util.isStream(source)) {
       data.sourceType = "stream";
     } else {
-      this.emit("error", new ArchiverError("INPUTSTEAMBUFFERREQUIRED", { name: data.name }));
+      this.emit('error', new ArchiverError("INPUTSTEAMBUFFERREQUIRED", { name: data.name }));
       return this;
     }
     this._entriesCount++;
@@ -35478,17 +35478,17 @@ var require_core = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
   };
   Archiver.prototype.directory = function(dirpath, destpath, data) {
     if (this._state.finalize || this._state.aborted) {
-      this.emit("error", new ArchiverError("QUEUECLOSED"));
+      this.emit('error', new ArchiverError("QUEUECLOSED"));
       return this;
     }
-    if (typeof dirpath !== "string" || dirpath.length === 0) {
-      this.emit("error", new ArchiverError("DIRECTORYDIRPATHREQUIRED"));
+    if (typeof dirpath !== 'string' || dirpath.length === 0) {
+      this.emit('error', new ArchiverError("DIRECTORYDIRPATHREQUIRED"));
       return this;
     }
     this._pending++;
     if (destpath === false) {
-      destpath = "";
-    } else if (typeof destpath !== "string") {
+      destpath = '';
+    } else if (typeof destpath !== 'string') {
       destpath = dirpath;
     }
     var dataFunction = false;
@@ -35504,7 +35504,7 @@ var require_core = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
       this._maybeFinalize();
     }
     function onGlobError(err) {
-      this.emit("error", err);
+      this.emit('error', err);
     }
     function onGlobMatch(match) {
       globber.pause();
@@ -35524,7 +35524,7 @@ var require_core = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
           }
         }
       } catch (e) {
-        this.emit("error", e);
+        this.emit('error', e);
         return;
       }
       if (ignoreMatch) {
@@ -35534,18 +35534,18 @@ var require_core = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
       this._append(match.absolute, entryData);
     }
     var globber = glob(dirpath, globOptions);
-    globber.on("error", onGlobError.bind(this));
+    globber.on('error', onGlobError.bind(this));
     globber.on("match", onGlobMatch.bind(this));
-    globber.on("end", onGlobEnd.bind(this));
+    globber.on('end', onGlobEnd.bind(this));
     return this;
   };
   Archiver.prototype.file = function(filepath, data) {
     if (this._state.finalize || this._state.aborted) {
-      this.emit("error", new ArchiverError("QUEUECLOSED"));
+      this.emit('error', new ArchiverError("QUEUECLOSED"));
       return this;
     }
-    if (typeof filepath !== "string" || filepath.length === 0) {
-      this.emit("error", new ArchiverError("FILEFILEPATHREQUIRED"));
+    if (typeof filepath !== 'string' || filepath.length === 0) {
+      this.emit('error', new ArchiverError("FILEFILEPATHREQUIRED"));
       return this;
     }
     this._append(filepath, data);
@@ -35559,7 +35559,7 @@ var require_core = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
       this._maybeFinalize();
     }
     function onGlobError(err) {
-      this.emit("error", err);
+      this.emit('error', err);
     }
     function onGlobMatch(match) {
       globber.pause();
@@ -35570,20 +35570,20 @@ var require_core = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
       this._append(match.absolute, entryData);
     }
     var globber = glob(options.cwd || ".", options);
-    globber.on("error", onGlobError.bind(this));
+    globber.on('error', onGlobError.bind(this));
     globber.on("match", onGlobMatch.bind(this));
-    globber.on("end", onGlobEnd.bind(this));
+    globber.on('end', onGlobEnd.bind(this));
     return this;
   };
   Archiver.prototype.finalize = function() {
     if (this._state.aborted) {
       var abortedError = new ArchiverError("ABORTED");
-      this.emit("error", abortedError);
+      this.emit('error', abortedError);
       return Promise.reject(abortedError);
     }
     if (this._state.finalize) {
       var finalizingError = new ArchiverError("FINALIZING");
-      this.emit("error", finalizingError);
+      this.emit('error', finalizingError);
       return Promise.reject(finalizingError);
     }
     this._state.finalize = true;
@@ -35593,12 +35593,12 @@ var require_core = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
     var self2 = this;
     return new Promise(function(resolve, reject) {
       var errored;
-      self2._module.on("end", function() {
+      self2._module.on('end', function() {
         if (!errored) {
           resolve();
         }
       });
-      self2._module.on("error", function(err) {
+      self2._module.on('error', function(err) {
         errored = true;
         reject(err);
       });
@@ -35606,7 +35606,7 @@ var require_core = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
   };
   Archiver.prototype.setFormat = function(format) {
     if (this._format) {
-      this.emit("error", new ArchiverError("FORMATSET"));
+      this.emit('error', new ArchiverError("FORMATSET"));
       return this;
     }
     this._format = format;
@@ -35614,11 +35614,11 @@ var require_core = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
   };
   Archiver.prototype.setModule = function(module3) {
     if (this._state.aborted) {
-      this.emit("error", new ArchiverError("ABORTED"));
+      this.emit('error', new ArchiverError("ABORTED"));
       return this;
     }
     if (this._state.module) {
-      this.emit("error", new ArchiverError("MODULESET"));
+      this.emit('error', new ArchiverError("MODULESET"));
       return this;
     }
     this._module = module3;
@@ -35627,19 +35627,19 @@ var require_core = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
   };
   Archiver.prototype.symlink = function(filepath, target, mode) {
     if (this._state.finalize || this._state.aborted) {
-      this.emit("error", new ArchiverError("QUEUECLOSED"));
+      this.emit('error', new ArchiverError("QUEUECLOSED"));
       return this;
     }
-    if (typeof filepath !== "string" || filepath.length === 0) {
-      this.emit("error", new ArchiverError("SYMLINKFILEPATHREQUIRED"));
+    if (typeof filepath !== 'string' || filepath.length === 0) {
+      this.emit('error', new ArchiverError("SYMLINKFILEPATHREQUIRED"));
       return this;
     }
-    if (typeof target !== "string" || target.length === 0) {
-      this.emit("error", new ArchiverError("SYMLINKTARGETREQUIRED", { filepath }));
+    if (typeof target !== 'string' || target.length === 0) {
+      this.emit('error', new ArchiverError("SYMLINKTARGETREQUIRED", { filepath }));
       return this;
     }
     if (!this._moduleSupports("symlink")) {
-      this.emit("error", new ArchiverError("SYMLINKNOTSUPPORTED", { filepath }));
+      this.emit('error', new ArchiverError("SYMLINKNOTSUPPORTED", { filepath }));
       return this;
     }
     var data = {};
@@ -35647,7 +35647,7 @@ var require_core = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
     data.name = filepath.replace(/\\/g, "/");
     data.linkname = target.replace(/\\/g, "/");
     data.sourceType = "buffer";
-    if (typeof mode === "number") {
+    if (typeof mode === 'number') {
       data.mode = mode;
     }
     this._entriesCount++;
@@ -35795,7 +35795,7 @@ var require_unix_stat = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
   module2.exports = { PERM_MASK: 4095, FILE_TYPE_FLAG: 61440, LINK_FLAG: 40960, FILE_FLAG: 32768, DIR_FLAG: 16384, DEFAULT_LINK_PERM: 511, DEFAULT_DIR_PERM: 493, DEFAULT_FILE_PERM: 420 };
 } });
 var require_constants2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager/pnpm-vstore/edu-launcher-app-0.21.2-low-risk/compress-commons@4.1.2/node_modules/compress-commons/lib/archivers/zip/constants.js"(exports2, module2) {
-  module2.exports = { WORD: 4, DWORD: 8, EMPTY: Buffer.alloc(0), SHORT: 2, SHORT_MASK: 65535, SHORT_SHIFT: 16, SHORT_ZERO: Buffer.from(Array(2)), LONG: 4, LONG_ZERO: Buffer.from(Array(4)), MIN_VERSION_INITIAL: 10, MIN_VERSION_DATA_DESCRIPTOR: 20, MIN_VERSION_ZIP64: 45, VERSION_MADEBY: 45, METHOD_STORED: 0, METHOD_DEFLATED: 8, PLATFORM_UNIX: 3, PLATFORM_FAT: 0, SIG_LFH: 67324752, SIG_DD: 134695760, SIG_CFH: 33639248, SIG_EOCD: 101010256, SIG_ZIP64_EOCD: 101075792, SIG_ZIP64_EOCD_LOC: 117853008, ZIP64_MAGIC_SHORT: 65535, ZIP64_MAGIC: 4294967295, ZIP64_EXTRA_ID: 1, ZLIB_NO_COMPRESSION: 0, ZLIB_BEST_SPEED: 1, ZLIB_BEST_COMPRESSION: 9, ZLIB_DEFAULT_COMPRESSION: -1, MODE_MASK: 4095, DEFAULT_FILE_MODE: 33188, DEFAULT_DIR_MODE: 16877, EXT_FILE_ATTR_DIR: 1106051088, EXT_FILE_ATTR_FILE: 2175008800, S_IFMT: 61440, S_IFIFO: 4096, S_IFCHR: 8192, S_IFDIR: 16384, S_IFBLK: 24576, S_IFREG: 32768, S_IFLNK: 40960, S_IFSOCK: 49152, S_DOS_A: 32, S_DOS_D: 16, S_DOS_V: 8, S_DOS_S: 4, S_DOS_H: 2, S_DOS_R: 1 };
+  module2.exports = { WORD: 4, DWORD: 8, EMPTY: Buffer.alloc(0), SHORT: 2, SHORT_MASK: 65535, SHORT_SHIFT: 16, SHORT_ZERO: Buffer.from(Array(2)), LONG: 4, LONG_ZERO: Buffer.from(Array(4)), MIN_VERSION_INITIAL: 0x0a, MIN_VERSION_DATA_DESCRIPTOR: 20, MIN_VERSION_ZIP64: 45, VERSION_MADEBY: 45, METHOD_STORED: 0, METHOD_DEFLATED: 8, PLATFORM_UNIX: 3, PLATFORM_FAT: 0, SIG_LFH: 67324752, SIG_DD: 134695760, SIG_CFH: 33639248, SIG_EOCD: 101010256, SIG_ZIP64_EOCD: 101075792, SIG_ZIP64_EOCD_LOC: 117853008, ZIP64_MAGIC_SHORT: 65535, ZIP64_MAGIC: 4294967295, ZIP64_EXTRA_ID: 1, ZLIB_NO_COMPRESSION: 0, ZLIB_BEST_SPEED: 1, ZLIB_BEST_COMPRESSION: 9, ZLIB_DEFAULT_COMPRESSION: -1, MODE_MASK: 4095, DEFAULT_FILE_MODE: 33188, DEFAULT_DIR_MODE: 16877, EXT_FILE_ATTR_DIR: 1106051088, EXT_FILE_ATTR_FILE: 2175008800, S_IFMT: 61440, S_IFIFO: 4096, S_IFCHR: 8192, S_IFDIR: 16384, S_IFBLK: 24576, S_IFREG: 32768, S_IFLNK: 40960, S_IFSOCK: 49152, S_DOS_A: 32, S_DOS_D: 16, S_DOS_V: 8, S_DOS_S: 4, S_DOS_H: 2, S_DOS_R: 1 };
 } });
 var require_zip_archive_entry = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager/pnpm-vstore/edu-launcher-app-0.21.2-low-risk/compress-commons@4.1.2/node_modules/compress-commons/lib/archivers/zip/zip-archive-entry.js"(exports2, module2) {
   var inherits2 = require("util").inherits;
@@ -35833,7 +35833,7 @@ var require_zip_archive_entry = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Ed
     return this.getExtra();
   };
   ZipArchiveEntry.prototype.getComment = function() {
-    return this.comment !== null ? this.comment : "";
+    return this.comment !== null ? this.comment : '';
   };
   ZipArchiveEntry.prototype.getCompressedSize = function() {
     return this.csize;
@@ -35923,7 +35923,7 @@ var require_zip_archive_entry = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Ed
     this.method = method;
   };
   ZipArchiveEntry.prototype.setName = function(name, prependSlash = false) {
-    name = normalizePath(name, false).replace(/^\w+:/, "").replace(/^(\.\.\/|\/)+/, "");
+    name = normalizePath(name, false).replace(/^\w+:/, '').replace(/^(\.\.\/|\/)+/, '');
     if (prependSlash) {
       name = `/${name}`;
     }
@@ -35978,7 +35978,7 @@ var require_util3 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
   util.normalizeInputSource = function(source) {
     if (source === null) {
       return Buffer.alloc(0);
-    } else if (typeof source === "string") {
+    } else if (typeof source === 'string') {
       return Buffer.from(source);
     } else if (util.isStream(source) && !source._readableState) {
       var normalized = new PassThrough();
@@ -36008,7 +36008,7 @@ var require_archive_output_stream = __commonJS({ "C:/Users/bxw00/AppData/Local/A
   };
   ArchiveOutputStream.prototype._emitErrorCallback = function(err) {
     if (err) {
-      this.emit("error", err);
+      this.emit('error', err);
     }
   };
   ArchiveOutputStream.prototype._finish = function(ae) {
@@ -36078,9 +36078,9 @@ var require_buffer_crc32 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educati
       return input;
     }
     var hasNewBufferAPI = typeof Buffer2.alloc === "function" && typeof Buffer2.from === "function";
-    if (typeof input === "number") {
+    if (typeof input === 'number') {
       return hasNewBufferAPI ? Buffer2.alloc(input) : new Buffer2(input);
-    } else if (typeof input === "string") {
+    } else if (typeof input === 'string') {
       return hasNewBufferAPI ? Buffer2.from(input) : new Buffer2(input);
     } else {
       throw new Error("input must be buffer, number, or string, received " + typeof input);
@@ -36098,7 +36098,7 @@ var require_buffer_crc32 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educati
     }
     var crc = ~~previous ^ -1;
     for (var n = 0; n < buf.length; n++) {
-      crc = CRC_TABLE[(crc ^ buf[n]) & 255] ^ crc >>> 8;
+      crc = CRC_TABLE[(crc ^ buf[n]) & 0xff] ^ crc >>> 8;
     }
     return crc ^ -1;
   }
@@ -36156,7 +36156,7 @@ var require_crc323 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
       for (n = 0; n != 256; ++n) table[n] = T[n];
       for (n = 0; n != 256; ++n) {
         v = T[n];
-        for (c = 256 + n; c < 4096; c += 256) v = table[c] = v >>> 8 ^ T[v & 255];
+        for (c = 256 + n; c < 4096; c += 256) v = table[c] = v >>> 8 ^ T[v & 0xff];
       }
       var out = [];
       for (n = 1; n != 16; ++n) out[n - 1] = typeof Int32Array !== "undefined" ? table.subarray(n * 256, n * 256 + 256) : table.slice(n * 256, n * 256 + 256);
@@ -36165,17 +36165,17 @@ var require_crc323 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
     var TT = slice_by_16_tables(T0);
     var T1 = TT[0], T2 = TT[1], T3 = TT[2], T4 = TT[3], T5 = TT[4];
     var T6 = TT[5], T7 = TT[6], T8 = TT[7], T9 = TT[8], Ta = TT[9];
-    var Tb = TT[10], Tc = TT[11], Td = TT[12], Te = TT[13], Tf = TT[14];
+    var Tb = TT[0x0a], Tc = TT[11], Td = TT[12], Te = TT[0x0d], Tf = TT[14];
     function crc32_bstr(bstr, seed) {
       var C = seed ^ -1;
-      for (var i = 0, L = bstr.length; i < L; ) C = C >>> 8 ^ T0[(C ^ bstr.charCodeAt(i++)) & 255];
+      for (var i = 0, L = bstr.length; i < L; ) C = C >>> 8 ^ T0[(C ^ bstr.charCodeAt(i++)) & 0xff];
       return ~C;
     }
     function crc32_buf(B, seed) {
       var C = seed ^ -1, L = B.length - 15, i = 0;
-      for (; i < L; ) C = Tf[B[i++] ^ C & 255] ^ Te[B[i++] ^ C >> 8 & 255] ^ Td[B[i++] ^ C >> 16 & 255] ^ Tc[B[i++] ^ C >>> 24] ^ Tb[B[i++]] ^ Ta[B[i++]] ^ T9[B[i++]] ^ T8[B[i++]] ^ T7[B[i++]] ^ T6[B[i++]] ^ T5[B[i++]] ^ T4[B[i++]] ^ T3[B[i++]] ^ T2[B[i++]] ^ T1[B[i++]] ^ T0[B[i++]];
+      for (; i < L; ) C = Tf[B[i++] ^ C & 0xff] ^ Te[B[i++] ^ C >> 8 & 0xff] ^ Td[B[i++] ^ C >> 16 & 0xff] ^ Tc[B[i++] ^ C >>> 24] ^ Tb[B[i++]] ^ Ta[B[i++]] ^ T9[B[i++]] ^ T8[B[i++]] ^ T7[B[i++]] ^ T6[B[i++]] ^ T5[B[i++]] ^ T4[B[i++]] ^ T3[B[i++]] ^ T2[B[i++]] ^ T1[B[i++]] ^ T0[B[i++]];
       L += 15;
-      while (i < L) C = C >>> 8 ^ T0[(C ^ B[i++]) & 255];
+      while (i < L) C = C >>> 8 ^ T0[(C ^ B[i++]) & 0xff];
       return ~C;
     }
     function crc32_str(str, seed) {
@@ -36183,21 +36183,21 @@ var require_crc323 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
       for (var i = 0, L = str.length, c = 0, d = 0; i < L; ) {
         c = str.charCodeAt(i++);
         if (c < 128) {
-          C = C >>> 8 ^ T0[(C ^ c) & 255];
+          C = C >>> 8 ^ T0[(C ^ c) & 0xff];
         } else if (c < 2048) {
-          C = C >>> 8 ^ T0[(C ^ (192 | c >> 6 & 31)) & 255];
-          C = C >>> 8 ^ T0[(C ^ (128 | c & 63)) & 255];
+          C = C >>> 8 ^ T0[(C ^ (192 | c >> 6 & 31)) & 0xff];
+          C = C >>> 8 ^ T0[(C ^ (128 | c & 63)) & 0xff];
         } else if (c >= 55296 && c < 57344) {
           c = (c & 1023) + 64;
           d = str.charCodeAt(i++) & 1023;
-          C = C >>> 8 ^ T0[(C ^ (240 | c >> 8 & 7)) & 255];
-          C = C >>> 8 ^ T0[(C ^ (128 | c >> 2 & 63)) & 255];
-          C = C >>> 8 ^ T0[(C ^ (128 | d >> 6 & 15 | (c & 3) << 4)) & 255];
-          C = C >>> 8 ^ T0[(C ^ (128 | d & 63)) & 255];
+          C = C >>> 8 ^ T0[(C ^ (240 | c >> 8 & 7)) & 0xff];
+          C = C >>> 8 ^ T0[(C ^ (128 | c >> 2 & 63)) & 0xff];
+          C = C >>> 8 ^ T0[(C ^ (128 | d >> 6 & 15 | (c & 3) << 4)) & 0xff];
+          C = C >>> 8 ^ T0[(C ^ (128 | d & 63)) & 0xff];
         } else {
-          C = C >>> 8 ^ T0[(C ^ (224 | c >> 12 & 15)) & 255];
-          C = C >>> 8 ^ T0[(C ^ (128 | c >> 6 & 63)) & 255];
-          C = C >>> 8 ^ T0[(C ^ (128 | c & 63)) & 255];
+          C = C >>> 8 ^ T0[(C ^ (224 | c >> 12 & 15)) & 0xff];
+          C = C >>> 8 ^ T0[(C ^ (128 | c >> 6 & 63)) & 0xff];
+          C = C >>> 8 ^ T0[(C ^ (128 | c & 63)) & 0xff];
         }
       }
       return ~C;
@@ -36232,7 +36232,7 @@ var require_crc32_stream = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educati
       return encoding ? checksum.toString(encoding) : checksum;
     }
     hex() {
-      return this.digest("hex").toUpperCase();
+      return this.digest('hex').toUpperCase();
     }
     size() {
       return this.rawSize;
@@ -36271,7 +36271,7 @@ var require_deflate_crc32_stream = __commonJS({ "C:/Users/bxw00/AppData/Local/AI
       return encoding ? checksum.toString(encoding) : checksum;
     }
     hex() {
-      return this.digest("hex").toUpperCase();
+      return this.digest('hex').toUpperCase();
     }
     size(compressed = false) {
       if (compressed) {
@@ -36306,7 +36306,7 @@ var require_zip_archive_output_stream = __commonJS({ "C:/Users/bxw00/AppData/Loc
     ArchiveOutputStream.call(this, options);
     this._entry = null;
     this._entries = [];
-    this._archive = { centralLength: 0, centralOffset: 0, comment: "", finish: false, finished: false, processing: false, forceZip64: options.forceZip64, forceLocalTime: options.forceLocalTime };
+    this._archive = { centralLength: 0, centralOffset: 0, comment: '', finish: false, finished: false, processing: false, forceZip64: options.forceZip64, forceLocalTime: options.forceLocalTime };
   };
   inherits2(ZipArchiveOutputStream, ArchiveOutputStream);
   ZipArchiveOutputStream.prototype._afterAppend = function(ae) {
@@ -36349,8 +36349,8 @@ var require_zip_archive_output_stream = __commonJS({ "C:/Users/bxw00/AppData/Loc
     ae.setVersionNeededToExtract(constants.MIN_VERSION_DATA_DESCRIPTOR);
     this._writeLocalFileHeader(ae);
     var smart = this._smartStream(ae, callback);
-    source.once("error", function(err) {
-      smart.emit("error", err);
+    source.once('error', function(err) {
+      smart.emit('error', err);
       smart.end();
     });
     source.pipe(smart);
@@ -36362,7 +36362,7 @@ var require_zip_archive_output_stream = __commonJS({ "C:/Users/bxw00/AppData/Loc
     if (typeof o.zlib !== "object") {
       o.zlib = {};
     }
-    if (typeof o.zlib.level !== "number") {
+    if (typeof o.zlib.level !== 'number') {
       o.zlib.level = constants.ZLIB_BEST_SPEED;
     }
     o.forceZip64 = !!o.forceZip64;
@@ -36409,8 +36409,8 @@ var require_zip_archive_output_stream = __commonJS({ "C:/Users/bxw00/AppData/Loc
       this._afterAppend(ae);
       callback(error, ae);
     }
-    process2.once("end", handleStuff.bind(this));
-    process2.once("error", function(err) {
+    process2.once('end', handleStuff.bind(this));
+    process2.once('error', function(err) {
       error = err;
     });
     process2.pipe(this, { end: false });
@@ -36543,7 +36543,7 @@ var require_zip_archive_output_stream = __commonJS({ "C:/Users/bxw00/AppData/Loc
     ae._offsets.contents = this.offset;
   };
   ZipArchiveOutputStream.prototype.getComment = function(comment) {
-    return this._archive.comment !== null ? this._archive.comment : "";
+    return this._archive.comment !== null ? this._archive.comment : '';
   };
   ZipArchiveOutputStream.prototype.isZip64 = function() {
     return this._archive.forceZip64 || this._entries.length > constants.ZIP64_MAGIC_SHORT || this._archive.centralLength > constants.ZIP64_MAGIC || this._archive.centralOffset > constants.ZIP64_MAGIC;
@@ -36557,7 +36557,7 @@ var require_compress_commons = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
 } });
 var require_file2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager/pnpm-vstore/edu-launcher-app-0.21.2-low-risk/archiver-utils@3.0.4/node_modules/archiver-utils/file.js"(exports2, module2) {
   var fs2 = require_graceful_fs();
-  var path2 = require("path");
+  var path2 = require('path');
   var flatten = require_lodash10();
   var difference = require_lodash11();
   var union = require_lodash12();
@@ -36596,7 +36596,7 @@ var require_file2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
     });
     if (options.filter) {
       matches = matches.filter(function(filepath) {
-        filepath = path2.join(options.cwd || "", filepath);
+        filepath = path2.join(options.cwd || '', filepath);
         try {
           if (typeof options.filter === "function") {
             return options.filter(filepath);
@@ -36612,7 +36612,7 @@ var require_file2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
   };
   file.expandMapping = function(patterns, destBase, options) {
     options = Object.assign({ rename: function(destBase2, destPath) {
-      return path2.join(destBase2 || "", destPath);
+      return path2.join(destBase2 || '', destPath);
     } }, options);
     var files = [];
     var fileByDest = {};
@@ -36698,7 +36698,7 @@ var require_file2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
 } });
 var require_archiver_utils2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager/pnpm-vstore/edu-launcher-app-0.21.2-low-risk/archiver-utils@3.0.4/node_modules/archiver-utils/index.js"(exports2, module2) {
   var fs2 = require_graceful_fs();
-  var path2 = require("path");
+  var path2 = require('path');
   var lazystream = require_lazystream();
   var normalizePath = require_normalize_path();
   var defaults = require_lodash9();
@@ -36709,12 +36709,12 @@ var require_archiver_utils2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
   utils.collectStream = function(source, callback) {
     var collection = [];
     var size = 0;
-    source.on("error", callback);
-    source.on("data", function(chunk) {
+    source.on('error', callback);
+    source.on('data', function(chunk) {
       collection.push(chunk);
       size += chunk.length;
     });
-    source.on("end", function() {
+    source.on('end', function() {
       var buf = Buffer.alloc(size);
       var offset = 0;
       collection.forEach(function(data) {
@@ -36728,7 +36728,7 @@ var require_archiver_utils2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
     dateish = dateish || /* @__PURE__ */ new Date();
     if (dateish instanceof Date) {
       dateish = dateish;
-    } else if (typeof dateish === "string") {
+    } else if (typeof dateish === 'string') {
       dateish = new Date(dateish);
     } else {
       dateish = /* @__PURE__ */ new Date();
@@ -36751,7 +36751,7 @@ var require_archiver_utils2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
   utils.normalizeInputSource = function(source) {
     if (source === null) {
       return Buffer.alloc(0);
-    } else if (typeof source === "string") {
+    } else if (typeof source === 'string') {
       return Buffer.from(source);
     } else if (utils.isStream(source)) {
       return source.pipe(new PassThrough());
@@ -36759,13 +36759,13 @@ var require_archiver_utils2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
     return source;
   };
   utils.sanitizePath = function(filepath) {
-    return normalizePath(filepath, false).replace(/^\w+:/, "").replace(/^(\.\.\/|\/)+/, "");
+    return normalizePath(filepath, false).replace(/^\w+:/, '').replace(/^(\.\.\/|\/)+/, '');
   };
   utils.trailingSlashIt = function(str) {
     return str.slice(-1) !== "/" ? str + "/" : str;
   };
   utils.unixifyPath = function(filepath) {
-    return normalizePath(filepath, false).replace(/^\w+:/, "");
+    return normalizePath(filepath, false).replace(/^\w+:/, '');
   };
   utils.walkdir = function(dirpath, base, callback) {
     var results = [];
@@ -36822,11 +36822,11 @@ var require_zip_stream2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educatio
     options = this.options = options || {};
     options.zlib = options.zlib || {};
     ZipArchiveOutputStream.call(this, options);
-    if (typeof options.level === "number" && options.level >= 0) {
+    if (typeof options.level === 'number' && options.level >= 0) {
       options.zlib.level = options.level;
       delete options.level;
     }
-    if (!options.forceZip64 && typeof options.zlib.level === "number" && options.zlib.level === 0) {
+    if (!options.forceZip64 && typeof options.zlib.level === 'number' && options.zlib.level === 0) {
       options.store = true;
     }
     options.namePrependSlash = options.namePrependSlash || false;
@@ -36836,7 +36836,7 @@ var require_zip_stream2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educatio
   };
   inherits2(ZipStream, ZipArchiveOutputStream);
   ZipStream.prototype._normalizeFileData = function(data) {
-    data = util.defaults(data, { type: "file", name: null, namePrependSlash: this.options.namePrependSlash, linkname: null, date: null, mode: null, store: this.options.store, comment: "" });
+    data = util.defaults(data, { type: "file", name: null, namePrependSlash: this.options.namePrependSlash, linkname: null, date: null, mode: null, store: this.options.store, comment: '' });
     var isDir = data.type === "directory";
     var isSymlink = data.type === "symlink";
     if (data.name) {
@@ -36863,11 +36863,11 @@ var require_zip_stream2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educatio
       callback(new Error(data.type + " entries not currently supported"));
       return;
     }
-    if (typeof data.name !== "string" || data.name.length === 0) {
+    if (typeof data.name !== 'string' || data.name.length === 0) {
       callback(new Error("entry name must be a non-empty string value"));
       return;
     }
-    if (data.type === "symlink" && typeof data.linkname !== "string") {
+    if (data.type === "symlink" && typeof data.linkname !== 'string') {
       callback(new Error("entry linkname must be a non-empty string value when type equals symlink"));
       return;
     }
@@ -36882,16 +36882,16 @@ var require_zip_stream2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educatio
     if (data.comment.length > 0) {
       entry.setComment(data.comment);
     }
-    if (data.type === "symlink" && typeof data.mode !== "number") {
+    if (data.type === "symlink" && typeof data.mode !== 'number') {
       data.mode = 40960;
     }
-    if (typeof data.mode === "number") {
+    if (typeof data.mode === 'number') {
       if (data.type === "symlink") {
         data.mode |= 40960;
       }
       entry.setUnixMode(data.mode);
     }
-    if (data.type === "symlink" && typeof data.linkname === "string") {
+    if (data.type === "symlink" && typeof data.linkname === 'string') {
       source = Buffer.from(data.linkname);
     }
     return ZipArchiveOutputStream.prototype.entry.call(this, entry, source, callback);
@@ -36914,7 +36914,7 @@ var require_zip = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manage
     if (!(this instanceof Zip)) {
       return new Zip(options);
     }
-    options = this.options = util.defaults(options, { comment: "", forceUTC: false, namePrependSlash: false, store: false });
+    options = this.options = util.defaults(options, { comment: '', forceUTC: false, namePrependSlash: false, store: false });
     this.supports = { directory: true, symlink: true };
     this.engine = new engine(options);
   };
@@ -36985,19 +36985,19 @@ var require_BufferList2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educatio
     return this._bufs[offset[0]][offset[1]];
   };
   BufferList.prototype.slice = function slice(start, end) {
-    if (typeof start === "number" && start < 0) {
+    if (typeof start === 'number' && start < 0) {
       start += this.length;
     }
-    if (typeof end === "number" && end < 0) {
+    if (typeof end === 'number' && end < 0) {
       end += this.length;
     }
     return this.copy(null, 0, start, end);
   };
   BufferList.prototype.copy = function copy(dst, dstStart, srcStart, srcEnd) {
-    if (typeof srcStart !== "number" || srcStart < 0) {
+    if (typeof srcStart !== 'number' || srcStart < 0) {
       srcStart = 0;
     }
-    if (typeof srcEnd !== "number" || srcEnd > this.length) {
+    if (typeof srcEnd !== 'number' || srcEnd > this.length) {
       srcEnd = this.length;
     }
     if (srcStart >= this.length) {
@@ -37048,7 +37048,7 @@ var require_BufferList2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educatio
   };
   BufferList.prototype.shallowSlice = function shallowSlice(start, end) {
     start = start || 0;
-    end = typeof end !== "number" ? this.length : end;
+    end = typeof end !== 'number' ? this.length : end;
     if (start < 0) {
       start += this.length;
     }
@@ -37112,7 +37112,7 @@ var require_BufferList2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educatio
         this.append(buf._bufs[i]);
       }
     } else {
-      if (typeof buf === "number") {
+      if (typeof buf === 'number') {
         buf = buf.toString();
       }
       this._appendBuffer(Buffer2.from(buf));
@@ -37124,15 +37124,15 @@ var require_BufferList2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educatio
     this.length += buf.length;
   };
   BufferList.prototype.indexOf = function(search, offset, encoding) {
-    if (encoding === void 0 && typeof offset === "string") {
+    if (encoding === void 0 && typeof offset === 'string') {
       encoding = offset;
       offset = void 0;
     }
     if (typeof search === "function" || Array.isArray(search)) {
       throw new TypeError('The "value" argument must be one of type string, Buffer, BufferList, or Uint8Array.');
-    } else if (typeof search === "number") {
+    } else if (typeof search === 'number') {
       search = Buffer2.from([search]);
-    } else if (typeof search === "string") {
+    } else if (typeof search === 'string') {
       search = Buffer2.from(search, encoding);
     } else if (this._isBufferList(search)) {
       search = search.slice();
@@ -37232,10 +37232,10 @@ var require_bl = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager
         }
       }.bind(this);
       this.on("pipe", function onPipe(src) {
-        src.on("error", piper);
+        src.on('error', piper);
       });
       this.on("unpipe", function onUnpipe(src) {
-        src.removeListener("error", piper);
+        src.removeListener('error', piper);
       });
       callback = null;
     }
@@ -37294,7 +37294,7 @@ var require_headers = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
   var MAGIC_OFFSET = 257;
   var VERSION_OFFSET = 263;
   var clamp = function(index, len, defaultValue) {
-    if (typeof index !== "number") return defaultValue;
+    if (typeof index !== 'number') return defaultValue;
     index = ~~index;
     if (index >= len) return len;
     if (index >= 0) return index;
@@ -37375,13 +37375,13 @@ var require_headers = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
   function parse256(buf) {
     var positive;
     if (buf[0] === 128) positive = true;
-    else if (buf[0] === 255) positive = false;
+    else if (buf[0] === 0xff) positive = false;
     else return null;
     var tuple = [];
     for (var i = buf.length - 1; i > 0; i--) {
       var byte = buf[i];
       if (positive) tuple.push(byte);
-      else tuple.push(255 - byte);
+      else tuple.push(0xff - byte);
     }
     var sum = 0;
     var l2 = tuple.length;
@@ -37408,15 +37408,15 @@ var require_headers = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
   };
   var addLength = function(str) {
     var len = Buffer.byteLength(str);
-    var digits = Math.floor(Math.log(len) / Math.log(10)) + 1;
-    if (len + digits >= Math.pow(10, digits)) digits++;
+    var digits = Math.floor(Math.log(len) / Math.log(0x0a)) + 1;
+    if (len + digits >= Math.pow(0x0a, digits)) digits++;
     return len + digits + str;
   };
   exports2.decodeLongPath = function(buf, encoding) {
     return decodeStr(buf, 0, buf.length, encoding);
   };
   exports2.encodePax = function(opts) {
-    var result = "";
+    var result = '';
     if (opts.name) result += addLength(" path=" + opts.name + "\n");
     if (opts.linkname) result += addLength(" linkpath=" + opts.linkname + "\n");
     var pax = opts.pax;
@@ -37432,7 +37432,7 @@ var require_headers = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
     while (buf.length) {
       var i = 0;
       while (i < buf.length && buf[i] !== 32) i++;
-      var len = parseInt(buf.slice(0, i).toString(), 10);
+      var len = parseInt(buf.slice(0, i).toString(), 0x0a);
       if (!len) return result;
       var b = buf.slice(i + 1, len - 1).toString();
       var keyIndex = b.indexOf("=");
@@ -37445,7 +37445,7 @@ var require_headers = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
   exports2.encode = function(opts) {
     var buf = alloc(512);
     var name = opts.name;
-    var prefix = "";
+    var prefix = '';
     if (opts.typeflag === 5 && name[name.length - 1] !== "/") name += "/";
     if (Buffer.byteLength(name) !== name.length) return null;
     while (Buffer.byteLength(name) > 100) {
@@ -37523,7 +37523,7 @@ var require_extract = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
   var mixinPax = function(header, pax) {
     if (pax.path) header.name = pax.path;
     if (pax.linkpath) header.linkname = pax.linkpath;
-    if (pax.size) header.size = parseInt(pax.size, 10);
+    if (pax.size) header.size = parseInt(pax.size, 0x0a);
     header.pax = pax;
     return header;
   };
@@ -37608,7 +37608,7 @@ var require_extract = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
       try {
         header = self2._header = headers.decode(b.slice(0, 512), opts.filenameEncoding, opts.allowUnknownFormat);
       } catch (err) {
-        self2.emit("error", err);
+        self2.emit('error', err);
       }
       b.consume(512);
       if (!header) {
@@ -37666,7 +37666,7 @@ var require_extract = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
   Extract.prototype.destroy = function(err) {
     if (this._destroyed) return;
     this._destroyed = true;
-    if (err) this.emit("error", err);
+    if (err) this.emit('error', err);
     this.emit("close");
     if (this._stream) this._stream.emit("close");
   };
@@ -37716,7 +37716,7 @@ var require_extract = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
   module2.exports = Extract;
 } });
 var require_fs_constants = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager/pnpm-vstore/edu-launcher-app-0.21.2-low-risk/fs-constants@1.0.0/node_modules/fs-constants/index.js"(exports2, module2) {
-  module2.exports = require("fs").constants || require("constants");
+  module2.exports = require('fs').constants || require("constants");
 } });
 var require_end_of_stream2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager/pnpm-vstore/edu-launcher-app-0.21.2-low-risk/end-of-stream@1.4.5/node_modules/end-of-stream/index.js"(exports2, module2) {
   var once = require_once();
@@ -37772,13 +37772,13 @@ var require_end_of_stream2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educa
       if (stream.req) onrequest();
       else stream.on("request", onrequest);
     } else if (writable && !ws) {
-      stream.on("end", onlegacyfinish);
+      stream.on('end', onlegacyfinish);
       stream.on("close", onlegacyfinish);
     }
     if (isChildProcess(stream)) stream.on("exit", onexit);
-    stream.on("end", onend);
+    stream.on('end', onend);
     stream.on("finish", onfinish);
-    if (opts.error !== false) stream.on("error", onerror);
+    if (opts.error !== false) stream.on('error', onerror);
     stream.on("close", onclose);
     return function() {
       cancelled = true;
@@ -37786,12 +37786,12 @@ var require_end_of_stream2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educa
       stream.removeListener("abort", onclose);
       stream.removeListener("request", onrequest);
       if (stream.req) stream.req.removeListener("finish", onfinish);
-      stream.removeListener("end", onlegacyfinish);
+      stream.removeListener('end', onlegacyfinish);
       stream.removeListener("close", onlegacyfinish);
       stream.removeListener("finish", onfinish);
       stream.removeListener("exit", onexit);
-      stream.removeListener("end", onend);
-      stream.removeListener("error", onerror);
+      stream.removeListener('end', onend);
+      stream.removeListener('error', onerror);
       stream.removeListener("close", onclose);
     };
   };
@@ -37849,7 +37849,7 @@ var require_pack = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
   };
   var LinkSink = function() {
     Writable.call(this);
-    this.linkname = "";
+    this.linkname = '';
     this._decoder = new StringDecoder("utf-8");
     this._destroyed = false;
   };
@@ -37901,7 +37901,7 @@ var require_pack = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
     if (!header.uid) header.uid = 0;
     if (!header.gid) header.gid = 0;
     if (!header.mtime) header.mtime = /* @__PURE__ */ new Date();
-    if (typeof buffer === "string") buffer = Buffer.from(buffer);
+    if (typeof buffer === 'string') buffer = Buffer.from(buffer);
     if (Buffer.isBuffer(buffer)) {
       header.size = buffer.length;
       this._encode(header);
@@ -37960,7 +37960,7 @@ var require_pack = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
   Pack.prototype.destroy = function(err) {
     if (this._destroyed) return;
     this._destroyed = true;
-    if (err) this.emit("error", err);
+    if (err) this.emit('error', err);
     this.emit("close");
     if (this._stream && this._stream.destroy) this._stream.destroy();
   };
@@ -38019,11 +38019,11 @@ var require_tar = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manage
     this.compressor = false;
     if (options.gzip) {
       this.compressor = zlib.createGzip(options.gzipOptions);
-      this.compressor.on("error", this._onCompressorError.bind(this));
+      this.compressor.on('error', this._onCompressorError.bind(this));
     }
   };
   Tar.prototype._onCompressorError = function(err) {
-    this.engine.emit("error", err);
+    this.engine.emit('error', err);
   };
   Tar.prototype.append = function(source, data, callback) {
     var self2 = this;
@@ -38499,7 +38499,7 @@ var require_worksheet_writer = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
       _2.each(this._keys, f);
     }
     getColumn(c) {
-      if (typeof c === "string") {
+      if (typeof c === 'string') {
         const col = this._keys[c];
         if (col) return col;
         c = colCache.l2n(c);
@@ -38606,7 +38606,7 @@ var require_worksheet_writer = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
       this.conditionalFormatting.push(cf);
     }
     removeConditionalFormatting(filter) {
-      if (typeof filter === "number") {
+      if (typeof filter === 'number') {
         this.conditionalFormatting.splice(filter, 1);
       } else if (filter instanceof Function) {
         this.conditionalFormatting = this.conditionalFormatting.filter(filter);
@@ -38765,7 +38765,7 @@ var require_worksheet_writer = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
   module2.exports = WorksheetWriter;
 } });
 var require_workbook_writer = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager/pnpm-vstore/edu-launcher-app-0.21.2-low-risk/exceljs@4.4.0/node_modules/exceljs/lib/stream/xlsx/workbook-writer.js"(exports2, module2) {
-  var fs2 = require("fs");
+  var fs2 = require('fs');
   var Archiver = require_archiver();
   var StreamBuf = require_stream_buf();
   var RelType = require_rel_type();
@@ -38856,7 +38856,7 @@ var require_workbook_writer = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
     }
     addImage(image) {
       const id = this.media.length;
-      const medium = Object.assign({}, image, { type: "image", name: `image${id}.${image.extension}` });
+      const medium = Object.assign({}, image, { type: 'image', name: `image${id}.${image.extension}` });
       this.media.push(medium);
       return id;
     }
@@ -38880,10 +38880,10 @@ var require_workbook_writer = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
       if (id === void 0) {
         return this._worksheets.find(() => true);
       }
-      if (typeof id === "number") {
+      if (typeof id === 'number') {
         return this._worksheets[id];
       }
-      if (typeof id === "string") {
+      if (typeof id === 'string') {
         return this._worksheets.find((worksheet) => worksheet && worksheet.name === id);
       }
       return void 0;
@@ -38919,7 +38919,7 @@ var require_workbook_writer = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
     }
     addMedia() {
       return Promise.all(this.media.map((medium) => {
-        if (medium.type === "image") {
+        if (medium.type === 'image') {
           const filename = `xl/media/${medium.name}`;
           if (medium.filename) {
             return this.zip.file(medium.filename, { name: filename });
@@ -38995,11 +38995,11 @@ var require_workbook_writer = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
     }
     _finalize() {
       return new Promise((resolve, reject) => {
-        this.stream.on("error", reject);
+        this.stream.on('error', reject);
         this.stream.on("finish", () => {
           resolve(this);
         });
-        this.zip.on("error", reject);
+        this.zip.on('error', reject);
         this.zip.finalize();
       });
     }
@@ -39024,7 +39024,7 @@ var require_listenercount = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educat
 var require_init_buffer = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager/pnpm-vstore/edu-launcher-app-0.21.2-low-risk/buffer-indexof-polyfill@1.0.2/node_modules/buffer-indexof-polyfill/init-buffer.js"(exports2, module2) {
   module2.exports = function initBuffer(val) {
     var nodeVersion = process && process.version ? process.version : "v5.0.0";
-    var major = nodeVersion.split(".")[0].replace("v", "");
+    var major = nodeVersion.split(".")[0].replace("v", '');
     return major < 6 ? new Buffer(val) : Buffer.from(val);
   };
 } });
@@ -39034,9 +39034,9 @@ var require_buffer_indexof_polyfill = __commonJS({ "C:/Users/bxw00/AppData/Local
   if (!Buffer.prototype.indexOf) {
     Buffer.prototype.indexOf = function(value, offset) {
       offset = offset || 0;
-      if (typeof value === "string" || value instanceof String) {
+      if (typeof value === 'string' || value instanceof String) {
         value = initBuffer(value);
-      } else if (typeof value === "number" || value instanceof Number) {
+      } else if (typeof value === 'number' || value instanceof Number) {
         value = initBuffer([value]);
       }
       var len = value.length;
@@ -39056,9 +39056,9 @@ var require_buffer_indexof_polyfill = __commonJS({ "C:/Users/bxw00/AppData/Local
     };
   }
   function bufferLastIndexOf(value, offset) {
-    if (typeof value === "string" || value instanceof String) {
+    if (typeof value === 'string' || value instanceof String) {
       value = initBuffer(value);
-    } else if (typeof value === "number" || value instanceof Number) {
+    } else if (typeof value === 'number' || value instanceof Number) {
       value = initBuffer([value]);
     }
     var len = value.length;
@@ -39367,7 +39367,7 @@ var require_chainsaw = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
     saw.next = function() {
       var action = saw.pop();
       if (!action) {
-        saw.emit("end");
+        saw.emit('end');
       } else if (!action.trap) {
         var node = saw.handlers;
         action.path.forEach(function(key) {
@@ -39379,7 +39379,7 @@ var require_chainsaw = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
     saw.nest = function(cb) {
       var args = [].slice.call(arguments, 1);
       var autonext = true;
-      if (typeof cb === "boolean") {
+      if (typeof cb === 'boolean') {
         var autonext = cb;
         cb = args.shift();
       }
@@ -39390,7 +39390,7 @@ var require_chainsaw = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
         s.record();
       }
       cb.apply(s.chain(), args);
-      if (autonext !== false) s.on("end", saw.next);
+      if (autonext !== false) s.on('end', saw.next);
     };
     saw.record = function() {
       upgradeChainsaw(saw);
@@ -39578,7 +39578,7 @@ var require_buffers = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
     return this.buffers[pos.buf].set(pos.offset, b);
   };
   Buffers.prototype.indexOf = function(needle, offset) {
-    if ("string" === typeof needle) {
+    if ('string' === typeof needle) {
       needle = new Buffer(needle);
     } else if (needle instanceof Buffer) {
     } else {
@@ -39669,10 +39669,10 @@ var require_binary = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
     if (bufOrEm && bufOrEm.pipe) {
       bufOrEm.pipe(s);
     } else if (bufOrEm) {
-      bufOrEm.on(eventName || "data", function(buf) {
+      bufOrEm.on(eventName || 'data', function(buf) {
         s.write(buf);
       });
-      bufOrEm.on("end", function() {
+      bufOrEm.on('end', function() {
         s.end();
       });
     }
@@ -39764,7 +39764,7 @@ var require_binary = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
         }, vars.store);
       };
       self2.buffer = function(name, bytes) {
-        if (typeof bytes === "string") {
+        if (typeof bytes === 'string') {
           bytes = vars.get(bytes);
         }
         getBytes(bytes, function(buf) {
@@ -39773,7 +39773,7 @@ var require_binary = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
         });
       };
       self2.skip = function(bytes) {
-        if (typeof bytes === "string") {
+        if (typeof bytes === 'string') {
           bytes = vars.get(bytes);
         }
         getBytes(bytes, function() {
@@ -39781,7 +39781,7 @@ var require_binary = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
         });
       };
       self2.scan = function find(name, search) {
-        if (typeof search === "string") {
+        if (typeof search === 'string') {
           search = new Buffer(search);
         } else if (!Buffer.isBuffer(search)) {
           throw new Error("search must be a Buffer or a string");
@@ -39879,7 +39879,7 @@ var require_binary = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
       return self2;
     };
     self2.buffer = function(name, size) {
-      if (typeof size === "string") {
+      if (typeof size === 'string') {
         size = vars.get(size);
       }
       var buf = buffer.slice(offset, Math.min(buffer.length, offset + size));
@@ -39888,14 +39888,14 @@ var require_binary = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
       return self2;
     };
     self2.skip = function(bytes) {
-      if (typeof bytes === "string") {
+      if (typeof bytes === 'string') {
         bytes = vars.get(bytes);
       }
       offset += bytes;
       return self2;
     };
     self2.scan = function(name, search) {
-      if (typeof search === "string") {
+      if (typeof search === 'string') {
         search = new Buffer(search);
       } else if (!Buffer.isBuffer(search)) {
         throw new Error("search must be a Buffer or a string");
@@ -40064,7 +40064,7 @@ var require_util4 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
     return Child.prototype;
   };
   function isPrimitive(val) {
-    return val == null || val === true || val === false || typeof val === "string" || typeof val === "number";
+    return val == null || val === true || val === false || typeof val === 'string' || typeof val === 'number';
   }
   function isObject(value) {
     return typeof value === "function" || typeof value === "object" && value !== null;
@@ -40165,7 +40165,7 @@ var require_util4 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
         var keys = es5.names(fn.prototype);
         var hasMethods = es5.isES5 && keys.length > 1;
         var hasMethodsOtherThanConstructor = keys.length > 0 && !(keys.length === 1 && keys[0] === "constructor");
-        var hasThisAssignmentAndStaticMethods = thisAssignmentPattern.test(fn + "") && es5.names(fn).length > 0;
+        var hasThisAssignmentAndStaticMethods = thisAssignmentPattern.test(fn + '') && es5.names(fn).length > 0;
         if (hasMethods || hasMethodsOtherThanConstructor || hasThisAssignmentAndStaticMethods) {
           return true;
         }
@@ -40197,13 +40197,13 @@ var require_util4 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
   }
   function safeToString(obj2) {
     try {
-      return obj2 + "";
+      return obj2 + '';
     } catch (e) {
       return "[no string representation]";
     }
   }
   function isError(obj2) {
-    return obj2 !== null && typeof obj2 === "object" && typeof obj2.message === "string" && typeof obj2.name === "string";
+    return obj2 !== null && typeof obj2 === "object" && typeof obj2.message === 'string' && typeof obj2.name === 'string';
   }
   function markAsOriginatingFromRejection(e) {
     try {
@@ -40301,7 +40301,7 @@ var require_util4 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
   var ret = { isClass, isIdentifier, inheritedDataKeys, getDataPropertyOrDefault, thrower, isArray: es5.isArray, asArray, notEnumerableProp, isPrimitive, isObject, isError, canEvaluate, errorObj, tryCatch, inherits, withAppended, maybeWrapAsError, toFastProperties, filledRange, toString: safeToString, canAttachTrace, ensureErrorObject, originatesFromRejection, markAsOriginatingFromRejection, classString, copyDescriptors, hasDevTools: typeof chrome !== "undefined" && chrome && typeof chrome.loadTimes === "function", isNode, hasEnvVariables, env, global: globalObject, getNativePromise, domainBind };
   ret.isRecentNode = ret.isNode && (function() {
     var version2 = process.versions.node.split(".").map(Number);
-    return version2[0] === 0 && version2[1] > 10 || version2[0] > 0;
+    return version2[0] === 0 && version2[1] > 0x0a || version2[0] > 0;
   })();
   if (ret.isNode) ret.toFastProperties(process);
   try {
@@ -40595,8 +40595,8 @@ var require_errors2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
   function subError(nameProperty, defaultMessage) {
     function SubError(message) {
       if (!(this instanceof SubError)) return new SubError(message);
-      notEnumerableProp2(this, "message", typeof message === "string" ? message : defaultMessage);
-      notEnumerableProp2(this, "name", nameProperty);
+      notEnumerableProp2(this, "message", typeof message === 'string' ? message : defaultMessage);
+      notEnumerableProp2(this, 'name', nameProperty);
       if (Error.captureStackTrace) {
         Error.captureStackTrace(this, this.constructor);
       } else {
@@ -40635,7 +40635,7 @@ var require_errors2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
     level++;
     indent = Array(level * 4 + 1).join(" ");
     for (var i2 = 0; i2 < this.length; ++i2) {
-      var str = this[i2] === this ? "[Circular AggregateError]" : this[i2] + "";
+      var str = this[i2] === this ? "[Circular AggregateError]" : this[i2] + '';
       var lines = str.split("\n");
       for (var j = 0; j < lines.length; ++j) {
         lines[j] = indent + lines[j];
@@ -40648,7 +40648,7 @@ var require_errors2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
   };
   function OperationalError(message) {
     if (!(this instanceof OperationalError)) return new OperationalError(message);
-    notEnumerableProp2(this, "name", "OperationalError");
+    notEnumerableProp2(this, 'name', "OperationalError");
     notEnumerableProp2(this, "message", message);
     this.cause = message;
     this["isOperational"] = true;
@@ -41321,8 +41321,8 @@ var require_debuggability = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educat
         if (parent !== void 0 && parent._returnedNonUndefined()) return;
         if ((promise._bitField & 65535) === 0) return;
         if (name) name = name + " ";
-        var handlerLine = "";
-        var creatorLine = "";
+        var handlerLine = '';
+        var creatorLine = '';
         if (promiseCreated._trace) {
           var traceLines = promiseCreated._trace.stack.split("\n");
           var stack = cleanStack(traceLines);
@@ -41370,7 +41370,7 @@ var require_debuggability = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educat
         warning.stack = parsed.message + "\n" + parsed.stack.join("\n");
       }
       if (!activeFireEvent("warning", warning)) {
-        formatAndLogError(warning, "", true);
+        formatAndLogError(warning, '', true);
       }
     }
     function reconstructStack(message, stacks) {
@@ -41432,7 +41432,7 @@ var require_debuggability = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educat
       return ret2;
     }
     function stackFramesAsArray(error) {
-      var stack = error.stack.replace(/\s+$/g, "").split("\n");
+      var stack = error.stack.replace(/\s+$/g, '').split("\n");
       for (var i = 0; i < stack.length; ++i) {
         var line = stack[i];
         if ("    (No stack trace)" === line || stackFramePattern.test(line)) {
@@ -41447,7 +41447,7 @@ var require_debuggability = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educat
     function parseStackAndMessage(error) {
       var stack = error.stack;
       var message = error.toString();
-      stack = typeof stack === "string" && stack.length > 0 ? stackFramesAsArray(error) : ["    (No stack trace)"];
+      stack = typeof stack === 'string' && stack.length > 0 ? stackFramesAsArray(error) : ["    (No stack trace)"];
       return { message, stack: error.name == "SyntaxError" ? stack : cleanStack(stack) };
     }
     function formatAndLogError(error, title, isSoft) {
@@ -41525,7 +41525,7 @@ var require_debuggability = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educat
     function parseLineInfo(line) {
       var matches = line.match(parseLineInfoRegex);
       if (matches) {
-        return { fileName: matches[1], line: parseInt(matches[2], 10) };
+        return { fileName: matches[1], line: parseInt(matches[2], 0x0a) };
       }
     }
     function setBounds(firstLineError, lastLineError) {
@@ -41638,13 +41638,13 @@ var require_debuggability = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educat
     var captureStackTrace = (function stackDetection() {
       var v8stackFramePattern = /^\s*at\s*/;
       var v8stackFormatter = function(stack, error) {
-        if (typeof stack === "string") return stack;
+        if (typeof stack === 'string') return stack;
         if (error.name !== void 0 && error.message !== void 0) {
           return error.toString();
         }
         return formatNonError(error);
       };
-      if (typeof Error.stackTraceLimit === "number" && typeof Error.captureStackTrace === "function") {
+      if (typeof Error.stackTraceLimit === 'number' && typeof Error.captureStackTrace === "function") {
         Error.stackTraceLimit += 6;
         stackFramePattern = v8stackFramePattern;
         formatStack = v8stackFormatter;
@@ -41659,7 +41659,7 @@ var require_debuggability = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educat
         };
       }
       var err = new Error();
-      if (typeof err.stack === "string" && err.stack.split("\n")[0].indexOf("stackDetection@") >= 0) {
+      if (typeof err.stack === 'string' && err.stack.split("\n")[0].indexOf("stackDetection@") >= 0) {
         stackFramePattern = /@/;
         formatStack = v8stackFormatter;
         indentStackFrames = true;
@@ -41673,7 +41673,7 @@ var require_debuggability = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educat
       } catch (e) {
         hasStackAfterThrow = "stack" in e;
       }
-      if (!("stack" in err) && hasStackAfterThrow && typeof Error.stackTraceLimit === "number") {
+      if (!("stack" in err) && hasStackAfterThrow && typeof Error.stackTraceLimit === 'number') {
         stackFramePattern = v8stackFramePattern;
         formatStack = v8stackFormatter;
         return function captureStackTrace3(o) {
@@ -41687,7 +41687,7 @@ var require_debuggability = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educat
         };
       }
       formatStack = function(stack, error) {
-        if (typeof stack === "string") return stack;
+        if (typeof stack === 'string') return stack;
         if ((typeof error === "object" || typeof error === "function") && error.name !== void 0 && error.message !== void 0) {
           return error.toString();
         }
@@ -41704,7 +41704,7 @@ var require_debuggability = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educat
           var color = isSoft ? "\x1B[33m" : "\x1B[31m";
           console.warn(color + message + "\x1B[0m\n");
         };
-      } else if (!util.isNode && typeof new Error().stack === "string") {
+      } else if (!util.isNode && typeof new Error().stack === 'string') {
         printWarning = function(message, isSoft) {
           console.warn("%c" + message, isSoft ? "color: darkorange" : "color: red");
         };
@@ -42473,7 +42473,7 @@ var require_map = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manage
       var limit = 0;
       if (options !== void 0) {
         if (typeof options === "object" && options !== null) {
-          if (typeof options.concurrency !== "number") {
+          if (typeof options.concurrency !== 'number') {
             return Promise2.reject(new TypeError("'concurrency' must be a number but it is " + util.classString(options.concurrency)));
           }
           limit = options.concurrency;
@@ -42481,7 +42481,7 @@ var require_map = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manage
           return Promise2.reject(new TypeError("options argument must be an object but it is " + util.classString(options)));
         }
       }
-      limit = typeof limit === "number" && isFinite(limit) && limit >= 1 ? limit : 0;
+      limit = typeof limit === 'number' && isFinite(limit) && limit >= 1 ? limit : 0;
       return new MappingPromiseArray(promises, fn, limit, _filter).promise();
     }
     Promise2.prototype.map = function(fn, options) {
@@ -42580,7 +42580,7 @@ var require_call_get = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
       return obj2[index];
     }
     Promise2.prototype.get = function(propertyName) {
-      var isIndex = typeof propertyName === "number";
+      var isIndex = typeof propertyName === 'number';
       var getter;
       if (!isIndex) {
         if (canEvaluate2) {
@@ -42823,7 +42823,7 @@ var require_timers = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
     };
     var afterTimeout = function(promise, message, parent) {
       var err;
-      if (typeof message !== "string") {
+      if (typeof message !== 'string') {
         if (message instanceof Error) {
           err = message;
         } else {
@@ -43075,7 +43075,7 @@ var require_nodeify = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
     function errorAdapter(reason, nodeback) {
       var promise = this;
       if (!reason) {
-        var newReason = new Error(reason + "");
+        var newReason = new Error(reason + '');
         newReason.cause = reason;
         reason = newReason;
       }
@@ -43108,7 +43108,7 @@ var require_promisify = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
     var TypeError2 = require_errors2().TypeError;
     var defaultSuffix = "Async";
     var defaultPromisified = { __isPromisified__: true };
-    var noCopyProps = ["arity", "length", "name", "arguments", "caller", "callee", "prototype", "__isPromisified__"];
+    var noCopyProps = ["arity", "length", 'name', "arguments", "caller", "callee", "prototype", "__isPromisified__"];
     var noCopyPropsPattern = new RegExp("^(?:" + noCopyProps.join("|") + ")$");
     var defaultFilter = function(name) {
       return util.isIdentifier(name) && name.charAt(0) !== "_" && name !== "constructor";
@@ -43131,7 +43131,7 @@ var require_promisify = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
       for (var i = 0; i < ret2.length; i += 2) {
         var key = ret2[i];
         if (suffixRegexp.test(key)) {
-          var keyWithoutAsyncSuffix = key.replace(suffixRegexp, "");
+          var keyWithoutAsyncSuffix = key.replace(suffixRegexp, '');
           for (var j = 0; j < ret2.length; j += 2) {
             if (ret2[j] === keyWithoutAsyncSuffix) {
               throw new TypeError2("Cannot promisify an API that has normal methods with '%s'-suffix\n\n    See http://goo.gl/MqrFmX\n".replace("%s", suffix));
@@ -43171,13 +43171,13 @@ var require_promisify = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
         return ret2;
       };
       var argumentSequence = function(argumentCount) {
-        return util.filledRange(argumentCount, "_arg", "");
+        return util.filledRange(argumentCount, "_arg", '');
       };
       var parameterDeclaration = function(parameterCount2) {
-        return util.filledRange(Math.max(parameterCount2, 3), "_arg", "");
+        return util.filledRange(Math.max(parameterCount2, 3), "_arg", '');
       };
       var parameterCount = function(fn) {
-        if (typeof fn.length === "number") {
+        if (typeof fn.length === 'number') {
           return Math.max(Math.min(fn.length, 1023 + 1), 0);
         }
         return 0;
@@ -43185,10 +43185,10 @@ var require_promisify = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
       makeNodePromisifiedEval = function(callback, receiver, originalName, fn, _2, multiArgs) {
         var newParameterCount = Math.max(0, parameterCount(fn) - 1);
         var argumentOrder = switchCaseArgumentOrder(newParameterCount);
-        var shouldProxyThis = typeof callback === "string" || receiver === THIS;
+        var shouldProxyThis = typeof callback === 'string' || receiver === THIS;
         function generateCallForArgumentCount(count) {
           var args = argumentSequence(count).join(", ");
-          var comma = count > 0 ? ", " : "";
+          var comma = count > 0 ? ", " : '';
           var ret2;
           if (shouldProxyThis) {
             ret2 = "ret = callback.call(this, {{args}}, nodeback); break;\n";
@@ -43198,14 +43198,14 @@ var require_promisify = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
           return ret2.replace("{{args}}", args).replace(", ", comma);
         }
         function generateArgumentSwitchCase() {
-          var ret2 = "";
+          var ret2 = '';
           for (var i = 0; i < argumentOrder.length; ++i) {
             ret2 += "case " + argumentOrder[i] + ":" + generateCallForArgumentCount(argumentOrder[i]);
           }
           ret2 += "                                                             \n        default:                                                             \n            var args = new Array(len + 1);                                   \n            var i = 0;                                                       \n            for (var i = 0; i < len; ++i) {                                  \n               args[i] = arguments[i];                                       \n            }                                                                \n            args[i] = nodeback;                                              \n            [CodeForCall]                                                    \n            break;                                                           \n        ".replace("[CodeForCall]", shouldProxyThis ? "ret = callback.apply(this, args);\n" : "ret = callback.apply(receiver, args);\n");
           return ret2;
         }
-        var getFunctionCode = typeof callback === "string" ? "this != null ? this['" + callback + "'] : fn" : "fn";
+        var getFunctionCode = typeof callback === 'string' ? "this != null ? this['" + callback + "'] : fn" : "fn";
         var body = "'use strict';                                                \n        var ret = function (Parameters) {                                    \n            'use strict';                                                    \n            var len = arguments.length;                                      \n            var promise = new Promise(INTERNAL);                             \n            promise._captureStackTrace();                                    \n            var nodeback = nodebackForPromise(promise, " + multiArgs + ");   \n            var ret;                                                         \n            var callback = tryCatch([GetFunctionCode]);                      \n            switch(len) {                                                    \n                [CodeForSwitchCase]                                          \n            }                                                                \n            if (ret === errorObj) {                                          \n                promise._rejectCallback(maybeWrapAsError(ret.e), true, true);\n            }                                                                \n            if (!promise._isFateSealed()) promise._setAsyncGuaranteed();     \n            return promise;                                                  \n        };                                                                   \n        notEnumerableProp(ret, '__isPromisified__', true);                   \n        return ret;                                                          \n    ".replace("[CodeForSwitchCase]", generateArgumentSwitchCase()).replace("[GetFunctionCode]", getFunctionCode);
         body = body.replace("Parameters", parameterDeclaration(newParameterCount));
         return new Function("Promise", "fn", "receiver", "withAppended", "maybeWrapAsError", "nodebackForPromise", "tryCatch", "errorObj", "notEnumerableProp", "INTERNAL", body)(Promise2, fn, receiver, withAppended2, maybeWrapAsError2, nodebackForPromise, util.tryCatch, util.errorObj, util.notEnumerableProp, INTERNAL);
@@ -43216,7 +43216,7 @@ var require_promisify = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
         return this;
       })();
       var method = callback;
-      if (typeof method === "string") {
+      if (typeof method === 'string') {
         callback = fn;
       }
       function promisified() {
@@ -43224,7 +43224,7 @@ var require_promisify = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
         if (receiver === THIS) _receiver = this;
         var promise = new Promise2(INTERNAL);
         promise._captureStackTrace();
-        var cb = typeof method === "string" && this !== defaultThis ? this[method] : callback;
+        var cb = typeof method === 'string' && this !== defaultThis ? this[method] : callback;
         var fn2 = nodebackForPromise(promise, multiArgs);
         try {
           cb.apply(_receiver, withAppended2(arguments, fn2));
@@ -43282,7 +43282,7 @@ var require_promisify = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
       options = Object(options);
       var multiArgs = !!options.multiArgs;
       var suffix = options.suffix;
-      if (typeof suffix !== "string") suffix = defaultSuffix;
+      if (typeof suffix !== 'string') suffix = defaultSuffix;
       var filter = options.filter;
       if (typeof filter !== "function") filter = defaultFilter;
       var promisifier = options.promisifier;
@@ -44198,7 +44198,7 @@ var require_promise = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
       promise._pushContext();
       var x;
       if (receiver === APPLY) {
-        if (!value || typeof value.length !== "number") {
+        if (!value || typeof value.length !== 'number') {
           x = errorObj2;
           x.e = new TypeError2("cannot .spread() a non-array: " + util.classString(value));
         } else {
@@ -44215,7 +44215,7 @@ var require_promise = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
       } else if (x === errorObj2) {
         promise._rejectCallback(x.e, false);
       } else {
-        debug.checkForgottenReturns(x, promiseCreated, "", promise, this);
+        debug.checkForgottenReturns(x, promiseCreated, '', promise, this);
         promise._resolveCallback(x);
       }
     };
@@ -44470,7 +44470,7 @@ var require_PullStream = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
   function PullStream() {
     if (!(this instanceof PullStream)) return new PullStream();
     Stream.Duplex.call(this, { decodeStrings: false, objectMode: true });
-    this.buffer = Buffer2.from("");
+    this.buffer = Buffer2.from('');
     var self2 = this;
     self2.on("finish", function() {
       self2.finished = true;
@@ -44496,7 +44496,7 @@ var require_PullStream = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
     function pull() {
       var packet;
       if (self2.buffer && self2.buffer.length) {
-        if (typeof eof === "number") {
+        if (typeof eof === 'number') {
           packet = self2.buffer.slice(0, eof);
           self2.buffer = self2.buffer.slice(eof);
           eof -= packet.length;
@@ -44526,7 +44526,7 @@ var require_PullStream = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
       if (!done) {
         if (self2.finished) {
           self2.removeListener("chunk", pull);
-          self2.emit("error", new Error("FILE_ENDED"));
+          self2.emit('error', new Error("FILE_ENDED"));
           return;
         }
       } else {
@@ -44539,13 +44539,13 @@ var require_PullStream = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
     return p;
   };
   PullStream.prototype.pull = function(eof, includeEof) {
-    if (eof === 0) return Promise2.resolve("");
+    if (eof === 0) return Promise2.resolve('');
     if (!isNaN(eof) && this.buffer.length > eof) {
       var data = this.buffer.slice(0, eof);
       this.buffer = this.buffer.slice(eof);
       return Promise2.resolve(data);
     }
-    var buffer = Buffer2.from(""), self2 = this;
+    var buffer = Buffer2.from(''), self2 = this;
     var concatStream = Stream.Transform();
     concatStream._transform = function(d, e, cb) {
       buffer = Buffer2.concat([buffer, d]);
@@ -44560,13 +44560,13 @@ var require_PullStream = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
         reject(e);
       };
       if (self2.finished) return reject(new Error("FILE_ENDED"));
-      self2.once("error", pullStreamRejectHandler);
-      self2.stream(eof, includeEof).on("error", reject).pipe(concatStream).on("finish", function() {
+      self2.once('error', pullStreamRejectHandler);
+      self2.stream(eof, includeEof).on('error', reject).pipe(concatStream).on("finish", function() {
         resolve(buffer);
-      }).on("error", reject);
+      }).on('error', reject);
     }).finally(function() {
-      self2.removeListener("error", rejectHandler);
-      self2.removeListener("error", pullStreamRejectHandler);
+      self2.removeListener('error', rejectHandler);
+      self2.removeListener('error', pullStreamRejectHandler);
     });
   };
   PullStream.prototype._read = function() {
@@ -44599,12 +44599,12 @@ var require_BufferStream = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educati
       var chunks = [];
       var bufferStream = Stream.Transform().on("finish", function() {
         resolve(Buffer2.concat(chunks));
-      }).on("error", reject);
+      }).on('error', reject);
       bufferStream._transform = function(d, e, cb) {
         chunks.push(d);
         cb();
       };
-      entry.on("error", reject).pipe(bufferStream);
+      entry.on('error', reject).pipe(bufferStream);
     });
   };
 } });
@@ -44661,11 +44661,11 @@ var require_parse = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
     self2._opts = opts || { verbose: false };
     PullStream.call(self2, self2._opts);
     self2.on("finish", function() {
-      self2.emit("end");
+      self2.emit('end');
       self2.emit("close");
     });
     self2._readRecord().catch(function(e) {
-      if (!self2.__emittedError || self2.__emittedError !== e) self2.emit("error", e);
+      if (!self2.__emittedError || self2.__emittedError !== e) self2.emit('error', e);
     });
   }
   util.inherits(Parse, PullStream);
@@ -44689,7 +44689,7 @@ var require_parse = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
         return self2.pull(endDirectorySignature, includeEof).then(function() {
           return self2._readEndOfCentralDirectoryRecord();
         });
-      } else self2.emit("error", new Error("invalid signature: 0x" + signature.toString(16)));
+      } else self2.emit('error', new Error("invalid signature: 0x" + signature.toString(16)));
     });
   };
   Parse.prototype._readCrxHeader = function() {
@@ -44706,7 +44706,7 @@ var require_parse = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
   };
   Parse.prototype._readFile = function() {
     var self2 = this;
-    return self2.pull(26).then(function(data) {
+    return self2.pull(0x1a).then(function(data) {
       var vars = binary.parse(data).word16lu("versionsNeededToExtract").word16lu("flags").word16lu("compressionMethod").word16lu("lastModifiedTime").word16lu("lastModifiedDate").word32lu("crc32").word32lu("compressedSize").word32lu("uncompressedSize").word16lu("fileNameLength").word16lu("extraFieldLength").vars;
       vars.lastModifiedDateTime = parseDateTime(vars.lastModifiedDate, vars.lastModifiedTime);
       if (self2.crxHeader) vars.crxHeader = self2.crxHeader;
@@ -44720,7 +44720,7 @@ var require_parse = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
           draining.promise = function() {
             return new Promise2(function(resolve, reject) {
               draining.on("finish", resolve);
-              draining.on("error", reject);
+              draining.on('error', reject);
             });
           };
           return draining;
@@ -44767,8 +44767,8 @@ var require_parse = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
             eof.writeUInt32LE(134695760, 0);
           }
           return new Promise2(function(resolve, reject) {
-            self2.stream(eof).pipe(inflater).on("error", function(err) {
-              self2.emit("error", err);
+            self2.stream(eof).pipe(inflater).on('error', function(err) {
+              self2.emit('error', err);
             }).pipe(entry).on("finish", function() {
               return fileSizeKnown ? self2._readRecord().then(resolve).catch(reject) : self2._processDataDescriptor(entry).then(resolve).catch(reject);
             });
@@ -44814,7 +44814,7 @@ var require_parse = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
     var self2 = this;
     return new Promise2(function(resolve, reject) {
       self2.on("finish", resolve);
-      self2.on("error", reject);
+      self2.on('error', reject);
     });
   };
   module2.exports = Parse;
@@ -44848,15 +44848,15 @@ var require_duplexer2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
         self2._read();
       }
     });
-    readable.once("end", function() {
+    readable.once('end', function() {
       self2.push(null);
     });
     if (!options || typeof options.bubbleErrors === "undefined" || options.bubbleErrors) {
-      writable.on("error", function(err) {
-        self2.emit("error", err);
+      writable.on('error', function(err) {
+        self2.emit('error', err);
       });
-      readable.on("error", function(err) {
-        self2.emit("error", err);
+      readable.on('error', function(err) {
+        self2.emit('error', err);
       });
     }
   }
@@ -44899,20 +44899,20 @@ var require_parseOne = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
       } else {
         found = true;
         out.emit("entry", entry);
-        entry.on("error", function(e2) {
-          outStream.emit("error", e2);
+        entry.on('error', function(e2) {
+          outStream.emit('error', e2);
         });
-        entry.pipe(outStream).on("error", function(err) {
+        entry.pipe(outStream).on('error', function(err) {
           cb(err);
         }).on("finish", function(d) {
           cb(null, d);
         });
       }
     };
-    inStream.pipe(Parse(opts)).on("error", function(err) {
-      outStream.emit("error", err);
-    }).pipe(transform).on("error", Object).on("finish", function() {
-      if (!found) outStream.emit("error", new Error("PATTERN_NOT_FOUND"));
+    inStream.pipe(Parse(opts)).on('error', function(err) {
+      outStream.emit('error', err);
+    }).pipe(transform).on('error', Object).on("finish", function() {
+      if (!found) outStream.emit('error', new Error("PATTERN_NOT_FOUND"));
       else outStream.end();
     });
     var out = duplexer2(inStream, outStream);
@@ -44960,7 +44960,7 @@ var require_abstract = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
   Abstract.prototype.error = function(msg, code, th) {
     var er = decorate(msg, code, this);
     if (th) throw er;
-    else this.emit("error", er);
+    else this.emit('error', er);
   };
   function decorate(er, code, self2) {
     if (!(er instanceof Error)) er = new Error(er);
@@ -44976,7 +44976,7 @@ var require_abstract = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
     }
     er.fstream_class = er.fstream_class || self2.constructor.name;
     er.fstream_stack = er.fstream_stack || new Error().stack.split(/\n/).slice(3).map(function(s) {
-      return s.replace(/^ {4}at /, "");
+      return s.replace(/^ {4}at /, '');
     });
     return er;
   }
@@ -45032,7 +45032,7 @@ var require_link_reader = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educatio
     var self2 = this;
     if (self2._paused) return;
     if (!self2._ended) {
-      self2.emit("end");
+      self2.emit('end');
       self2.emit("close");
       self2._ended = true;
     }
@@ -45042,7 +45042,7 @@ var require_dir_reader = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
   module2.exports = DirReader;
   var fs2 = require_graceful_fs();
   var inherits2 = require_inherits();
-  var path2 = require("path");
+  var path2 = require('path');
   var Reader = require_reader();
   var assert = require("assert").ok;
   inherits2(DirReader, Reader);
@@ -45092,7 +45092,7 @@ var require_dir_reader = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
     if (self2._index >= self2.entries.length) {
       if (!self2._ended) {
         self2._ended = true;
-        self2.emit("end");
+        self2.emit('end');
         self2.emit("close");
       }
       return;
@@ -45156,13 +45156,13 @@ var require_dir_reader = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
           self2._read();
         }
       }
-      entry.on("error", function(er2) {
+      entry.on('error', function(er2) {
         if (entry._swallowErrors) {
           self2.warn(er2);
-          entry.emit("end");
+          entry.emit('end');
           entry.emit("close");
         } else {
-          self2.emit("error", er2);
+          self2.emit('error', er2);
         }
       });
       ["child", "childEnd", "warn"].forEach(function(ev) {
@@ -45237,21 +45237,21 @@ var require_file_reader = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educatio
       stream.bufferSize = self2.props.blksize;
     }
     stream.on("open", self2.emit.bind(self2, "open"));
-    stream.on("data", function(c) {
+    stream.on('data', function(c) {
       self2._bytesEmitted += c.length;
       if (!c.length) {
         return;
       } else if (self2._paused || self2._buffer.length) {
         self2._buffer.push(c);
         self2._read();
-      } else self2.emit("data", c);
+      } else self2.emit('data', c);
     });
-    stream.on("end", function() {
+    stream.on('end', function() {
       if (self2._paused || self2._buffer.length) {
         self2._buffer.push(EOF);
         self2._read();
       } else {
-        self2.emit("end");
+        self2.emit('end');
       }
       if (self2._bytesEmitted !== self2.props.size) {
         self2.error("Didn't get expected byte count\nexpect: " + self2.props.size + "\nactual: " + self2._bytesEmitted);
@@ -45265,8 +45265,8 @@ var require_file_reader = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educatio
         self2.emit("close");
       }
     });
-    stream.on("error", function(e) {
-      self2.emit("error", e);
+    stream.on('error', function(e) {
+      self2.emit('error', e);
     });
     self2._read();
   };
@@ -45283,11 +45283,11 @@ var require_file_reader = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educatio
       for (var i = 0, l2 = buf.length; i < l2; i++) {
         var c = buf[i];
         if (c === EOF) {
-          self2.emit("end");
+          self2.emit('end');
         } else if (c === CLOSE) {
           self2.emit("close");
         } else {
-          self2.emit("data", c);
+          self2.emit('data', c);
         }
         if (self2._paused) {
           self2._buffer = buf.slice(i);
@@ -45334,7 +45334,7 @@ var require_socket_reader = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educat
     var self2 = this;
     if (self2._paused) return;
     if (!self2._ended) {
-      self2.emit("end");
+      self2.emit('end');
       self2.emit("close");
       self2._ended = true;
     }
@@ -45381,7 +45381,7 @@ var require_proxy_reader = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educati
     }
     self2._proxyTarget = proxy;
     proxy._proxy = self2;
-    ["error", "data", "end", "close", "linkpath", "entry", "entryEnd", "child", "childEnd", "warn", "stat"].forEach(function(ev) {
+    ['error', 'data', 'end', "close", "linkpath", "entry", "entryEnd", "child", "childEnd", "warn", "stat"].forEach(function(ev) {
       proxy.on(ev, self2.emit.bind(self2, ev));
     });
     self2.emit("proxy", proxy);
@@ -45407,7 +45407,7 @@ var require_reader = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
   var fs2 = require_graceful_fs();
   var Stream = require("stream").Stream;
   var inherits2 = require_inherits();
-  var path2 = require("path");
+  var path2 = require('path');
   var getType = require_get_type();
   var hardLinks = Reader.hardLinks = {};
   var Abstract = require_abstract();
@@ -45416,7 +45416,7 @@ var require_reader = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
   function Reader(props, currentStat) {
     var self2 = this;
     if (!(self2 instanceof Reader)) return new Reader(props, currentStat);
-    if (typeof props === "string") {
+    if (typeof props === 'string') {
       props = { path: props };
     }
     var type;
@@ -45520,7 +45520,7 @@ var require_reader = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
         if (!self2.filter.call(who, who, props)) {
           if (!self2._disowned) {
             self2.abort();
-            self2.emit("end");
+            self2.emit('end');
             self2.emit("close");
           }
           return;
@@ -45530,7 +45530,7 @@ var require_reader = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
       var e = 0;
       (function go() {
         if (self2._aborted) {
-          self2.emit("end");
+          self2.emit('end');
           self2.emit("close");
           return;
         }
@@ -45580,8 +45580,8 @@ var require_rimraf = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
   module2.exports = rimraf;
   rimraf.sync = rimrafSync;
   var assert = require("assert");
-  var path2 = require("path");
-  var fs2 = require("fs");
+  var path2 = require('path');
+  var fs2 = require('fs');
   var glob = require_glob();
   var _0666 = parseInt("666", 8);
   var defaultGlobOpts = { nosort: true, silent: true };
@@ -45608,7 +45608,7 @@ var require_rimraf = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
       options = {};
     }
     assert(p, "rimraf: missing path");
-    assert.equal(typeof p, "string", "rimraf: path should be a string");
+    assert.equal(typeof p, 'string', "rimraf: path should be a string");
     assert.equal(typeof cb, "function", "rimraf: callback function required");
     assert(options, "rimraf: invalid options argument provided");
     assert.equal(typeof options, "object", "rimraf: options should be object");
@@ -45736,7 +45736,7 @@ var require_rimraf = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
     options = options || {};
     defaults(options);
     assert(p, "rimraf: missing path");
-    assert.equal(typeof p, "string", "rimraf: path should be a string");
+    assert.equal(typeof p, 'string', "rimraf: path should be a string");
     assert(options, "rimraf: missing options");
     assert.equal(typeof options, "object", "rimraf: options should be object");
     var results;
@@ -45803,8 +45803,8 @@ var require_rimraf = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
   }
 } });
 var require_mkdirp = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager/pnpm-vstore/edu-launcher-app-0.21.2-low-risk/mkdirp@0.5.6/node_modules/mkdirp/index.js"(exports2, module2) {
-  var path2 = require("path");
-  var fs2 = require("fs");
+  var path2 = require('path');
+  var fs2 = require('fs');
   var _0777 = parseInt("0777", 8);
   module2.exports = mkdirP.mkdirp = mkdirP.mkdirP = mkdirP;
   function mkdirP(p, opts, f, made) {
@@ -45886,11 +45886,11 @@ var require_collect = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
     if (stream._paused) return stream.on("resume", collect.bind(null, stream));
     stream._collected = true;
     stream.pause();
-    stream.on("data", save);
-    stream.on("end", save);
+    stream.on('data', save);
+    stream.on('end', save);
     var buf = [];
     function save(b) {
-      if (typeof b === "string") b = new Buffer(b);
+      if (typeof b === 'string') b = new Buffer(b);
       if (Buffer.isBuffer(b) && !b.length) return;
       buf.push(b);
     }
@@ -45910,19 +45910,19 @@ var require_collect = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
         (function unblockEntry() {
           var entry = entryBuffer[e++];
           if (!entry) return resume();
-          entry.on("end", unblockEntry);
+          entry.on('end', unblockEntry);
           if (dest) dest.add(entry);
           else stream.emit("entry", entry);
         })();
         function resume() {
           stream.removeListener("entry", saveEntry);
-          stream.removeListener("data", save);
-          stream.removeListener("end", save);
+          stream.removeListener('data', save);
+          stream.removeListener('end', save);
           stream.pipe = orig;
           if (dest) stream.pipe(dest);
           buf.forEach(function(b) {
-            if (b) stream.emit("data", b);
-            else stream.emit("end");
+            if (b) stream.emit('data', b);
+            else stream.emit('end');
           });
           stream.resume();
         }
@@ -45936,7 +45936,7 @@ var require_dir_writer = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
   var Writer = require_writer();
   var inherits2 = require_inherits();
   var mkdir = require_mkdirp();
-  var path2 = require("path");
+  var path2 = require('path');
   var collect = require_collect();
   inherits2(DirWriter, Writer);
   function DirWriter(props) {
@@ -46018,13 +46018,13 @@ var require_dir_writer = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
       entry.pipe(child);
       entry.resume();
     });
-    child.on("error", function(er) {
+    child.on('error', function(er) {
       if (child._swallowErrors) {
         self2.warn(er);
-        child.emit("end");
+        child.emit('end');
         child.emit("close");
       } else {
-        self2.emit("error", er);
+        self2.emit('error', er);
       }
     });
     child.on("close", onend);
@@ -46043,7 +46043,7 @@ var require_link_writer = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educatio
   var fs2 = require_graceful_fs();
   var Writer = require_writer();
   var inherits2 = require_inherits();
-  var path2 = require("path");
+  var path2 = require('path');
   var rimraf = require_rimraf();
   inherits2(LinkWriter, Writer);
   function LinkWriter(props) {
@@ -46054,7 +46054,7 @@ var require_link_writer = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educatio
     if (!(props.type === "Link" && props.Link || props.type === "SymbolicLink" && props.SymbolicLink)) {
       throw new Error("Non-link type " + props.type);
     }
-    if (props.linkpath === "") props.linkpath = ".";
+    if (props.linkpath === '') props.linkpath = ".";
     if (!props.linkpath) {
       self2.error("Need linkpath property to create " + props.type);
     }
@@ -46083,7 +46083,7 @@ var require_link_writer = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educatio
         if ((er.code === "ENOENT" || er.code === "EACCES" || er.code === "EPERM") && process.platform === "win32") {
           self2.ready = true;
           self2.emit("ready");
-          self2.emit("end");
+          self2.emit('end');
           self2.emit("close");
           self2.end = self2._finish = function() {
           };
@@ -46141,8 +46141,8 @@ var require_file_writer = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educatio
       self2.emit("ready");
       self2.emit("drain");
     });
-    self2._stream.on("error", function(er) {
-      self2.emit("error", er);
+    self2._stream.on('error', function(er) {
+      self2.emit('error', er);
     });
     self2._stream.on("drain", function() {
       self2.emit("drain");
@@ -46155,7 +46155,7 @@ var require_file_writer = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educatio
     var self2 = this;
     self2._bytesWritten += c.length;
     if (!self2.ready) {
-      if (!Buffer.isBuffer(c) && typeof c !== "string") {
+      if (!Buffer.isBuffer(c) && typeof c !== 'string') {
         throw new Error("invalid write data");
       }
       self2._buffer.push(c);
@@ -46179,7 +46179,7 @@ var require_file_writer = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educatio
   };
   FileWriter.prototype._finish = function() {
     var self2 = this;
-    if (typeof self2.size === "number" && self2._bytesWritten !== self2.size) {
+    if (typeof self2.size === 'number' && self2._bytesWritten !== self2.size) {
       self2.error("Did not get expected byte count.\nexpect: " + self2.size + "\nactual: " + self2._bytesWritten);
     }
     Writer.prototype._finish.call(self2);
@@ -46191,7 +46191,7 @@ var require_proxy_writer = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educati
   var getType = require_get_type();
   var inherits2 = require_inherits();
   var collect = require_collect();
-  var fs2 = require("fs");
+  var fs2 = require('fs');
   inherits2(ProxyWriter, Writer);
   function ProxyWriter(props) {
     var self2 = this;
@@ -46225,7 +46225,7 @@ var require_proxy_writer = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educati
       return self2.error("proxy already set");
     }
     self2._proxy = proxy;
-    ["ready", "error", "close", "pipe", "drain", "warn"].forEach(function(ev) {
+    ["ready", 'error', "close", "pipe", "drain", "warn"].forEach(function(ev) {
       proxy.on(ev, self2.emit.bind(self2, ev));
     });
     self2.emit("proxy", proxy);
@@ -46255,7 +46255,7 @@ var require_proxy_writer = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educati
   };
   ProxyWriter.prototype.end = function(c) {
     if (!this._proxy) {
-      this._buffer.push(["end", [c]]);
+      this._buffer.push(['end', [c]]);
       return false;
     }
     return this._proxy.end(c);
@@ -46267,7 +46267,7 @@ var require_writer = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
   var inherits2 = require_inherits();
   var rimraf = require_rimraf();
   var mkdir = require_mkdirp();
-  var path2 = require("path");
+  var path2 = require('path');
   var umask = process.platform === "win32" ? 0 : process.umask();
   var getType = require_get_type();
   var Abstract = require_abstract();
@@ -46280,7 +46280,7 @@ var require_writer = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
   var ProxyWriter = require_proxy_writer();
   function Writer(props, current) {
     var self2 = this;
-    if (typeof props === "string") {
+    if (typeof props === 'string') {
       props = { path: props };
     }
     var type = getType(props);
@@ -46323,7 +46323,7 @@ var require_writer = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
     self2.linkpath = props.linkpath || null;
     props.parent = props.root = null;
     self2.size = props.size;
-    if (typeof props.mode === "string") {
+    if (typeof props.mode === 'string') {
       props.mode = parseInt(props.mode, 8);
     }
     self2.readable = false;
@@ -46352,7 +46352,7 @@ var require_writer = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
     function statCb(er, current2) {
       if (self2.filter && !self2.filter.call(who, who, current2)) {
         self2._aborted = true;
-        self2.emit("end");
+        self2.emit('end');
         self2.emit("close");
         return;
       }
@@ -46382,7 +46382,7 @@ var require_writer = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
     var wantMode = want.mode;
     var chmod = want.follow || self2.type !== "SymbolicLink" ? "chmod" : "lchmod";
     if (!fs2[chmod]) return cb();
-    if (typeof wantMode !== "number") return cb();
+    if (typeof wantMode !== 'number') return cb();
     var curMode = current.mode & parseInt("0777", 8);
     wantMode = wantMode & parseInt("0777", 8);
     if (wantMode === curMode) return cb();
@@ -46391,12 +46391,12 @@ var require_writer = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
   function endChown(self2, want, current, path3, cb) {
     if (process.platform === "win32") return cb();
     if (!process.getuid || process.getuid() !== 0) return cb();
-    if (typeof want.uid !== "number" && typeof want.gid !== "number") return cb();
+    if (typeof want.uid !== 'number' && typeof want.gid !== 'number') return cb();
     if (current.uid === want.uid && current.gid === want.gid) return cb();
     var chown = self2.props.follow || self2.type !== "SymbolicLink" ? "chown" : "lchown";
     if (!fs2[chown]) return cb();
-    if (typeof want.uid !== "number") want.uid = current.uid;
-    if (typeof want.gid !== "number") want.gid = current.gid;
+    if (typeof want.uid !== 'number') want.uid = current.uid;
+    if (typeof want.gid !== 'number') want.gid = current.gid;
     fs2[chown](path3, want.uid, want.gid, cb);
   }
   function endUtimes(self2, want, current, path3, cb) {
@@ -46435,7 +46435,7 @@ var require_writer = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
           if (er.code === "ENOENT" && (self2.type === "Link" || self2.type === "SymbolicLink") && process.platform === "win32") {
             self2.ready = true;
             self2.emit("ready");
-            self2.emit("end");
+            self2.emit('end');
             self2.emit("close");
             self2.end = self2._finish = function() {
             };
@@ -46469,7 +46469,7 @@ var require_writer = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Man
             er2.fstream_finish_call = "setupMadeDir";
             return self2.error(er2);
           }
-          self2.emit("end");
+          self2.emit('end');
           self2.emit("close");
         }
       };
@@ -46546,7 +46546,7 @@ var require_extract2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
   module2.exports = Extract;
   var Parse = require_parse();
   var Writer = require_fstream().Writer;
-  var path2 = require("path");
+  var path2 = require('path');
   var stream = require("stream");
   var duplexer2 = require_duplexer2();
   var Promise2 = require_bluebird();
@@ -46561,7 +46561,7 @@ var require_extract2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
         return cb();
       }
       const writer = opts.getWriter ? opts.getWriter({ path: extractPath }) : Writer({ path: extractPath });
-      entry.pipe(writer).on("error", cb).on("close", cb);
+      entry.pipe(writer).on('error', cb).on("close", cb);
     };
     var extract = duplexer2(parser, outStream);
     parser.once("crx-header", function(crxHeader) {
@@ -46573,7 +46573,7 @@ var require_extract2 = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-M
     extract.promise = function() {
       return new Promise2(function(resolve, reject) {
         extract.on("close", resolve);
-        extract.on("error", reject);
+        extract.on('error', reject);
       });
     };
     return extract;
@@ -46586,7 +46586,7 @@ var require_BigInteger = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
     var supportsNativeBigInt = typeof BigInt === "function";
     function Integer(v, radix, alphabet, caseSensitive) {
       if (typeof v === "undefined") return Integer[0];
-      if (typeof radix !== "undefined") return +radix === 10 && !alphabet ? parseValue(v) : parseBase(v, radix, alphabet, caseSensitive);
+      if (typeof radix !== "undefined") return +radix === 0x0a && !alphabet ? parseValue(v) : parseBase(v, radix, alphabet, caseSensitive);
       return parseValue(v);
     }
     function BigInteger(value, sign) {
@@ -46744,7 +46744,7 @@ var require_BigInteger = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
         sign = !sign;
       }
       value = arrayToSmall(value);
-      if (typeof value === "number") {
+      if (typeof value === 'number') {
         if (sign) value = -value;
         return new SmallInteger(value);
       }
@@ -46759,7 +46759,7 @@ var require_BigInteger = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
         r[i2] = difference < 0 ? difference + base : difference;
       }
       r = arrayToSmall(r);
-      if (typeof r === "number") {
+      if (typeof r === 'number') {
         if (sign) r = -r;
         return new SmallInteger(r);
       }
@@ -47035,7 +47035,7 @@ var require_BigInteger = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
           quotient = arrayToSmall(value[0]);
           var remainder = value[1];
           if (self2.sign) remainder = -remainder;
-          if (typeof quotient === "number") {
+          if (typeof quotient === 'number') {
             if (self2.sign !== n.sign) quotient = -quotient;
             return [new SmallInteger(quotient), new SmallInteger(remainder)];
           }
@@ -47050,11 +47050,11 @@ var require_BigInteger = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
       else value = divMod2(a, b);
       quotient = value[0];
       var qSign = self2.sign !== n.sign, mod = value[1], mSign = self2.sign;
-      if (typeof quotient === "number") {
+      if (typeof quotient === 'number') {
         if (qSign) quotient = -quotient;
         quotient = new SmallInteger(quotient);
       } else quotient = new BigInteger(quotient, qSign);
-      if (typeof mod === "number") {
+      if (typeof mod === 'number') {
         if (mSign) mod = -mod;
         mod = new SmallInteger(mod);
       } else mod = new BigInteger(mod, mSign);
@@ -47331,7 +47331,7 @@ var require_BigInteger = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
       if (isPrime !== undefined2) return isPrime;
       var n = this.abs();
       var bits = n.bitLength();
-      if (bits <= 64) return millerRabinTest(n, [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37]);
+      if (bits <= 64) return millerRabinTest(n, [2, 3, 5, 7, 11, 0x0d, 17, 19, 23, 29, 31, 37]);
       var logN = Math.log(2) * bits.toJSNumber();
       var t = Math.ceil(strict === true ? 2 * Math.pow(logN, 2) : logN);
       for (var a = [], i2 = 0; i2 < t; i2++) {
@@ -47493,7 +47493,7 @@ var require_BigInteger = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
     NativeBigInt.prototype.xor = SmallInteger.prototype.xor = BigInteger.prototype.xor;
     var LOBMASK_I = 1 << 30, LOBMASK_BI = (BASE & -BASE) * (BASE & -BASE) | LOBMASK_I;
     function roughLOB(n) {
-      var v = n.value, x = typeof v === "number" ? v | LOBMASK_I : typeof v === "bigint" ? v | BigInt(LOBMASK_I) : v[0] + v[1] * BASE | LOBMASK_BI;
+      var v = n.value, x = typeof v === 'number' ? v | LOBMASK_I : typeof v === "bigint" ? v | BigInt(LOBMASK_I) : v[0] + v[1] * BASE | LOBMASK_BI;
       return x & -x;
     }
     function integerLogarithm(value, base) {
@@ -47597,7 +47597,7 @@ var require_BigInteger = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
         if (c === "-") continue;
         if (c in alphabetValues) {
           if (alphabetValues[c] >= absBase) {
-            if (c === "1" && absBase === 1) continue;
+            if (c === '1' && absBase === 1) continue;
             throw new Error(c + " is not a valid digit in base " + base + ".");
           }
         }
@@ -47672,9 +47672,9 @@ var require_BigInteger = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
     }
     function toBaseString(n, base, alphabet) {
       var arr = toBase(n, base);
-      return (arr.isNegative ? "-" : "") + arr.value.map(function(x) {
+      return (arr.isNegative ? "-" : '') + arr.value.map(function(x) {
         return stringify2(x, alphabet);
-      }).join("");
+      }).join('');
     }
     BigInteger.prototype.toArray = function(radix) {
       return toBase(this, radix);
@@ -47686,19 +47686,19 @@ var require_BigInteger = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
       return toBase(this, radix);
     };
     BigInteger.prototype.toString = function(radix, alphabet) {
-      if (radix === undefined2) radix = 10;
-      if (radix !== 10 || alphabet) return toBaseString(this, radix, alphabet);
+      if (radix === undefined2) radix = 0x0a;
+      if (radix !== 0x0a || alphabet) return toBaseString(this, radix, alphabet);
       var v = this.value, l2 = v.length, str = String(v[--l2]), zeros = "0000000", digit;
       while (--l2 >= 0) {
         digit = String(v[l2]);
         str += zeros.slice(digit.length) + digit;
       }
-      var sign = this.sign ? "-" : "";
+      var sign = this.sign ? "-" : '';
       return sign + str;
     };
     SmallInteger.prototype.toString = function(radix, alphabet) {
-      if (radix === undefined2) radix = 10;
-      if (radix != 10 || alphabet) return toBaseString(this, radix, alphabet);
+      if (radix === undefined2) radix = 0x0a;
+      if (radix != 0x0a || alphabet) return toBaseString(this, radix, alphabet);
       return String(this.value);
     };
     NativeBigInt.prototype.toString = SmallInteger.prototype.toString;
@@ -47706,7 +47706,7 @@ var require_BigInteger = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
       return this.toString();
     };
     BigInteger.prototype.valueOf = function() {
-      return parseInt(this.toString(), 10);
+      return parseInt(this.toString(), 0x0a);
     };
     BigInteger.prototype.toJSNumber = BigInteger.prototype.valueOf;
     SmallInteger.prototype.valueOf = function() {
@@ -47714,7 +47714,7 @@ var require_BigInteger = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
     };
     SmallInteger.prototype.toJSNumber = SmallInteger.prototype.valueOf;
     NativeBigInt.prototype.valueOf = NativeBigInt.prototype.toJSNumber = function() {
-      return parseInt(this.toString(), 10);
+      return parseInt(this.toString(), 0x0a);
     };
     function parseStringValue(v) {
       if (isPrecise(+v)) {
@@ -47767,10 +47767,10 @@ var require_BigInteger = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
       return parseStringValue(v.toString());
     }
     function parseValue(v) {
-      if (typeof v === "number") {
+      if (typeof v === 'number') {
         return parseNumberValue(v);
       }
-      if (typeof v === "string") {
+      if (typeof v === 'string') {
         return parseStringValue(v);
       }
       if (typeof v === "bigint") {
@@ -47794,7 +47794,7 @@ var require_BigInteger = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education
     };
     Integer.randBetween = randBetween;
     Integer.fromArray = function(digits, base, isNegative) {
-      return parseBaseFromArray(digits.map(parseValue), parseValue(base || 10), isNegative);
+      return parseBaseFromArray(digits.map(parseValue), parseValue(base || 0x0a), isNegative);
     };
     return Integer;
   })();
@@ -47824,7 +47824,7 @@ var require_Decrypt = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
   function crc(ch, crc2) {
     if (!table) generateTable();
     if (ch.charCodeAt) ch = ch.charCodeAt(0);
-    return bigInt(crc2).shiftRight(8).and(16777215).xor(table[bigInt(crc2).xor(ch).and(255)]).value;
+    return bigInt(crc2).shiftRight(8).and(16777215).xor(table[bigInt(crc2).xor(ch).and(0xff)]).value;
   }
   function Decrypt() {
     if (!(this instanceof Decrypt)) return new Decrypt();
@@ -47834,13 +47834,13 @@ var require_Decrypt = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Ma
   }
   Decrypt.prototype.update = function(h) {
     this.key0 = crc(h, this.key0);
-    this.key1 = bigInt(this.key0).and(255).and(4294967295).add(this.key1);
+    this.key1 = bigInt(this.key0).and(0xff).and(4294967295).add(this.key1);
     this.key1 = bigInt(this.key1).multiply(134775813).add(1).and(4294967295).value;
-    this.key2 = crc(bigInt(this.key1).shiftRight(24).and(255), this.key2);
+    this.key2 = crc(bigInt(this.key1).shiftRight(24).and(0xff), this.key2);
   };
   Decrypt.prototype.decryptByte = function(c) {
     var k = bigInt(this.key2).or(2);
-    c = c ^ bigInt(k).multiply(bigInt(k ^ 1)).shiftRight(8).and(255);
+    c = c ^ bigInt(k).multiply(bigInt(k ^ 1)).shiftRight(8).and(0xff);
     this.update(c);
     return c;
   };
@@ -47871,8 +47871,8 @@ var require_unzip = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
   module2.exports = function unzip(source, offset, _password, directoryVars) {
     var file = PullStream(), entry = Stream.PassThrough();
     var req = source.stream(offset);
-    req.pipe(file).on("error", function(e) {
-      entry.emit("error", e);
+    req.pipe(file).on('error', function(e) {
+      entry.emit('error', e);
     });
     entry.vars = file.pull(30).then(function(data) {
       var vars = binary.parse(data).word32lu("signature").word16lu("versionsNeededToExtract").word16lu("flags").word16lu("compressionMethod").word16lu("lastModifiedTime").word16lu("lastModifiedDate").word32lu("crc32").word32lu("compressedSize").word32lu("uncompressedSize").word16lu("fileNameLength").word16lu("extraFieldLength").vars;
@@ -47887,13 +47887,13 @@ var require_unzip = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
         if (vars.flags & 1) checkEncryption = file.pull(12).then(function(header) {
           if (!_password) throw new Error("MISSING_PASSWORD");
           var decrypt = Decrypt();
-          String(_password).split("").forEach(function(d) {
+          String(_password).split('').forEach(function(d) {
             decrypt.update(d);
           });
           for (var i = 0; i < header.length; i++) header[i] = decrypt.decryptByte(header[i]);
           vars.decrypt = decrypt;
           vars.compressedSize -= 12;
-          var check = vars.flags & 8 ? vars.lastModifiedTime >> 8 & 255 : vars.crc32 >> 24 & 255;
+          var check = vars.flags & 8 ? vars.lastModifiedTime >> 8 & 0xff : vars.crc32 >> 24 & 0xff;
           if (header[11] !== check) throw new Error("BAD_PASSWORD");
           return vars;
         });
@@ -47915,8 +47915,8 @@ var require_unzip = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
       }
       var stream = file.stream(eof);
       if (vars.decrypt) stream = stream.pipe(vars.decrypt.stream());
-      stream.pipe(inflater).on("error", function(err) {
-        entry.emit("error", err);
+      stream.pipe(inflater).on('error', function(err) {
+        entry.emit('error', err);
       }).pipe(entry).on("finish", function() {
         if (req.destroy) req.destroy();
         else if (req.abort) req.abort();
@@ -47925,7 +47925,7 @@ var require_unzip = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Mana
         else console.log("warning - unable to close stream");
       });
     }).catch(function(e) {
-      entry.emit("error", e);
+      entry.emit('error', e);
     });
     return entry;
   };
@@ -47938,7 +47938,7 @@ var require_directory = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
   var BufferStream = require_BufferStream();
   var parseExtraField = require_parseExtraField();
   var Buffer2 = require_Buffer();
-  var path2 = require("path");
+  var path2 = require('path');
   var Writer = require_fstream().Writer;
   var parseDateTime = require_parseDateTime();
   var signature = Buffer2.alloc(4);
@@ -47979,12 +47979,12 @@ var require_directory = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
     return vars;
   }
   module2.exports = function centralDirectory(source, options) {
-    var endDir = PullStream(), records = PullStream(), tailSize = options && options.tailSize || 80, sourceSize, crxHeader, startOffset, vars;
+    var endDir = PullStream(), records = PullStream(), tailSize = options && options.tailSize || 0x50, sourceSize, crxHeader, startOffset, vars;
     if (options && options.crx) crxHeader = getCrxHeader(source);
     return source.size().then(function(size) {
       sourceSize = size;
-      source.stream(Math.max(0, size - tailSize)).on("error", function(error) {
-        endDir.emit("error", error);
+      source.stream(Math.max(0, size - tailSize)).on('error', function(error) {
+        endDir.emit('error', error);
       }).pipe(endDir);
       return endDir.pull(signature);
     }).then(function() {
@@ -48024,7 +48024,7 @@ var require_directory = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-
             }
             var writer = opts.getWriter ? opts.getWriter({ path: extractPath }) : Writer({ path: extractPath });
             return new Promise2(function(resolve, reject) {
-              entry.stream(opts.password).on("error", reject).pipe(writer).on("close", resolve).on("error", reject);
+              entry.stream(opts.password).on('error', reject).pipe(writer).on("close", resolve).on('error', reject);
             });
           }, { concurrency: opts.concurrency > 1 ? opts.concurrency : 1 });
         });
@@ -48087,22 +48087,22 @@ var require_Open = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
     } };
     return directory(source, options);
   }, url: function(request, params, options) {
-    if (typeof params === "string") params = { url: params };
+    if (typeof params === 'string') params = { url: params };
     if (!params.url) throw "URL missing";
     params.headers = params.headers || {};
     var source = { stream: function(offset, length) {
       var options2 = Object.create(params);
       options2.headers = Object.create(params.headers);
-      options2.headers.range = "bytes=" + offset + "-" + (length ? length : "");
+      options2.headers.range = "bytes=" + offset + "-" + (length ? length : '');
       return request(options2);
     }, size: function() {
       return new Promise2(function(resolve, reject) {
         var req = request(params);
         req.on("response", function(d) {
           req.abort();
-          if (!d.headers["content-length"]) reject(new Error("Missing content length header"));
-          else resolve(d.headers["content-length"]);
-        }).on("error", reject);
+          if (!d.headers['content-length']) reject(new Error("Missing content length header"));
+          else resolve(d.headers['content-length']);
+        }).on('error', reject);
       });
     } };
     return directory(source, options);
@@ -48117,7 +48117,7 @@ var require_Open = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manag
     }, stream: function(offset, length) {
       var d = {};
       for (var key in params) d[key] = params[key];
-      d.Range = "bytes=" + offset + "-" + (length ? length : "");
+      d.Range = "bytes=" + offset + "-" + (length ? length : '');
       return client.getObject(d).createReadStream();
     } };
     return directory(source, options);
@@ -48143,10 +48143,10 @@ var require_tmp = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manage
   *
   * MIT Licensed
   */
-  var fs2 = require("fs");
+  var fs2 = require('fs');
   var os = require("os");
-  var path2 = require("path");
-  var crypto5 = require("crypto");
+  var path2 = require('path');
+  var crypto5 = require('crypto');
   var _c = { fs: fs2.constants, os: os.constants };
   var RANDOM_CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
   var TEMPLATE_PATTERN = /XXXXXX/;
@@ -48325,7 +48325,7 @@ var require_tmp = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manage
     for (let i = 0; i < howMany; i++) {
       value.push(RANDOM_CHARS[rnd[i] % RANDOM_CHARS.length]);
     }
-    return value.join("");
+    return value.join('');
   }
   function _isUndefined(obj2) {
     return typeof obj2 === "undefined";
@@ -48374,11 +48374,11 @@ var require_tmp = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manage
     if (!_isUndefined(opts.template)) {
       return path2.join(tmpDir, opts.dir, opts.template).replace(TEMPLATE_PATTERN, _randomChars(6));
     }
-    const name = [opts.prefix ? opts.prefix : "tmp", "-", process.pid, "-", _randomChars(12), opts.postfix ? "-" + opts.postfix : ""].join("");
+    const name = [opts.prefix ? opts.prefix : "tmp", "-", process.pid, "-", _randomChars(12), opts.postfix ? "-" + opts.postfix : ''].join('');
     return path2.join(tmpDir, opts.dir, name);
   }
   function _assertPath(option, value) {
-    if (typeof value !== "string") {
+    if (typeof value !== 'string') {
       throw new Error(`${option} option must be a string, got "${typeof value}".`);
     }
     if (value.includes("..")) {
@@ -48396,7 +48396,7 @@ var require_tmp = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manage
       }
     }
     if (!_isUndefined(options.template)) {
-      if (typeof options.template !== "string") {
+      if (typeof options.template !== 'string') {
         throw new Error(`template option must be a string, got "${typeof options.template}".`);
       }
       if (!options.template.match(TEMPLATE_PATTERN)) {
@@ -48411,8 +48411,8 @@ var require_tmp = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manage
     options.detachDescriptor = !!options.detachDescriptor;
     options.discardDescriptor = !!options.discardDescriptor;
     options.unsafeCleanup = !!options.unsafeCleanup;
-    options.prefix = _isUndefined(options.prefix) ? "" : _assertPath("prefix", options.prefix);
-    options.postfix = _isUndefined(options.postfix) ? "" : _assertPath("postfix", options.postfix);
+    options.prefix = _isUndefined(options.prefix) ? '' : _assertPath("prefix", options.prefix);
+    options.postfix = _isUndefined(options.postfix) ? '' : _assertPath("postfix", options.postfix);
     options.template = _isUndefined(options.template) ? void 0 : _assertPath("template", options.template);
   }
   function _getRelativePath(option, name, tmpDir, cb) {
@@ -48446,7 +48446,7 @@ var require_tmp = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manage
       }
       _getRelativePath("dir", options.dir, tmpDir, function(err2, dir2) {
         if (err2) return cb(err2);
-        options.dir = _isUndefined(dir2) ? "" : dir2;
+        options.dir = _isUndefined(dir2) ? '' : dir2;
         _getRelativePath("template", options.template, tmpDir, function(err3, template) {
           if (err3) return cb(err3);
           options.template = template;
@@ -48459,7 +48459,7 @@ var require_tmp = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manage
     const tmpDir = options.tmpdir = _getTmpDirSync(options);
     _assertOptionsBase(options, tmpDir);
     const dir2 = _getRelativePathSync("dir", options.dir, tmpDir);
-    options.dir = _isUndefined(dir2) ? "" : dir2;
+    options.dir = _isUndefined(dir2) ? '' : dir2;
     options.template = _getRelativePathSync("template", options.template, tmpDir);
     return options;
   }
@@ -48496,23 +48496,23 @@ var require_tmp = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manage
 var require_iterate_stream = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager/pnpm-vstore/edu-launcher-app-0.21.2-low-risk/exceljs@4.4.0/node_modules/exceljs/lib/utils/iterate-stream.js"(exports2, module2) {
   module2.exports = async function* iterateStream(stream) {
     const contents = [];
-    stream.on("data", (data) => contents.push(data));
+    stream.on('data', (data) => contents.push(data));
     let resolveStreamEndedPromise;
     const streamEndedPromise = new Promise((resolve) => resolveStreamEndedPromise = resolve);
     let ended = false;
-    stream.on("end", () => {
+    stream.on('end', () => {
       ended = true;
       resolveStreamEndedPromise();
     });
     let error = false;
-    stream.on("error", (err) => {
+    stream.on('error', (err) => {
       error = err;
       resolveStreamEndedPromise();
     });
     while (!ended || contents.length > 0) {
       if (contents.length === 0) {
         stream.resume();
-        await Promise.race([once(stream, "data"), streamEndedPromise]);
+        await Promise.race([once(stream, 'data'), streamEndedPromise]);
       } else {
         stream.pause();
         const data = contents.shift();
@@ -48567,7 +48567,7 @@ var require_worksheet_reader = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
       return this._columns;
     }
     getColumn(c) {
-      if (typeof c === "string") {
+      if (typeof c === 'string') {
         const col = this._keys[c];
         if (col) {
           return col;
@@ -48606,7 +48606,7 @@ var require_worksheet_reader = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
         }
         this.emit("finished");
       } catch (error) {
-        this.emit("error", error);
+        this.emit('error', error);
       }
     }
     async *[Symbol.asyncIterator]() {
@@ -48669,18 +48669,18 @@ var require_worksheet_reader = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
                   break;
                 case "col":
                   if (inCols) {
-                    cols.push({ min: parseInt(node.attributes.min, 10), max: parseInt(node.attributes.max, 10), width: parseFloat(node.attributes.width), styleId: parseInt(node.attributes.style || "0", 10) });
+                    cols.push({ min: parseInt(node.attributes.min, 0x0a), max: parseInt(node.attributes.max, 0x0a), width: parseFloat(node.attributes.width), styleId: parseInt(node.attributes.style || "0", 0x0a) });
                   }
                   break;
                 case "row":
                   if (inRows) {
-                    const r = parseInt(node.attributes.r, 10);
+                    const r = parseInt(node.attributes.r, 0x0a);
                     row = new Row(this, r);
                     if (node.attributes.ht) {
                       row.height = parseFloat(node.attributes.ht);
                     }
                     if (node.attributes.s) {
-                      const styleId = parseInt(node.attributes.s, 10);
+                      const styleId = parseInt(node.attributes.s, 0x0a);
                       const style = styles.getStyleModel(styleId);
                       if (style) {
                         row.style = style;
@@ -48690,23 +48690,23 @@ var require_worksheet_reader = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
                   break;
                 case "c":
                   if (row) {
-                    c = { ref: node.attributes.r, s: parseInt(node.attributes.s, 10), t: node.attributes.t };
+                    c = { ref: node.attributes.r, s: parseInt(node.attributes.s, 0x0a), t: node.attributes.t };
                   }
                   break;
                 case "f":
                   if (c) {
-                    current = c.f = { text: "" };
+                    current = c.f = { text: '' };
                   }
                   break;
                 case "v":
                   if (c) {
-                    current = c.v = { text: "" };
+                    current = c.v = { text: '' };
                   }
                   break;
                 case "is":
                 case "t":
                   if (c) {
-                    current = c.v = { text: "" };
+                    current = c.v = { text: '' };
                   }
                   break;
                 case "mergeCell":
@@ -48779,7 +48779,7 @@ var require_worksheet_reader = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
                     } else if (c.v) {
                       switch (c.t) {
                         case "s": {
-                          const index = parseInt(c.v.text, 10);
+                          const index = parseInt(c.v.text, 0x0a);
                           if (sharedStrings) {
                             cell.value = sharedStrings[index];
                           } else {
@@ -48795,7 +48795,7 @@ var require_worksheet_reader = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
                           cell.value = { error: c.v.text };
                           break;
                         case "b":
-                          cell.value = parseInt(c.v.text, 10) !== 0;
+                          cell.value = parseInt(c.v.text, 0x0a) !== 0;
                           break;
                         default:
                           if (utils.isDateFmt(cell.numFmt)) {
@@ -48904,14 +48904,14 @@ var require_hyperlink_reader = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Edu
         }
         this.emit("finished");
       } catch (error) {
-        this.emit("error", error);
+        this.emit('error', error);
       }
     }
   };
   module2.exports = HyperlinkReader;
 } });
 var require_workbook_reader = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager/pnpm-vstore/edu-launcher-app-0.21.2-low-risk/exceljs@4.4.0/node_modules/exceljs/lib/stream/xlsx/workbook-reader.js"(exports2, module2) {
-  var fs2 = require("fs");
+  var fs2 = require('fs');
   var { EventEmitter } = require("events");
   var { PassThrough, Readable } = require_readable2();
   var nodeStream = require("stream");
@@ -48937,7 +48937,7 @@ var require_workbook_reader = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
       if (input instanceof nodeStream.Readable || input instanceof Readable) {
         return input;
       }
-      if (typeof input === "string") {
+      if (typeof input === 'string') {
         return fs2.createReadStream(input);
       }
       throw new Error(`Could not recognise input: ${input}`);
@@ -48958,10 +48958,10 @@ var require_workbook_reader = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
               break;
           }
         }
-        this.emit("end");
+        this.emit('end');
         this.emit("finished");
       } catch (error) {
-        this.emit("error", error);
+        this.emit('error', error);
       }
     }
     async *[Symbol.asyncIterator]() {
@@ -49009,7 +49009,7 @@ var require_workbook_reader = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
                     }
                     waitingWorkSheets.push({ sheetNo, path: path2, tempFileCleanupCallback });
                     const tempStream = fs2.createWriteStream(path2);
-                    tempStream.on("error", reject);
+                    tempStream.on('error', reject);
                     entry.pipe(tempStream);
                     return tempStream.on("finish", () => {
                       return resolve();
@@ -49077,7 +49077,7 @@ var require_workbook_reader = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
                 break;
               case "charset":
                 font = font || {};
-                font.charset = parseInt(node.attributes.charset, 10);
+                font.charset = parseInt(node.attributes.charset, 0x0a);
                 break;
               case "color":
                 font = font || {};
@@ -49094,7 +49094,7 @@ var require_workbook_reader = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
                 break;
               case "family":
                 font = font || {};
-                font.family = parseInt(node.attributes.val, 10);
+                font.family = parseInt(node.attributes.val, 0x0a);
                 break;
               case "i":
                 font = font || {};
@@ -49115,7 +49115,7 @@ var require_workbook_reader = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educ
                 break;
               case "sz":
                 font = font || {};
-                font.size = parseInt(node.attributes.val, 10);
+                font.size = parseInt(node.attributes.val, 0x0a);
                 break;
               case "strike":
                 break;
@@ -49194,22 +49194,22 @@ var require_exceljs_nodejs = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Educa
   module2.exports = ExcelJS2;
 } });
 var require_excel = __commonJS({ "C:/Users/bxw00/AppData/Local/AI-Education-Manager/pnpm-vstore/edu-launcher-app-0.21.2-low-risk/exceljs@4.4.0/node_modules/exceljs/excel.js"(exports2, module2) {
-  if (parseInt(process.versions.node.split(".")[0], 10) < 10) {
+  if (parseInt(process.versions.node.split(".")[0], 0x0a) < 0x0a) {
     throw new Error("For node versions older than 10, please use the ES5 Import: https://github.com/exceljs/exceljs#es5-imports");
   }
   module2.exports = require_exceljs_nodejs();
 } });
 var require_course_catalog = __commonJS({ "electron/course-catalog.cjs"(exports2, module2) {
   "use strict";
-  var crypto5 = require("crypto");
+  var crypto5 = require('crypto');
   var COURSE_CATALOG_SCHEMA_VERSION = 1;
   var COURSE_POLICY_SCHEMA_VERSION = 1;
   var COURSE_CAPTURE_SCHEMA = "edu-manager.course-capture.v1";
-  var COURSE_ALLOWED_TYPES = /* @__PURE__ */ new Set(["platform_standard", "tenant_custom"]);
-  var COURSE_ALLOWED_STATUS = /* @__PURE__ */ new Set(["active", "withdrawn"]);
+  var COURSE_ALLOWED_TYPES = /* @__PURE__ */ new Set(["platform_standard", 'tenant_custom']);
+  var COURSE_ALLOWED_STATUS = /* @__PURE__ */ new Set(['active', "withdrawn"]);
   var HTTP_ONLY_COURSE_HOSTS2 = /* @__PURE__ */ new Set(["jinbangxueba.com", "www.jinbangxueba.com"]);
   function text(value, max = 4e3) {
-    return String(value == null ? "" : value).trim().slice(0, max);
+    return String(value == null ? '' : value).trim().slice(0, max);
   }
   function canonicalize(value) {
     if (Array.isArray(value)) return `[${value.map(canonicalize).join(",")}]`;
@@ -49223,7 +49223,7 @@ var require_course_catalog = __commonJS({ "electron/course-catalog.cjs"(exports2
     return payload;
   }
   function catalogChecksum(input = {}) {
-    return crypto5.createHash("sha256").update(canonicalize(unsignedCatalogPayload(input))).digest("hex");
+    return crypto5.createHash('sha256').update(canonicalize(unsignedCatalogPayload(input))).digest('hex');
   }
   function catalogSignaturePayload(input = {}) {
     const payload = canonicalize(unsignedCatalogPayload(input));
@@ -49231,7 +49231,7 @@ var require_course_catalog = __commonJS({ "electron/course-catalog.cjs"(exports2
 ${payload}`;
   }
   function compareVersions(left, right) {
-    const normalize = (value) => text(value, 80).split(/[.+-]/).map((part) => Number.parseInt(part, 10) || 0);
+    const normalize = (value) => text(value, 0x50).split(/[.+-]/).map((part) => Number.parseInt(part, 0x0a) || 0);
     const a = normalize(left);
     const b = normalize(right);
     for (let index = 0; index < Math.max(a.length, b.length); index += 1) {
@@ -49241,7 +49241,7 @@ ${payload}`;
     return 0;
   }
   function normalizeAllowedHost(value) {
-    const host = text(value, 253).toLowerCase().replace(/\.$/, "");
+    const host = text(value, 253).toLowerCase().replace(/\.$/, '');
     if (!host || host.includes("/") || host.includes(":") || !/^[a-z0-9.-]+$/.test(host)) {
       throw new Error(`无效课程域名：${value}`);
     }
@@ -49254,11 +49254,11 @@ ${payload}`;
     } catch {
       throw new Error("课程链接不是有效 URL。");
     }
-    if (!["http:", "https:"].includes(parsed.protocol)) throw new Error("课程链接必须使用 HTTP 或 HTTPS。");
+    if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error("课程链接必须使用 HTTP 或 HTTPS。");
     if (parsed.username || parsed.password) throw new Error("课程链接不能包含用户名或密码。");
-    parsed.hash = "";
+    parsed.hash = '';
     parsed.hostname = parsed.hostname.toLowerCase();
-    if (HTTP_ONLY_COURSE_HOSTS2.has(parsed.hostname)) parsed.protocol = "http:";
+    if (HTTP_ONLY_COURSE_HOSTS2.has(parsed.hostname)) parsed.protocol = 'http:';
     const normalizedHosts = allowedHosts.map(normalizeAllowedHost);
     if (!normalizedHosts.includes(parsed.hostname)) throw new Error(`课程链接域名 ${parsed.hostname} 不在允许列表。`);
     return parsed.toString();
@@ -49276,13 +49276,13 @@ ${payload}`;
     const type = text(input.type, 40);
     if (!COURSE_ALLOWED_TYPES.has(type)) throw new Error(`不支持的课程类型：${type}`);
     const declaredHosts = [...new Set((Array.isArray(input.allowedHosts) ? input.allowedHosts : []).map(normalizeAllowedHost))];
-    const allowedHosts = type === "tenant_custom" ? [...new Set(declaredHosts.flatMap(relatedCourseHosts2))] : declaredHosts;
+    const allowedHosts = type === 'tenant_custom' ? [...new Set(declaredHosts.flatMap(relatedCourseHosts2))] : declaredHosts;
     if (!allowedHosts.length) throw new Error("课程必须声明至少一个允许域名。");
     if (type === "platform_standard" && !courseId.startsWith("platform:")) throw new Error("平台课程 courseId 必须以 platform: 开头。");
-    if (type === "tenant_custom" && !courseId.startsWith("tenant:")) throw new Error("机构课程 courseId 必须以 tenant: 开头。");
-    const status = text(input.status || "active", 40);
+    if (type === 'tenant_custom' && !courseId.startsWith('tenant:')) throw new Error("机构课程 courseId 必须以 tenant: 开头。");
+    const status = text(input.status || 'active', 40);
     if (!COURSE_ALLOWED_STATUS.has(status)) throw new Error(`不支持的课程状态：${status}`);
-    const item = { courseId, type, name: text(input.name, 120), provider: text(input.provider, 120), url: normalizeCourseUrl(input.url, allowedHosts), allowedHosts, coverAsset: text(input.coverAsset, 240), summary: text(input.summary, 1200), subjects: [...new Set((Array.isArray(input.subjects) ? input.subjects : []).map((item2) => text(item2, 80)).filter(Boolean))], gradeRange: [...new Set((Array.isArray(input.gradeRange) ? input.gradeRange : []).map((item2) => text(item2, 40)).filter(Boolean))], languages: [...new Set((Array.isArray(input.languages) ? input.languages : []).map((item2) => text(item2, 20)).filter(Boolean))], accountRequirement: text(input.accountRequirement, 240), effectiveAt: text(input.effectiveAt, 80), expiresAt: input.expiresAt ? text(input.expiresAt, 80) : null, legalNotice: text(input.legalNotice, 1600), status };
+    const item = { courseId, type, name: text(input.name, 120), provider: text(input.provider, 120), url: normalizeCourseUrl(input.url, allowedHosts), allowedHosts, coverAsset: text(input.coverAsset, 240), summary: text(input.summary, 1200), subjects: [...new Set((Array.isArray(input.subjects) ? input.subjects : []).map((item2) => text(item2, 0x50)).filter(Boolean))], gradeRange: [...new Set((Array.isArray(input.gradeRange) ? input.gradeRange : []).map((item2) => text(item2, 40)).filter(Boolean))], languages: [...new Set((Array.isArray(input.languages) ? input.languages : []).map((item2) => text(item2, 20)).filter(Boolean))], accountRequirement: text(input.accountRequirement, 240), effectiveAt: text(input.effectiveAt, 0x50), expiresAt: input.expiresAt ? text(input.expiresAt, 0x50) : null, legalNotice: text(input.legalNotice, 1600), status };
     if (!item.name || !item.provider || !item.summary || !item.coverAsset || !item.legalNotice) {
       throw new Error(`课程 ${courseId} 缺少名称、提供方、简介、封面或法律声明。`);
     }
@@ -49293,7 +49293,7 @@ ${payload}`;
   function validateCatalogPackage(input = {}, options = {}) {
     try {
       if (Number(input.schemaVersion) !== COURSE_CATALOG_SCHEMA_VERSION) throw new Error("课程目录 Schema 版本不受支持。");
-      if (!text(input.catalogVersion, 80)) throw new Error("课程目录缺少 catalogVersion。");
+      if (!text(input.catalogVersion, 0x50)) throw new Error("课程目录缺少 catalogVersion。");
       if (!input.issuedAt || Number.isNaN(Date.parse(input.issuedAt))) throw new Error("课程目录 issuedAt 无效。");
       if (compareVersions(options.hostVersion || "0.0.0", input.minHostVersion || "0.0.0") < 0) {
         throw new Error(`当前主机版本低于目录要求的 ${input.minHostVersion}。`);
@@ -49303,7 +49303,7 @@ ${payload}`;
         throw new Error("课程目录校验值不匹配。");
       }
       if (options.requireSignature === true) {
-        const publicKey = text(options.publicKey || "", 2e4);
+        const publicKey = text(options.publicKey || '', 2e4);
         if (!publicKey) throw new Error("缺少课程目录签名公钥。");
         const signature = Buffer.from(text(input.signature, 1e4), "base64");
         if (!signature.length || !crypto5.verify("RSA-SHA256", Buffer.from(catalogSignaturePayload(input)), publicKey, signature)) {
@@ -49316,7 +49316,7 @@ ${payload}`;
         if (ids.has(course.courseId)) throw new Error(`课程 ID 重复：${course.courseId}`);
         ids.add(course.courseId);
       }
-      return { ok: true, catalog: { schemaVersion: COURSE_CATALOG_SCHEMA_VERSION, catalogVersion: text(input.catalogVersion, 80), issuedAt: new Date(input.issuedAt).toISOString(), minHostVersion: text(input.minHostVersion || "0.0.0", 80), keyId: text(input.keyId || "", 120), checksum: text(input.checksum, 64), signature: text(input.signature, 1e4), courses } };
+      return { ok: true, catalog: { schemaVersion: COURSE_CATALOG_SCHEMA_VERSION, catalogVersion: text(input.catalogVersion, 0x50), issuedAt: new Date(input.issuedAt).toISOString(), minHostVersion: text(input.minHostVersion || "0.0.0", 0x50), keyId: text(input.keyId || '', 120), checksum: text(input.checksum, 64), signature: text(input.signature, 1e4), courses } };
     } catch (error) {
       return { ok: false, code: "COURSE_CATALOG_REJECTED", message: error.message };
     }
@@ -49336,7 +49336,7 @@ ${payload}`;
       const rule = rawRule && typeof rawRule === "object" ? rawRule : {};
       courseRules[courseId] = { enabled: rule.enabled !== false, order: Number.isFinite(Number(rule.order)) ? Math.max(0, Math.floor(Number(rule.order))) : null, gradeRange: [...new Set((Array.isArray(rule.gradeRange) ? rule.gradeRange : []).map((item) => text(item, 40)).filter(Boolean))], studentIds: [...new Set((Array.isArray(rule.studentIds) ? rule.studentIds : []).map((item) => text(item, 160)).filter(Boolean))] };
     }
-    return { schemaVersion: COURSE_POLICY_SCHEMA_VERSION, policyVersion: text(input.policyVersion || (/* @__PURE__ */ new Date()).toISOString(), 80), showTenantCustom: input.showTenantCustom !== false, courseRules, updatedAt: text(input.updatedAt || (/* @__PURE__ */ new Date()).toISOString(), 80) };
+    return { schemaVersion: COURSE_POLICY_SCHEMA_VERSION, policyVersion: text(input.policyVersion || (/* @__PURE__ */ new Date()).toISOString(), 0x50), showTenantCustom: input.showTenantCustom !== false, courseRules, updatedAt: text(input.updatedAt || (/* @__PURE__ */ new Date()).toISOString(), 0x50) };
   }
   function effectiveCourses(catalog = { courses: [] }, policyInput = {}, student = {}, now = /* @__PURE__ */ new Date()) {
     const policy = normalizeInstitutionPolicy(policyInput, catalog);
@@ -49344,10 +49344,10 @@ ${payload}`;
     const studentId = text(student.id, 160);
     const grade = text(student.grade, 40).toLowerCase();
     return (catalog.courses || []).filter((course) => {
-      if (course.status !== "active") return false;
+      if (course.status !== 'active') return false;
       if (Date.parse(course.effectiveAt) > nowMs) return false;
       if (course.expiresAt && Date.parse(course.expiresAt) <= nowMs) return false;
-      if (course.type === "tenant_custom" && !policy.showTenantCustom) return false;
+      if (course.type === 'tenant_custom' && !policy.showTenantCustom) return false;
       const rule = policy.courseRules[course.courseId];
       if (rule?.enabled === false) return false;
       if (rule?.studentIds?.length && !rule.studentIds.includes(studentId)) return false;
@@ -49367,10 +49367,10 @@ ${payload}`;
   }
   function courseCaptureFingerprint(input = {}) {
     const fields = [text(input.studentId, 160), text(input.courseId, 160), text(input.provider, 160), text(input.url, 2048), text(input.targetType, 40), text(input.targetId, 160), text(input.captureSessionId, 200), text(input.fileHash || input.filePath, 500)];
-    return crypto5.createHash("sha256").update(fields.join("\n")).digest("hex");
+    return crypto5.createHash('sha256').update(fields.join("\n")).digest('hex');
   }
   function normalizeCourseCapture(input = {}) {
-    const record = { schema: COURSE_CAPTURE_SCHEMA, studentId: text(input.studentId, 160), courseId: text(input.courseId, 160), provider: text(input.provider, 160), url: text(input.url, 2048), targetType: text(input.targetType, 40), targetId: text(input.targetId, 160), captureSessionId: text(input.captureSessionId, 200), startedAt: text(input.startedAt, 80), completedAt: text(input.completedAt, 80), submittedAt: text(input.submittedAt || (/* @__PURE__ */ new Date()).toISOString(), 80), filePath: text(input.filePath, 1e3), fileHash: text(input.fileHash, 128) };
+    const record = { schema: COURSE_CAPTURE_SCHEMA, studentId: text(input.studentId, 160), courseId: text(input.courseId, 160), provider: text(input.provider, 160), url: text(input.url, 2048), targetType: text(input.targetType, 40), targetId: text(input.targetId, 160), captureSessionId: text(input.captureSessionId, 200), startedAt: text(input.startedAt, 0x50), completedAt: text(input.completedAt, 0x50), submittedAt: text(input.submittedAt || (/* @__PURE__ */ new Date()).toISOString(), 0x50), filePath: text(input.filePath, 1e3), fileHash: text(input.fileHash, 128) };
     if (!record.studentId || !record.courseId || !record.provider || !record.url || !record.captureSessionId) {
       throw new Error("课程采集记录缺少学生、课程、提供方、URL 或采集会话。");
     }
@@ -49379,7 +49379,7 @@ ${payload}`;
   }
   function mergeCourseCaptureRecords(records = [], incoming = []) {
     const merged = [];
-    const seen = /* @__PURE__ */ new Set();
+    const seen = new Set();
     for (const raw of [...records, ...incoming]) {
       const item = normalizeCourseCapture(raw);
       if (seen.has(item.idempotencyKey)) continue;
@@ -49390,32 +49390,32 @@ ${payload}`;
   }
   module2.exports = { COURSE_ALLOWED_STATUS, COURSE_ALLOWED_TYPES, COURSE_CAPTURE_SCHEMA, COURSE_CATALOG_SCHEMA_VERSION, COURSE_POLICY_SCHEMA_VERSION, HTTP_ONLY_COURSE_HOSTS: HTTP_ONLY_COURSE_HOSTS2, applyCatalogCandidate, canonicalize, catalogChecksum, catalogSignaturePayload, compareVersions, courseCaptureFingerprint, effectiveCourses, mergeCourseCaptureRecords, normalizeAllowedHost, normalizeCourseCapture, normalizeCourseItem: normalizeCourseItem2, normalizeCourseUrl, normalizeInstitutionPolicy, relatedCourseHosts: relatedCourseHosts2, safeCourseNavigation, unsignedCatalogPayload, validateCatalogPackage };
 } });
-var crypto4 = require("crypto");
-var fs = require("fs");
-var https = require("https");
-var path = require("path");
-var { fileURLToPath } = require("url");
+var crypto4 = require('crypto');
+var fs = require('fs');
+var https = require('https');
+var path = require('path');
+var { fileURLToPath } = require('url');
 var ExcelJS = require_excel();
 var { HTTP_ONLY_COURSE_HOSTS, normalizeCourseItem, relatedCourseHosts } = require_course_catalog();
-var CUSTOM_COURSE_IMPORT_PLANS = /* @__PURE__ */ new Set(["PRO", "ORG", "PLATFORM"]);
+var CUSTOM_COURSE_IMPORT_PLANS = /* @__PURE__ */ new Set(['PRO', 'ORG', 'PLATFORM']);
 var MAX_CUSTOM_COURSES = 200;
-var MAX_WORKBOOK_BYTES = 10 * 1024 * 1024;
+var MAX_WORKBOOK_BYTES = 0x0a * 1024 * 1024;
 var MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-var HEADER_ALIASES = { name: /* @__PURE__ */ new Set(["课程名称", "名称"]), image: /* @__PURE__ */ new Set(["课程图片", "图片"]), summary: /* @__PURE__ */ new Set(["课程简介", "简介"]), url: /* @__PURE__ */ new Set(["课程链接", "课程连接", "链接"]) };
+var HEADER_ALIASES = { name: /* @__PURE__ */ new Set(['课程名称', '名称']), image: /* @__PURE__ */ new Set(['课程图片', '图片']), summary: /* @__PURE__ */ new Set(['课程简介', '简介']), url: /* @__PURE__ */ new Set(['课程链接', '课程连接', '链接']) };
 function canImportCustomCourses(license = {}) {
-  return license.active === true && (Array.isArray(license.capabilities) && license.capabilities.includes("tenant_course_manage") || CUSTOM_COURSE_IMPORT_PLANS.has(String(license.edition || license.plan || "").toUpperCase()));
+  return license.active === true && (Array.isArray(license.capabilities) && license.capabilities.includes('tenant_course_manage') || CUSTOM_COURSE_IMPORT_PLANS.has(String(license.edition || license.plan || '').toUpperCase()));
 }
 function cellText(cell, preferHyperlink = false) {
   const value = cell?.value;
-  if (value == null) return "";
-  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") return String(value).trim();
+  if (value == null) return '';
+  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') return String(value).trim();
   if (value instanceof Date) return value.toISOString();
-  if (Array.isArray(value.richText)) return value.richText.map((item) => String(item?.text || "")).join("").trim();
+  if (Array.isArray(value.richText)) return value.richText.map((item) => String(item?.text || '')).join('').trim();
   if (preferHyperlink && value.hyperlink) return String(value.hyperlink).trim();
   if (value.text != null) return String(value.text).trim();
   if (value.result != null) return String(value.result).trim();
   if (value.hyperlink) return String(value.hyperlink).trim();
-  return String(cell?.text || "").trim();
+  return String(cell?.text || '').trim();
 }
 function findHeader(worksheet) {
   const limit = Math.min(10, worksheet.rowCount || 0);
@@ -49423,68 +49423,68 @@ function findHeader(worksheet) {
     const row = worksheet.getRow(rowNumber);
     const columns = {};
     row.eachCell({ includeEmpty: false }, (cell, columnNumber) => {
-      const heading = cellText(cell).replace(/\s+/g, "");
+      const heading = cellText(cell).replace(/\s+/g, '');
       for (const [field, aliases] of Object.entries(HEADER_ALIASES)) {
         if (aliases.has(heading)) columns[field] = columnNumber;
       }
     });
     if (Object.keys(columns).length === Object.keys(HEADER_ALIASES).length) return { rowNumber, columns };
   }
-  throw new Error("未找到四个必填表头：课程名称、课程图片、课程简介、课程链接。");
+  throw new Error('未找到四个必填表头：课程名称、课程图片、课程简介、课程链接。');
 }
 function parseCourseUrl(value, rowNumber) {
-  const prefix = Number.isInteger(rowNumber) ? `第 ${rowNumber} 行` : "";
+  const prefix = Number.isInteger(rowNumber) ? `第 ${rowNumber} 行` : '';
   let parsed;
   try {
-    parsed = new URL(String(value || "").trim());
+    parsed = new URL(String(value || '').trim());
   } catch {
     throw new Error(`${prefix}课程链接不是有效网址。`);
   }
-  if (!["http:", "https:"].includes(parsed.protocol)) throw new Error(`${prefix}课程链接必须使用 HTTP 或 HTTPS。`);
+  if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error(`${prefix}课程链接必须使用 HTTP 或 HTTPS。`);
   if (parsed.username || parsed.password) throw new Error(`${prefix}课程链接不能包含用户名或密码。`);
-  parsed.hash = "";
+  parsed.hash = '';
   parsed.hostname = parsed.hostname.toLowerCase();
-  if (HTTP_ONLY_COURSE_HOSTS.has(parsed.hostname)) parsed.protocol = "http:";
+  if (HTTP_ONLY_COURSE_HOSTS.has(parsed.hostname)) parsed.protocol = 'http:';
   return parsed;
 }
 async function readCustomCourseWorkbook(workbookPath) {
   const stat = fs.statSync(workbookPath);
   if (!stat.isFile() || stat.size <= 0 || stat.size > MAX_WORKBOOK_BYTES) {
-    throw new Error("Excel 文件为空或超过 10 MB。");
+    throw new Error('Excel 文件为空或超过 10 MB。');
   }
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.readFile(workbookPath);
   const worksheet = workbook.worksheets[0];
-  if (!worksheet) throw new Error("Excel 文件中没有工作表。");
+  if (!worksheet) throw new Error('Excel 文件中没有工作表。');
   const header = findHeader(worksheet);
   const rows = [];
   for (let rowNumber = header.rowNumber + 1; rowNumber <= worksheet.rowCount; rowNumber += 1) {
     const row = worksheet.getRow(rowNumber);
     const raw = { rowNumber, name: cellText(row.getCell(header.columns.name)), image: cellText(row.getCell(header.columns.image), true), summary: cellText(row.getCell(header.columns.summary)), url: cellText(row.getCell(header.columns.url), true) };
     if (!raw.name && !raw.image && !raw.summary && !raw.url) continue;
-    const missing = Object.entries(raw).filter(([field, value]) => field !== "rowNumber" && !value).map(([field]) => ({ name: "课程名称", image: "课程图片", summary: "课程简介", url: "课程链接" })[field]);
-    if (missing.length) throw new Error(`第 ${rowNumber} 行缺少：${missing.join("、")}。`);
+    const missing = Object.entries(raw).filter(([field, value]) => field !== 'rowNumber' && !value).map(([field]) => ({ name: '课程名称', image: '课程图片', summary: '课程简介', url: '课程链接' })[field]);
+    if (missing.length) throw new Error(`第 ${rowNumber} 行缺少：${missing.join('、')}。`);
     if (raw.name.length > 120) throw new Error(`第 ${rowNumber} 行课程名称超过 120 个字符。`);
     if (raw.summary.length > 1200) throw new Error(`第 ${rowNumber} 行课程简介超过 1200 个字符。`);
     rows.push(raw);
     if (rows.length > MAX_CUSTOM_COURSES) throw new Error(`一次最多导入 ${MAX_CUSTOM_COURSES} 门自选课程。`);
   }
-  if (!rows.length) throw new Error("Excel 中没有可导入的课程数据。");
+  if (!rows.length) throw new Error('Excel 中没有可导入的课程数据。');
   return rows;
 }
 function imageExtension(buffer) {
-  if (buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) return ".png";
-  if (buffer.length >= 3 && buffer[0] === 255 && buffer[1] === 216 && buffer[2] === 255) return ".jpg";
-  if (buffer.length >= 12 && buffer.subarray(0, 4).toString("ascii") === "RIFF" && buffer.subarray(8, 12).toString("ascii") === "WEBP") return ".webp";
-  throw new Error("课程图片只支持 PNG、JPG/JPEG 或 WebP。");
+  if (buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return '.png';
+  if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return '.jpg';
+  if (buffer.length >= 12 && buffer.subarray(0, 4).toString('ascii') === 'RIFF' && buffer.subarray(8, 12).toString('ascii') === 'WEBP') return '.webp';
+  throw new Error('课程图片只支持 PNG、JPG/JPEG 或 WebP。');
 }
 function downloadHttps(url, redirects = 0) {
   return new Promise((resolve, reject) => {
     if (redirects > 3) {
-      reject(new Error("课程图片网址重定向次数过多。"));
+      reject(new Error('课程图片网址重定向次数过多。'));
       return;
     }
-    const request = https.get(url, { headers: { "User-Agent": "AI-Education-Manager-Course-Importer/1.0" }, timeout: 12e3 }, (response) => {
+    const request = https.get(url, { headers: { 'User-Agent': 'AI-Education-Manager-Course-Importer/1.0' }, timeout: 12_000 }, (response) => {
       const status = Number(response.statusCode || 0);
       if (status >= 300 && status < 400 && response.headers.location) {
         response.resume();
@@ -49492,11 +49492,11 @@ function downloadHttps(url, redirects = 0) {
         try {
           next = new URL(response.headers.location, url);
         } catch {
-          reject(new Error("课程图片重定向网址无效。"));
+          reject(new Error('课程图片重定向网址无效。'));
           return;
         }
-        if (next.protocol !== "https:") {
-          reject(new Error("课程图片重定向后必须继续使用 HTTPS。"));
+        if (next.protocol !== 'https:') {
+          reject(new Error('课程图片重定向后必须继续使用 HTTPS。'));
           return;
         }
         downloadHttps(next.toString(), redirects + 1).then(resolve, reject);
@@ -49504,44 +49504,44 @@ function downloadHttps(url, redirects = 0) {
       }
       if (status !== 200) {
         response.resume();
-        reject(new Error(`课程图片下载失败（HTTP ${status || "未知"}）。`));
+        reject(new Error(`课程图片下载失败（HTTP ${status || '未知'}）。`));
         return;
       }
-      const declared = Number(response.headers["content-length"] || 0);
+      const declared = Number(response.headers['content-length'] || 0);
       if (declared > MAX_IMAGE_BYTES) {
         response.resume();
-        reject(new Error("课程图片超过 5 MB。"));
+        reject(new Error('课程图片超过 5 MB。'));
         return;
       }
       const chunks = [];
       let size = 0;
-      response.on("data", (chunk) => {
+      response.on('data', (chunk) => {
         size += chunk.length;
         if (size > MAX_IMAGE_BYTES) {
-          request.destroy(new Error("课程图片超过 5 MB。"));
+          request.destroy(new Error('课程图片超过 5 MB。'));
           return;
         }
         chunks.push(chunk);
       });
-      response.on("end", () => resolve(Buffer.concat(chunks)));
+      response.on('end', () => resolve(Buffer.concat(chunks)));
     });
-    request.on("timeout", () => request.destroy(new Error("课程图片下载超时。")));
-    request.on("error", reject);
+    request.on('timeout', () => request.destroy(new Error('课程图片下载超时。')));
+    request.on('error', reject);
   });
 }
 async function readImageReference(reference, workbookDir) {
-  const value = String(reference || "").trim().replace(/^"(.*)"$/, "$1");
+  const value = String(reference || '').trim().replace(/^"(.*)"$/, '$1');
   if (/^https:\/\//i.test(value)) return downloadHttps(value);
   let sourcePath = value;
   if (/^file:\/\//i.test(value)) sourcePath = fileURLToPath(value);
   if (!path.isAbsolute(sourcePath)) sourcePath = path.resolve(workbookDir, sourcePath);
   const stat = fs.statSync(sourcePath);
-  if (!stat.isFile() || stat.size <= 0 || stat.size > MAX_IMAGE_BYTES) throw new Error("本地课程图片为空或超过 5 MB。");
+  if (!stat.isFile() || stat.size <= 0 || stat.size > MAX_IMAGE_BYTES) throw new Error('本地课程图片为空或超过 5 MB。');
   return fs.readFileSync(sourcePath);
 }
 function writeImageAsset(assetDir, buffer) {
   const extension = imageExtension(buffer);
-  const digest = crypto4.createHash("sha256").update(buffer).digest("hex");
+  const digest = crypto4.createHash('sha256').update(buffer).digest('hex');
   const filename = `${digest}${extension}`;
   const target = path.join(assetDir, filename);
   fs.mkdirSync(assetDir, { recursive: true });
@@ -49553,40 +49553,40 @@ function writeImageAsset(assetDir, buffer) {
   return `custom-assets/${filename}`;
 }
 async function inspectCustomCourseImage(imagePath) {
-  const buffer = await readImageReference(imagePath, "");
+  const buffer = await readImageReference(imagePath, '');
   return { bytes: buffer.length, extension: imageExtension(buffer) };
 }
 async function createCustomCourseFromForm(input = {}, options = {}) {
-  const name = String(input.name || "").trim();
-  const summary = String(input.summary || "").trim();
-  const url = String(input.url || "").trim();
-  const imagePath = String(input.imagePath || "").trim();
-  const missing = [!name ? "课程名称" : "", !summary ? "课程简介" : "", !url ? "课程链接" : "", !imagePath ? "课程图片" : ""].filter(Boolean);
-  if (missing.length) throw new Error(`请填写或选择：${missing.join("、")}。`);
-  if (name.length > 120) throw new Error("课程名称不能超过 120 个字符。");
-  if (summary.length > 1200) throw new Error("课程简介不能超过 1200 个字符。");
+  const name = String(input.name || '').trim();
+  const summary = String(input.summary || '').trim();
+  const url = String(input.url || '').trim();
+  const imagePath = String(input.imagePath || '').trim();
+  const missing = [!name ? '课程名称' : '', !summary ? '课程简介' : '', !url ? '课程链接' : '', !imagePath ? '课程图片' : ''].filter(Boolean);
+  if (missing.length) throw new Error(`请填写或选择：${missing.join('、')}。`);
+  if (name.length > 120) throw new Error('课程名称不能超过 120 个字符。');
+  if (summary.length > 1200) throw new Error('课程简介不能超过 1200 个字符。');
   const parsed = parseCourseUrl(url);
   const normalizedUrl = parsed.toString();
   let imageBuffer;
   try {
-    imageBuffer = await readImageReference(imagePath, "");
+    imageBuffer = await readImageReference(imagePath, '');
   } catch (error) {
     throw new Error(`课程图片读取失败：${error.message}`);
   }
-  const requestedCourseId = String(options.courseId || "").trim();
-  if (requestedCourseId && !requestedCourseId.startsWith("tenant:")) {
-    throw new Error("只能编辑机构自选课程。");
+  const requestedCourseId = String(options.courseId || '').trim();
+  if (requestedCourseId && !requestedCourseId.startsWith('tenant:')) {
+    throw new Error('只能编辑机构自选课程。');
   }
-  const courseId = requestedCourseId || `tenant:custom-${crypto4.createHash("sha256").update(normalizedUrl).digest("hex").slice(0, 20)}`;
+  const courseId = requestedCourseId || `tenant:custom-${crypto4.createHash('sha256').update(normalizedUrl).digest('hex').slice(0, 20)}`;
   const coverAsset = writeImageAsset(options.assetDir, imageBuffer);
-  const course = normalizeCourseItem({ courseId, type: "tenant_custom", name, provider: "机构自选课程", url: normalizedUrl, allowedHosts: relatedCourseHosts(parsed.hostname), coverAsset, summary, subjects: [], gradeRange: [], languages: [], accountRequirement: "账号、会员、收费和年龄要求以课程网站当时说明为准。", effectiveAt: options.now || (/* @__PURE__ */ new Date()).toISOString(), expiresAt: null, legalNotice: "本课程由当前专业版或机构版用户自行选择并上传。课程内容、图片、链接、商标、账号及服务条款由上传方和课程提供方负责；AI教育管家仅提供受限访问入口与用户主动资料采集能力，不构成隶属、代理或学习效果保证。", status: "active" });
+  const course = normalizeCourseItem({ courseId, type: 'tenant_custom', name, provider: '机构自选课程', url: normalizedUrl, allowedHosts: relatedCourseHosts(parsed.hostname), coverAsset, summary, subjects: [], gradeRange: [], languages: [], accountRequirement: '账号、会员、收费和年龄要求以课程网站当时说明为准。', effectiveAt: options.now || (/* @__PURE__ */ new Date()).toISOString(), expiresAt: null, legalNotice: '本课程由当前专业版或机构版用户自行选择并上传。课程内容、图片、链接、商标、账号及服务条款由上传方和课程提供方负责；AI教育管家仅提供受限访问入口与用户主动资料采集能力，不构成隶属、代理或学习效果保证。', status: 'active' });
   return { course };
 }
 async function importCustomCoursesFromExcel(workbookPath, options = {}) {
   const rows = await readCustomCourseWorkbook(workbookPath);
   const workbookDir = path.dirname(workbookPath);
   const courses = [];
-  const seen = /* @__PURE__ */ new Set();
+  const seen = new Set();
   for (const row of rows) {
     const parsed = parseCourseUrl(row.url, row.rowNumber);
     const normalizedUrl = parsed.toString();
@@ -49598,53 +49598,53 @@ async function importCustomCoursesFromExcel(workbookPath, options = {}) {
     } catch (error) {
       throw new Error(`第 ${row.rowNumber} 行课程图片读取失败：${error.message}`);
     }
-    const courseId = `tenant:custom-${crypto4.createHash("sha256").update(normalizedUrl).digest("hex").slice(0, 20)}`;
+    const courseId = `tenant:custom-${crypto4.createHash('sha256').update(normalizedUrl).digest('hex').slice(0, 20)}`;
     const coverAsset = writeImageAsset(options.assetDir, imageBuffer);
-    courses.push(normalizeCourseItem({ courseId, type: "tenant_custom", name: row.name, provider: "机构自选课程", url: normalizedUrl, allowedHosts: relatedCourseHosts(parsed.hostname), coverAsset, summary: row.summary, subjects: [], gradeRange: [], languages: [], accountRequirement: "账号、会员、收费和年龄要求以课程网站当时说明为准。", effectiveAt: options.now || (/* @__PURE__ */ new Date()).toISOString(), expiresAt: null, legalNotice: "本课程由当前专业版或机构版用户自行选择并导入。课程内容、图片、链接、商标、账号及服务条款由导入方和课程提供方负责；AI教育管家仅提供受限访问入口与用户主动资料采集能力，不构成隶属、代理或学习效果保证。", status: "active" }));
+    courses.push(normalizeCourseItem({ courseId, type: 'tenant_custom', name: row.name, provider: '机构自选课程', url: normalizedUrl, allowedHosts: relatedCourseHosts(parsed.hostname), coverAsset, summary: row.summary, subjects: [], gradeRange: [], languages: [], accountRequirement: '账号、会员、收费和年龄要求以课程网站当时说明为准。', effectiveAt: options.now || (/* @__PURE__ */ new Date()).toISOString(), expiresAt: null, legalNotice: '本课程由当前专业版或机构版用户自行选择并导入。课程内容、图片、链接、商标、账号及服务条款由导入方和课程提供方负责；AI教育管家仅提供受限访问入口与用户主动资料采集能力，不构成隶属、代理或学习效果保证。', status: 'active' }));
   }
   return { courses, imported: courses.length };
 }
 async function writeCustomCourseTemplate(targetPath) {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "AI Education Manager";
-  workbook.created = /* @__PURE__ */ new Date();
-  const worksheet = workbook.addWorksheet("课程导入", { views: [{ state: "frozen", ySplit: 1, showGridLines: false }] });
-  worksheet.columns = [{ header: "课程名称", key: "name", width: 24 }, { header: "课程图片", key: "image", width: 38 }, { header: "课程简介", key: "summary", width: 48 }, { header: "课程链接", key: "url", width: 44 }];
+  workbook.creator = 'AI Education Manager';
+  workbook.created = new Date();
+  const worksheet = workbook.addWorksheet('课程导入', { views: [{ state: 'frozen', ySplit: 1, showGridLines: false }] });
+  worksheet.columns = [{ header: '课程名称', key: 'name', width: 24 }, { header: '课程图片', key: 'image', width: 38 }, { header: '课程简介', key: 'summary', width: 48 }, { header: '课程链接', key: 'url', width: 44 }];
   worksheet.getRow(1).height = 28;
   worksheet.getRow(1).eachCell((cell) => {
-    cell.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 12 };
-    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0F766E" } };
-    cell.alignment = { horizontal: "center", vertical: "middle" };
+    cell.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 12 };
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F766E' } };
+    cell.alignment = { horizontal: 'center', vertical: 'middle' };
   });
   for (let rowNumber = 2; rowNumber <= 51; rowNumber += 1) {
     const row = worksheet.getRow(rowNumber);
     row.height = 34;
     row.eachCell({ includeEmpty: true }, (cell) => {
-      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF8FCFB" } };
-      cell.alignment = { vertical: "top", wrapText: true };
-      cell.border = { bottom: { style: "thin", color: { argb: "FFDDE9E6" } }, right: { style: "thin", color: { argb: "FFDDE9E6" } } };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FCFB' } };
+      cell.alignment = { vertical: 'top', wrapText: true };
+      cell.border = { bottom: { style: 'thin', color: { argb: 'FFDDE9E6' } }, right: { style: 'thin', color: { argb: 'FFDDE9E6' } } };
     });
   }
-  worksheet.autoFilter = "A1:D51";
-  const guide = workbook.addWorksheet("填写说明", { views: [{ showGridLines: false }] });
+  worksheet.autoFilter = 'A1:D51';
+  const guide = workbook.addWorksheet('填写说明', { views: [{ showGridLines: false }] });
   guide.columns = [{ width: 12 }, { width: 86 }];
-  guide.mergeCells("A1:B1");
-  guide.getCell("A1").value = "AI教育管家自选课程 Excel 填写说明";
-  guide.getCell("A1").font = { bold: true, color: { argb: "FFFFFFFF" }, size: 16 };
-  guide.getCell("A1").fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0F766E" } };
-  guide.getCell("A1").alignment = { vertical: "middle" };
+  guide.mergeCells('A1:B1');
+  guide.getCell('A1').value = 'AI教育管家自选课程 Excel 填写说明';
+  guide.getCell('A1').font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 16 };
+  guide.getCell('A1').fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F766E' } };
+  guide.getCell('A1').alignment = { vertical: 'middle' };
   guide.getRow(1).height = 34;
-  guide.addRows([[], ["步骤", "说明"], ["1", "只在“课程导入”工作表填写数据，不要修改四个表头。"], ["2", "每门课程填写一行，四列都必须填写；空白行会自动忽略。"], ["3", "课程图片可填写：与 Excel 同目录的图片文件名、完整本地路径，或 HTTPS 图片网址。"], ["4", "课程链接必须以 https:// 开头；请尽量填写完成登录跳转后的最终课程网址。"], ["5", "支持 PNG、JPG/JPEG、WebP 图片，单张不超过 5 MB；一次最多导入 200 门课程。"]]);
+  guide.addRows([[], ['步骤', '说明'], ['1', '只在“课程导入”工作表填写数据，不要修改四个表头。'], ['2', '每门课程填写一行，四列都必须填写；空白行会自动忽略。'], ['3', '课程图片可填写：与 Excel 同目录的图片文件名、完整本地路径，或 HTTPS 图片网址。'], ['4', '课程链接必须以 https:// 开头；请尽量填写完成登录跳转后的最终课程网址。'], ['5', '支持 PNG、JPG/JPEG、WebP 图片，单张不超过 5 MB；一次最多导入 200 门课程。']]);
   guide.getRow(3).eachCell((cell) => {
-    cell.font = { bold: true, color: { argb: "FF0B5F59" } };
-    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFDDF3EC" } };
+    cell.font = { bold: true, color: { argb: 'FF0B5F59' } };
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDDF3EC' } };
   });
   for (let rowNumber = 4; rowNumber <= 8; rowNumber += 1) {
     const row = guide.getRow(rowNumber);
     row.height = 38;
     row.eachCell({ includeEmpty: true }, (cell) => {
-      cell.alignment = { vertical: "top", wrapText: true };
-      cell.border = { bottom: { style: "thin", color: { argb: "FFDDE9E6" } } };
+      cell.alignment = { vertical: 'top', wrapText: true };
+      cell.border = { bottom: { style: 'thin', color: { argb: 'FFDDE9E6' } } };
     });
   }
   await workbook.xlsx.writeFile(targetPath);

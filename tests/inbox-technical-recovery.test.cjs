@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path'),os=require('node:os'),crypto=require('node:crypto');
 const {createTechnicalRecovery,matchConversationReceipt}=require('../electron/inbox-technical-recovery.cjs');
-const runtime=process.env.INBOX_TEST_RUNTIME || path.join(process.env.LOCALAPPDATA,'AI-Education-Manager/recovery-stage/r8-teacher-r4-inbox-recovery/electron/smart-inbox.cjs');
+const runtime=process.env.INBOX_TEST_RUNTIME || path.join(__dirname,'../electron/smart-inbox.cjs');
 const {createSmartInbox}=require(runtime);const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 const target={studentId:'s',type:'student',id:'',categoryId:''};
 test('conversation receipts require all operation and scope fields and reject competing records',()=>{

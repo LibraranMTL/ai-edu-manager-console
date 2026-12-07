@@ -56,8 +56,10 @@ test('wrong confirmed student can be explicitly corrected and reclassified; old 
   assert.equal(next.studentId, 'b'); assert.equal(next.proposedTarget.id, 'project-b');
   assert.deepEqual(f.calls.classify, ['a', 'b']); assert.deepEqual(f.calls.extract, ['a', 'b']);
   assert.equal(next.studentCorrections[0].from, 'a'); assert.equal((await f.engine.sources()).sources[0].studentId, '');
-  assert.ok(f.taskHost.disk().tasks.every(task => task.status === 'reviewing'
-    && task.businessOutcome === 'needs_user_action'));
+  const tasks = f.taskHost.disk().tasks;
+  assert.equal(tasks.filter(task => task.status === 'reviewing' && task.businessOutcome === 'needs_user_action').length, 1);
+  assert.ok(tasks.every(task => (task.status === 'reviewing' && task.businessOutcome === 'needs_user_action')
+    || (task.status === 'cancelled' && task.businessOutcome === 'intake_merged')));
 });
 test('delivered staging original can be reassigned and automatically reclassified after snapshot release', async t => {
   const f = await fixture(t);

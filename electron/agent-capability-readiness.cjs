@@ -98,4 +98,15 @@ function createDispatchCapabilityGate({ probe, now = Date.now, onChange = () => 
   return {ensureReady,invalidate,snapshot:()=>[...records.values()].map(({controller,timer,key,...r})=>({...r})),
     close(){closed=true;for(const r of records.values()){clearTimer(r.timer);r.controller?.abort();}pending.length=0;records.clear();generations.clear();}};
 }
-module.exports={createDispatchCapabilityGate,workBuddyDispatchReadiness};
+// Explicit user requests may wait briefly for the *existing* cold-cache probe.
+// Scheduler calls remain non-blocking; neither path repeats an external task.
+async function waitForCapabilityReady(gate, request, timeoutMs = 5000) {
+  const deadline = Date.now() + Math.min(5000, Math.max(0, timeoutMs));
+  let result = gate.ensureReady(request);
+  while (result.decision === 'wait' && result.reasons?.some(row => row.refreshing) && Date.now() < deadline) {
+    await new Promise(resolve => setTimeout(resolve, 25));
+    result = gate.ensureReady(request);
+  }
+  return result;
+}
+module.exports={createDispatchCapabilityGate,workBuddyDispatchReadiness,waitForCapabilityReady};

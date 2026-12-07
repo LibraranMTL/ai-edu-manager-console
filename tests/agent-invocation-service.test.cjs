@@ -47,7 +47,7 @@ test('learning-card generation uses the same circuit and heavy-work admission', 
   assert.match(body, /createLlmApiStructuredGenerator/);
   assert.match(body, /workBuddyQualification\.checkProfile\(connected\.runtime, LEARNING_CARD_PROFILE\)/);
   assert.match(body, /createWorkBuddyStructuredAdapter/);
-  assert.match(body, /finally \{ release\(\); \}/);
+  assert.match(body, /finally\s*\{\s*release\(\);\s*\}/);
 });
 
 test('qualification is bound to provider, profile, runtime hash and expiry', () => {

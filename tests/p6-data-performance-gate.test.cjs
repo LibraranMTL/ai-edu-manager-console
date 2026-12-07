@@ -23,7 +23,9 @@ test('repeat processing and collaboration imports are idempotent', () => {
 test('large sources use bounded scans and retained ledgers instead of unbounded polling', () => {
   assert.match(main, /MAX_[A-Z_]*(FILES|ENTRIES|ITEMS)|slice\(0,\s*\d+\)|limit:\s*\d+/);
   assert.match(main, /ledger|retention|processed/i);
-  assert.doesNotMatch(main, /setInterval\([^,]+,\s*(?:[0-9]|[1-9][0-9]{1,3})\s*\)/);
+  // A revocation watchdog terminates an active process; it is not a source polling loop.
+  const sourcePolling = main.replace(/consentTimer = setInterval\(\(\) => \{\s*if \(!isAuthorized\(\)\) terminateCaptureVisionProcess\(child\);\s*\}, 2000\);/, '');
+  assert.doesNotMatch(sourcePolling, /setInterval\([^,]+,\s*(?:[0-9]|[1-9][0-9]{1,3})\s*\)/);
 });
 
 test('ordinary UI keeps diagnostics collapsed and avoids exposing audit work', () => {

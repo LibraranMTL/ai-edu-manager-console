@@ -134,7 +134,7 @@ test('D3 upgrades legacy bindings and promotes only the latest project package t
   assert.match(main, /function latestCompatibilityProjectManifestIds/);
   assert.match(main, /function promoteCompatibilityQueueForPeer/);
   assert.match(main, /promoteCompatibilityDeliveries\(current/);
-  assert.match(main, /setImmediate\(\(\) => \{ void processDirectDeliveryQueue\(\); \}\)/);
+  assert.match(main, /setImmediate\(\(\) => \{\s*void processDirectDeliveryQueue\(\);\s*\}\)/);
   assert.match(main, /tailscaleUrls: info\.tailscaleUrls/);
   assert.match(main, /collaboration\.bindings\.some\(\(item\) => item\.status === 'active'/);
   assert.match(main, /startHostService\(\{ preserveUsageMode: true \}\)/);

@@ -285,7 +285,7 @@ test('actual preload and IPC registration carry the preview binding through the 
   let bridge;
   const preload = vm.createContext({ require: (name) => {
     assert.equal(name, 'electron');
-    return { contextBridge: { exposeInMainWorld: (_name, value) => { bridge = value; } }, ipcRenderer: {
+    return { contextBridge: { exposeInMainWorld: (name, value) => { if (name === 'AndroidBridge') bridge = value; } }, ipcRenderer: {
       invoke: (channel, ...args) => handlers.get(channel)(main.event, ...args),
       sendSync() { throw new Error('confirmation must use asynchronous IPC'); },
     } };

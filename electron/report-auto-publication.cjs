@@ -1,8 +1,8 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 
-const CONSERVATIVE_REPORT_PATTERN = /(本周期无实质变化|资料不足|继续积累|暂无足够依据)/u;
-const WATCHING_QUALIFIER_PATTERN = /(待观察|继续观察|观察中|待确认|尚未确认|未确认|待核验|尚需核验|不作为正式结论|不形成正式结论|不能据此形成正式结论)/u;
+const CONSERVATIVE_REPORT_PATTERN = /(本周期无实质变化|资料不足|继续积累|暂无足够依据|insufficient evidence|no substantive changes|continue collecting evidence)/iu;
+const WATCHING_QUALIFIER_PATTERN = /(待观察|继续观察|观察中|待确认|尚未确认|未确认|待核验|尚需核验|不作为正式结论|不形成正式结论|不能据此形成正式结论|under observation|not yet confirmed|provisional|not a confirmed conclusion)/iu;
 const NON_CONCLUSION_REPORT_SECTIONS = new Set([
   '每日固定动作',
   '阶段性里程碑',
@@ -54,7 +54,7 @@ function evidenceMarkers(content) {
   for (const line of String(content || '').split(/\r?\n/u)) {
     const heading = line.match(/^##\s+(.+?)\s*$/u);
     if (heading) section = heading[1].trim();
-    for (const match of line.matchAll(/\[依据[:：]\s*([^\]]+)\]/gu)) {
+    for (const match of line.matchAll(/\[(?:依据[:：]|Evidence:)\s*([^\]]+)\]/gu)) {
       const ids = match[1].split(/[,，、;\s]+/u).map((item) => item.trim()).filter(Boolean);
       markers.push({ line, ids, section });
     }
@@ -69,6 +69,12 @@ function validateReportDraftForAutoPublish(options = {}) {
   const expectedFingerprint = String(options.expectedFingerprint || '');
   const currentFingerprint = String(growthIndex.sourceFingerprint || '');
   const errors = [];
+  if (options.reportLocale) {
+    try {
+      const { reportLocale } = require('../shared/host-language.cjs');
+      if (reportLocale(frontmatterValue(content, 'report_locale')) !== reportLocale(options.reportLocale)) errors.push('Report language does not match the task');
+    } catch { errors.push('Invalid report language'); }
+  }
 
   const documentStudentId = frontmatterValue(content, 'student_id');
   const documentFingerprint = frontmatterValue(content, 'growth_fingerprint');
@@ -77,6 +83,13 @@ function validateReportDraftForAutoPublish(options = {}) {
 
   const byId = new Map((Array.isArray(growthIndex.evidence) ? growthIndex.evidence : []).map((item) => [String(item.id || ''), item]));
   const markers = evidenceMarkers(content);
+  if (['en', 'en-US', 'en-GB'].includes(options.reportLocale)) {
+    const body = content.replace(/^---\r?\n[\s\S]*?\r?\n---\s*/u, '');
+    for (const line of body.split(/\r?\n/u).map(value => value.trim())) {
+      if (!line || /^#{1,6}\s/u.test(line) || line === 'Insufficient evidence.') continue;
+      if (!evidenceMarkers(line).length) errors.push('Every report claim must cite eligible evidence');
+    }
+  }
   const conservative = CONSERVATIVE_REPORT_PATTERN.test(content);
   if (!markers.length && !conservative) errors.push('正式报告缺少证据 ID');
 
@@ -177,7 +190,7 @@ function repairReportDraftForAutoPublish(options = {}) {
   const lines = content.split(/\r?\n/u).map((line) => {
     const heading = line.match(/^##\s+(.+?)\s*$/u);
     if (heading) { section = heading[1].trim(); return line; }
-    const ids = [...line.matchAll(/\[依据[:：]\s*([^\]]+)\]/gu)]
+    const ids = [...line.matchAll(/\[(?:依据[:：]|Evidence:)\s*([^\]]+)\]/gu)]
       .flatMap(match => match[1].split(/[,，、;\s]+/u)).map(id => id.trim()).filter(Boolean);
     if (!ids.length) return line;
     const unusable = ids.filter((id) => {

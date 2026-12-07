@@ -9,7 +9,7 @@ test('student presentation preserves the established comparisons and every contr
   for(const row of require('../docs/delivery/windows-student-english-business-contract-20261207.json').files){
     let source=fs.readFileSync(path.join(root,row.file),'utf8');
     const tree=ts.createSourceFile(row.file,source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
-    for(const node of [...tree.statements].reverse())if(ts.isFunctionDeclaration(node)&&['TerminalBrand','TerminalLanguageControl'].includes(node.name?.text))source=source.slice(0,node.pos)+source.slice(node.end);
+    for(const node of [...tree.statements].reverse())if(ts.isFunctionDeclaration(node)&&['TerminalBrand','TerminalLanguageControl','useGrowthReaderLocale'].includes(node.name?.text))source=source.slice(0,node.pos)+source.slice(node.end);
     assert.equal(crypto.createHash('sha256').update(JSON.stringify(businessProjection(source,row.file))).digest('hex'),row.businessSha256,row.file);
   }
 });

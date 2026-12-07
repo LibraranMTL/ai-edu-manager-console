@@ -382,7 +382,23 @@ function build() {
   if(asarFiles.some(file=>/\\host-ui-en\.json$/.test(file)))throw Error('Full host catalogue leaked into the student package.');
   if(unpackedOnly){
     fs.mkdirSync(releaseDir,{recursive:true});
-    const audit={version,candidateTag,candidateUiLocale,unpackedOnly,builtAt:new Date().toISOString(),sourceControl,stagingRoot:stageRoot,runtime:path.join(stageOutput,'win-unpacked'),package:{asarPath,asarBytes,asarSha256:sha256(asarPath),asarFiles:asarFiles.length,nodeModuleFiles:nodeModuleFiles.length,budgetBytes:terminalAsarBudgetBytes},runtimeDependencyAudit,fontAssetAudit};
+    const runtimeSource=path.join(stageOutput,'win-unpacked'),runtime=path.join(releaseDir,'runtime');
+    if(fs.existsSync(runtime))throw Error('Candidate runtime output already exists; use a fresh candidate output directory.');
+    fs.cpSync(runtimeSource,runtime,{recursive:true,errorOnExist:true,force:false});
+    const runtimeFiles=[];
+    function verifyRuntimeCopy(relative=''){
+      for(const entry of fs.readdirSync(path.join(runtimeSource,relative),{withFileTypes:true})){
+        const name=path.join(relative,entry.name);
+        if(entry.isDirectory())verifyRuntimeCopy(name);
+        else if(entry.isFile()){
+          const expected=sha256(path.join(runtimeSource,name)),actual=sha256(path.join(runtime,name));
+          if(expected!==actual)throw Error('Candidate runtime copy differs: '+name);
+          runtimeFiles.push({file:name.replaceAll(path.sep,'/'),sha256:actual,bytes:fs.statSync(path.join(runtime,name)).size});
+        }else throw Error('Unexpected non-file in candidate runtime: '+name);
+      }
+    }
+    verifyRuntimeCopy();
+    const audit={version,candidateTag,candidateUiLocale,unpackedOnly,builtAt:new Date().toISOString(),sourceControl,stagingRoot:stageRoot,runtime,package:{asarPath:path.join(runtime,'resources','app.asar'),asarBytes,asarSha256:sha256(asarPath),asarFiles:asarFiles.length,nodeModuleFiles:nodeModuleFiles.length,budgetBytes:terminalAsarBudgetBytes},runtimeDependencyAudit,fontAssetAudit,runtimeFiles};
     fs.writeFileSync(path.join(releaseDir,'build-audit.json'),JSON.stringify(audit,null,2)+'\n');
     process.stdout.write(JSON.stringify(audit,null,2)+'\n');
     return;

@@ -276,7 +276,7 @@ function formatGrowthSummary(payload: GrowthSummary) {
   const lines = [
     ht("# 我的成长模型"),
     '',
-    hf("> 更新于 {0}。此页呈现资料和项目的成长证据状态，**不等同于学习掌握度或能力结论**。", [payload.updatedAt ? payload.updatedAt.replace('T', ' ').slice(0, 16) : '等待主机更新']),
+    hf("> 更新于 {0}。此页呈现资料和项目的成长证据状态，**不等同于学习掌握度或能力结论**。", [payload.updatedAt ? payload.updatedAt.replace('T', ' ').slice(0, 16) : ht('等待主机更新')]),
     '',
     ht("| 成长证据 | 已确认 | 观察中 | 能力维度 | 关联项目 |"),
     '| ---: | ---: | ---: | ---: | ---: |',
@@ -286,14 +286,14 @@ function formatGrowthSummary(payload: GrowthSummary) {
     ...(abilities.length ? [
       ht("| 能力维度 | 当前状态 | 变化趋势 | 证据 | 关联项目 |"),
       '| --- | --- | --- | ---: | --- |',
-      ...abilities.map((item) => hf("| {0} | {1} | {2} | {3} 条 | {4} |", [tableCell(item.name), tableCell(item.maturityLabel, '证据不足'), tableCell(item.trendLabel, '尚不足以判断'), number(item.evidenceCount), (item.projectNames || []).map((name) => tableCell(name)).join('、') || '—'])),
+      ...abilities.map((item) => hf("| {0} | {1} | {2} | {3} 条 | {4} |", [tableCell(item.name), tableCell(item.maturityLabel, ht('证据不足')), tableCell(item.trendLabel, ht('尚不足以判断')), number(item.evidenceCount), (item.projectNames || []).map((name) => tableCell(name)).join('、') || '—'])),
     ] : [ht("暂无已形成的能力画像。")]),
     '',
     ht("## 项目贡献"),
     ...(projects.length ? [
       ht("| 项目 | 当前状态 | 已确认 / 证据 | 关联能力 |"),
       '| --- | --- | ---: | --- |',
-      ...projects.map((item) => hf("| {0} | {1} | {2} / {3} 条 | {4} |", [tableCell(item.projectName, '未命名项目'), tableCell(item.reviewStatusLabel, '积累中'), number(item.confirmedEvidenceCount), number(item.evidenceCount), (item.abilityNames || []).map((name) => tableCell(name)).join('、') || '—'])),
+      ...projects.map((item) => hf("| {0} | {1} | {2} / {3} 条 | {4} |", [tableCell(item.projectName, ht('未命名项目')), tableCell(item.reviewStatusLabel, ht('积累中')), number(item.confirmedEvidenceCount), number(item.evidenceCount), (item.abilityNames || []).map((name) => tableCell(name)).join('、') || '—'])),
     ] : [ht("暂无项目贡献记录。")]),
     '',
     ht("## 近期成长证据"),
@@ -428,6 +428,12 @@ function TerminalBrand() {
   const brand = brandAssetsForLocale(locale);
   return <img className="terminal-wordmark" src={brand.wordmark} alt={brand.alt} />;
 }
+function useGrowthReaderLocale(mode:string, payload:GrowthSummary|null, setContent:(value:string)=>void, setTitle:(value:string)=>void) {
+  const locale=useHostUiLocale();
+  useEffect(()=>{
+    if(mode==='growth' && payload){setContent(formatGrowthSummary(payload));setTitle(ht('我的成长模型'));}
+  },[locale,mode,payload,setContent,setTitle]);
+}
 function TerminalLanguageControl() {
   const locale = useHostUiLocale();
   return <label className="terminal-language-control">{ht('界面语言')}<select aria-label={ht('界面语言')} value={locale} onChange={event => void changeTerminalUiLocale(event.target.value)}><option value="zh-CN">中文</option><option value="en">English</option></select></label>;
@@ -469,6 +475,8 @@ function TerminalApp() {
   const [selectedKnowledgeProjectId, setSelectedKnowledgeProjectId] = useState('');
   const [documentTitle, setDocumentTitle] = useState('');
   const [documentContent, setDocumentContent] = useState('');
+  const [growthSummaryPayload,setGrowthSummaryPayload]=useState<GrowthSummary|null>(null);
+  useGrowthReaderLocale(documentMode,growthSummaryPayload,setDocumentContent,setDocumentTitle);
   const [readerDialogOpen, setReaderDialogOpen] = useState(false);
   const [dismissedReminderDate, setDismissedReminderDate] = useState('');
   const [pairingState, setPairingState] = useState<PairingState | null>(null);
@@ -624,6 +632,7 @@ function TerminalApp() {
     try {
       const report = await api.getProjectComprehensiveReport(collaborationProjectId);
       setProjectReport(report);
+      setDocumentMode('reports');
       setDocumentTitle(report.title || '项目综合报告');
       setDocumentContent(report.content || ht('主机尚未生成该项目综合报告。'));
       setReaderDialogOpen(true);
@@ -1469,6 +1478,7 @@ function TerminalApp() {
     setBusy(true);
     try {
       const payload = await api.getGrowthSummary();
+      setGrowthSummaryPayload(payload);
       setLearningReports([]);
       setArchiveFiles([]);
       setProjectKnowledgeFiles([]);

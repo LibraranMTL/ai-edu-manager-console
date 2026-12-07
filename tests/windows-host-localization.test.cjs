@@ -89,6 +89,16 @@ test('English installer retains application identity and uninstall data preserva
   assert.deepEqual(english.nsis.installerLanguages, ['en_US']);
 });
 
+test('candidate installers exclude acceptance files and default to rejecting unconfirmed installation', () => {
+  const {isWindowsRuntimeMember}=require('../scripts/lib/windows-runtime-envelope.cjs');
+  for(const name of ['ui-e2e.json','english-host-build.json','profile-pdf-1.png','qa/license.enc','student-data/students.json','installer.exe'])assert.equal(isWindowsRuntimeMember(name),false,name);
+  for(const name of ['AI Education Manager Console.exe','resources/app.asar','resources/app.asar.unpacked/electron/invoke-agent.ps1','locales/en-US.pak','vk_swiftshader_icd.json','LICENSE.electron.txt'])assert.equal(isWindowsRuntimeMember(name),true,name);
+  const include=fs.readFileSync(path.join(root,'scripts/english-host-candidate.nsh'),'utf8');
+  assert.match(include,/!macro customInit/);assert.match(include,/MB_DEFBUTTON2/);assert.match(include,/\/SD IDNO IDYES \+2\s+Quit/);assert.match(include,/!ifndef BUILD_UNINSTALLER/);
+  const builder=fs.readFileSync(path.join(root,'scripts/build-english-host-installer.cjs'),'utf8');
+  assert.match(builder,/config\.nsis\.include=.*english-host-candidate\.nsh/);assert.match(builder,/verifyEnglishInstallerPayload\(file,staging\)/);
+});
+
 test('native dialogs translate labels while retaining original paths, button indices and file types', () => {
   let received, saved;
   const handlers = {}, events = {};

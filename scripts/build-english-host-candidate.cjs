@@ -2,6 +2,7 @@
 // Reproducible candidate build: verified Electron/dependency envelope plus a
 // complete rebuild of the maintained host sources, never function-slot patches.
 const fs = require('node:fs');
+const { isWindowsRuntimeMember } = require('./lib/windows-runtime-envelope.cjs');
 const path = require('node:path');
 const os = require('node:os');
 const crypto = require('node:crypto');
@@ -74,7 +75,7 @@ const buildInputs = ['package.json', 'pnpm-lock.yaml', 'tsconfig.json', 'vite.co
 oldPackage.hostCandidate = { label, defaultUiLocale, baselineAsarSha256: baseline.archiveSha256, sourceCommit: git('rev-parse', 'HEAD'), sourceDigest };
 fs.writeFileSync(path.join(stage, 'package.json'), JSON.stringify(oldPackage, null, 2));
 fs.mkdirSync(output, { recursive: true });
-fs.cpSync(envelope, output, { recursive: true, filter: file => file !== archive && !file.startsWith(archive + '.unpacked') && !(path.dirname(file) === envelope && /(?:audit|build|acceptance|verification|source-sync|smoke).*\.json$/i.test(path.basename(file))) });
+fs.cpSync(envelope, output, { recursive: true, filter: file => file !== archive && !file.startsWith(archive + '.unpacked') && isWindowsRuntimeMember(path.relative(envelope,file)) });
 const next = path.join(output, 'resources/app.asar');
 const unpacked = asar.listPackage(archive).map(n => n.slice(1)).filter(n => !asar.statFile(archive, n).files && asar.statFile(archive, n).unpacked).map(n => path.basename(n));
 (async () => {

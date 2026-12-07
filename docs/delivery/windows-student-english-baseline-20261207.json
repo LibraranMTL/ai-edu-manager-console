@@ -1,0 +1,86 @@
+{
+  "date": "2026-12-07",
+  "main": "59bd854c4914796d00c627720f86eadd23d108ec",
+  "workingMerge": "ac24ad993aec1401d26f22808360095a3807174a",
+  "latestLocalCandidate": "0.19.4-agent-session-r2",
+  "candidateArtifacts": [
+    {
+      "file": "C:/Users/bxw00/AppData/Local/AI-Education-Manager/terminal-release-stage/0.19.4-agent-session-r2/out/win-unpacked/resources/app.asar",
+      "bytes": 5333982,
+      "sha256": "ca27d342ff36882c1a365d4dbfb9fd38d85ea0ddec57fb2e1ebbb92a58b5525a"
+    },
+    {
+      "file": "C:/Users/bxw00/AppData/Local/AI-Education-Manager/terminal-release-stage/0.19.4-agent-session-r2/out/AI-edu-manager-student-terminal-Windows-0.19.4-agent-session-r2.exe",
+      "bytes": 87011443,
+      "sha256": "9c30d977d88d301ed412e0e2bb2b223e2dbb61dfa17190e9106c88ca57e3210d"
+    },
+    {
+      "file": "C:/Users/bxw00/AppData/Local/AI-Education-Manager/terminal-release-stage/0.19.4-agent-session-r2/out/AI-edu-manager-student-terminal-Windows-0.19.4-agent-session-r2-Setup.exe",
+      "bytes": 87323106,
+      "sha256": "8bf20ed13bb40461fc33422993672c2a1bad91b2569adccb96f985d4444b76d9"
+    }
+  ],
+  "formalReference": {
+    "version": "0.19.4",
+    "candidateTag": "",
+    "builtAt": "2026-12-02T07:17:10.100Z",
+    "sourceControl": {
+      "auditVersion": 2,
+      "commit": "c1217c62ec30162070d0b5fdb5e038643adf528e",
+      "branch": "release/windows-student-0194",
+      "dirty": false,
+      "changedPathCount": 0,
+      "statusSha256": "5907EDC2B2987283FE660C54AB82E398847603AA258D3774B2A20B3EC0D00D5A",
+      "contentSha256": "5907EDC2B2987283FE660C54AB82E398847603AA258D3774B2A20B3EC0D00D5A",
+      "excludedGeneratedRoots": [
+        "artifacts",
+        "release",
+        ".tmp",
+        ".codex_tmp",
+        "node_modules",
+        "android-standalone-manager/delivery"
+      ]
+    },
+    "baseline": {
+      "version": "0.18.10",
+      "versionCode": 240,
+      "candidateTag": "",
+      "exeSha256": "F6B9133149F65F0B56FADF5E8C1A31CF43127DC7EA006A02955D62FD0CAF56B1"
+    },
+    "publicCourseContract": {
+      "manifest": "edu-manager.public-course-manifest.v1",
+      "projection": "student-course-projection.v2",
+      "trustPolicyRevision": "course-trust-transition-2026-11-06-v1"
+    },
+    "stagingRoot": "C:\\Users\\bxw00\\AppData\\Local\\AI-Education-Manager\\terminal-release-stage\\0.19.4",
+    "electronLanguages": [
+      "zh-CN",
+      "en-US"
+    ],
+    "package": {
+      "asarBytes": 5333941,
+      "asarFiles": 194,
+      "nodeModuleFiles": 0
+    },
+    "runtimeDependencyAudit": {
+      "filesScanned": 42,
+      "relativeImports": 36
+    },
+    "artifact": {
+      "path": "D:\\AI-Education-Manager\\src\\focus-windows-release\\release\\windows-terminal\\AI-edu-manager-student-terminal-Windows-0.19.4.exe",
+      "bytes": 87012001,
+      "sha256": "BF766D8200AE7983F6CA95429259D4111B3E2685CEB098F6601B45F5F5595FB8"
+    },
+    "installer": {
+      "path": "D:\\AI-Education-Manager\\src\\focus-windows-release\\release\\windows-terminal\\AI-edu-manager-student-terminal-Windows-0.19.4-Setup.exe",
+      "bytes": 87323724,
+      "sha256": "F02DDE6755BB78C15C91113B528CAB02F3CCF4EF24E3B4755FA98996252BDA33"
+    },
+    "zip": {
+      "path": "D:\\AI-Education-Manager\\src\\focus-windows-release\\release\\windows-terminal\\AI-edu-manager-student-terminal-Windows-0.19.4.zip",
+      "bytes": 87020188,
+      "sha256": "C660B89E6F8A1CB3F1713BC5DE51BC9A57A86A65CE60381D3BEA686C05AB8089"
+    }
+  },
+  "englishWordmarkSha256": "da838c0e3c8c832320e0f251a6ceacf4894bcc0000a0f760c02f7302b7ce1200"
+}

@@ -21,7 +21,17 @@ if (comparedOutput === comparedEnvelope || comparedOutput.startsWith(comparedEnv
 if (fs.existsSync(output)) throw Error('Choose a fresh output directory; existing candidates are never overwritten');
 const archive = path.join(envelope, 'resources/app.asar');
 const hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
-if (hash(archive) !== baseline.archiveSha256) throw Error('Baseline ASAR changed. Reconcile the newer candidate first.');
+function verifyEnvelope() {
+  if (hash(archive) !== baseline.archiveSha256) throw Error('Baseline ASAR changed. Reconcile the newer candidate first.');
+  if (hash(path.join(envelope, 'AI Education Manager Console.exe')) !== baseline.wrapperExecutableSha256) throw Error('Baseline executable changed');
+  for (const member of asar.listPackage(archive).map(name => name.slice(1))) {
+    const stat = asar.statFile(archive, member);
+    if (stat.files || !stat.unpacked) continue;
+    const actual = crypto.createHash('sha256').update(asar.extractFile(archive, member)).digest('hex');
+    if (stat.integrity?.algorithm !== 'SHA256' || stat.integrity.hash !== actual) throw Error(`Baseline unpacked resource changed: ${member}`);
+  }
+}
+verifyEnvelope();
 execFileSync(process.execPath, [require.resolve('typescript/bin/tsc'), '--noEmit', '--pretty', 'false'], { cwd: root, stdio: 'inherit', windowsHide: true });
 execFileSync(process.execPath, [path.join(path.dirname(require.resolve('vite/package.json')), 'bin/vite.js'), 'build'], { cwd: root, stdio: 'inherit', windowsHide: true, env: { ...process.env, EDU_WINDOWS_CANDIDATE_VERSION_CODE: '285', EDU_WINDOWS_CANDIDATE_TAG: 'english-loop' } });
 const stage = fs.mkdtempSync(path.join(os.tmpdir(), 'education-english-build-'));
@@ -43,6 +53,8 @@ for (const folder of ['src', 'electron', 'shared', 'public', 'cloud-report-servi
 }
 sourceFiles.sort((a, b) => a[0].localeCompare(b[0], 'en'));
 const sourceDigest = crypto.createHash('sha256').update(JSON.stringify(sourceFiles)).digest('hex');
+const buildInputs = ['package.json', 'pnpm-lock.yaml', 'tsconfig.json', 'vite.config.ts', 'index.html', 'scripts/build-english-host-candidate.cjs']
+  .map(name => [name, hash(path.join(root, name))]);
 oldPackage.hostCandidate = { label: '0.24.6-english-loop', baselineAsarSha256: baseline.archiveSha256, sourceCommit: git('rev-parse', 'HEAD'), sourceDigest };
 fs.writeFileSync(path.join(stage, 'package.json'), JSON.stringify(oldPackage, null, 2));
 fs.mkdirSync(output, { recursive: true });
@@ -62,9 +74,11 @@ const unpacked = asar.listPackage(archive).map(n => n.slice(1)).filter(n => !asa
       if (!member || !asar.extractFile(next, member).equals(fs.readFileSync(file))) throw Error(`Packaged source mismatch: ${relative}`);
     }
   }
-  if (hash(archive) !== baseline.archiveSha256) throw Error('Baseline changed during build');
+  verifyEnvelope();
   const audit = { ...oldPackage.hostCandidate, archiveSha256: hash(next), executable: path.join(output, 'AI Education Manager Console.exe'),
-    buildType: 'local-unpacked-candidate', sourceDirty: Boolean(git('status', '--porcelain', '--untracked-files=no')), sourceFiles };
+    buildType: 'local-unpacked-candidate', baselineEnvelopeVerified: true, sourceDirty: Boolean(git('status', '--porcelain')), sourceFiles,
+    buildInputs, buildEnvironment: { node: process.version, platform: process.platform, arch: process.arch,
+      vite: require('vite/package.json').version, typescript: require('typescript/package.json').version } };
   fs.writeFileSync(path.join(output, 'english-host-build.json'), JSON.stringify(audit, null, 2));
   console.log(JSON.stringify({ executable: audit.executable, archiveSha256: audit.archiveSha256, sourceDigest }));
 })().catch(error => { console.error(error); process.exitCode = 1; });

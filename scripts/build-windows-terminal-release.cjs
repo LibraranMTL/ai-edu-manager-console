@@ -295,6 +295,7 @@ function build() {
   });
   compileLifecycleHook(path.join(stageRoot, 'electron', 'agent-lifecycle-hook.cs'), path.join(stageRoot, 'electron', 'agent-lifecycle-hook.exe'));
   require('./build-practice-runtime.cjs').bundlePracticeRuntime(stageRoot, esbuild, {minify:true});
+  const fontAssetAudit=require('./lib/terminal-font-assets.cjs').boundTerminalMathFonts(stageRoot);
   const runtimeDependencyAudit = auditStagedRelativeDependencies(stageRoot);
   writeRuntimePackage();
 
@@ -381,7 +382,7 @@ function build() {
   if(asarFiles.some(file=>/\\host-ui-en\.json$/.test(file)))throw Error('Full host catalogue leaked into the student package.');
   if(unpackedOnly){
     fs.mkdirSync(releaseDir,{recursive:true});
-    const audit={version,candidateTag,candidateUiLocale,unpackedOnly,builtAt:new Date().toISOString(),sourceControl,stagingRoot:stageRoot,runtime:path.join(stageOutput,'win-unpacked'),package:{asarPath,asarBytes,asarSha256:sha256(asarPath),asarFiles:asarFiles.length,nodeModuleFiles:nodeModuleFiles.length,budgetBytes:terminalAsarBudgetBytes},runtimeDependencyAudit};
+    const audit={version,candidateTag,candidateUiLocale,unpackedOnly,builtAt:new Date().toISOString(),sourceControl,stagingRoot:stageRoot,runtime:path.join(stageOutput,'win-unpacked'),package:{asarPath,asarBytes,asarSha256:sha256(asarPath),asarFiles:asarFiles.length,nodeModuleFiles:nodeModuleFiles.length,budgetBytes:terminalAsarBudgetBytes},runtimeDependencyAudit,fontAssetAudit};
     fs.writeFileSync(path.join(releaseDir,'build-audit.json'),JSON.stringify(audit,null,2)+'\n');
     process.stdout.write(JSON.stringify(audit,null,2)+'\n');
     return;
@@ -413,6 +414,7 @@ function build() {
     electronLanguages,
     package: { asarBytes, asarFiles: asarFiles.length, nodeModuleFiles: nodeModuleFiles.length },
     runtimeDependencyAudit,
+    fontAssetAudit,
     artifact: { path: releaseArtifact, bytes: fs.statSync(releaseArtifact).size, sha256: sha256(releaseArtifact) },
     installer: { path: installer, bytes: fs.statSync(installer).size, sha256: sha256(installer) },
     zip: { path: zipArtifact, bytes: fs.statSync(zipArtifact).size, sha256: sha256(zipArtifact) },

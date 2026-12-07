@@ -2929,6 +2929,7 @@ function terminalCompanionPopoverState() {
   if (!projects.some((project) => project.id === companionSelectedProjectId)) companionSelectedProjectId = projects[0]?.id || '';
   return {
     mode: companionPopoverMode,
+    projectMentorEnabled: false,
     modeGroups: COMPANION_MODE_GROUPS,
     actions: Object.fromEntries(Object.entries(COMPANION_ACTIONS).map(([id, item]) => [id, {
       label: item.label,

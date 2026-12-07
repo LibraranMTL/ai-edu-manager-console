@@ -22,6 +22,7 @@ function treeHashes(folder){const result={};for(const name of fs.readdirSync(fol
  config.nsis.include=path.join(root,'scripts/english-host-candidate.nsh');
  const {build:packageInstaller,Platform,Arch}=require('electron-builder');
  await packageInstaller({projectDir:root,prepackaged:staging,targets:Platform.WINDOWS.createTarget(['nsis'],Arch.x64),config,publish:'never'});
+ for(const [name,digest]of Object.entries(treeHashes(staging)))if(before[name]!==digest)throw Error('Installer staging differs from the accepted runtime: '+name);
  const after=treeHashes(runtime);for(const [name,digest]of Object.entries(before))if(after[name]!==digest)throw Error('Accepted runtime modified by installer packaging: '+name);
  const installers=fs.readdirSync(output).filter(name=>name.endsWith('-Setup.exe'));if(installers.length!==1)throw Error('Expected one candidate setup executable');
  const file=path.join(output,installers[0]),payloadVerification=verifyEnglishInstallerPayload(file,staging),audit={status:'local-English-host-installer-candidate',installed:false,published:false,version,label:build.label,runtimeAsarSha256:build.archiveSha256,sourceCommit:build.sourceCommit,uiAcceptance:acceptance,installer:{path:file,sha256:hash(file),bytes:fs.statSync(file).size},runtimeUnchanged:true,installerLanguage:'en-US',requiresExplicitConfirmation:true,defaultConfirmation:'No',runtimeStaging:staging,payloadVerification};

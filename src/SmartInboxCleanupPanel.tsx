@@ -33,11 +33,11 @@ export default function SmartInboxCleanupPanel({ api, studentId }: { api: SmartI
     {error ? <p role="alert">{ht(error)}</p> : null}
     {data ? <>
       <div className="form-grid">{([['automaticRecycle', '确定性自动回收'], ['expirationCleanup', '到期副本清理'], ['technicalRecovery', '技术异常自动恢复']] as const).map(([key, label]) =>
-        <label key={key}><input type="checkbox" disabled={busy} checked={data.policy[key]} onChange={e => void run('updateCleanupPolicy', { [key]: e.target.checked })} />{label}</label>)}</div>
+        <label key={key}><input type="checkbox" disabled={busy} checked={data.policy[key]} onChange={e => void run('updateCleanupPolicy', { [key]: e.target.checked })} />{ht(label)}</label>)}</div>
       <p>{hs("共", false, true)}{data.total} {hs("条回收记录，已释放", true, true)}{(data.releasedBytes / 1024 / 1024).toFixed(2)} {hs("MiB。保留期限", true, true)}{data.policy.retentionDays} {hs("天。", true, false)}</p>
       {data.entries.map(entry => <article className="material-source-panel" key={entry.id}><strong>{entry.name}</strong>
-        <p>{reasons[entry.reason] || entry.reason} · {entry.stage === 'purged' ? ht("副本已清理，原件保留") : entry.stage === 'restored' ? ht("已恢复并保留") : ht("可恢复回收")} {hs("· 到期", true, true)}{new Date(entry.expiresAt).toLocaleString()}</p>
-        {entry.lastError ? <p>{hs("保留副本等待复核：", false, true)}{entry.lastError}</p> : null}
+        <p>{ht(reasons[entry.reason]) || entry.reason} · {entry.stage === 'purged' ? ht("副本已清理，原件保留") : entry.stage === 'restored' ? ht("已恢复并保留") : ht("可恢复回收")} {hs("· 到期", true, true)}{new Date(entry.expiresAt).toLocaleString()}</p>
+        {entry.lastError ? <p>{hs("保留副本等待复核：", false, true)}{ht(entry.lastError)}</p> : null}
         <button disabled={busy || entry.stage === 'restored'} onClick={() => void run('restoreCleanup', { id: entry.id, revision: entry.revision })}>{hs("恢复并保留", false, false)}</button>
       </article>)}
       <div className="actions"><button disabled={busy || page <= 1} onClick={() => setPage(p => p - 1)}>{hs("上一页", false, false)}</button><span>{hs("第", false, true)}{page} {hs("页", true, false)}</span>

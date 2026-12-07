@@ -17830,7 +17830,7 @@ ${JSON.stringify(items, null, 2)}
                       <p>{hs("表格只需填写“课程名称、课程图片、课程简介、课程链接”。这些课程保存在本机并只下发给本机构学生，不会进入平台课程包。图片网址和课程链接优先使用 HTTPS；确实不支持 HTTPS 时可使用 HTTP。", false, false)}</p>
                     </div>
                     <span className={courseCatalogState?.customImport?.allowed ? 'status ok' : 'status warn'}>
-                      {courseCatalogState?.customImport?.allowed ? hf("{0}可导入", [courseCatalogState.customImport.planLabel]) : ht("当前授权不可导入")}
+                      {courseCatalogState?.customImport?.allowed ? hf("{0}可导入", [ht(courseCatalogState.customImport.planLabel)]) : ht("当前授权不可导入")}
                     </span>
                   </section>
                   <section className="panel course-direct-upload-panel" aria-labelledby="direct-course-title">
@@ -17842,7 +17842,7 @@ ${JSON.stringify(items, null, 2)}
                           ? ht("可修改课程名称、课程简介、课程图片和课程链接；不重新上传图片时保留当前图片，课程 ID 和原有分配关系保持不变。")
                           : ht("填写三项课程信息，选择一张课程图片后保存。课程链接相同时会更新原课程，不会重复创建。")}</p>
                       </div>
-                      <span className="status ok">{courseCatalogState?.customImport?.planLabel || ht("专业版 / 机构版")}{hs("可用", true, false)}</span>
+                      <span className="status ok">{ht(courseCatalogState?.customImport?.planLabel) || ht("专业版 / 机构版")}{hs("可用", true, false)}</span>
                     </div>
                     <div className="course-direct-upload-body">
                       <div className="course-direct-image-column">
@@ -20352,7 +20352,7 @@ ${JSON.stringify(items, null, 2)}
               <InfoPanel icon={<UserRound />} title={ht("当前学生")} value={`${selectedStudent.name} · ${selectedStudent.grade}`} />
               <InfoPanel icon={<BookOpen />} title={ht("报告目录")} value={learningReportFolder || selectedStudentPaths.reportDir} />
               <InfoPanel icon={<Archive />} title={ht("报告数量")} value={hf("{0} 份", [learningReports.length || learningReportDefinitions.length])} />
-              <InfoPanel icon={<ListChecks />} title={ht("报告提醒")} value={learningReportHealth?.message || ht("刷新后显示报告健康度")} />
+              <InfoPanel icon={<ListChecks />} title={ht("报告提醒")} value={learningReportHealth?.warnings?.length ? hf("学情报告需要检查：{0}。", [learningReportHealth.warnings.map(ht).join("; ")]) : ht(learningReportHealth?.message) || ht("刷新后显示报告健康度")} />
               </div>
             </details>
             <div className="actions">
@@ -20400,7 +20400,7 @@ ${JSON.stringify(items, null, 2)}
                       <small>{report?.updatedAt ? hf("更新：{0}", [new Date(report.updatedAt).toLocaleString('zh-CN')]) : report?.exists === false ? ht("模板待创建") : ht("待读取")}</small>
                       <em>{report?.status || 'draft'} · {report?.summary || ht("待生成")}</em>
                       {report?.warnings && report.warnings.length > 0 ? (
-                        <small className="warning-text">{report.warnings.join('；')}</small>
+                        <small className="warning-text">{report.warnings.map(ht).join('; ')}</small>
                       ) : (
                         <small className="success-text">{report?.exists ? ht("报告状态正常") : ht("等待创建报告模板")}</small>
                       )}
@@ -20410,7 +20410,7 @@ ${JSON.stringify(items, null, 2)}
               </aside>
               <section className="markdown-reader learning-report-reader">
                 <div className="reader-toolbar">
-                  <span>{learningReports.find((item) => item.id === selectedLearningReportId)?.title ?? ht("学情报告")}</span>
+                  <span>{ht(learningReportDefinitions.find((item) => item.id === selectedLearningReportId)?.title) ?? ht("学情报告")}</span>
                   <div className="reader-actions">
                     <button className="secondary compact" onClick={toggleLearningReportEvidence} disabled={!learningReportContent}>
                       <LinkIcon size={16} />
@@ -20494,7 +20494,7 @@ ${JSON.stringify(items, null, 2)}
             {learningReportHealth?.warnings && learningReportHealth.warnings.length > 0 && (
               <div className="notice warning-notice">
                 <strong>{hs("报告待完善", false, false)}</strong>
-                <p>{learningReportHealth.warnings.join('；')}</p>
+                <p>{learningReportHealth.warnings.map(ht).join('; ')}</p>
               </div>
             )}
             {learningReportMessage && <div className="notice muted">{ht(learningReportMessage)}</div>}
@@ -20836,7 +20836,7 @@ ${JSON.stringify(items, null, 2)}
                       >
                         <strong>{file.name}</strong>
                         <span>{file.path}</span>
-                        {file.contentState && <small className={file.contentState === 'substantive' ? 'success-text' : 'warning-text'}>{file.contentMessage || file.contentState}</small>}
+                        {file.contentState && <small className={file.contentState === 'substantive' ? 'success-text' : 'warning-text'}>{ht(file.contentMessage) || file.contentState}</small>}
                         {file.modified && <small>{hs("更新：", false, true)}{new Date(file.modified).toLocaleString()}</small>}
                       </button>
                     ))

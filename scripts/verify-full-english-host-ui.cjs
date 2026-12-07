@@ -52,7 +52,7 @@ const hash=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).diges
  await page.getByRole('button',{name:'Learning Progress Workspace',exact:true}).click();await capture('01-home');
  const groups=['Collection and Organization','Learning Progress','Projects and Outcomes','Planning and Guidance','Knowledge and Collaboration','Featured Courses','System Settings'];
  for(let index=0;index<groups.length;index++){
-  const nav=page.locator('aside button.nav-item:visible').filter({hasText:groups[index]});await nav.first().click();
+  const nav=groups[index]==='System Settings' ? page.locator('aside button.nav-item:visible').filter({hasText:'System Settings'}).first() : page.locator('aside').getByRole('button',{name:groups[index],exact:true});await nav.click();
   await page.waitForTimeout(250);await capture(`${String(index+2).padStart(2,'0')}-${groups[index]}`);
   findings.steps.push({step:groups[index],ok:true,title:await page.locator('.topbar h1').innerText()});
   if(process.argv.includes('--deep')){
@@ -63,6 +63,10 @@ const hash=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).diges
       const label=await button.innerText();await button.click();await page.waitForTimeout(350);
       await capture(`${String(index+2).padStart(2,'0')}-${String(tab+1).padStart(2,'0')}-${label}`);
       findings.steps.push({step:`${groups[index]} / ${label}`,ok:true});
+      if(label==='Materials Inbox'){
+       const tabs=page.locator('.smart-inbox > [role=tablist] button');const count=await tabs.count();
+       for(let sub=0;sub<count;sub++){const name=await tabs.nth(sub).innerText();await tabs.nth(sub).click();await page.waitForTimeout(250);await capture('inbox-'+sub+'-'+name);findings.steps.push({step:'Materials Inbox / '+name,ok:true})}
+      }
     }
   }
  }

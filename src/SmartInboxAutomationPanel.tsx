@@ -68,7 +68,7 @@ export function SmartInboxAutomationPanel({ api, studentId, students, projects }
         {projects.filter(project => project.studentIds.map(String).includes(targetStudent) && !['sealed', 'archived'].includes(project.status || '')).map(project => <option key={project.id} value={project.id}>{project.name}</option>)}</select></label></div>
     <label><input type="checkbox" checked={onlyThis} onChange={event => setOnlyThis(event.target.checked)} />{hs("仅本次特殊处理，确认／纠正结果不用于学习规则", false, false)}</label>
     {groups.map(group => <section className="material-source-panel" key={group.id}>
-      <h3>{reasonNames[group.reason] || ht("需要判断")} · {group.total} {hs("项", true, false)}</h3>
+      <h3>{ht(reasonNames[group.reason]) || ht("需要判断")} · {group.total} {hs("项", true, false)}</h3>
       <p>{students.find(student => student.id === group.studentId)?.name || ht("学生待确认")} · {group.sourceName} · {targetName(group.target)}</p>
       <ul>{group.examples.map(example => <li key={example.id}>{example.name} — {ht(example.message)}</li>)}</ul>
       <div className="actions">
@@ -95,9 +95,9 @@ export function SmartInboxAutomationPanel({ api, studentId, students, projects }
         })}>{hs("确认并自动处理全部符合项", false, false)}</button> : null}<button onClick={() => setPreview(null)}>{hs("关闭预览", false, false)}</button></div>
     </section> : null}
     {jobs.filter(job => job.status !== 'preview').map(job => <section className="material-source-panel" key={job.id}>
-      <strong>{job.type === 'backlog' ? ht("历史积压") : ht("问题组")} · {job.status === 'complete' ? job.businessResult === 'settled' ? ht("全部完成") : job.businessResult === 'processing' ? ht("已恢复处理中") : ht("本轮结束，仍有待处理") : jobNames[job.status] || job.status} · {job.total} {hs("项", true, false)}</strong>
+      <strong>{job.type === 'backlog' ? ht("历史积压") : ht("问题组")} · {job.status === 'complete' ? job.businessResult === 'settled' ? ht("全部完成") : job.businessResult === 'processing' ? ht("已恢复处理中") : ht("本轮结束，仍有待处理") : ht(jobNames[job.status]) || job.status} · {job.total} {hs("项", true, false)}</strong>
       <p>{hs("等待", false, true)}{job.counts.pending}{hs("，处理中", true, true)}{job.counts.processing}{hs("，已投递", true, true)}{job.counts.delivered}{hs("，已回收", true, true)}{job.counts.ignored}{hs("，技术等待", true, true)}{job.counts.technicalWaiting || 0}{hs("，来源不可用", true, true)}{job.counts.sourceUnavailable || 0}{hs("，需人工确认", true, true)}{job.counts.review}{hs("，跳过", true, true)}{job.counts.skipped}{hs("，失败", true, true)}{job.counts.failed}。</p>
-      <div aria-label={ht("本批次需人工确认")}>{job.counts.review ? <><strong>{hs("需人工确认", false, true)}{job.counts.review} {hs("项", true, false)}</strong><ul>{job.humanItems?.map(item => <li key={item.id}>{item.name} · {reasonNames[item.reason] || ht("需要决定")} · {ht(item.message)}</li>)}</ul>{job.counts.review > 25 ? <p>{hs("其余事项可在问题组中查看。", false, false)}</p> : null}</> : <p>{hs("本批次当前无需人工确认。", false, false)}</p>}</div>
+      <div aria-label={ht("本批次需人工确认")}>{job.counts.review ? <><strong>{hs("需人工确认", false, true)}{job.counts.review} {hs("项", true, false)}</strong><ul>{job.humanItems?.map(item => <li key={item.id}>{item.name} · {ht(reasonNames[item.reason]) || ht("需要决定")} · {ht(item.message)}</li>)}</ul>{job.counts.review > 25 ? <p>{hs("其余事项可在问题组中查看。", false, false)}</p> : null}</> : <p>{hs("本批次当前无需人工确认。", false, false)}</p>}</div>
       <div className="actions"><button disabled={busy} onClick={() => void run(async () => { setExcluded(new Set()); setPreview(await call<Job>('batchDetail', { id: job.id })); })}>{hs("逐项结果", false, false)}</button>
         {['running', 'paused'].includes(job.status) ? <button disabled={busy} onClick={() => void run(async () => { await call('controlBatch', { id: job.id, action: job.status === 'paused' ? 'resume' : 'pause' }); })}>{job.status === 'paused' ? ht("继续") : ht("暂停")}</button> : null}</div>
     </section>)}

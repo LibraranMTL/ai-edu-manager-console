@@ -403,7 +403,7 @@ export function CloudDocumentsPanel({ api, localStudents, mode = 'settings', foc
           <div className="cloud-report-table-wrap"><table className="cloud-report-table"><thead><tr>
             <th>{hs("报告", false, false)}</th><th>{hs("来源", false, false)}</th><th>{hs("生成时间", false, false)}</th><th>{hs("版本", false, false)}</th><th>{hs("操作", false, false)}</th>
           </tr></thead><tbody>{reports.map(item => <tr key={item.revisionId}>
-            <td>{reportNames[item.reportType] || item.filename}</td><td>{item.originPlatform === 'windows' ? 'Windows' : 'Android'}</td>
+            <td>{ht(reportNames[item.reportType]) || item.filename}</td><td>{item.originPlatform === 'windows' ? 'Windows' : 'Android'}</td>
             <td>{item.publishedAt}</td><td>{item.revisionId.slice(-8)}</td><td><button className="cloud-text-button" disabled={busy} onClick={() => void run(async () => {
               const downloaded = await unwrap<{ content: string }>(api?.cloudReportDownload?.(selectedCloudId, item.revisionId));
               await refreshCache();
@@ -416,7 +416,7 @@ export function CloudDocumentsPanel({ api, localStudents, mode = 'settings', foc
           <div className="cloud-report-table-wrap"><table className="cloud-report-table"><thead><tr>
             <th>{hs("名称", false, false)}</th><th>{hs("类别", false, false)}</th><th>{hs("检索状态", false, false)}</th><th>{hs("大小", false, false)}</th><th>{hs("版本时间", false, false)}</th><th>{hs("操作", false, false)}</th>
           </tr></thead><tbody>{materials.map(item => <tr key={item.revisionId}>
-            <td>{item.displayName}</td><td>{categoryNames[item.category] || item.category}</td>
+            <td>{item.displayName}</td><td>{ht(categoryNames[item.category]) || item.category}</td>
             <td>{item.indexStatus ? (ht(materialIndexStatusNames[item.indexStatus]) || item.indexStatus) : ht("服务端待升级")}</td><td>{Math.ceil(item.byteSize / 1024)} KB</td>
             <td>{new Date(item.createdAt).toLocaleString('zh-CN')}</td><td><button className="cloud-text-button" disabled={busy} onClick={() => void run(async () => {
               const result = await unwrap<{ content: string; path: string }>(api?.cloudReportDownloadMaterial?.(selectedCloudId, item.revisionId, item.contentType !== 'text/markdown'));

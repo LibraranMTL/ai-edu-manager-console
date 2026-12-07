@@ -117,3 +117,21 @@ test('presentation edits preserve all business comparisons and controlled form v
     assert.equal(crypto.createHash('sha256').update(JSON.stringify(businessProjection(after, file))).digest('hex'), businessSha256, file);
   }
 });
+
+
+test('built-in generic Agent labels translate while custom Agent names remain original', () => {
+  const ts = require('typescript');
+  const english = require('../shared/host-ui-en.json');
+  for (const [file, name] of [['src/host-ui-locale.ts','hostTargetDisplayName'],['electron/companion-popover-renderer.js','targetDisplayName']]) {
+    const text = fs.readFileSync(path.join(root,file),'utf8');
+    const tree = ts.createSourceFile(file,text,99,true);
+    const declaration = tree.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text===name);
+    assert.ok(declaration,file);
+    const source = ts.transpile(declaration.getText(tree).replace(/^export /,''),{target:ts.ScriptTarget.ES2020});
+    const context = vm.createContext({ht:value=>english[value]||value,hut:value=>english[value]||value});
+    new vm.Script(source).runInContext(context);
+    assert.equal(context[name]({id:'generic',kind:'generic',displayName:'通用 Agent'}),'General Agent');
+    assert.equal(context[name]({id:'custom-1',kind:'custom',displayName:'通用 Agent'}),'通用 Agent');
+    assert.equal(context[name]({id:'generic',kind:'custom',displayName:'确认删除'}),'确认删除');
+  }
+});

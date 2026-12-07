@@ -17,6 +17,7 @@ let activeMentorAction = 'project_first_principles';
 function el(tag, className, text) { const node = document.createElement(tag); if (className) node.className = className; if (text) node.textContent = text; return node; }
 function button(className, text, command, input = {}) { const node = el('button', className, text); node.type = 'button'; node.dataset.command = command; node.dataset.input = JSON.stringify(input); return node; }
 function option(value, text) { const node = el('option','',text); node.value = value; return node; }
+function targetDisplayName(target) { return target?.id === 'generic' && target?.kind === 'generic' ? hut("通用 Agent") : target?.displayName; }
 function capabilityBadges(target) {
   const wrap = el('div', 'badges');
   const labels = [['copy','复制'],['open','连接'],['query','资料查询'],['archive','归档']];
@@ -28,7 +29,7 @@ function renderTargets() {
   const list = el('div','list');
   state.targets.forEach(target => {
     const item = button(`target ${target.id === state.selectedTargetId ? 'selected' : ''}`, '', 'select-target', { id: target.id });
-    item.append(el('strong','',`${target.displayName}${target.verified ? hut(" · 已验证") : ''}`));
+    item.append(el('strong','',`${targetDisplayName(target)}${target.verified ? hut(" · 已验证") : ''}`));
     item.append(el('span','',hut(target.status) || (target.kind === 'custom' ? hut("我的 Agent · 剪贴板模式") : hut("能力未验证"))));
     item.append(capabilityBadges(target)); list.append(item);
   });
@@ -81,7 +82,7 @@ function renderLearning(){
 function renderProjectMentor(){
   title.textContent=hut("项目导师");
   const selectedTarget=(state.targets||[]).find(item=>item.id===state.selectedTargetId);
-  hint.textContent=state.targetCapabilities?.query ? huf("目标 Agent：{0}。复制动作不会查询；粘贴后仍须建立受控会话并确认授权。", [selectedTarget?.displayName || hut("当前 Agent")]) : huf("目标 Agent：{0}。剪贴板模式，不会读取项目资料。", [selectedTarget?.displayName || hut("当前 Agent")]);
+  hint.textContent=state.targetCapabilities?.query ? huf("目标 Agent：{0}。复制动作不会查询；粘贴后仍须建立受控会话并确认授权。", [targetDisplayName(selectedTarget) || hut("当前 Agent")]) : huf("目标 Agent：{0}。剪贴板模式，不会读取项目资料。", [targetDisplayName(selectedTarget) || hut("当前 Agent")]);
   const wrap=el('div','mentor-wrap');
   if(state.projectMentorScopeInvalid){wrap.append(el('div','empty',hut("项目范围已变化，请返回项目页面确认。")));content.replaceChildren(wrap);return}
   const projectBlock=el('section','mentor-project');
@@ -107,7 +108,7 @@ function renderProjectMentor(){
   wrap.append(stageTabs);
   const actions=el('div','action-grid mentor-actions');(stage?.actions||[]).forEach(id=>{const action=state.actions[id];if(!action)return;const item=button(`mode-action ${id===activeMentorAction?'active':''}`,'','mentor-action',{id});item.append(el('strong','',hut(action.label)),el('span','',hut(action.summary)));actions.append(item)});wrap.append(actions);
   const form=el('div','form');const goalLabel=el('label','',hut("本次目标（可选）"));const goal=el('textarea');goal.id='mentor-goal';goal.maxLength=180;goal.placeholder=hut("例如：把当前方案收敛为本周可验证的一步");goalLabel.append(goal);
-  const targetLabel=el('label','',hut("目标 Agent"));const targetSelect=el('select');targetSelect.id='mentor-target';(state.targets||[]).forEach(item=>targetSelect.add(new Option(`${item.displayName}${item.verified ? hut(" · 已验证") : hut(" · 剪贴板")}`,item.id)));targetSelect.value=state.selectedTargetId||'generic';targetSelect.addEventListener('change',async()=>{try{const result=await window.CompanionPopover.invoke('select-target',{id:targetSelect.value});status.textContent=hut(result?.message) || ''}catch(error){status.textContent=hut(error.message)}});targetLabel.append(targetSelect);
+  const targetLabel=el('label','',hut("目标 Agent"));const targetSelect=el('select');targetSelect.id='mentor-target';(state.targets||[]).forEach(item=>targetSelect.add(new Option(`${targetDisplayName(item)}${item.verified ? hut(" · 已验证") : hut(" · 剪贴板")}`,item.id)));targetSelect.value=state.selectedTargetId||'generic';targetSelect.addEventListener('change',async()=>{try{const result=await window.CompanionPopover.invoke('select-target',{id:targetSelect.value});status.textContent=hut(result?.message) || ''}catch(error){status.textContent=hut(error.message)}});targetLabel.append(targetSelect);
   const copy=button('primary',hut("复制项目导师提示词"),'copy-project-mentor');copy.disabled=!project||state.projectMentorScopeInvalid;
   form.append(targetLabel,goalLabel,copy);wrap.append(form);content.replaceChildren(wrap);
 }

@@ -34,3 +34,8 @@ export function hs(text: string, before: boolean, after: boolean): string {
 export function hostMissingTerms() { return [...missing]; }
 
 native?.onLocale(value => { if (enabled) setHostUiLocale(value, true); });
+
+// Only the built-in generic target has a program-owned display name.
+export function hostTargetDisplayName(target: {id?: string; kind?: string; displayName: string} | null | undefined) {
+  return target?.id === "generic" && target?.kind === "generic" ? ht("通用 Agent") : target?.displayName;
+}

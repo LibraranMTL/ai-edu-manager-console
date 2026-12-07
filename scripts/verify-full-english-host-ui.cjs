@@ -102,6 +102,7 @@ const hash=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).diges
    const picture=await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().endsWith('/electron/companion-popover.html')).capturePage().then(bitmap=>bitmap.toPNG().toString('base64')));
    const picturePath=path.join(profile,'native-'+action+'.png');fs.writeFileSync(picturePath,Buffer.from(picture,'base64'));findings.screens.push({name:'native-'+action,file:picturePath});
    findings.chinese.push({screen:'native-'+action,texts:[{text:body,tag:'BODY',cls:'native-popup'}]});
+   if(action==='project-mentor'){assert.doesNotMatch(body,/通用 Agent/);assert.match(body,/General Agent/);}
    if(action==='learning'){
     const {ACTIONS,MODE_GROUPS}=require('../electron/companion-toolbar.cjs');const sessionGroup=MODE_GROUPS.find(group=>!['verify','plan'].includes(group.id)&&group.actions.some(id=>!['visual','goal'].includes(ACTIONS[id]?.configMode)));const sessionId=sessionGroup.actions.find(id=>!['visual','goal'].includes(ACTIONS[id]?.configMode));
     await popup.locator('[data-command=group]').first().waitFor();

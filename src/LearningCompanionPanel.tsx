@@ -1,11 +1,11 @@
-import { ht, hf, hs, useHostUiLocale } from './host-ui-locale';
+import { ht, hf, hs, hostTargetDisplayName, useHostUiLocale } from './host-ui-locale';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Bot, CheckCircle2, Clipboard, RefreshCw, ShieldCheck, Sparkles } from 'lucide-react';
 import './learning-companion.css';
 
 type Action = { label: string; summary: string; configMode: 'visual' | 'goal' | 'session' };
 type Group = { id: string; label: string; actions: string[] };
-type PageState = { student: { id: string; name: string }; selectedTarget: null | { displayName: string; verified: boolean; capabilities: Record<string, boolean> };
+type PageState = { student: { id: string; name: string }; selectedTarget: null | { id?: string; kind?: string; displayName: string; verified: boolean; capabilities: Record<string, boolean> };
   scope: 'conversation' | 'student' | 'project'; project: null | { id: string; name: string }; modeGroups: Group[]; actions: Record<string, Action>; boundary: string };
 type Api = { getCompanionLearningPage?: (studentId: string) => Promise<string>;
   copyCompanionLearningPrompt?: (studentId: string, actionId: string, config: Record<string, unknown>) => Promise<string>;
@@ -57,7 +57,7 @@ export function LearningCompanionPanel({ api, studentId, studentName }: { api?: 
   if (!page) return <section className="panel learning-companion-empty"><Bot size={28} /><h2>{busy ? hf("正在读取 {0} 的学习模式…", [studentName]) : ht("学习模式暂不可用")}</h2>{message && <p>{ht(message)}</p>}<button className="secondary" onClick={() => void load()} disabled={busy}><RefreshCw size={16} />{hs("重试", false, false)}</button></section>;
   return <section className="panel learning-companion-page" aria-label={ht("学习模式")}>
     <header className="learning-companion-heading"><div><span className="eyebrow">AGENT LEARNING COMPANION</span><h2>{page.student.name} {hs("· 学习模式", true, false)}</h2><p>{hs("与工具条使用同一套动作、提示词和 Agent 设置；这里只复制提示词，不自动发送，也不自动写回档案。", false, false)}</p></div><button className="secondary compact" onClick={() => void load()} disabled={busy}><RefreshCw size={16} />{hs("刷新设置", false, false)}</button></header>
-    <div className="learning-companion-context"><span><Bot size={16} /><strong>{page.selectedTarget?.displayName || ht("通用 Agent")}</strong>{page.selectedTarget?.verified ? ht(" · 已验证") : ht(" · 剪贴板模式")}</span><span><ShieldCheck size={16} />{ht(scopeLabel)}</span><small>{page.boundary}</small></div>
+    <div className="learning-companion-context"><span><Bot size={16} /><strong>{hostTargetDisplayName(page.selectedTarget) || ht("通用 Agent")}</strong>{page.selectedTarget?.verified ? ht(" · 已验证") : ht(" · 剪贴板模式")}</span><span><ShieldCheck size={16} />{ht(scopeLabel)}</span><small>{page.boundary}</small></div>
     <nav className="learning-companion-groups" aria-label={ht("学习模式分类")}>{page.modeGroups.map(item => <button key={item.id} className={item.id === group?.id ? 'active' : ''} aria-pressed={item.id === group?.id} onClick={() => { setGroupId(item.id); setActionId(item.actions[0]); setMessage(''); }}>{ht(item.label)}</button>)}</nav>
     <div className="learning-companion-layout">
       <div className="learning-companion-actions">{(group?.actions || []).map(id => { const item = page.actions[id]; return item ? <button key={id} className={id === actionId ? 'active' : ''} aria-pressed={id === actionId} onClick={() => { setActionId(id); setMessage(''); }}><strong>{ht(item.label)}</strong><span>{ht(item.summary)}</span></button> : null; })}</div>

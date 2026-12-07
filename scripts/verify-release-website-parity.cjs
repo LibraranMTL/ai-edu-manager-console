@@ -47,6 +47,30 @@ function assertReleaseWebsiteParity(root = repoRoot) {
     }
   }
 
+  const windowsArtifacts = [
+    ['windowsInstallerUrl', 'windowsInstallerSha256'],
+    ['windowsPortableUrl', 'windowsPortableSha256'],
+    ['windowsUrl', 'windowsSha256'],
+  ];
+  for (const manifest of manifests.slice(1)) {
+    for (const [url, hash] of windowsArtifacts) {
+      assert.equal(manifest.value[url], canonical[url], `${manifest.path} differs at ${url}`);
+      assert.equal(manifest.value[hash], canonical[hash], `${manifest.path} differs at ${hash}`);
+    }
+  }
+  for (const page of ['download.html', 'download-en.html']) {
+    const content = fs.readFileSync(path.join(root, 'release', '网站文件', page), 'utf8');
+    for (const [url] of windowsArtifacts) {
+      const name = artifactName(canonical[url], url);
+      assert.match(content, new RegExp(`href=["']\\.\\./download/${escapeRegex(name)}["']`, 'u'), `${page} does not link current ${url}`);
+    }
+    assert.match(content, new RegExp(escapeRegex(canonical.windowsVersionName), 'u'), `${page} does not state current Windows version`);
+  }
+  const hostManual = fs.readFileSync(path.join(root, 'release', '网站文件', 'windows-host-manual.html'), 'utf8');
+  assert.match(hostManual, new RegExp(`适用版本：Windows 主机 ${escapeRegex(canonical.windowsVersionName)}（版本码 ${escapeRegex(canonical.windowsVersionCode)}）`, 'u'), 'Chinese Windows host guide version must match the manifest');
+  const englishHostManual = fs.readFileSync(path.join(root, 'release', '网站文件', 'windows-host-manual-en.html'), 'utf8');
+  assert.match(englishHostManual, new RegExp(`Applies to Windows Host ${escapeRegex(canonical.windowsVersionName)} \\(build ${escapeRegex(canonical.windowsVersionCode)}\\)`, 'u'), 'English Windows host guide version must match the manifest');
+
   const downloadPath = path.join(root, 'release', '网站文件', 'download.html');
   const html = fs.readFileSync(downloadPath, 'utf8');
   const tabletArtifact = artifactName(canonical.tabletTerminalApkUrl, 'tabletTerminalApkUrl');

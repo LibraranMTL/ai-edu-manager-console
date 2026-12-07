@@ -377,7 +377,7 @@ function build() {
     if(!asarFiles.includes(entry)) throw Error('Terminal locale asset missing: '+file);
     const expected=fs.readFileSync(path.join(repoRoot,file.startsWith('dist-terminal/brand/')?file.replace('dist-terminal/','public/'):file));
     // JS is minified in staging; immutable catalogues and supplied logos match byte for byte.
-    if(!/\.(cjs|js)$/.test(file) && !asar.extractFile(asarPath,file).equals(expected))throw Error('Terminal locale asset differs: '+file);
+    if(!/\.(cjs|js)$/.test(file) && !asar.extractFile(asarPath,file.replaceAll('/',path.sep)).equals(expected))throw Error('Terminal locale asset differs: '+file);
   }
   if(asarFiles.some(file=>/\\host-ui-en\.json$/.test(file)))throw Error('Full host catalogue leaked into the student package.');
   if(unpackedOnly){

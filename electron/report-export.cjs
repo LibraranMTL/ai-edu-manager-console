@@ -218,6 +218,7 @@ function learningReportHtml({ studentName, reportTitle, markdown, generatedAt, l
   a { color: #5d32c7; text-decoration: none; }
   hr { border: 0; border-top: 1px solid #dce1e9; margin: 6mm 0; }
   h1, h2, h3, h4, blockquote, li { break-inside: avoid; }
+  main h2, main h3, main h4 { break-after: avoid; page-break-after: avoid; }
 </style>
 </head>
 <body>

@@ -106,7 +106,7 @@ const findings = { outputs: [], profile, candidate: output, startedAt: (/* @__PU
     assert.ok(path.resolve(full.rootPath).startsWith(path.resolve(profile) + path.sep));
     const growth = path.join(full.summaryPath, "\u6210\u957F\u6A21\u578B", "growth-index.json");
     fs.mkdirSync(path.dirname(growth), { recursive: true });
-    fs.writeFileSync(growth, JSON.stringify({ schema: "edu-manager.growth-index.v1", studentId: student.id, sourceFingerprint: "synthetic-en-evidence-v1", evidence: [{ id: "synthetic-bridge-evidence", status: "confirmed", title: "Synthetic bridge experiment", observation: "The synthetic learner recorded three loads in a bridge experiment.", sourcePath: path.join(full.rawPath, "bridge-experiment.md"), createdAt: "2026-12-07T00:00:00.000Z" }] }));
+    if (!fs.existsSync(growth)) fs.writeFileSync(growth, JSON.stringify({ schema: "edu-manager.growth-index.v1", studentId: student.id, sourceFingerprint: "synthetic-en-evidence-v1", evidence: [{ id: "synthetic-bridge-evidence", status: "confirmed", title: "Synthetic bridge experiment", observation: "The synthetic learner recorded three loads in a bridge experiment.", sourcePath: path.join(full.rawPath, "bridge-experiment.md"), createdAt: "2026-12-07T00:00:00.000Z" }] }));
     findings.growthFixture = "Explicit synthetic confirmed evidence with a real imported source; not inferred or published from production records.";
     for (const reportId of ["profile", "changes", "stage"]) {
       await page.locator("#workflow-step-4 select").selectOption(reportId);

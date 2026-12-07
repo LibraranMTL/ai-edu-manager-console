@@ -25,13 +25,14 @@ const hash=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).diges
  }
  await page.evaluate(async()=>{localStorage.setItem('edu-manager-launcher.language.v1','en');await window.hostUiLocalization.ready();await window.hostUiLocalization.setLocale('en')});await page.reload();
  await page.getByRole('heading',{name:'Your learning workspace',exact:true}).waitFor();
- let license=await page.evaluate(()=>window.hostLearningWorkflow.action({action:'license',uiLocale:'en'}));assert.equal(license.licenseActive,true,'Real machine license must validate in the QA environment');
- let list=await page.evaluate(()=>window.hostLearningWorkflow.action({action:'students',uiLocale:'en'}));
+ const readWorkflow=async input=>{let r;for(let i=0;i<60;i++){const raw=await page.evaluate(input=>window.hostLearningWorkflow.action(input),input);r=typeof raw==='string'?JSON.parse(raw):raw;if(!['archive_busy','business_initializing','startup_initializing'].includes(r.code))return r;await page.waitForTimeout(250)}return r};
+ let license=await readWorkflow({action:'license',uiLocale:'en'});assert.equal(license.licenseActive,true,'Real machine license must validate in the QA environment');
+ let list=await readWorkflow({action:'students',uiLocale:'en'});
  let student=list.students?.find(s=>s.name==='确认删除');
  if(!student){const result=await page.evaluate(()=>window.hostLearningWorkflow.action({action:'create',name:'确认删除',grade:'八年级',school:'合成验收学校',learningLanguage:'zh-CN',reportLocale:'zh-CN',requestId:'full-english-chinese-qa-20261207',uiLocale:'en'}));assert.equal(result.ok,true,result.diagnostic||result.message);student=result.student;}
  findings.studentId=student.id;
  await page.reload();await page.getByRole('button',{name:'Full workspace',exact:true}).click();
- const readStudent=()=>page.evaluate(async id=>{const r=JSON.parse(await window.AndroidBridge.getStudents());return r.students.find(s=>s.id===id)},student.id);
+ const readStudent=()=>page.evaluate(async id=>{for(let i=0;i<60;i++){const r=JSON.parse(await window.AndroidBridge.getStudents());if(r.ok&&Array.isArray(r.students))return r.students.find(s=>s.id===id);if(!['archive_busy','business_initializing','startup_initializing'].includes(r.code))throw Error('Student read failed: '+r.code);await new Promise(resolve=>setTimeout(resolve,250))}throw Error('Student records did not become ready')},student.id);
  const before=await readStudent();assert.equal(before.name,'确认删除');assert.equal(before.reportLocale,'zh-CN');assert.equal(before.languageProfile.primaryLanguage,'zh-CN');
  assert.ok(path.resolve(before.rootPath).startsWith(profile+path.sep),'Synthetic workspace must stay inside QA');
  const sample=path.join(profile,'中文学习原文.md');fs.writeFileSync(sample,'# 语文学习\n\n确认删除\n\n取消\n\n阅读中文原文，保留作者表述。此为合成验收资料。\n');

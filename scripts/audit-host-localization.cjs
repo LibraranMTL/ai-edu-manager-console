@@ -1,5 +1,5 @@
 'use strict';
-const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),ts=require('typescript');
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),ts=require('typescript'),vm=require('node:vm');
 const {businessProjection}=require('./lib/host-business-projection.cjs');
 const root=path.resolve(__dirname,'..'),han=/[\u3400-\u9fff]/u;
 function auditHostLocalization(){
@@ -36,6 +36,13 @@ function auditHostLocalization(){
  for(const file of manifest.native.files.filter(file=>/\.html$/.test(file))){
   const source=fs.readFileSync(path.join(root,file),'utf8');
   for(const match of source.matchAll(/data-host-ui-(?:key|title|placeholder|aria-label|alt)="([^"]*)"/g))keys.add(decodeURIComponent(match[1]));
+ }
+ const {exposeHostUiLocale}=require('../electron/host-ui-preload.cjs'),{createHostUiLocalizer}=require('../shared/host-ui-localization.cjs');
+ const expected=`// BEGIN HOST UI LOCALE\n(${exposeHostUiLocale.toString()})(require('electron'), (${createHostUiLocalizer.toString()}));\n// END HOST UI LOCALE`;
+ for(const file of manifest.native.files.filter(file=>/preload\.cjs$/.test(file))){
+  const source=fs.readFileSync(path.join(root,file),'utf8');
+  try{new vm.Script(source,{filename:file})}catch(error){errors.push({code:'PRELOAD_SYNTAX_INVALID',file,message:error.message})}
+  if(!source.endsWith(expected+'\n'))errors.push({code:'PRELOAD_GENERATION_DRIFT',file});
  }
  for(const file of manifest.native.files.filter(file=>/\.js$/.test(file))){
   const source=fs.readFileSync(path.join(root,file),'utf8'),tree=ts.createSourceFile(file,source,99,true,ts.ScriptKind.JS);

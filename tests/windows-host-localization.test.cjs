@@ -9,6 +9,7 @@ const { buildLearningWorkbenchProjection } = require('../electron/learning-workb
 const { projectReportMarkdown, projectReportHtml } = require('../electron/project-report-export.cjs');
 const { installerConfig } = require('../scripts/build-windows-installer.cjs');
 const root = path.resolve(__dirname, '..');
+const vm = require('node:vm');
 const catalogue = { '取消': 'Cancel', '确认删除': 'Confirm deletion', '选择资料': 'Select materials', '已导入 {0} 份资料。': 'Imported {0} materials.', '为“{0}”选择文件': 'Choose a file for “{0}”', '全部资料': 'All materials' };
 
 test('presentation localization preserves Chinese names and learning content passed as parameters', () => {
@@ -53,6 +54,20 @@ test('shared native windows retain their original UI when an older client has no
     on() {}, invoke: async () => { throw Error('No handler registered'); },
   } }, createHostUiLocalizer);
   await api.ready(); assert.equal(api.getLocale(),'zh-CN'); assert.equal(api.text('取消'),'取消');
+});
+
+test('all seven shipped sandbox preloads execute and keep original business payloads separate from English presentation', async () => {
+  const files=require('../docs/delivery/windows-host-localization-source-contract-20261207.json').native.files.filter(file=>/preload\.cjs$/.test(file));
+  assert.equal(files.length,7);
+  for(const file of files){
+    const exposed=new Map(),original=JSON.stringify({ok:true,students:[{name:'确认删除',content:'取消',languageProfile:{primaryLanguage:'zh-CN'}}]});
+    const electron={contextBridge:{exposeInMainWorld:(name,value)=>exposed.set(name,value)},ipcRenderer:{on(){},removeListener(){},send(){},invoke:async channel=>channel==='host-ui:bootstrap'?{ok:true,catalogue,locale:'en'}:original}};
+    const context=vm.createContext({require:name=>{assert.equal(name,'electron',file+' required an unsupported sandbox module');return electron},window:{},process:{argv:[],contextIsolated:true},console});
+    new vm.Script(fs.readFileSync(path.join(root,file),'utf8'),{filename:file}).runInContext(context);
+    const api=exposed.get('hostUiLocalization');assert.ok(api,file);await api.ready();assert.equal(api.text('取消'),'Cancel',file);
+    assert.equal(api.format('为“{0}”选择文件',['确认删除']),'Choose a file for “确认删除”',file);
+    if(exposed.has('AndroidBridge'))assert.equal(await exposed.get('AndroidBridge').getStudents(),original);
+  }
 });
 
 test('English project export translates the frame and preserves Chinese learning content', () => {

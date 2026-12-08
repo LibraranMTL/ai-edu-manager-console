@@ -6410,12 +6410,14 @@ textarea:focus {
   background: var(--accent-soft);
 }
 
-.theme-picker {
+.theme-picker,
+.language-picker {
   min-width: 150px;
   color: var(--text-muted);
 }
 
-.theme-picker select {
+.theme-picker select,
+.language-picker select {
   height: 34px;
   padding: 0 34px 0 12px;
   border: 1px solid var(--accent-border);
@@ -6601,7 +6603,8 @@ textarea:focus {
     min-height: 520px;
   }
 
-  .theme-picker {
+  .theme-picker,
+  .language-picker {
     min-width: 136px;
   }
 }

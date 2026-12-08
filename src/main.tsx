@@ -17310,16 +17310,25 @@ ${JSON.stringify(items, null, 2)}
                 Windows v{currentVersionName}
               </span>
             )}
-            <label className="theme-picker">
-              {t('settings.theme')}
-              <select value={theme} onChange={(event) => changeTheme(event.target.value as ThemeName)}>
-                {themeOptions.map((item) => (
-                  <option value={item.id} key={item.id}>
-                    {ht(item.label)}
-                  </option>
-                ))}
-              </select>
-            </label>
+            {isWindows ? (
+              <label className="language-picker" title={t('settings.language.description')}>
+                {t('settings.language.title')}
+                <select value={language} onChange={(event) => changeLanguage(event.target.value as LanguageCode)}>
+                  {languageOptions.map((item) => (
+                    <option value={item.id} key={item.id}>{item.nativeLabel}</option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <label className="theme-picker">
+                {t('settings.theme')}
+                <select value={theme} onChange={(event) => changeTheme(event.target.value as ThemeName)}>
+                  {themeOptions.map((item) => (
+                    <option value={item.id} key={item.id}>{ht(item.label)}</option>
+                  ))}
+                </select>
+              </label>
+            )}
             <span className={activeAgentOpened ? 'status ok' : 'status warn'}>
               {activeAgentTool.openMode === 'url'
                 ? `${activeAgentTool.name} ${t('status.webEntry')}`
@@ -23221,11 +23230,20 @@ ${JSON.stringify(items, null, 2)}
                 <div className="status-card"><span>API Token</span><strong>{hostServiceStatus?.apiToken ? `${hostServiceStatus.apiToken.slice(0, 8)}...${hostServiceStatus.apiToken.slice(-6)}` : ht("未生成")}</strong></div>
               </div>
             )}
-            {(!isWindows || settingsSubmenu === 'basic') && <div className="notice settings-language-panel">
+            {isWindows && settingsSubmenu === 'basic' && <div className="notice settings-theme-panel">
+              <label className="inline-field">
+                <span>{t('settings.theme')}</span>
+                <select value={theme} onChange={(event) => changeTheme(event.target.value as ThemeName)}>
+                  {themeOptions.map((item) => (
+                    <option value={item.id} key={item.id}>{ht(item.label)}</option>
+                  ))}
+                </select>
+              </label>
+            </div>}
+            {!isWindows && <div className="notice settings-language-panel">
               <div>
                 <strong>{t('settings.language.title')}</strong>
                 <p>{t('settings.language.description')}</p>
-                {isWindows && <small>{ht('界面语言不会翻译用户资料或中文学习内容；学习语言和报告语言分别设置。')}</small>}
               </div>
               <label className="inline-field language-field">
                 <span>{t('settings.language.select')}</span>

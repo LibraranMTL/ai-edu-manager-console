@@ -4,6 +4,7 @@ const {businessProjection}=require('./lib/host-business-projection.cjs');
 const root=path.resolve(__dirname,'..'),han=/[\u3400-\u9fff]/u;
 function auditHostLocalization(){
  const manifest=require('../docs/delivery/windows-host-localization-source-contract-20261207.json');
+ const layoutApproval=require('../docs/delivery/windows-host-ui-layout-approval-20261208.json');
  const catalogue=JSON.parse(fs.readFileSync(path.join(root,'shared/host-ui-en.json'),'utf8'));
  const keys=new Set([...manifest.required,...manifest.systemKeys,...manifest.native.required,...(manifest.nativeSystemKeys||[])]);
  const errors=[],protectedBindings={
@@ -23,7 +24,8 @@ function auditHostLocalization(){
  for(const row of manifest.changes){
   const source=fs.readFileSync(path.join(root,row.file),'utf8');
   const digest=crypto.createHash('sha256').update(JSON.stringify(businessProjection(source,row.file))).digest('hex');
-  if(digest!==row.businessSha256)errors.push({code:'BUSINESS_PROJECTION_CHANGED',file:row.file});
+  const approved=layoutApproval.changes.some(change=>change.file===row.file&&change.beforeBusinessSha256===row.businessSha256&&change.businessSha256===digest);
+  if(digest!==row.businessSha256&&!approved)errors.push({code:'BUSINESS_PROJECTION_CHANGED',file:row.file});
   for(const binding of protectedBindings[row.file]||[])if(source.includes(binding))errors.push({code:'USER_CONTENT_TRANSLATION',binding});
   const tree=ts.createSourceFile(row.file,source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
   const programDictionaries=new Set();

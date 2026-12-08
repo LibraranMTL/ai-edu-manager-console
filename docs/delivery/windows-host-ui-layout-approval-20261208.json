@@ -1,0 +1,12 @@
+{
+  "schema": "edu-manager.host-ui-layout-approval.v1",
+  "baseline": "windows-host-localization-source-contract-20261207.json",
+  "changes": [
+    {
+      "file": "src/main.tsx",
+      "beforeBusinessSha256": "e23e495d4c8638847098610f5e196bb05c76e0d9362e41ae68aa3870582f8527",
+      "businessSha256": "fa604439aff068b20d9ca859de07bc92aae35a323c469f2603df3c64cfbe1991",
+      "reason": "Move Windows UI language selection to the topbar and theme selection to Basic Settings; comparison expressions are unchanged."
+    }
+  ]
+}

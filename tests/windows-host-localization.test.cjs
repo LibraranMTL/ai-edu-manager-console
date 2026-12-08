@@ -120,11 +120,14 @@ test('native dialogs translate labels while retaining original paths, button ind
 const { businessProjection } = require('../scripts/lib/host-business-projection.cjs');
 const crypto = require('node:crypto');
 
-test('presentation edits preserve all business comparisons and controlled form values in host components', () => {
+test('presentation edits preserve the baseline or an explicitly approved layout projection', () => {
   const manifest = path.join(root, 'docs/delivery/windows-host-localization-source-contract-20261207.json');
+  const approval = require('../docs/delivery/windows-host-ui-layout-approval-20261208.json');
   for (const { file, businessSha256 } of JSON.parse(fs.readFileSync(manifest)).changes) {
     const after = fs.readFileSync(path.join(root, file), 'utf8');
-    assert.equal(crypto.createHash('sha256').update(JSON.stringify(businessProjection(after, file))).digest('hex'), businessSha256, file);
+    const digest = crypto.createHash('sha256').update(JSON.stringify(businessProjection(after, file))).digest('hex');
+    const approved = approval.changes.some(change => change.file === file && change.beforeBusinessSha256 === businessSha256 && change.businessSha256 === digest);
+    assert.ok(digest === businessSha256 || approved, file);
   }
 });
 

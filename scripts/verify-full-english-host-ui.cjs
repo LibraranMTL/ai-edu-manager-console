@@ -100,7 +100,15 @@ const hash=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).diges
   }
   if(settingsCount)await settingsButtons.first().click();
  }
- const language=page.locator('.settings-language-panel select');await language.waitFor();await language.selectOption('zh-CN');await page.locator('aside button.nav-item:visible').filter({hasText:'系统设置'}).waitFor();await checkShellLayout('zh-CN');await language.selectOption('en');await page.locator('aside button.nav-item:visible').filter({hasText:'System Settings'}).waitFor();
+ const language=page.locator('.topbar .language-picker select');await language.waitFor();
+ const theme=page.locator('.settings-theme-panel select');await theme.waitFor();
+ assert.equal(await page.locator('.topbar .theme-picker').count(),0,'Windows theme selector remains in topbar');
+ assert.equal(await page.locator('.settings-language-panel').count(),0,'Windows language selector remains in settings');
+ const previousTheme=await theme.inputValue();await theme.selectOption(previousTheme==='green'?'blue':'green');
+ assert.equal(await page.locator('.app-shell').getAttribute('data-theme'),previousTheme==='green'?'blue':'green');
+ await theme.selectOption(previousTheme);
+ findings.steps.push({step:'Windows language selector in topbar; theme selector in Basic Settings',ok:true});
+ await language.selectOption('zh-CN');await page.locator('aside button.nav-item:visible').filter({hasText:'系统设置'}).waitFor();await checkShellLayout('zh-CN');await language.selectOption('en');await page.locator('aside button.nav-item:visible').filter({hasText:'System Settings'}).waitFor();
  const after=await readStudent();for(const key of ['name','grade','school','rootPath','rawPath','summaryPath','reportLocale','languageProfile'])assert.deepEqual(after[key],before[key],key+' changed during UI language switch');
  assert.equal(hash(sample),sourceHash);assert.equal(hash(importedPath),sourceHash);
  findings.steps.push({step:'UI language switch preserves Chinese identity, learning/report languages, paths and original bytes',ok:true});

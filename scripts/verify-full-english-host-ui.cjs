@@ -151,6 +151,12 @@ const hash=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).diges
    }
    findings.steps.push({step:'Native popover / '+action,ok:true});await toolbar.evaluate(()=>window.QuickCapture.invoke('close-popover'));
   }
+  const photoResult=await toolbar.evaluate(()=>window.QuickCapture.invoke('photo'));assert.equal(photoResult.ok,true,photoResult.message);
+  let photo;for(let wait=0;wait<30;wait++){photo=(await app.windows()).find(w=>w.url().endsWith('/electron/quick-photo.html'));if(photo)break;await page.waitForTimeout(100)}assert.ok(photo,'Native photo window missing');
+  await photo.evaluate(()=>window.hostUiLocalization.ready());await photo.getByRole('button',{name:'Turn On Camera',exact:true}).waitFor();
+  await photo.evaluate(()=>document.getElementById('stop').click());assert.equal(await photo.locator('#message').innerText(),'Camera closed.');
+  const photoImage=path.join(profile,'native-photo-operations.png');await photo.screenshot({path:photoImage});findings.screens.push({name:'native-photo-operations',file:photoImage});
+  findings.steps.push({step:'Native photo operation status translates without opening a camera',ok:true});await photo.evaluate(()=>window.QuickPhoto.close());
  }
  if(process.argv.includes('--cold-start')){
   for(let round=1;round<=3;round++){

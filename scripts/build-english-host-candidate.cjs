@@ -60,6 +60,7 @@ for (const folder of ['electron', 'shared', 'cloud-report-service', 'dist']) {
   fs.cpSync(path.join(root, folder), path.join(stage, folder), { recursive: true });
 }
 const oldPackage = JSON.parse(fs.readFileSync(path.join(stage, 'package.json')));
+oldPackage.version = require('../package.json').version;
 const git = (...command) => execFileSync('git', command, { cwd: root, encoding: 'utf8', windowsHide: true }).trim();
 const sourceFiles = [];
 for (const folder of ['src', 'electron', 'shared', 'public', 'cloud-report-service']) {

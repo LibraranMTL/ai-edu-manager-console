@@ -38,6 +38,7 @@ function auditHostLocalization(){
   function scan(node){
    if(ts.isFunctionDeclaration(node)&&node.name?.text==='renderInlineMarkdown'&&/\bht\(label\)/.test(node.getText(tree)))errors.push({code:'USER_MARKDOWN_LINK_TRANSLATION',file:row.file});
    if(ts.isCallExpression(node)&&/^(ht|hf|hs)$/.test(node.expression.getText(tree))&&node.arguments[0]&&ts.isStringLiteral(node.arguments[0])&&han.test(node.arguments[0].text))keys.add(node.arguments[0].text);
+   if(ts.isJsxAttribute(node)&&['data-label','title','aria-label','placeholder'].includes(node.name.getText(tree))&&node.initializer&&ts.isStringLiteral(node.initializer)&&han.test(node.initializer.text)&&!preserved.has(node.initializer.text))errors.push({code:'RAW_JSX_UI_ATTRIBUTE',file:row.file,line:tree.getLineAndCharacterOfPosition(node.getStart(tree)).line+1,attribute:node.name.getText(tree)});
    if(ts.isJsxText(node)&&han.test(node.text))errors.push({code:'RAW_JSX_UI_TEXT',file:row.file,line:tree.getLineAndCharacterOfPosition(node.getStart(tree)).line+1});
    if(ts.isJsxExpression(node)&&node.expression&&!ts.isJsxAttribute(node.parent)){
     const value=ts.isBinaryExpression(node.expression)?node.expression.left:node.expression;

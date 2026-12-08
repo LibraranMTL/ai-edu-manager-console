@@ -10495,5 +10495,12 @@
   "恢复已关闭": "Recovery disabled",
   "投递已核验": "Delivery verified",
   " · 投递登记与副本已核验": " · Delivery registration and copy verified",
-  " · 执行仍待核验": " · Execution still needs verification"
+  " · 执行仍待核验": " · Execution still needs verification",
+  "星期日": "Sunday",
+  "星期一": "Monday",
+  "星期二": "Tuesday",
+  "星期三": "Wednesday",
+  "星期四": "Thursday",
+  "星期五": "Friday",
+  "星期六": "Saturday"
 }

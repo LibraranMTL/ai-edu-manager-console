@@ -6799,7 +6799,7 @@ function App() {
   const isWindows = storageConfig.platform === 'windows';
   useEffect(() => {
     if (!isWindows || !/^en(?:-|$)/.test(language)) return;
-    const narrow = window.matchMedia('(max-width: 900px)');
+    const narrow = window.matchMedia('(max-width: 1100px)');
     const collapse = () => { if (narrow.matches) setSidebarCollapsed(true); };
     collapse(); narrow.addEventListener('change', collapse);
     return () => narrow.removeEventListener('change', collapse);

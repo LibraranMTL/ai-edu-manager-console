@@ -172,6 +172,7 @@ const hash=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).diges
   for(const zoom of [1.25,1.5]){
    await app.evaluate(({BrowserWindow},zoom)=>{const win=BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().includes('/dist/index.html'));win.setContentSize(980,780);win.webContents.setZoomFactor(zoom)},zoom);
    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));await capture('zoom-'+zoom);
+   await page.locator('.app-shell.sidebar-collapsed').waitFor({timeout:10000});
    assert.ok(await page.locator('.app-shell').evaluate(node=>node.classList.contains('sidebar-collapsed')),'English sidebar did not collapse in the narrow zoomed viewport');
    assert.ok((await page.locator('.topbar').boundingBox()).y<200,'Sidebar pushed the workspace below the viewport');
   }

@@ -6799,10 +6799,11 @@ function App() {
   const isWindows = storageConfig.platform === 'windows';
   useEffect(() => {
     if (!isWindows || !/^en(?:-|$)/.test(language)) return;
-    const narrow = window.matchMedia('(max-width: 1100px)');
+    const narrow = window.matchMedia('(max-width: 900px)');
     const collapse = () => { if (narrow.matches) setSidebarCollapsed(true); };
     collapse(); narrow.addEventListener('change', collapse);
-    return () => narrow.removeEventListener('change', collapse);
+    window.addEventListener('resize', collapse);
+    return () => { narrow.removeEventListener('change', collapse); window.removeEventListener('resize', collapse); };
   }, [isWindows, language]);
   const courseCaptureStudent = students.find((item) => item.id === courseCaptureStudentId) ?? selectedStudent;
   const courseCaptureProjects = useMemo(() => projects.filter((project) => (

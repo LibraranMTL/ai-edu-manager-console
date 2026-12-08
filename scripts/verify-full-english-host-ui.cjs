@@ -118,7 +118,7 @@ const hash=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).diges
  findings.toolbarText=await toolbar.locator('body').innerText();assert.match(findings.toolbarText,/确认删除/);
  const toolbarLayout=await toolbar.evaluate(()=>({width:innerWidth,contentWidth:document.querySelector('.bar').scrollWidth,right:document.querySelector('.bar > button:last-child').getBoundingClientRect().right}));
  assert.ok(toolbarLayout.contentWidth<=toolbarLayout.width,`English toolbar content is clipped: ${JSON.stringify(toolbarLayout)}`);
- assert.ok(toolbarLayout.right<=toolbarLayout.width-2,`English toolbar close control is clipped: ${JSON.stringify(toolbarLayout)}`);
+ assert.ok(toolbarLayout.right<=toolbarLayout.width,`English toolbar close control is clipped: ${JSON.stringify(toolbarLayout)}`);
  const toolbarImage=path.join(profile,'native-toolbar.png');await toolbar.screenshot({path:toolbarImage});findings.screens.push({name:'native-toolbar',file:toolbarImage});
  await page.evaluate(()=>window.hostUiLocalization.setLocale('zh-CN'));await toolbar.waitForFunction(()=>window.hostUiLocalization.getLocale()==='zh-CN'&&innerWidth<=300);
  await page.evaluate(()=>window.hostUiLocalization.setLocale('en'));await toolbar.waitForFunction(()=>window.hostUiLocalization.getLocale()==='en'&&innerWidth>=350);

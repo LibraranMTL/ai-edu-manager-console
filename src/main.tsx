@@ -651,7 +651,7 @@ const ProjectStudentBindingEditor = memo(function ProjectStudentBindingEditor({
   return (
     <section className={`material-source-panel project-participants-panel ${highlighted ? 'audit-locate-highlight' : ''}`} data-project-action-target="students" tabIndex={-1}>
       <div className="mini-heading">
-        <strong>{hs("项目绑定学生", false, false)}</strong>
+        <strong>{hs("调整绑定学生", false, false)}</strong>
         <span>{hs("学习项目支持绑定多个学生。可连续选择，点击一次保存后同步绑定索引；不会覆盖已经手工修改过的 AGENT.md。", false, false)}</span>
       </div>
       <div className="student-checkbox-list">
@@ -7532,6 +7532,14 @@ function App() {
       templateId: template.id,
       foldersText: projectWorkspaceFoldersText(selectedProject.workspaceFolders?.length ? selectedProject.workspaceFolders : template.folders),
     });
+    setProjectStudentEvidenceDrafts(Object.fromEntries((selectedProject.studentIds || []).map((studentId) => {
+      const current = selectedProject.studentEvidence?.find((item) => item.studentId === studentId);
+      return [studentId, { ability: current?.ability || '', observation: current?.observation || '', status: current?.status || 'draft', sourcePathsText: (current?.sourcePaths || []).join('\n') }];
+    })));
+  }, [selectedProject?.id, selectedProject?.updatedAt, selectedProject?.workspaceTemplateId, selectedProject?.workspaceFolders?.join('|')]);
+
+  useEffect(() => {
+    if (!selectedProject || !projectEditOpen) return;
     setProjectEditDraft({
       name: selectedProject.name || '',
       type: selectedProject.type || '',
@@ -7540,11 +7548,7 @@ function App() {
       knowledgeStrategy: selectedProject.knowledgeStrategy || '',
       growthStrategy: selectedProject.growthStrategy || '',
     });
-    setProjectStudentEvidenceDrafts(Object.fromEntries((selectedProject.studentIds || []).map((studentId) => {
-      const current = selectedProject.studentEvidence?.find((item) => item.studentId === studentId);
-      return [studentId, { ability: current?.ability || '', observation: current?.observation || '', status: current?.status || 'draft', sourcePathsText: (current?.sourcePaths || []).join('\n') }];
-    })));
-  }, [selectedProject?.id, selectedProject?.updatedAt, selectedProject?.workspaceTemplateId, selectedProject?.workspaceFolders?.join('|')]);
+  }, [selectedProject?.id, projectEditOpen]);
 
   useEffect(() => {
     setSelectedProjectKnowledgeIds([]);
@@ -12860,6 +12864,7 @@ ${sourceText}`;
     setSelectedProjectId(projectId);
     setProjectPageMode('detail');
     setProjectDetailTab('report');
+    setProjectEditOpen(false);
     setSelectedProjectAssetIds([]);
     setSelectedProjectStagingIds([]);
     setPromotionPreview('');
@@ -13987,6 +13992,7 @@ ${JSON.stringify(items, null, 2)}
     const target = item.type === 'stale_promotion' ? 'promotion' : item.type === 'no_assets' ? 'assets' : item.type === 'unbound_student' ? 'students' : 'detail';
     setActiveSection('projects-existing');
     openProjectDetail(item.projectId);
+    if (target === 'students') setProjectEditOpen(true);
     setProjectAuditLocateTarget({ projectId: item.projectId, target, nonce: Date.now() });
     setSelectedProjectAssetIds([]);
     setSelectedProjectStagingIds([]);
@@ -19464,8 +19470,17 @@ ${JSON.stringify(items, null, 2)}
                       <section className="material-source-panel project-edit-panel project-order-edit">
                         <div className="mini-heading">
                           <strong>{hs("编辑项目信息", false, false)}</strong>
-                          <span>{hs("只修改项目元数据；项目根目录、工作空间和知识空间的物理路径保持不变。", false, false)}</span>
+                          <span>{hs("可修改项目信息及绑定学生；项目根目录、工作空间和知识空间的物理路径保持不变。", false, false)}</span>
                         </div>
+                        <ProjectStudentBindingEditor
+                          key={selectedProject.id}
+                          students={students}
+                          savedStudentIds={selectedProject.studentIds || []}
+                          savedStudentNames={selectedProject.studentNames || []}
+                          busy={projectStudentSaveBusy}
+                          highlighted={projectAuditLocateTarget?.target === 'students'}
+                          onSave={updateSelectedProjectStudents}
+                        />
                         <div className="form-grid compact-grid">
                           <label>{hs("项目名称", false, false)}<input value={projectEditDraft.name} onChange={(event) => setProjectEditDraft((current) => ({ ...current, name: event.target.value }))} /></label>
                           <label>{hs("项目类型", false, false)}<input value={projectEditDraft.type} onChange={(event) => setProjectEditDraft((current) => ({ ...current, type: event.target.value }))} /></label>
@@ -19735,15 +19750,6 @@ ${JSON.stringify(items, null, 2)}
                         {hs("发布时间", false, false)}<input readOnly value={selectedProject.publishedAt ? new Date(selectedProject.publishedAt).toLocaleString('zh-CN') : '尚未发布'} />
                       </label>
                     </div>
-                    <ProjectStudentBindingEditor
-                      key={selectedProject.id}
-                      students={students}
-                      savedStudentIds={selectedProject.studentIds || []}
-                      savedStudentNames={selectedProject.studentNames || []}
-                      busy={projectStudentSaveBusy}
-                      highlighted={projectAuditLocateTarget?.target === 'students'}
-                      onSave={updateSelectedProjectStudents}
-                    />
                     <section className={`material-source-panel project-staging-panel ${projectAuditLocateTarget?.target === 'assets' ? 'audit-locate-highlight' : ''}`} data-project-action-target="assets" tabIndex={-1}>
                       <div className="mini-heading">
                         <strong>{hs("2. AI 整理与资料确认", false, false)}</strong>

@@ -5,8 +5,8 @@
     {
       "file": "src/main.tsx",
       "beforeBusinessSha256": "e23e495d4c8638847098610f5e196bb05c76e0d9362e41ae68aa3870582f8527",
-      "businessSha256": "fa604439aff068b20d9ca859de07bc92aae35a323c469f2603df3c64cfbe1991",
-      "reason": "Move Windows UI language selection to the topbar and theme selection to Basic Settings; comparison expressions are unchanged."
+      "businessSha256": "a946c3e4b3fc0a1e0471b2270b2aacb3c25859f6a0c7365404ccbb2527193307",
+      "reason": "Move language selection to the topbar, move theme selection to Basic Settings, and expose the existing student binding editor in project editing. The student audit action opens that editor."
     }
   ]
 }

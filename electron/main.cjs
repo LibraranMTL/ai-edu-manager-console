@@ -1181,6 +1181,7 @@ const QUICK_CAPTURE_COLLAPSED_HEIGHT = 29;
 const QUICK_CAPTURE_EXPANDED_HEIGHT = 29;
 const QUICK_CAPTURE_MIN_WIDTH = 252;
 const QUICK_CAPTURE_PREFERRED_WIDTH = 288;
+const QUICK_CAPTURE_ENGLISH_WIDTH = 360;
 let quickCaptureStudentId = '';
 let quickCaptureStudentName = '';
 let quickCaptureDismissedSessionId = '';
@@ -9388,8 +9389,10 @@ function updateCaptureTray() {
   if (!captureTray || captureTray.isDestroyed()) return;
   const session2 = activeCaptureRuntime?.session;
   const active = Boolean(session2);
-  captureTray.setToolTip(active ? `AI教育管家 · ${session2.status === 'paused' ? '采集已暂停' : '正在采集'} · 已保留 ${session2.screenshotCount} 张` : 'AI教育管家 · 屏幕资料采集');
-  captureTray.setContextMenu(Menu.buildFromTemplate([{ label: active ? `${session2.status === 'paused' ? '采集已暂停' : '正在采集'} · ${session2.sourceName}` : '当前没有采集会话', enabled: false }, { type: 'separator' }, { label: '打开教育管家', click: showMainWindow }, { label: "Windows 教师设备", click: () => windowsTeacherHost.open() }, { label: '专注模式', click: () => learningMode.open() }, { label: quickCaptureWindow?.isVisible() ? '隐藏快捷采集工具条' : '显示快捷采集工具条', click: () => {
+  const ui = hostUiShell.localizer;
+  const captureStatus = session2?.status === 'paused' ? ui.text('采集已暂停') : ui.text('正在采集');
+  captureTray.setToolTip(active ? ui.format('AI教育管家 · {0} · 已保留 {1} 张', [captureStatus, session2.screenshotCount]) : ui.text('AI教育管家 · 屏幕资料采集'));
+  captureTray.setContextMenu(Menu.buildFromTemplate([{ label: active ? `${captureStatus} · ${session2.sourceName}` : '当前没有采集会话', enabled: false }, { type: 'separator' }, { label: '打开教育管家', click: showMainWindow }, { label: "Windows 教师设备", click: () => windowsTeacherHost.open() }, { label: '专注模式', click: () => learningMode.open() }, { label: quickCaptureWindow?.isVisible() ? '隐藏快捷采集工具条' : '显示快捷采集工具条', click: () => {
     if (quickCaptureWindow?.isVisible()) setQuickCaptureEnabled(false);
       else void showQuickCaptureNearMainWindow();
   } }, { label: '项目资料恢复', click: () => {
@@ -9562,10 +9565,11 @@ function companionLearningPageState(studentId) {
   return { ok: true, student: { id: String(student.id), name: String(student.name || '') }, selectedTarget: target ? { id: target.id, displayName: target.displayName, verified: Boolean(target.verified), capabilities: target.capabilities || {} } : null, scope: settings.scope, project: project ? { id: project.id, name: project.name } : null, modeGroups: COMPANION_MODE_GROUPS, actions: Object.fromEntries(Object.entries(COMPANION_ACTIONS).filter(([id]) => actionIds.has(id)).map(([id, item]) => [id, { label: item.label, summary: String(item.summary || item.task || '').slice(0, 100), configMode: item.configMode || (COMPANION_MODE_GROUPS.some((group) => ['verify', 'plan'].includes(group.id) && group.actions.includes(id)) ? 'goal' : 'session') }])), boundary: target?.capabilities?.query ? '复制本身不会读取资料；粘贴后仍须建立受控会话并确认当前学生授权。' : '当前为剪贴板模式；不会读取教育管家资料，需在 Agent 对话中提供所需材料。' };
 }
 function quickCapturePreferredWidth(workArea, active = false) {
-  const available = Number(workArea?.width) || QUICK_CAPTURE_PREFERRED_WIDTH;
+  const preferred = hostUiShell.localizer.english() ? QUICK_CAPTURE_ENGLISH_WIDTH : QUICK_CAPTURE_PREFERRED_WIDTH;
+  const available = Number(workArea?.width) || preferred;
   if (quickCaptureSetupOpen) return Math.min(610, Math.max(360, available));
-  if (active) return Math.min(QUICK_CAPTURE_PREFERRED_WIDTH, Math.max(QUICK_CAPTURE_MIN_WIDTH, available));
-  return Math.min(QUICK_CAPTURE_PREFERRED_WIDTH, Math.max(QUICK_CAPTURE_MIN_WIDTH, available));
+  if (active) return Math.min(preferred, Math.max(QUICK_CAPTURE_MIN_WIDTH, available));
+  return Math.min(preferred, Math.max(QUICK_CAPTURE_MIN_WIDTH, available));
 }
 function loadQuickCaptureSettings() {
   try {
@@ -32991,5 +32995,5 @@ const hostUiShell = require('./host-ui-shell.cjs').installHostUiShell({
   dialog, Menu: require('electron').Menu, ipcMain: nativeIpcMain,
   readLanguage: () => readSettings().uiLocale || require('../package.json').hostCandidate?.defaultUiLocale || 'zh-CN',
   writeLanguage: locale => writeSettings({ ...readSettings(), uiLocale: locale }),
-  broadcast: locale => { for (const window of BrowserWindow.getAllWindows()) if (!window.isDestroyed()) window.webContents.send('host-ui:locale', locale); },
+  broadcast: locale => { for (const window of BrowserWindow.getAllWindows()) if (!window.isDestroyed()) window.webContents.send('host-ui:locale', locale); updateCaptureControlWindow(); updateCaptureTray(); },
 });

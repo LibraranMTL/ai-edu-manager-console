@@ -115,7 +115,14 @@ const hash=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).diges
  await page.getByRole('button',{name:'Collection and Organization',exact:true}).click();await page.getByRole('button',{name:'Show / locate quick capture toolbar',exact:true}).click();
  let toolbar;for(let i=0;i<30;i++){toolbar=(await app.windows()).find(w=>w.url().endsWith('/electron/quick-capture.html'));if(toolbar)break;await page.waitForTimeout(100)}assert.ok(toolbar,'Native capture toolbar missing');
  await toolbar.evaluate(()=>window.hostUiLocalization.ready());assert.equal(await toolbar.evaluate(()=>window.hostUiLocalization.getLocale()),'en');
- findings.toolbarText=await toolbar.locator('body').innerText();assert.match(findings.toolbarText,/确认删除/);findings.steps.push({step:'Sandboxed native capture toolbar',ok:true});
+ findings.toolbarText=await toolbar.locator('body').innerText();assert.match(findings.toolbarText,/确认删除/);
+ const toolbarLayout=await toolbar.evaluate(()=>({width:innerWidth,contentWidth:document.querySelector('.bar').scrollWidth,right:document.querySelector('.bar > button:last-child').getBoundingClientRect().right}));
+ assert.ok(toolbarLayout.contentWidth<=toolbarLayout.width,`English toolbar content is clipped: ${JSON.stringify(toolbarLayout)}`);
+ assert.ok(toolbarLayout.right<=toolbarLayout.width-2,`English toolbar close control is clipped: ${JSON.stringify(toolbarLayout)}`);
+ const toolbarImage=path.join(profile,'native-toolbar.png');await toolbar.screenshot({path:toolbarImage});findings.screens.push({name:'native-toolbar',file:toolbarImage});
+ await page.evaluate(()=>window.hostUiLocalization.setLocale('zh-CN'));await toolbar.waitForFunction(()=>window.hostUiLocalization.getLocale()==='zh-CN'&&innerWidth<=300);
+ await page.evaluate(()=>window.hostUiLocalization.setLocale('en'));await toolbar.waitForFunction(()=>window.hostUiLocalization.getLocale()==='en'&&innerWidth>=350);
+ findings.steps.push({step:'English quick capture toolbar fits and resizes on live language switching',ok:true,layout:toolbarLayout});
  if(process.argv.includes('--deep')){
   for(const action of ['ai-settings','open-targets','scope','learning','project-mentor','collect-menu','organize-menu']){
    await toolbar.evaluate(action=>window.QuickCapture.invoke(action==='open-targets'?'ai-settings':action),action);await page.waitForTimeout(200);

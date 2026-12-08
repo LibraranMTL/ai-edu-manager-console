@@ -20,7 +20,8 @@ function clearShot() {
   $('retake').hidden = true; $('save').hidden = true;
   $('retake').textContent = hut("重拍");
 }
-function message(text, error = false) { $('message').textContent = text; $('message').classList.toggle('error', error); }
+let lastMessage = '', lastMessageError = false, ownerName = '';
+function message(text, error = false) { lastMessage = text; lastMessageError = error; $('message').textContent = hut(text); $('message').classList.toggle('error', error); }
 async function run(work) {
   if (busy) return;
   busy = true; document.querySelectorAll('button,select').forEach(button => { button.disabled = true; });
@@ -50,7 +51,7 @@ async function openCamera(deviceId) {
   next.getVideoTracks()[0].addEventListener('ended', () => { if (stream === next) { stopCamera(); message('摄像头已断开，请重新连接。', true); } });
   const devices = await navigator.mediaDevices.enumerateDevices().catch(() => []);
   if (disposed || revision !== request) return;
-  $('device').replaceChildren(); devices.filter(d => d.kind === 'videoinput').forEach((d, i) => $('device').add(new Option(d.label || `摄像头 ${i + 1}`, d.deviceId)));
+  $('device').replaceChildren(); devices.filter(d => d.kind === 'videoinput').forEach((d, i) => $('device').add(new Option(d.label || huf("摄像头 {0}", [i + 1]), d.deviceId)));
   $('device').value = next.getVideoTracks()[0].getSettings().deviceId || '';
   $('device-label').hidden = $('device').options.length < 2;
   message('调整画面后点击“拍摄”。');
@@ -84,8 +85,15 @@ $('save').addEventListener('click', () => run(async () => {
 window.addEventListener('pagehide', () => { disposed = true; stopCamera(); clearShot(); });
 window.QuickPhoto.context().then(result => {
   if (!result.ok) throw Error(result.message);
-  $('owner').textContent = huf("资料所属：{0} · 本次拍照固定保存到该学生收件箱", [result.student.name]);
+  ownerName = result.student.name;
+  $('owner').textContent = huf("资料所属：{0} · 本次拍照固定保存到该学生收件箱", [ownerName]);
   $('open').disabled = false;
 }).catch(error => message(error.message, true));
+window.hostUiLocalization?.onLocale(() => {
+  message(lastMessage, lastMessageError);
+  $('indicator').textContent = stream ? hut("● 摄像头已开启 · 仅拍照时保存") : hut("摄像头已关闭");
+  $('retake').textContent = shot && $('save').hidden ? hut("继续拍照") : hut("重拍");
+  if (ownerName) $('owner').textContent = huf("资料所属：{0} · 本次拍照固定保存到该学生收件箱", [ownerName]);
+});
 
 })();

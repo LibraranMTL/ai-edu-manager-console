@@ -38,7 +38,7 @@ function renderMode() {
   $('duration-field').hidden = quick;
   $('continuous-controls').hidden = quick;
   $('quick-controls').hidden = !quick;
-  $('screen-project').options[0].text = quick ? '学生资料收件箱' : '学生屏幕采集箱';
+  $('screen-project').options[0].text = quick ? hut("学生资料收件箱") : hut("学生屏幕采集箱");
   $('screen-help').textContent = quick ? hut("截取一次，预览确认后保存到学生资料收件箱；关联项目作为投递提示。") : hut("原件保存在本次采集箱，关联项目不自动投递。");
 }
 
@@ -92,8 +92,8 @@ function renderSetup(setup) {
     });
     $('sources').append(button);
   }
-  $('screen-project').replaceChildren(new Option('学生屏幕采集箱', ''));
-  setup.projects.forEach(project => $('screen-project').add(new Option(`${project.name} · 项目关联`, project.id)));
+  $('screen-project').replaceChildren(new Option(hut("学生屏幕采集箱"), ''));
+  setup.projects.forEach(project => $('screen-project').add(new Option(`${project.name} · ${hut("项目关联")}`, project.id)));
   $('start-screen').disabled = true;
   $('take-screen').disabled = true;
   renderMode();
@@ -137,6 +137,15 @@ function render(state) {
 }
 
 window.QuickCapture.onState(render);
+window.hostUiLocalization?.onLocale(() => {
+  renderMode();
+  if (!screenSetup) return;
+  $('setup-student').textContent = huf("资料所属：{0} · 切换学生将清除未保存预览", [screenSetup.student.name]);
+  for (const project of screenSetup.projects) {
+    const item = [...$('screen-project').options].find(option => option.value === project.id);
+    if (item) item.text = `${project.name} · ${hut("项目关联")}`;
+  }
+});
 
 for (const id of ['collect', 'organize', 'learning', 'project-mentor']) {
   $(id).addEventListener('mouseenter', () => {

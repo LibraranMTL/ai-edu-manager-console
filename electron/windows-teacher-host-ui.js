@@ -11,6 +11,7 @@ function mountWindowsTeacherAdmin(root, bridge) {
   const make = (tag, value) => Object.assign(document.createElement(tag), value || {});
   let busy = false;
   let currentCode = null;
+  let currentModel = null;
 
   async function action(input) {
     if (busy) return;
@@ -29,7 +30,7 @@ function mountWindowsTeacherAdmin(root, bridge) {
     el('cancel').hidden = remaining <= 0;
     if (remaining <= 0) return;
     el('pair-code').textContent = currentCode.code;
-    const range = currentCode.scope === 'all' ? '全部学生' : '已选 ' + currentCode.studentCount + ' 名学生';
+    const range = currentCode.scope === 'all' ? hut("全部学生") : huf("已选 {0} 名学生", [currentCode.studentCount]);
     el('pair-time').textContent = range + ' · ' + Math.floor(remaining / 60) + ':' + String(remaining % 60).padStart(2, '0');
   }
 
@@ -48,6 +49,7 @@ function mountWindowsTeacherAdmin(root, bridge) {
   }
 
   function render(model) {
+    currentModel = model;
     currentCode = model.pairCode;
     showCode();
     const roster = el('pair-students');
@@ -73,7 +75,7 @@ function mountWindowsTeacherAdmin(root, bridge) {
       modes.onchange = () => { roster.hidden = modes.value === 'all'; };
       const toggle = make('input', { type: 'checkbox', checked: device.agent });
       const toggleLabel = make('label');
-      toggleLabel.append(toggle, document.createTextNode(' 允许外部 Agent 只读查询'));
+      toggleLabel.append(toggle, document.createTextNode(' ' + hut("允许外部 Agent 只读查询")));
       const save = make('button', { textContent: device.status === 'pending' ? hut("批准设备") : hut("保存授权") });
       save.onclick = () => action({ action: 'update', id: device.id, scope: modes.value, agent: toggle.checked,
         studentIds: selectedIds(roster) });
@@ -101,8 +103,9 @@ function mountWindowsTeacherAdmin(root, bridge) {
     }
   }, 3000);
   el('refresh').onclick = () => action({ action: 'get' });
+  const unsubscribeLocale = window.hostUiLocalization?.onLocale(() => { if (currentModel) render(currentModel); });
   void action({ action: 'get' });
-  return () => window.clearInterval(timer);
+  return () => { window.clearInterval(timer); unsubscribeLocale?.(); };
 }
 
 window.mountWindowsTeacherAdmin = mountWindowsTeacherAdmin;

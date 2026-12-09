@@ -2,8 +2,8 @@
   "connectors": {
     "edu-doubao": {
       "install": {
-        "default": [
-          "echo Install the Windows Education Manager pilot"
+        "linux": [
+          "npm --version"
         ],
         "win32": [
           "& (Join-Path $env:LOCALAPPDATA 'EduManagerDoubaoPilot\\bridge\\edu-doubao.cmd') version"

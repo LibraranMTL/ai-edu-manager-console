@@ -1,6 +1,9 @@
 ---
 name: edu-manager-read
 description: 在 Windows 豆包电脑版中，用户明确要求查询 AI 教育管家的学生知识、资料来源、任务状态或验证连接时使用。
+metadata:
+  display_name: AI 教育管家本机查询
+  display_description: 在 Windows 上查询获授权学生的知识、资料来源和任务状态。
 ---
 
 # 在教育管家内查询

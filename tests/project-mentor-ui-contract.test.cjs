@@ -40,16 +40,16 @@ test('shared popover manually renders six stages and only the selected stage act
   assert.doesNotMatch(renderer, /localStorage|sessionStorage/);
 });
 
-test('wide toolbar has a direct project button and narrow toolbar degrades to learning entry', () => {
+test('toolbar keeps the direct project button in Chinese and English', () => {
   const html = read('electron', 'quick-capture.html');
   const renderer = read('electron', 'companion-popover-renderer.js');
   const host = read('electron', 'main.cjs');
   assert.match(html, /data-action="project-mentor"/);
-  assert.match(html, /@media\(max-width:350px\)\{\.project-mentor-shortcut\{display:none!important\}\}/);
+  assert.doesNotMatch(html, /\.project-mentor-shortcut\{display:none!important\}/);
   assert.match(renderer, /项目导师 · 6 阶段 24 动作/);
   assert.match(renderer, /open-project-mentor/);
   assert.match(host, /QUICK_CAPTURE_MIN_WIDTH = 252/);
-  assert.match(host, /QUICK_CAPTURE_PREFERRED_WIDTH = 288/);
+  assert.match(host, /QUICK_CAPTURE_PREFERRED_WIDTH = 360/);
 });
 
 test('project mentor validates scope again, rejects feature-off mode and keeps failed copies unprepared', () => {

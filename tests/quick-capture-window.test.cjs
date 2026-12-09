@@ -78,7 +78,7 @@ test('agent companion toolbar uses approved single-row micro sizes', () => {
   assert.match(host, /QUICK_CAPTURE_COLLAPSED_HEIGHT = 29/);
   assert.match(host, /QUICK_CAPTURE_EXPANDED_HEIGHT = 29/);
   assert.match(host, /QUICK_CAPTURE_MIN_WIDTH = 252/);
-  assert.match(host, /QUICK_CAPTURE_PREFERRED_WIDTH = 288/);
+  assert.match(host, /QUICK_CAPTURE_PREFERRED_WIDTH = 360/);
   assert.match(host, /QUICK_CAPTURE_ENGLISH_WIDTH = 380/);
   assert.match(host, /hostUiShell\.localizer\.english\(\) \? QUICK_CAPTURE_ENGLISH_WIDTH/);
   assert.match(read('electron', 'quick-capture-renderer.js'), /hut\("学生屏幕采集箱"\)/);

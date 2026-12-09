@@ -25,6 +25,16 @@ public final class TerminalUiLocale {
     }
     public static String t(String source){return "en".equals(locale)?catalog.optString(source,source):source;}
     public static String f(String source,Object... values){String result=t(source);for(int i=values.length-1;i>=0;i--)result=result.replace("{"+i+"}",String.valueOf(values[i]));return result;}
+    public static String dialogClose() { return "en".equals(locale) ? "Close" : "关闭"; }
+    public static String gradeCaption(String source) {
+        if (!"en".equals(locale) || source == null) return source;
+        if (source.matches("(?:[1-9]|1[0-2])年级")) return "Grade " + source.substring(0, source.length()-2);
+        switch (source) {
+            case "研究生": case "博士": case "博士后": case "大学": case "幼儿园": case "学前": case "小学": case "初中": case "高中":
+            case "大一": case "大二": case "大三": case "大四": return t(source);
+            default: return source;
+        }
+    }
     public static void choose(Activity activity){initialize(activity);new AlertDialog.Builder(activity).setTitle("界面语言 / Interface language")
         .setSingleChoiceItems(new String[]{"简体中文","English"},"en".equals(locale)?1:0,(dialog,index)->{
             locale=index==1?"en":"zh-CN";activity.getSharedPreferences("edu-ui-language",0).edit().putString("locale",locale).apply();dialog.dismiss();activity.recreate();

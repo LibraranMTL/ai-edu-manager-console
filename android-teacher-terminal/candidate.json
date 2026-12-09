@@ -1,0 +1,14 @@
+{
+  "status": "stable",
+  "name": "0.1.8",
+  "code": 9,
+  "tag": "teacher-en-018-20261209-r5",
+  "previousPublishedName": "0.1.7",
+  "previousPublishedCode": 8,
+  "certificateSha256": "1987F41D62C09282426FD92373633BEA4369D4ADAE697CD435D7CE982B581EC2",
+  "physicalAcceptance": "passed-HUAWEI-TAS-AL00-Android12-English-home-growth-planning-and-update-check",
+  "sha256": "FC78637F1BD1FDA413200A62A3173F57C3C76CCE65C7636BA936950E17A717B7",
+  "bytes": 1975420,
+  "publishedAt": "2026-12-09T14:59:03.688439+00:00",
+  "acceptanceReport": "../docs/delivery/android-teacher-0.1.8-release.md"
+}

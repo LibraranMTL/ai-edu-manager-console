@@ -17,13 +17,13 @@ const windowsManifest = fs.readFileSync(path.join(root, 'release', 'windows', 'e
 
 test('teacher terminal is an independently installable purple-red Android app', () => {
   assert.match(manifest, /package="com\.qxmatrix\.eduteacher"/);
-  assert.match(manifest, /android:versionCode="8"/);
-  assert.match(manifest, /android:versionName="0\.1\.7"/);
+  assert.match(manifest, /android:versionCode="9"/);
+  assert.match(manifest, /android:versionName="0\.1\.8"/);
   assert.match(manifest, /android:icon="@drawable\/brand_logo_teacher"/);
   assert.match(strings, /AI教育管家教师端/);
   assert.match(icon, /#9D174D/);
   assert.match(build, /release\\teacher-terminal/);
-  assert.match(build, /artifactName = "AI-edu-manager-teacher-terminal-0\.1\.7/);
+  assert.match(build, /artifactName = "AI-edu-manager-teacher-terminal-0\.1\.8/);
   assert.doesNotMatch(build, /src\\com\\qxmatrix\\eduterminal/);
 });
 
@@ -106,6 +106,9 @@ test('Windows host release packages and advertises teacher-terminal support', ()
   assert.match(windowsBuild, /teacherTerminalSupport: true/);
   assert.equal(JSON.parse(releaseManifest).windowsVersionName, JSON.parse(windowsManifest).windowsVersionName,
     'formal host version must match the Windows manifest');
-  assert.match(releaseManifest, /"teacherTerminalVersionName": "0\.1\.7"/);
-  assert.match(releaseManifest, /AI-edu-manager-teacher-terminal-0\.1\.7\.apk/);
+  const candidate = require('../android-teacher-terminal/candidate.json');
+  const published = JSON.parse(releaseManifest);
+  assert.equal(published.teacherTerminalVersionName, candidate.status === 'candidate' ? candidate.previousPublishedName : candidate.name);
+  assert.equal(published.teacherTerminalVersionCode, candidate.status === 'candidate' ? candidate.previousPublishedCode : candidate.code);
+  assert.ok(published.teacherTerminalUrl.endsWith('AI-edu-manager-teacher-terminal-' + published.teacherTerminalVersionName + '.apk'));
 });

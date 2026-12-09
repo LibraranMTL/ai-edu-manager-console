@@ -4,26 +4,14 @@
 
 ## Current stable release
 
-Version **0.1.7**, versionCode **8**, released December 9, 2026. Android package: `com.qxmatrix.eduteacher`. The APK retains the original release signing certificate.
+**0.1.8 / versionCode9**, December9,2026. Package:`com.qxmatrix.eduteacher`. The original upgrade signing certificate is retained.
 
-[Download APK](https://www.greatbg.com/download/AI-edu-manager-teacher-terminal-0.1.7.apk) · [Exact hash and certificate](../docs/delivery/all-client-release-20261209.json)
+[Download APK](https://www.greatbg.com/download/AI-edu-manager-teacher-terminal-0.1.8.apk) · [Release and physical acceptance](../docs/delivery/android-teacher-0.1.8-release.md) · [Version, hash and certificate](../docs/delivery/android-teacher-0.1.8-release.json)
 
-## Academics and Growth
+Home groups Basic Settings, Material Collection and Upload, and Education Profile. Growth Planning opens Preschool Growth, Career Navigation, Planning Overview, Topic Suggestions and Competition Recommendations. Preschool has four tabs; Career Navigation has five. Host results are read-only within existing student/project permissions.
 
-Preschool Growth has Growth Overview, Growth Indicators, Archive Records and Stage Reports. Objectives 24–36 are excluded from the current view. Career Navigation has Navigation Overview, Academic Navigation Table, Future Employment Table, Project Planning Table and Diagnostic Report.
+English captions cover home panels, student selection and standard grades, material statistics, system options, Growth Planning, empty states, dialog dismissal and operation feedback. Update results refresh in the selected language. Names, custom grades, source text and existing report bodies are preserved. Interface, learning and report languages remain independent.
 
-This client collects materials and reads host-published records within existing student/project permissions. The read views do not allow score editing. Planning Overview and Preschool Stage Reports are available in the shared eight-category authorization contract; newly added categories do not expand existing grants.
+Original-certificate in-place installation and actual page reads passed on Huawei TAS-AL00/Android12. Install over the existing app; do not uninstall or clear data. The original data directory, pairing and authorization are retained. The paired host must actually run0.24.10 or later.
 
-Interface, learning and report languages are independent. New reports use the selected report language. Source names, quotations and existing report content are preserved. See the [module guide](../docs/academics-growth.en.md) for language, evidence and authorization behavior.
-
-## Upgrade and validation
-
-Back up local data, then install the new APK over the existing app. Do not uninstall or clear app data first. Package identity, version increment and original certificate continuity have been verified. Physical-device acceptance is documented in the follow-up below.
-
-December 9 device follow-up: Huawei Android12 in-place installation and growth reads passed for teacher0.1.7 and the separate student0.6.39/109 candidate. Public student stable remains0.6.35. General English home/navigation labels are incomplete; see the [acceptance report](../docs/delivery/android-real-device-acceptance-20261209.md).
-
-The [Chinese project notes](README.md) retain earlier implementation and build history. The current release index above is authoritative for this version; historical device results apply only to the builds named in those records.
-
-## Growth Planning entry
-
-Open Growth Planning, then select Preschool Growth, Career Navigation or planning suggestions. The duplicate home buttons are removed. The paired host must actually run Windows host 0.24.10 or later.
+The teacher can search authorized students, upload student/project materials, read profiles and reports, record learning status and use existing offline caches. Student and teacher applications retain separate packages and update channels. These views do not edit scores or generate new student reports.

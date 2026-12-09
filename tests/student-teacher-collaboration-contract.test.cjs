@@ -76,7 +76,7 @@ test('Windows student exposes the same collaboration functions and confirms upda
 
 test('current client sources and formal manifest remain aligned', () => {
   assert.match(read('android-tablet-terminal/AndroidManifest.xml'), /versionCode="111"[\s\S]*versionName="0\.6\.41"/);
-  assert.match(read('android-teacher-terminal/AndroidManifest.xml'), /versionCode="8"[\s\S]*versionName="0\.1\.7"/);
+  assert.match(read('android-teacher-terminal/AndroidManifest.xml'), /versionCode="9"[\s\S]*versionName="0\.1\.8"/);
   const terminalVersion = JSON.parse(read('windows-terminal-version.json'));
   const candidate = JSON.parse(read('package.json'));
   const formal = JSON.parse(read('release/edu-manager-version.json'));
@@ -87,8 +87,8 @@ test('current client sources and formal manifest remain aligned', () => {
   assert.ok([formal.windowsVersionName, nextWindowsVersion(formal.windowsVersionName),require('../docs/delivery/all-client-candidate-versions-20261209.json').windowsHost].includes(candidate.version));
   assert.equal(formal.tabletTerminalVersionName, '0.6.41');
   assert.equal(formal.tabletTerminalVersionCode, 111);
-  assert.equal(formal.teacherTerminalVersionName, '0.1.7');
-  assert.equal(formal.teacherTerminalVersionCode, 8);
+  assert.equal(formal.teacherTerminalVersionName, '0.1.8');
+  assert.equal(formal.teacherTerminalVersionCode, 9);
   const standaloneBuild = read('android-standalone-manager/app/build.gradle.kts');
   assert.equal(require('../docs/delivery/all-client-candidate-versions-20261209.json').androidStandalone.name, standaloneBuild.match(/versionName\s*=\s*"([^"]+)"/)[1]);
   assert.equal(require('../docs/delivery/all-client-candidate-versions-20261209.json').androidStandalone.code, Number(standaloneBuild.match(/versionCode\s*=\s*(\d+)/)[1]));

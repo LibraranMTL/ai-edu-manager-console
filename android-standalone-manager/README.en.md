@@ -4,9 +4,9 @@
 
 ## Current stable release
 
-Version **1.3.10**, versionCode **44**, released December 9, 2026. Android package: `com.qxmatrix.edumanager.standalone`. The APK retains the original release signing certificate.
+Version **1.3.11**, versionCode **45**, released December 10, 2026. Android package: `com.qxmatrix.edumanager.standalone`. The APK retains the original release signing certificate.
 
-[Download APK](https://www.greatbg.com/download/AI-Education-Manager-Android-Standalone-1.3.10.apk) · [Exact hash and certificate](../docs/delivery/all-client-release-20261209.json)
+[Download APK](https://www.greatbg.com/download/AI-Education-Manager-Android-Standalone-1.3.11.apk) · [Exact hash and certificate](delivery/AI-Education-Manager-Android-Standalone-1.3.11-release.json)
 
 ## Academics and Growth
 
@@ -18,6 +18,6 @@ Interface, learning and report languages are independent. New reports use the se
 
 ## Upgrade and validation
 
-Back up local data, then install the new APK over the existing app. Do not uninstall or clear app data first. Package identity, version increment and original certificate continuity have been verified. Physical-device upgrade acceptance was not repeated for this release.
+Back up local data, then install the new APK over the existing app. Do not uninstall or clear app data first. Package identity, version increment and original certificate continuity have been verified. Original-certificate upgrade from 1.3.9 and English home, four preschool tabs and five career tabs passed on Huawei TAS-AL00/Android12. The seven existing profiles and the current student’s eight materials and three projects remained available. Comprehensive performance measurements remain pending.
 
-The [Chinese project notes](README.md) retain earlier implementation and build history. The current release index above is authoritative for this version; historical device results apply only to the builds named in those records.
+The [Chinese project notes](README.md) retain earlier implementation and build history. Existing platform licenses are recognized without reactivation; the online issuer remains bounded to its original authority. The current release index above is authoritative for this version; historical device results apply only to the builds named in those records.

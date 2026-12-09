@@ -56,7 +56,7 @@ Windows Focus Mode supports application and website rules for a more focused lea
 | Windows teacher | **0.1.3** | Browse authorized student workspaces, collect materials and view host-published reports |
 | Android student | **0.6.41** | Upload or share learning material and view content provided by the host |
 | Android teacher | **0.1.8** | Select a student and project, collect material and view host records |
-| Android standalone | **1.3.10** | Run a full student knowledge workspace directly on an Android device |
+| Android standalone | **1.3.11** | Run a full student knowledge workspace directly on an Android device |
 
 The editions have independent version numbers. The download center provides current packages and previous versions where available. Windows packages are currently unsigned. Verify the source and published checksum before installing.
 
@@ -155,7 +155,7 @@ Cloud service **2.3.1** is deployed. [English release notes](CHANGELOG.en.md) ·
 
 Close the previous version and install over the existing Windows installation under the same account. On Android, install the new APK signed with the original certificate. Retain the existing data directory; do not uninstall or clear app data first. Back up local data before upgrading. Candidate test profiles remain separate from stable profiles.
 
-The release passed file, permission and data-retention checks, including Windows launches with existing isolated test profiles. Android student0.6.41 passed Huawei Android12 in-place upgrade, English home and live growth/career read checks; Android Standalone acceptance was not repeated; Windows installer payloads were verified without running the installer wizard. Windows packages remain unsigned.
+The release passed file, permission and data-retention checks, including Windows launches with existing isolated test profiles. Android student0.6.41 passed Huawei Android12 in-place upgrade, English home and live growth/career read checks; Android Standalone1.3.11 passed original-certificate in-place upgrade and English home/preschool/career checks on Huawei Android12; Windows installer payloads were verified without running the installer wizard. Windows packages remain unsigned.
 
 ## Development
 

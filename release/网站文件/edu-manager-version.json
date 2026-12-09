@@ -21,11 +21,11 @@
   "teacherTerminalUrl": "https://www.greatbg.com/download/AI-edu-manager-teacher-terminal-0.1.8.apk",
   "teacherTerminalSha256": "FC78637F1BD1FDA413200A62A3173F57C3C76CCE65C7636BA936950E17A717B7",
   "teacherTerminalNotes": "补全英文首页、学生选择、资料状态、系统选项和成长规划菜单及规划空态；修正对话框关闭标签及英文更新结果刷新，补全配对、上传、采集、分享等固定操作反馈。沿用原证书，直接覆盖安装，保留原资料目录、配对、授权与队列；需Windows主机0.24.10或以上。",
-  "standaloneVersionCode": 44,
-  "standaloneVersionName": "1.3.10",
-  "standaloneApkUrl": "https://www.greatbg.com/download/AI-Education-Manager-Android-Standalone-1.3.10.apk",
-  "standaloneSha256": "FFA0752FF40EBEDCF4FDA111A94DC27A68D7697F1108041BAEE3C69525ACE158",
-  "standaloneNotes": "学业与成长菜单、生涯导航与学前成长同步更新；授权上传新增规划总览、学前阶段报告；完善中英文显示及报告语言传递。覆盖升级保留现有资料、授权和连接设置。 Android 原证书签名；本次未连接真机，整机性能验收仍待验证。",
+  "standaloneVersionCode": 45,
+  "standaloneVersionName": "1.3.11",
+  "standaloneApkUrl": "https://www.greatbg.com/download/AI-Education-Manager-Android-Standalone-1.3.11.apk",
+  "standaloneSha256": "C264F55747AB78286CD4AE310E3DC8F3395838A9C0A64F17386F664AAAE1D262",
+  "standaloneNotes": "补全英文首页学生摘要、处理进度、五维学情、项目入口，以及学前成长和生涯导航组合入口、档案菜单和固定操作提示；本机阅读页使用正确的本机说明，升级提示按界面语言选择发布说明。原证书覆盖升级，修复旧平台授权被误拒绝的问题，无需重新激活，保留现有档案、资料、授权及设置。已在华为TAS-AL00/Android12完成英文页面与覆盖升级验证；综合性能指标仍待复测。",
   "managerApkUrl": "",
   "managerApkVersionCode": 23,
   "managerApkVersionName": "0.2.3",
@@ -60,5 +60,7 @@
   "tabletTerminalUrl": "https://www.greatbg.com/download/AI-edu-manager-tablet-terminal-0.6.41.apk",
   "tabletTerminalNotesEn": "Fixes English update results remaining in the checking state. Includes English home cards, bottom/landscape navigation, connection states and empty-state messages, plus translated shortcut targets. Preschool Growth and Career Navigation passed physical-device reads. Install over the existing app with the original certificate to retain data, permissions, pairing and queues. Re-enter an expired shared student session without clearing data.",
   "notesEn": "Fixes English update results remaining in the checking state. Includes English home cards, bottom/landscape navigation, connection states and empty-state messages, plus translated shortcut targets. Preschool Growth and Career Navigation passed physical-device reads. Install over the existing app with the original certificate to retain data, permissions, pairing and queues. Re-enter an expired shared student session without clearing data.",
-  "tabletTerminalReleasedAt": "2026-12-09T14:24:04.682824+00:00"
+  "tabletTerminalReleasedAt": "2026-12-09T14:24:04.682824+00:00",
+  "standaloneReleasedAt": "2026-12-09T16:00:33.934628+00:00",
+  "standaloneNotesEn": "Completes English home summaries, processing progress, five learning dimensions, project entries, preschool and career entry points, archive menus and fixed operation feedback. Local readers correctly identify local assessments; update notes follow the interface language. Original-certificate in-place upgrade fixes rejection of existing platform licenses without reactivation and preserves profiles, materials, permissions and settings. English pages and upgrade acceptance passed on Huawei TAS-AL00/Android12. Comprehensive performance measurements remain pending."
 }

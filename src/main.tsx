@@ -17345,7 +17345,7 @@ ${JSON.stringify(items, null, 2)}
             {isWindows ? (
               <label className="language-picker" title={t('settings.language.description')}>
                 {t('settings.language.title')}
-                <select value={language} onChange={(event) => changeLanguage(event.target.value as LanguageCode)}>
+                <select aria-label={ht("界面语言")} value={language} onChange={(event) => changeLanguage(event.target.value as LanguageCode)}>
                   {languageOptions.map((item) => (
                     <option value={item.id} key={item.id}>{item.nativeLabel}</option>
                   ))}
@@ -20353,7 +20353,7 @@ ${JSON.stringify(items, null, 2)}
           </section>
         )}
 
-        {!shouldBlockForAgentInstall && !isLicenseRestrictedSection && isWindows && activeSection === 'development' && <React.Suspense fallback={<section className="panel">{ht('正在读取成长数据…')}</section>}><AcademicsGrowthPanel key={selectedStudent?.id||'none'} student={selectedStudent ? {id:selectedStudent.id,name:selectedStudent.name,birthDate:selectedStudent.birthDate}:null} mode="development" tab={activePageTab} api={bridge() as any}/></React.Suspense>}
+        {!shouldBlockForAgentInstall && !isLicenseRestrictedSection && isWindows && activeSection === 'development' && <React.Suspense fallback={<section className="panel">{ht('正在读取成长数据…')}</section>}><AcademicsGrowthPanel key={selectedStudent?.id||'none'} student={selectedStudent ? {id:selectedStudent.id,name:selectedStudent.name,birthDate:selectedStudent.birthDate}:null} mode="development" tab={activePageTab} api={bridge() as any} onTab={tab=>openWorkspaceTab('learning',tab,'development')}/></React.Suspense>}
         {!shouldBlockForAgentInstall && !isLicenseRestrictedSection && isWindows && activeSection === 'career-navigation' && (
           <React.Suspense fallback={<section className="panel">{ht('正在读取成长数据…')}</section>}>
             <CareerNavigationPanel key={selectedStudent?.id || 'none'} student={selectedStudent ?? null} tab={activePageTab} api={bridge()} initialScope={startCareerAssessmentFor===selectedStudent?.id}
@@ -23303,7 +23303,7 @@ ${JSON.stringify(items, null, 2)}
               </div>
               <label className="inline-field language-field">
                 <span>{t('settings.language.select')}</span>
-                <select value={language} onChange={(event) => changeLanguage(event.target.value as LanguageCode)}>
+                <select aria-label={ht("界面语言")} value={language} onChange={(event) => changeLanguage(event.target.value as LanguageCode)}>
                   {languageOptions.map((item) => (
                     <option value={item.id} key={item.id}>
                       {item.nativeLabel} · {ht(item.label)}

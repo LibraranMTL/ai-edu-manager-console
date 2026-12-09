@@ -2,7 +2,7 @@ export type AcademicArea='learning'|'development'|'career'|'guidance';
 type Tab={id:string;label:string;section:string;view?:string};
 export const academicTabs:Record<AcademicArea,Tab[]>={
  learning:[{id:'learning-reports',label:'学情报告',section:'reports'},{id:'learning-materials',label:'学情档案',section:'archive'},{id:'knowledge-mastery',label:'知识点掌握',section:'knowledge-mastery'},{id:'learning-cards',label:'学习卡片',section:'learning-cards'},{id:'learning-state',label:'学习状态',section:'reports'},{id:'learning-companion',label:'学习导师',section:'learning-companion'}],
- development:[{id:'development-overview',label:'发展概览',section:'development'},{id:'development-records',label:'成长记录',section:'development'},{id:'development-report',label:'阶段报告',section:'development'}],
+ development:[{id:'development-dashboard',label:'成长总览',section:'development'},{id:'development-overview',label:'成长指标',section:'development'},{id:'development-records',label:'档案记录',section:'development'},{id:'development-report',label:'阶段报告',section:'development'}],
  career:[{id:'career-overview',label:'导航概览',section:'career-navigation'},{id:'career-ani',label:'学业导航表',section:'career-navigation'},{id:'career-fei',label:'未来就业表',section:'career-navigation'},{id:'career-pmi',label:'项目规划表',section:'career-navigation'},{id:'career-report',label:'诊断报告',section:'career-navigation'}],
  guidance:['规划总览','升学路径','择校建议','专业探索','职业岗位'].map((label,i)=>({id:'guidance-'+['overview','pathways','schools','majors','careers'][i],label,section:'guidance',view:['overview','pathways','schools','majors','careers'][i]})),
 };

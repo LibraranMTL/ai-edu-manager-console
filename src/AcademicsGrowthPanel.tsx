@@ -1,35 +1,253 @@
-import React,{useEffect,useRef,useState} from 'react';
-import {ht,useHostUiLocale} from './host-ui-locale';
-import {academicTabs} from './academics-navigation';
-type Props={student:{id:string;name:string;birthDate?:string}|null;mode:'development';tab:string;api?:{academicsGrowthAction?:(input:unknown)=>Promise<any>}};
-const date=(v:string)=>v?new Date(v).toLocaleDateString():'—';
-function Curve({points,label}:{points:Array<{at:string;value:number|null;low?:number;high?:number}>,label:string}){
- const rows=points.filter(p=>Number.isFinite(Date.parse(p.at)));if(!rows.length)return <p>{ht('暂无可比较的历史数据。')}</p>;
- const max=Math.ceil((Math.max(1,...rows.flatMap(p=>[p.value||0,p.high||0]))+1)/4)*4,minT=Math.min(...rows.map(p=>Date.parse(p.at))),maxT=Math.max(...rows.map(p=>Date.parse(p.at)));
- const x=(p:typeof rows[0])=>maxT===minT?300:55+500*(Date.parse(p.at)-minT)/(maxT-minT),y=(v:number)=>215-185*v/max;
- const line=(field:'value'|'low'|'high',color:string)=>{let paths:string[]=[];let part:string[]=[];if(rows.length===1&&field!=='value'&&rows[0][field]!=null)paths.push(`M55,${y(rows[0][field]!)} L555,${y(rows[0][field]!)}`);else for(const p of rows){const v=p[field];if(v==null){if(part.length)paths.push(part.join(' '));part=[];}else part.push(`${part.length?'L':'M'}${x(p)},${y(v)}`);}if(part.length)paths.push(part.join(' '));return paths.map((d,i)=><path key={field+i} d={d} fill="none" stroke={color} strokeWidth={field==='value'?3:1.5} strokeDasharray={field==='value'?'':'5 4'}/>)};
- return <><svg viewBox="0 0 620 260" role="img" aria-label={label} className="ag-chart">{[0,1,2,3,4].map(i=><g key={i}><line x1="55" x2="555" y1={y(max*i/4)} y2={y(max*i/4)} stroke="#dfe6eb"/><text x="15" y={y(max*i/4)+4} fill="#73828e" fontSize="11">{(max*i/4).toFixed(0)}</text></g>)}{line('low','#9daebb')}{line('high','#5a86b3')}{line('value','#087f75')}{rows.map((p,i)=>p.value==null?null:<g key={i}><circle cx={x(p)} cy={y(p.value)} r="4" fill="#087f75"/><title>{date(p.at)}: {p.value}</title></g>)}<text x="55" y="247" fontSize="11" fill="#73828e">{date(rows[0].at)}</text><text x="555" y="247" fontSize="11" textAnchor="end" fill="#73828e">{date(rows.at(-1)!.at)}</text></svg><div className="ag-legend"><span>{ht('观察分值')}</span><span>{ht('期望最低')}</span><span>{ht('期望最高')}</span></div></>;
+import React, {useEffect, useRef, useState} from 'react';
+import {Archive, ArrowDown, ArrowRight, ArrowUp, BarChart3, CheckCircle2, FileText, FolderOpen, RefreshCw, Search, X} from 'lucide-react';
+import {ht, hf, useHostUiLocale} from './host-ui-locale';
+import './preschool-growth.css';
+
+type TextPair = {zh:string; en:string};
+type Dimension = {
+  id:string; objectiveId:string; status:string;
+  labels:{title:TextPair; objective:TextPair};
+  anchors:{level:number; labels:TextPair}[];
+};
+type Score = {
+  dimensionId:string; level:number|null; publication:string; evidenceIds:string[];
+  validFrom:string; validTo:string; claim?:{expiresAt:string};
+  coverage:{groups:number;spanDays:number};
+};
+type Objective = {
+  id:string; labels:TextPair; dimensionIds:string[];total:number|null;
+  band:{low:number;high:number}|null;classification:string;
+};
+type Snapshot = {id:string;at:string;rubricVersion:string;objectives:Objective[];scores:Score[]};
+type Observation = {
+  id:string;materialId:string;dimensionId:string;level:number;excerpt:string;
+  observedAt:string;confidence:string;assistance:string;
+};
+type Material = {id:string;name:string;type:string;recordedAt:string;observationIds:string[]};
+type Change = {objectiveId:string;delta:number;first:{at:string;total:number};last:{at:string;total:number}};
+type Domain = {id:string;name:string;objectives:string[];observed:number};
+type Job = {id:string;materialIds:string[];status:string;error:string;createdAt:string;materialErrors?:{materialId:string;message:string}[]};
+type View = {
+  ok:boolean;message?:string;ageMonths:number|null;updatedAt:string;rubricVersion:string;
+  dimensions:Dimension[];objectives:Objective[];scores:Score[];observations:Observation[];
+  materials:Material[];snapshots:Snapshot[];jobs:Job[];periodDays:number;
+  dashboard:{total:number;observed:number;tracked:number;up:number;stable:number;down:number;
+    materialCount:number;activities:number;undatedMaterials:number;
+    domains:Domain[];changes:Change[];checkpoints:Snapshot[]};
+};
+type Props = {
+  student:{id:string;name:string;birthDate?:string}|null;
+  mode:'development';tab:string;
+  api?:{academicsGrowthAction?:(input:unknown)=>Promise<unknown>};
+  onTab?:(tab:string)=>void;
+};
+const statusKey=(score?:Score)=>score?.publication==='published'?'AI 正式画像':score?.level!=null?'初步估计':'持续积累';
+const classification:Record<string,string>={below:'低于期望',within:'符合期望',above:'高于期望',unknown:'证据或规则不足'};
+
+function Trend({snapshots,objective,formatDate}:{snapshots:Snapshot[];objective:Objective;formatDate:(v:string)=>string}) {
+  const rows=snapshots.map(s=>({at:s.at,...s.objectives.find(o=>o.id===objective.id)}));
+  if(!rows.length)return <div className="pg-chart-empty">{ht('暂无可比较的历史数据。')}</div>;
+  const maximum=Math.ceil((Math.max(1,...rows.flatMap(p=>[p.total??0,p.band?.high??0]))+1)/4)*4;
+  const first=Date.parse(rows[0].at),last=Date.parse(rows.at(-1)!.at);
+  const x=(at:string)=>last===first?300:48+504*(Date.parse(at)-first)/(last-first);
+  const y=(value:number)=>190-155*value/maximum;
+  const segments:typeof rows[]=[];
+  for(const row of rows){
+    if(!row.band){segments.push([]);continue;}
+    if(!segments.length)segments.push([]);
+    segments.at(-1)!.push(row);
+  }
+  let path='';
+  let connected=false;
+  for(const p of rows){
+    if(p.total==null){connected=false;continue;}
+    path+=(connected?' L':' M')+x(p.at)+','+y(p.total);
+    connected=true;
+  }
+  return <><svg className="pg-chart" viewBox="0 0 600 225" role="img" aria-label={ht('目标总分发展趋势')}>
+    {segments.filter(p=>p.length).map((part,i)=>part.length===1?<rect key={i} x={rows.length===1?48:x(part[0].at)-3} width={rows.length===1?504:6} y={y(part[0].band!.high)} height={y(part[0].band!.low)-y(part[0].band!.high)} className="pg-age-band"/>:
+      <polygon key={i} className="pg-age-band" points={[...part.map(p=>[x(p.at),y(p.band!.high)]),...part.slice().reverse().map(p=>[x(p.at),y(p.band!.low)])].map(p=>p.join(',')).join(' ')}/>)}
+    {[0,1,2,3,4].map(i=><g key={i}><line x1="48" x2="552" y1={y(maximum*i/4)} y2={y(maximum*i/4)} stroke="#dce6e7"/><text x="14" y={y(maximum*i/4)+4}>{maximum*i/4}</text></g>)}
+    <path d={path} className="pg-trend-line"/>
+    {rows.map(p=>p.total==null?null:<g key={p.at}><circle cx={x(p.at)} cy={y(p.total)} r="4" className="pg-trend-dot"/><title>{formatDate(p.at)} · {p.total}</title></g>)}
+    <text x="48" y="216">{formatDate(rows[0].at)}</text><text x="552" y="216" textAnchor="end">{formatDate(rows.at(-1)!.at)}</text>
+  </svg><div className="pg-legend"><span>{ht('观察分值')}</span><span>{ht('年龄期望范围')}</span></div></>;
 }
-export default function AcademicsGrowthPanel({student,mode,tab,api}:Props){
- useHostUiLocale();const [data,setData]=useState<any>(null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[objective,setObjective]=useState('7');const serial=useRef(0),alive=useRef(true);
- const call=async(input:any)=>{if(!student||!api?.academicsGrowthAction)throw Error(ht('当前环境未连接 Windows 主机。'));const value=await api.academicsGrowthAction({...input,studentId:student.id});const result=typeof value==='string'?JSON.parse(value):value;if(!result?.ok)throw Error(result?.message||ht('成长数据处理失败。'));return result;};
- const load=async()=>{const n=++serial.current;try{const result=await call({action:'overview'});if(alive.current&&n===serial.current){setData(result);}}catch(e){if(alive.current&&n===serial.current)setMessage((e as Error).message);}};
- useEffect(()=>{alive.current=true;setData(null);setMessage('');void load();const timer=window.setInterval(()=>void load(),15000);return()=>{alive.current=false;serial.current++;window.clearInterval(timer);};},[student?.id,api]);
- const act=async(input:any)=>{setBusy(true);try{const result=await call(input);if(!alive.current)return;setMessage(input.action==='queue'?(result.queued?ht('已排入后台分析，结果会自动更新。'):ht('没有新的待分析材料。')):ht('已保存，相关结果已重新计算。'));await load();}catch(e){if(alive.current)setMessage((e as Error).message);}finally{if(alive.current)setBusy(false);}};
- if(!student)return <section className="panel"><h2>{ht('学前成长')}</h2><p>{ht('请先选择或新建学生档案。')}</p></section>;
- if(!data)return <section className="panel" role="status"><p>{message||ht('正在读取成长数据…')}</p><button className="secondary" onClick={()=>void load()}>{ht('重试')}</button></section>;
- const definitions=data.dimensions||[],scores=data.scores||[],obj=data.objectives.find((o:any)=>o.id===objective)||data.objectives[0];
- const status=(s:any)=>ht(s?.publication==='published'?'AI 正式画像':s?.level!=null?'初步估计':'持续积累');
- const checkpointRows=[...new Map<string,any>((data.snapshots||[]).filter((s:any)=>s.rubricVersion===data.rubricVersion).map((s:any)=>[s.at.slice(0,10),s])).values()].slice(-4);
- const points=checkpointRows.map((s:any)=>{const o=s.objectives.find((o:any)=>o.id===obj?.id);return {at:s.at,value:o?.total??null,low:o?.band?.low,high:o?.band?.high};});
- const activeTab=tab||academicTabs.development[0].id;
- const print=()=>{const report=document.querySelector('.ag-report');if(!report)return;document.querySelector('.ag-print-surface')?.remove();const surface=document.createElement('div');surface.className='ag-print-surface';surface.append(report.cloneNode(true));document.body.append(surface);document.body.classList.add('ag-printing');const cleanup=()=>{surface.remove();document.body.classList.remove('ag-printing');};window.addEventListener('afterprint',cleanup,{once:true});window.print();};
- if(tab==='ability-profiles')return <section className="ag-layout"><h3>{ht('AI 已发布能力')}</h3>{scores.filter((s:any)=>s.publication==='published').map((s:any)=><article key={s.dimensionId} className="ag-proof"><strong>{definitions.find((d:any)=>d.id===s.dimensionId)?.name}</strong><p>{ht('AI 生成的推断')} · {ht('级别')} {s.level} · {s.coverage.groups} {ht('次活动')}</p><small>{date(s.validFrom)} — {date(s.validTo)}</small></article>)}{!scores.some((s:any)=>s.publication==='published')&&<p>{ht('暂无自动发布的能力画像。')}</p>}</section>;
- if(tab==='ability-evidence')return <section><h3>{ht('AI 能力依据')}</h3>{data.observations.map((o:any)=><article key={o.id} className="ag-proof"><strong>{o.dimensionId} · {ht('估计级别')} {o.level}</strong><p>{o.excerpt}</p><small>{date(o.observedAt)}</small><button className="secondary compact" onClick={()=>void act({action:'open-source',observationId:o.id})}>{ht('查看原始材料')}</button></article>)}{!data.observations.length&&<p>{ht('暂无有效观察。采集材料后系统会自动识别，日期未知的观察只保留记录。')}</p>}{message&&<p role="status">{message}</p>}</section>;
- if(tab==='ability-changes')return <section><h3>{ht('AI 能力历史')}</h3>{checkpointRows.map((row:any)=><p key={row.id}>{date(row.at)} · {row.scores.filter((s:any)=>s.publication==='published').map((s:any)=>`${s.dimensionId}: ${s.level}`).join(' · ')||ht('持续积累')}</p>)}</section>;
- return <section className="panel ag-layout"><div className="panel-heading"><div><h2>{student.name} · {ht(mode==='development'?'学前成长':'生涯导航')}</h2><p>{ht('基于当前学生的真实资料自动更新；AI 形成的结论始终标为推断。')}</p></div><button className="secondary" disabled={busy} onClick={()=>void act({action:'queue'})}>{ht('更新资料分析')}</button></div>{message&&<div className="notice" role="status">{message}</div>}
- {mode==='development'&&activeTab==='development-overview'&&<><div className="ag-metrics"><div className="ag-metric">{ht('已归档材料')}<strong>{data.materialCount}</strong></div><div className="ag-metric">{ht('已发布维度')}<strong>{scores.filter((s:any)=>s.publication==='published').length}</strong></div><div className="ag-metric">{ht('观察记录')}<strong>{data.observations.length}</strong></div></div><label>{ht('选择目标')} <select value={obj?.id} onChange={e=>setObjective(e.target.value)}>{data.objectives.map((o:any)=><option key={o.id} value={o.id}>{o.id} · {o.name.split('\n').at(-1)}</option>)}</select></label><div><h3>{ht('目标总分与年龄期望')}</h3><p>{ht('同一目标内的完整维度求和；缺少任一维度时不生成总分。')}</p><Curve points={points} label={ht('目标总分发展趋势')}/>{!points.length&&<p>{ht('有可用观察后将自动形成阶段监测点。')}</p>}</div><div className="ag-scroll"><table className="ag-table"><thead><tr><th>{ht('维度')}</th><th>{ht('估计级别')}</th><th>{ht('证据覆盖')}</th><th>{ht('状态')}</th></tr></thead><tbody>{definitions.filter((d:any)=>d.objectiveId===obj?.id).map((d:any)=>{const s=scores.find((s:any)=>s.dimensionId===d.id);return <tr key={d.id}><td>{d.id} · {d.name}<small>{d.sourceSheet}</small></td><td>{s?.level??'—'}</td><td>{s?.coverage.groups||0} {ht('次活动')} · {s?.coverage.spanDays?.toFixed(0)||0} {ht('天')}</td><td>{d.status==='active'?status(s):ht('量表规则未配置')}</td></tr>;})}<tr><th>{ht('目标总分')}</th><td>{obj?.total??'—'}</td><td>{obj?.band?`${obj.band.low}—${obj.band.high}`:ht('年龄期望未配置')}</td><td>{ht(({below:'低于期望',within:'符合期望',above:'高于期望',unknown:'证据或规则不足'} as any)[obj?.classification||'unknown'])}</td></tr></tbody></table></div><details><summary>{ht('阶段监测汇总表')}</summary><div className="ag-scroll"><table className="ag-table"><thead><tr><th>{ht('监测日期')}</th>{(obj?.dimensionIds||[]).map((id:string)=><th key={id}>{id}</th>)}<th>{ht('总分')}</th></tr></thead><tbody>{checkpointRows.map((s:any)=><tr key={s.id}><td>{date(s.at)}</td>{(obj?.dimensionIds||[]).map((id:string)=><td key={id}>{s.scores.find((x:any)=>x.dimensionId===id)?.level??'—'}</td>)}<td>{s.objectives.find((x:any)=>x.id===obj.id)?.total??'—'}</td></tr>)}</tbody></table></div></details><p className="ag-note">{ht('评分窗90天；按活动去重。未配置的量表不参与评分，未观察到不等于零分。')} {data.excluded.length} {ht('个备选或冲突页未纳入主版本。')}</p></>}
- {mode==='development'&&activeTab==='development-records'&&<><h3>{ht('行为与材料依据')}</h3>{data.observations.length===0&&<p>{ht('暂无有效观察。采集材料后系统会自动识别，日期未知的观察只保留记录。')}</p>}{data.observations.map((o:any)=><article key={o.id} className="ag-proof"><strong>{o.dimensionId} · {ht('估计级别')} {o.level}</strong><p>{o.excerpt}</p><small>{date(o.observedAt)} · {o.confidence} · {o.assistance}</small><div className="ag-actions"><button className="secondary compact" onClick={()=>void act({action:'open-source',observationId:o.id})}>{ht('查看原始材料')}</button><button className="secondary compact" disabled={busy} onClick={()=>void act({action:'correct',observationId:o.id,reason:'用户撤回此观察依据'})}>{ht('撤回此依据并重算')}</button></div></article>)}<details><summary>{ht('后台处理记录')}</summary>{data.jobs.map((j:any)=><p key={j.id}>{date(j.createdAt)} · {j.status} · {j.error||ht('材料分析')}</p>)}</details></>}
- {mode==='development'&&activeTab==='development-report'&&<article className="ag-report"><div className="ag-actions"><h3>{ht('阶段成长报告')}</h3><button className="secondary" onClick={print}>{ht('打印 / 保存 PDF')}</button></div><p>{student.name} · {date(data.updatedAt)} · {ht('AI 生成的推断')}</p><p>{ht('正式画像只引用通过自动发布条件的观察；初步估计和证据不足单独列出。')}</p><table className="ag-table"><thead><tr><th>{ht('指标')}</th><th>{ht('级别')}</th><th>{ht('状态')}</th><th>{ht('观察期')}</th><th>{ht('有效期')}</th></tr></thead><tbody>{scores.filter((s:any)=>s.level!==null).map((s:any)=><tr key={s.dimensionId}><td>{s.dimensionId}</td><td>{s.level}</td><td>{status(s)}<small>{s.coverage.groups} {ht('次活动')}</small></td><td>{date(s.validFrom)} — {date(s.validTo)}</td><td>{date(s.claim?.expiresAt||'')}</td></tr>)}</tbody></table>{!scores.some((s:any)=>s.level!==null)&&<p>{ht('当前资料不足，尚无可生成的阶段结论。')}</p>}<h3>{ht('支持依据')}</h3>{data.observations.map((o:any)=><p key={o.id}>{date(o.observedAt)} · {o.dimensionId}：{o.excerpt}</p>)}</article>}
- </section>;
+function Panel({title,children,action}:{title:string;children:React.ReactNode;action?:React.ReactNode}) {
+  return <section className="pg-panel"><header><h3>{ht(title)}</h3>{action}</header>{children}</section>;
+}
+export default function AcademicsGrowthPanel({student,tab,api,onTab}:Props) {
+  const locale=useHostUiLocale();
+  const english=/^en(?:-|$)/i.test(locale);
+  const localized=(labels?:TextPair)=>labels?.[english?'en':'zh']||ht('量表文本待配置');
+  const formatDate=(value:string)=>value?new Date(value).toLocaleDateString(english?'en-US':'zh-CN'):'—';
+  const [data,setData]=useState<View|null>(null);
+  const [message,setMessage]=useState('');
+  const [busy,setBusy]=useState(false);
+  const [days,setDays]=useState(90);
+  const [selected,setSelected]=useState('7');
+  const [search,setSearch]=useState('');
+  const [domain,setDomain]=useState('');
+  const [archiveSearch,setArchiveSearch]=useState('');
+  const [opened,setOpened]=useState<string|null>(null);
+  const active=useRef(true);
+  const serial=useRef(0);
+  const dialog=useRef<HTMLDialogElement>(null);
+  const call=async(input:Record<string,unknown>)=>{
+    if(!student||!api?.academicsGrowthAction)throw Error(ht('当前环境未连接 Windows 主机。'));
+    const raw=await api.academicsGrowthAction({...input,studentId:student.id});
+    const result=(typeof raw==='string'?JSON.parse(raw):raw) as View&{queued?:number};
+    if(!result?.ok)throw Error(result?.message||ht('成长数据处理失败。'));
+    return result;
+  };
+  async function load() {
+    const id=++serial.current;
+    try{
+      const result=await call({action:'overview',periodDays:days});
+      if(active.current&&id===serial.current)setData(result);
+    }catch(e){if(active.current&&id===serial.current)setMessage((e as Error).message);}
+  }
+  useEffect(()=>{
+    active.current=true;setData(null);setMessage('');setOpened(null);
+    void load();
+    const interval=window.setInterval(()=>void load(),15000);
+    return()=>{active.current=false;serial.current++;window.clearInterval(interval);};
+  },[student?.id,api,days]);
+  useEffect(()=>{
+    if(opened)dialog.current?.showModal();
+    return()=>dialog.current?.close();
+  },[opened]);
+  async function act(input:Record<string,unknown>) {
+    if(busy)return;
+    setBusy(true);
+    try{
+      const result=await call(input);
+      if(!active.current)return;
+      if(input.action!=='open-source')setMessage(ht(input.action==='queue'?(result.queued?'已排入后台分析，结果会自动更新。':'没有新的待分析材料。'):'已保存，相关结果已重新计算。'));
+      await load();
+    }catch(e){if(active.current)setMessage((e as Error).message);}
+    finally{if(active.current)setBusy(false);}
+  }
+  if(!student)return <section className="panel"><h2>{ht('学前成长')}</h2><p>{ht('请先选择或新建学生档案。')}</p></section>;
+  if(!data)return <section className="panel" role="status"><p>{message||ht('正在读取成长数据…')}</p><button className="secondary" onClick={()=>void load()}>{ht('重试')}</button></section>;
+  const dashboard=data.dashboard;
+  const objectives=data.objectives;
+  const objective=objectives.find(o=>o.id===selected)||objectives[0];
+  const currentTab=tab||'development-dashboard';
+  const checkpoints=dashboard.checkpoints;
+  const change=dashboard.changes.find(row=>row.objectiveId===objective.id);
+  const dimensions=data.dimensions.filter(d=>objective.dimensionIds.includes(d.id));
+  const orderedMaterials=data.materials.slice().sort((a,b)=>Date.parse(b.recordedAt||'1970-01-01')-Date.parse(a.recordedAt||'1970-01-01'));
+  const currentMaterial=data.materials.find(m=>m.id===opened);
+  const scoreFor=(id:string)=>data.scores.find(s=>s.dimensionId===id);
+  const titleFor=(id:string)=>localized(objectives.find(o=>o.id===id)?.labels);
+  const openIndicator=(id:string)=>{setSelected(id);onTab?.('development-overview');};
+  const materialStatus=(material:Material)=>{
+    const job=data.jobs.slice().reverse().find(j=>j.materialIds.includes(material.id));
+    const error=job?.materialErrors?.find(e=>e.materialId===material.id)?.message;
+    if(error)return {text:ht('分析失败'),detail:error};
+    if(material.observationIds.length)return {text:hf('关联{0}项指标',[new Set(data.observations.filter(o=>o.materialId===material.id).map(o=>data.dimensions.find(d=>d.id===o.dimensionId)?.objectiveId)).size]),detail:''};
+    if(job?.status==='succeeded')return {text:ht('已归档，暂无行为线索'),detail:''};
+    return {text:ht(({running:'正在分析',queued:'等待分析',failed:'分析失败'} as Record<string,string>)[job?.status||'']||'已归档'),detail:job?.error||''};
+  };
+  const proof=(o:Observation)=><article className="pg-observation" key={o.id}>
+    <strong>{o.dimensionId} · {localized(data.dimensions.find(d=>d.id===o.dimensionId)?.labels.title)} · {ht('估计级别')} {o.level}</strong>
+    <p>{o.excerpt}</p><small>{formatDate(o.observedAt)} · {ht(({low:'低置信度',medium:'中置信度',high:'高置信度'} as Record<string,string>)[o.confidence]||'待确认')} · {ht(({independent:'独立完成',supported:'有帮助',unknown:'帮助情况未知'} as Record<string,string>)[o.assistance]||'帮助情况未知')}</small>
+    <div className="pg-actions"><button className="secondary compact" disabled={busy} onClick={()=>void act({action:'open-source',observationId:o.id})}>{ht('查看原始材料')}</button><button className="secondary compact" disabled={busy} onClick={()=>void act({action:'correct',observationId:o.id,reason:'用户撤回此观察依据'})}>{ht('撤回此依据并重算')}</button></div>
+  </article>;
+  const print=()=>{
+    const report=document.querySelector('.ag-report');
+    if(!report)return;
+    document.querySelector('.ag-print-surface')?.remove();
+    const surface=document.createElement('div');surface.className='ag-print-surface';surface.append(report.cloneNode(true));
+    document.body.append(surface);document.body.classList.add('ag-printing');
+    window.addEventListener('afterprint',()=>{surface.remove();document.body.classList.remove('ag-printing');},{once:true});
+    window.print();
+  };
+  if(tab==='ability-profiles')return <section className="pg"><h3>{ht('AI 已发布能力')}</h3>
+    {data.scores.filter(s=>s.publication==='published').map(s=><article className="pg-observation" key={s.dimensionId}>
+      <strong>{s.dimensionId} · {localized(data.dimensions.find(d=>d.id===s.dimensionId)?.labels.title)}</strong>
+      <p>{ht('AI 生成的推断')} · {ht('级别')} {s.level} · {hf('{0}次活动',[s.coverage.groups])}</p><small>{formatDate(s.validFrom)} — {formatDate(s.validTo)}</small>
+    </article>)}{!data.scores.some(s=>s.publication==='published')&&<p>{ht('暂无自动发布的能力画像。')}</p>}</section>;
+  if(tab==='ability-evidence')return <section className="pg"><h3>{ht('AI 能力依据')}</h3>{data.observations.map(proof)}{message&&<p role="status">{message}</p>}</section>;
+  if(tab==='ability-changes')return <section className="pg"><h3>{ht('AI 能力历史')}</h3>{checkpoints.map(s=><p key={s.id}>{formatDate(s.at)} · {s.scores.filter(s=>s.publication==='published').map(s=>s.dimensionId+' '+s.level).join(' · ')||ht('持续积累')}</p>)}</section>;
+  return <div className="pg">
+    <div className="pg-profile"><div><strong>{student.name}</strong><span>{data.ageMonths===null?ht('年龄待补充'):hf('{0}岁{1}个月',[Math.floor(data.ageMonths/12),data.ageMonths%12])}</span></div>
+      <label>{ht('观察周期')}<select value={days} onChange={e=>setDays(Number(e.target.value))}><option value="90">{ht('最近90天')}</option><option value="30">{ht('最近30天')}</option></select></label>
+      <small>{ht('更新于')} {formatDate(data.updatedAt)}</small><button className="secondary" disabled={busy} onClick={()=>void act({action:'queue'})}><RefreshCw size={15}/>{ht('更新资料分析')}</button>
+    </div>
+    {message&&<div className="pg-notice" role="status">{message}</div>}
+    {currentTab==='development-dashboard'&&<>
+      <div className="pg-kpis">
+        <div className="pg-kpi"><span>{ht('已观察指标')}<FileText size={19}/></span><strong>{dashboard.observed} / {dashboard.total}</strong><small>{hf('{0}项待积累',[dashboard.total-dashboard.observed])}</small><div className="pg-bar"><i style={{width:dashboard.observed*100/dashboard.total+'%'}}/></div></div>
+        <div className="pg-kpi"><span>{ht('连续跟踪')}<CheckCircle2 size={19}/></span><strong>{dashboard.tracked} <small>{ht('项')}</small></strong><small>{ht('具有两期可比记录')}</small></div>
+        <div className="pg-kpi"><span>{ht('近期变化')}<BarChart3 size={19}/></span><div className="pg-change-count"><b>{dashboard.up}<ArrowUp size={18}/></b><b>{dashboard.stable}<ArrowRight size={18}/></b><b>{dashboard.down}<ArrowDown size={18}/></b></div><small>{hf('{0}项可比指标',[dashboard.tracked])}</small></div>
+        <div className="pg-kpi"><span>{ht('档案积累')}<Archive size={19}/></span><strong>{dashboard.materialCount} <small>{ht('份')}</small></strong><small>{hf('来自{0}次独立活动',[dashboard.activities])}</small>{dashboard.undatedMaterials>0&&<small>{hf('另有{0}份日期待补充',[dashboard.undatedMaterials])}</small>}</div>
+      </div>
+      <div className="pg-dashboard-pair">
+        <Panel title="领域观察覆盖"><p className="pg-muted">{ht('已观察指标 / 本领域指标')}</p><div className="pg-domain-bars">{dashboard.domains.map(d=><button key={d.id} onClick={()=>{setDomain(d.id);openIndicator(d.objectives[0]);}}><span>{ht(d.name)}</span><div className="pg-bar"><i style={{width:d.observed*100/d.objectives.length+'%'}}/></div><b>{d.observed}/{d.objectives.length}</b></button>)}</div></Panel>
+        <Panel title="连续观察的变化"><p className="pg-muted">{ht('同一指标与期初比较')}</p>
+          {dashboard.tracked?<><div className="pg-change-bar">{[['up',dashboard.up],['stable',dashboard.stable],['down',dashboard.down]].map(([key,value])=><span key={key} className={String(key)} style={{flex:Number(value),display:value?'':'none'}}>{value}</span>)}</div>
+            <div className="pg-change-legend"><span>{ht('提升')} {dashboard.up}</span><span>{ht('稳定')} {dashboard.stable}</span><span>{ht('回落')} {dashboard.down}</span></div>
+            {dashboard.changes.slice(0,4).map(row=><button className="pg-change-row" key={row.objectiveId} onClick={()=>openIndicator(row.objectiveId)}><span>{titleFor(row.objectiveId)}</span><b className={row.delta>0?'pg-up':row.delta<0?'pg-down':''}>{row.delta>0?'+':''}{row.delta}</b><small>{formatDate(row.first.at)} — {formatDate(row.last.at)}</small></button>)}
+          </>:<p className="pg-empty">{ht('形成两期完整记录后显示变化。')}</p>}
+        </Panel>
+      </div>
+      <div className="pg-dashboard-bottom">
+        <Panel title="本期成长观察" action={<button className="pg-link" onClick={()=>openIndicator(selected)}>{ht('查看成长指标')} →</button>}>
+          <ul className="pg-summary">{dashboard.changes.slice(0,3).map(row=><li key={row.objectiveId}>{titleFor(row.objectiveId)} · {ht(row.delta>0?'较期初提升':row.delta<0?'较期初回落':'近期保持稳定')}{row.delta!==0&&' '+Math.abs(row.delta)}</li>)}
+            {!dashboard.tracked&&<li>{ht('相关证据仍在积累，后续监测可形成连续记录。')}</li>}
+            {dashboard.total>dashboard.observed&&<li>{hf('{0}项指标仍在自然积累材料。',[dashboard.total-dashboard.observed])}</li>}</ul>
+        </Panel>
+        <Panel title="最近档案" action={<button className="pg-link" onClick={()=>onTab?.('development-records')}>{ht('打开档案记录')} →</button>}>
+          {orderedMaterials.slice(0,3).map(m=><button className="pg-material-link" key={m.id} onClick={()=>setOpened(m.id)}><FolderOpen size={18}/><span>{m.name}<small>{formatDate(m.recordedAt)} · {materialStatus(m).text}</small></span><ArrowRight size={15}/></button>)}
+          {!orderedMaterials.length&&<p className="pg-empty">{ht('暂无归档材料')}</p>}
+        </Panel>
+      </div>
+    </>}
+    {currentTab==='development-overview'&&<div className="pg-indicator-layout">
+      <aside className="pg-indicator-browser"><h3>{hf('{0}项成长指标',[objectives.length])}</h3>
+        <label className="pg-search"><Search size={15}/><input aria-label={ht('搜索指标')} placeholder={ht('搜索指标')} value={search} onChange={e=>setSearch(e.target.value)}/></label>
+        <select aria-label={ht('领域筛选')} value={domain} onChange={e=>setDomain(e.target.value)}><option value="">{ht('全部领域')}</option>{dashboard.domains.map(d=><option key={d.id} value={d.id}>{ht(d.name)}</option>)}</select>
+        <nav aria-label={ht('成长指标列表')}>{objectives.filter(o=>(!domain||dashboard.domains.find(d=>d.id===domain)?.objectives.includes(o.id))&&(!search|| (o.id+' '+localized(o.labels)).toLowerCase().includes(search.toLowerCase()))).map(o=><button className={objective.id===o.id?'active':''} key={o.id} onClick={()=>setSelected(o.id)}><b>{o.id}</b><span>{localized(o.labels)}</span></button>)}</nav>
+      </aside>
+      <main className="pg-indicator-main">
+        <Panel title="目标总分与年龄期望"><h2 className="pg-objective-title">{objective.id} · {localized(objective.labels)}</h2>
+          <div className="pg-chart-row"><div><Trend objective={objective} snapshots={checkpoints} formatDate={formatDate}/></div><div className="pg-current"><span>{ht('当前总分')}</span><strong>{objective.total??'—'}</strong><span>{ht(classification[objective.classification]||'证据或规则不足')}</span>
+            {objective.band&&<small>{ht('年龄期望范围')} {objective.band.low}—{objective.band.high}</small>}
+            {change&&<small>{ht('较期初')} {change.delta>0?'+':''}{change.delta}</small>}</div></div>
+          <p className="pg-muted">{ht('同一目标内的完整维度求和；缺少任一维度时不生成总分。')}</p>
+        </Panel>
+        <Panel title="观察行为"><div className="pg-table-wrap"><table className="pg-table"><thead><tr>{['维度','估计级别','证据覆盖','状态'].map(h=><th key={h}>{ht(h)}</th>)}</tr></thead><tbody>
+          {dimensions.map(d=>{const score=scoreFor(d.id);return <tr key={d.id}><td>{d.id} · {localized(d.labels.title)}</td><td>{score?.level??'—'}</td><td>{hf('{0}次活动',[score?.coverage.groups||0])} · {hf('{0}天',[Math.round(score?.coverage.spanDays||0)])}</td><td>{ht(d.status==='active'?statusKey(score):'量表规则未配置')}</td></tr>;})}
+          <tr><th>{ht('目标总分')}</th><td>{objective.total??'—'}</td><td>{objective.band?objective.band.low+'—'+objective.band.high:'—'}</td><td>{ht(classification[objective.classification]||'证据或规则不足')}</td></tr>
+        </tbody></table></div>
+          <details className="pg-checkpoints"><summary>{ht('阶段监测汇总表')}</summary><div className="pg-table-wrap"><table className="pg-table"><thead><tr><th>{ht('监测日期')}</th>{dimensions.map(d=><th key={d.id}>{d.id}</th>)}<th>{ht('总分')}</th></tr></thead><tbody>{checkpoints.map(row=><tr key={row.id}><td>{formatDate(row.at)}</td>{dimensions.map(d=><td key={d.id}>{row.scores.find(s=>s.dimensionId===d.id)?.level??'—'}</td>)}<td>{row.objectives.find(o=>o.id===objective.id)?.total??'—'}</td></tr>)}</tbody></table></div></details>
+          <details className="pg-anchors"><summary>{ht('查看行为描述与级别锚点')}</summary>{dimensions.map(d=><div key={d.id}><h4>{d.id} · {localized(d.labels.title)}</h4>{d.anchors.map(a=><article key={a.level}><b>{ht('级别')} {a.level}</b><p>{localized(a.labels)}</p></article>)}</div>)}</details>
+        </Panel>
+      </main>
+      <aside className="pg-evidence-aside"><Panel title="观察摘要"><ul className="pg-summary"><li>{hf('{0}个子维度',[dimensions.length])} · {hf('{0}个已有估计值',[dimensions.filter(d=>scoreFor(d.id)?.level!=null).length])}</li><li>{ht('评分窗90天；按活动去重。未配置的量表不参与评分，未观察到不等于零分。')}</li></ul></Panel>
+        <Panel title="支持依据">{data.observations.filter(o=>objective.dimensionIds.includes(o.dimensionId)).slice(-4).reverse().map(o=><button className="pg-material-link" key={o.id} onClick={()=>setOpened(o.materialId)}><FileText size={17}/><span>{data.materials.find(m=>m.id===o.materialId)?.name||o.materialId}<small>{formatDate(o.observedAt)} · {o.dimensionId}</small></span></button>)}
+          {!data.observations.some(o=>objective.dimensionIds.includes(o.dimensionId))&&<p className="pg-empty">{ht('暂无有效观察')}</p>}</Panel>
+      </aside>
+    </div>}
+    {currentTab==='development-records'&&<Panel title="档案记录"><label className="pg-search"><Search size={16}/><input placeholder={ht('搜索档案')} aria-label={ht('搜索档案')} value={archiveSearch} onChange={e=>setArchiveSearch(e.target.value)}/></label>
+      {orderedMaterials.filter(m=>m.name.toLowerCase().includes(archiveSearch.toLowerCase())).map(m=><button className="pg-archive-row" key={m.id} onClick={()=>setOpened(m.id)}><FileText size={23}/><span><strong>{m.name}</strong><small>{formatDate(m.recordedAt)} · {m.type.toUpperCase()} · {materialStatus(m).text}</small>{materialStatus(m).detail&&<small>{materialStatus(m).detail}</small>}</span><ArrowRight size={17}/></button>)}
+      {!orderedMaterials.length&&<p className="pg-empty">{ht('暂无归档材料')}</p>}
+      <details><summary>{ht('后台处理记录')}</summary>{data.jobs.map(j=><p key={j.id}>{formatDate(j.createdAt)} · {ht(({queued:'等待分析',running:'正在分析',succeeded:'处理完成',failed:'分析失败'} as Record<string,string>)[j.status]||j.status)} · {j.error}</p>)}</details>
+    </Panel>}
+    {currentTab==='development-report'&&<article className="pg-panel ag-report"><header><h2>{ht('阶段成长报告')}</h2><button className="secondary" onClick={print}>{ht('打印 / 保存 PDF')}</button></header>
+      <p>{student.name} · {formatDate(data.updatedAt)} · {ht('AI 生成的推断')}</p>
+      <p>{ht('观察周期')} {days} {ht('天')} · {ht('已观察指标')} {dashboard.observed}/{dashboard.total} · {ht('连续跟踪')} {dashboard.tracked}</p>
+      <table className="pg-table"><thead><tr>{['指标','总分','年龄期望范围','状态'].map(h=><th key={h}>{ht(h)}</th>)}</tr></thead><tbody>{objectives.map(o=><tr key={o.id}><td>{o.id} · {localized(o.labels)}</td><td>{o.total??'—'}</td><td>{o.band?o.band.low+'—'+o.band.high:'—'}</td><td>{ht(classification[o.classification]||'证据或规则不足')}</td></tr>)}</tbody></table>
+      <h3>{ht('分维度记录')}</h3><table className="pg-table"><thead><tr>{['维度','级别','状态','观察期','有效期'].map(h=><th key={h}>{ht(h)}</th>)}</tr></thead><tbody>{data.scores.filter(s=>s.level!==null).map(s=><tr key={s.dimensionId}><td>{s.dimensionId} · {localized(data.dimensions.find(d=>d.id===s.dimensionId)?.labels.title)}</td><td>{s.level}</td><td>{ht(statusKey(s))}</td><td>{formatDate(s.validFrom)}—{formatDate(s.validTo)}</td><td>{formatDate(s.claim?.expiresAt||'')}</td></tr>)}</tbody></table>
+      <h3>{ht('支持依据')}</h3>{data.observations.map(o=><p key={o.id}>{formatDate(o.observedAt)} · {o.dimensionId} · {o.excerpt}</p>)}
+    </article>}
+    <p className="pg-footnote">{ht('AI推断 · 点击指标可查看趋势、年龄期望与材料依据')}</p>
+    {opened&&<dialog ref={dialog} className="pg-dialog" aria-labelledby="pg-dialog-title" onCancel={e=>{e.preventDefault();setOpened(null);}}><header><h2 id="pg-dialog-title">{currentMaterial?.name||ht('档案记录')}</h2><button className="secondary compact" aria-label={ht('关闭详情')} onClick={()=>setOpened(null)}><X size={18}/></button></header>
+      {message&&<p role="status">{message}</p>}{currentMaterial&&<><p>{formatDate(currentMaterial.recordedAt)} · {materialStatus(currentMaterial).text}</p><button className="secondary" disabled={busy} onClick={()=>void act({action:'open-source',materialId:currentMaterial.id})}>{ht('查看原始材料')}</button></>}
+      {data.observations.filter(o=>o.materialId===opened).map(proof)}
+      {!data.observations.some(o=>o.materialId===opened)&&<p className="pg-empty">{ht('此档案暂无有效行为观察。')}</p>}
+    </dialog>}
+  </div>;
 }

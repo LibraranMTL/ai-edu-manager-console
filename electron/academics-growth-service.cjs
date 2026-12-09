@@ -2,6 +2,8 @@
 const fs=require('node:fs');const path=require('node:path');const crypto=require('node:crypto');
 const scoring=require('./development-scoring.cjs');const nav=require('./career-navigation.cjs');
 const rubric=require('../shared/development-rubric.json');
+const development=require('./development-view.cjs');
+const localizedDefinitions=development.localizeDefinitions(rubric.dimensions);
 const hash=v=>crypto.createHash('sha256').update(typeof v==='string'||Buffer.isBuffer(v)?v:JSON.stringify(v)).digest('hex');
 const ID=/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const text={type:'string'};
@@ -51,15 +53,30 @@ function createAcademicsGrowthService(deps){
    const key=JSON.stringify([real,stat.size,stat.mtimeMs,stat.ctimeMs,r.sha1||'']);let digest=sourceHashes.get(key);
    if(!digest){const bytes=await fs.promises.readFile(real);digest={sha256:hash(bytes),sha1:crypto.createHash('sha1').update(bytes).digest('hex')};sourceHashes.set(key,digest);if(sourceHashes.size>2000)sourceHashes.delete(sourceHashes.keys().next().value);}
    if(r.sha1&&digest.sha1!==r.sha1)continue;
-   out.push({...r,path:real,size:stat.size,sha256:digest.sha256,sourceUri:`edu://student/${id}/raw/${encodeURIComponent(r.id)}`,sourceGroupId:r.sourceGroupId||r.captureSessionId||digest.sha256});
+   out.push({...r,path:real,size:stat.size,sha256:digest.sha256,activityGroupKnown:Boolean(r.sourceGroupId||r.captureSessionId),sourceUri:`edu://student/${id}/raw/${encodeURIComponent(r.id)}`,sourceGroupId:r.sourceGroupId||r.captureSessionId||digest.sha256});
   }catch{}}
   return out;
  }
  async function current(id, state){const live=await sources(id),s=state?structuredClone(state):read(id),byId=new Map(live.map(m=>[m.id,m]));s.navigation=s.navigation.filter(o=>o.kind==='plan'||!o.revoked&&byId.get(o.materialId)?.sha256===o.sha256);const valid=r=>r&&!r.revoked&&byId.get(r.materialId)?.sha256===r.sha256?r:null;s.projectEvidence={levels:(s.projectEvidence.levels||[]).map(valid),fields:Object.fromEntries(Object.entries(s.projectEvidence.fields||{}).map(([k,v])=>[k,valid(v)])),groups:Object.fromEntries(Object.entries(s.projectEvidence.groups||{}).map(([k,v])=>[k,valid(v)]))};return {s,live,observations:s.observations.filter(o=>!o.revoked&&byId.get(o.materialId)?.sha256===o.sha256)};}
  function derived(id,s,observations){const date=now(),defs=rubric.dimensions.filter(d=>d.status==='active');const scores=defs.map(d=>{const score=scoring.scoreDimension(d,observations.filter(o=>o.rubricVersion===rubric.version),date);const check=scoring.buildProfile({studentId:require('./education-growth-compatibility.cjs').portableStudentIdentity(id).id,score,observations,now:date,modelId:[...new Set(observations.filter(o=>score.evidenceIds.includes(o.id)).map(o=>o.modelId).filter(Boolean))].join(',')||'unknown',rubricVersion:rubric.version});return {...score,publication:check?.publishable?'published':score.level===null?'empty':'candidate',claim:check?.publishable?check.claim:null};});
- const age=scoring.ageMonths(student(id).birthDate,date);const objectives=Array.from({length:38},(_,i)=>String(i+1)).map(objectiveId=>{const parts=rubric.dimensions.filter(d=>d.objectiveId===objectiveId);const total=scoring.objectiveTotal(parts,scores);const explicit=rubric.objectiveExpectations[objectiveId];const per=parts.map(d=>scoring.expected(d.ageBands,age));const band=explicit?scoring.expected(explicit,age):per.length&&per.every(Boolean)?{low:per.reduce((n,b)=>n+b.low,0),high:per.reduce((n,b)=>n+b.high,0)}:null;return {id:objectiveId,name:parts[0]?.objectiveName||`目标${objectiveId}（未配置）`,dimensionIds:parts.map(d=>d.id),total,band,classification:scoring.classify(total,band)};});
+ const age=scoring.ageMonths(student(id).birthDate,date);const objectives=development.OBJECTIVE_IDS.map(objectiveId=>{const parts=rubric.dimensions.filter(d=>d.objectiveId===objectiveId);const total=scoring.objectiveTotal(parts,scores);const explicit=rubric.objectiveExpectations[objectiveId];const per=parts.map(d=>scoring.expected(d.ageBands,age));const band=explicit?scoring.expected(explicit,age):per.length&&per.every(Boolean)?{low:per.reduce((n,b)=>n+b.low,0),high:per.reduce((n,b)=>n+b.high,0)}:null;return {id:objectiveId,labels:localizedDefinitions.find(d=>d.objectiveId===objectiveId)?.labels.objective,name:parts[0]?.objectiveName||`目标${objectiveId}（未配置）`,dimensionIds:parts.map(d=>d.id),total,band,classification:scoring.classify(total,band)};});
  return {scores,objectives,ageMonths:age,navigation:career(id,s,null,date),updatedAt:date.toISOString()};}
- async function overview(id){const {s,live,observations}=await current(id);const d=derived(id,s,observations);return {ok:true,studentId:id,rubricVersion:rubric.version,dimensions:rubric.dimensions,excluded:rubric.excluded,...d,navigation:career(id,s,live),careerHistory:(s.careerReports||[]).map(({id,at,history})=>({id,at,...history})),observations,jobs:s.jobs,snapshots:s.snapshots,events:s.events,materialCount:live.length};}
+ async function overview(id,periodDays=90){
+  const {s,live,observations}=await current(id);
+  const d=derived(id,s,observations);
+  const days=periodDays===30?30:90;
+  const snapshots=s.snapshots.map(development.retainedSnapshot);
+  const materials=live.map(m=>({
+    id:m.id,name:m.filename||path.basename(m.path),sha256:m.sha256,sourceGroupId:m.sourceGroupId,activityGroupKnown:m.activityGroupKnown,
+    recordedAt:m.observedAt||m.uploadedAt||m.createdAt||'',type:path.extname(m.path).slice(1).toLowerCase(),
+    observationIds:observations.filter(o=>o.materialId===m.id).map(o=>o.id),
+  }));
+  return {ok:true,studentId:id,rubricVersion:rubric.version,dimensions:localizedDefinitions,excluded:rubric.excluded,
+    ...d,navigation:career(id,s,live),careerHistory:(s.careerReports||[]).map(({id,at,history})=>({id,at,...history})),
+    observations,jobs:s.jobs,snapshots,events:s.events,materialCount:live.length,materials,periodDays:days,
+    dashboard:development.dashboard({...d,observations,snapshots,materials,rubricVersion:rubric.version,now:now(),days}),
+  };
+ }
  async function snapshot(id,s){const {live}=await current(id);const m=new Map(live.map(x=>[x.id,x]));const observations=s.observations.filter(o=>!o.revoked&&m.get(o.materialId)?.sha256===o.sha256);const cleanProof=r=>r&&!r.revoked&&m.get(r.materialId)?.sha256===r.sha256?r:null;
  const projectEvidence={levels:(s.projectEvidence.levels||[]).map(cleanProof),fields:Object.fromEntries(Object.entries(s.projectEvidence.fields||{}).map(([k,v])=>[k,cleanProof(v)])),groups:Object.fromEntries(Object.entries(s.projectEvidence.groups||{}).map(([k,v])=>[k,cleanProof(v)]))};
  const value=derived(id,{...s,projectEvidence,navigation:s.navigation.filter(r=>r.kind==='plan'||!r.revoked&&m.get(r.materialId)?.sha256===r.sha256)},observations);const fingerprint=hash({scores:value.scores.map(({claim,...x})=>x),navigation:value.navigation,rubricVersion:rubric.version});if(s.snapshots.at(-1)?.fingerprint===fingerprint)return;
@@ -104,7 +121,7 @@ function createAcademicsGrowthService(deps){
  function checkRevision(s,revision){
   if(revision!==undefined&&revision!==(s.careerRevision||0))throw Object.assign(Error('数据已由另一窗口更新，请刷新后重试。'),{code:'REVISION_CONFLICT'});
  }
- async function action(input){const id=String(input.studentId||'');student(id);if(input.action==='overview')return overview(id);if(input.action==='career-overview'){const {s,live}=await current(id);return {ok:true,navigation:career(id,s,live),careerHistory:(s.careerReports||[]).map(({id,at,history})=>({id,at,...history}))};}if(input.action==='open-source'){const state=read(id);const record=input.evidenceId?[...careerProofs(state),...Object.values(state.projectProofsById||{}).flatMap(projectEvidence=>careerProofs({projectEvidence}))].find(r=>r.id===input.evidenceId):state.observations.find(o=>o.id===input.observationId);const live=(await sources(id)).find(m=>m.id===record?.materialId&&m.sha256===record.sha256);if(!live)throw Error('原始材料不可用或已变化');await deps.openSource?.(live.path);return {ok:true};}if(input.action==='queue')return queue(id,input.materialIds,true);if(input.action==='correct')return change(id,async s=>{const o=s.observations.find(x=>x.id===input.observationId);if(!o)throw Error('观察记录不存在');o.revoked=true;for(const r of s.navigation.filter(r=>r.materialId===o.materialId))r.revoked=true;for(const r of [...(s.projectEvidence.levels||[]),...Object.values(s.projectEvidence.fields||{}),...Object.values(s.projectEvidence.groups||{})])if(r?.materialId===o.materialId)r.revoked=true;s.events.push({type:'revoke',observationId:o.id,reason:String(input.reason||'用户撤回依据').slice(0,500),at:now().toISOString()});await snapshot(id,s);return {ok:true};});
+ async function action(input){const id=String(input.studentId||'');student(id);if(input.action==='overview')return overview(id,input.periodDays);if(input.action==='career-overview'){const {s,live}=await current(id);return {ok:true,navigation:career(id,s,live),careerHistory:(s.careerReports||[]).map(({id,at,history})=>({id,at,...history}))};}if(input.action==='open-source'){const state=read(id);const record=input.evidenceId?[...careerProofs(state),...Object.values(state.projectProofsById||{}).flatMap(projectEvidence=>careerProofs({projectEvidence}))].find(r=>r.id===input.evidenceId):state.observations.find(o=>o.id===input.observationId);const live=(await sources(id)).find(m=>input.materialId?m.id===input.materialId:m.id===record?.materialId&&m.sha256===record.sha256);if(!live)throw Error('原始材料不可用或已变化');await deps.openSource?.(live.path);return {ok:true};}if(input.action==='queue')return queue(id,input.materialIds,true);if(input.action==='correct')return change(id,async s=>{const o=s.observations.find(x=>x.id===input.observationId);if(!o)throw Error('观察记录不存在');o.revoked=true;for(const r of s.navigation.filter(r=>r.materialId===o.materialId))r.revoked=true;for(const r of [...(s.projectEvidence.levels||[]),...Object.values(s.projectEvidence.fields||{}),...Object.values(s.projectEvidence.groups||{})])if(r?.materialId===o.materialId)r.revoked=true;s.events.push({type:'revoke',observationId:o.id,reason:String(input.reason||'用户撤回依据').slice(0,500),at:now().toISOString()});await snapshot(id,s);return {ok:true};});
   if(input.action==='save-navigation')return change(id,async s=>{
    const patch=input.patch||{};
    checkRevision(s,input.revision);

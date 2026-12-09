@@ -272,23 +272,24 @@ const { createPracticeCards } = require('./practice-cards.cjs');
 const { checkedLanguageProfile } = require('./practice-language.cjs');
 let practiceCardsRuntime;
 async function generateLearningCardThroughControl(input, scope) {
+  const generationProfile = scope?.profileId || LEARNING_CARD_PROFILE;
   const student = findStudentByKey(String(scope?.studentId || ''));
   if (!student) throw Error('当前学生不存在');
-  assertAgentProfileAllowed(student.id, LEARNING_CARD_PROFILE);
-  const policy = agentControlPolicy(student, LEARNING_CARD_PROFILE);
+  assertAgentProfileAllowed(student.id, generationProfile);
+  const policy = agentControlPolicy(student, generationProfile);
   const assertCurrent = () => {
-    assertAgentProfileAllowed(student.id, LEARNING_CARD_PROFILE);
+    assertAgentProfileAllowed(student.id, generationProfile);
     const latest = findStudentByKey(String(student.id));
-    if (JSON.stringify(agentControlPolicy(latest, LEARNING_CARD_PROFILE)) !== JSON.stringify(policy)) throw Object.assign(Error('执行期间全局授权或路由发生变化，已停止后续调用'), { code: 'AGENT_POLICY_CHANGED' });
+    if (JSON.stringify(agentControlPolicy(latest, generationProfile)) !== JSON.stringify(policy)) throw Object.assign(Error('执行期间全局授权或路由发生变化，已停止后续调用'), { code: 'AGENT_POLICY_CHANGED' });
   };
-  let providers = require('./agent-control-plane.cjs').providersFor(policy, LEARNING_CARD_PROFILE);
+  let providers = require('./agent-control-plane.cjs').providersFor(policy, generationProfile);
   if (!providers.length) throw Error('学习卡片没有已授权执行器，请前往 Agent 接入与调度中心设置');
   if (scope?.taskExecution) {
     const execution=scope.taskExecution,task=readTaskStore({taskIds:[execution.taskId]}).tasks[0];
     if(!task||task.executionId!==execution.claim.executionId)throw Object.assign(Error('评阅执行身份已变化'),{code:'EXECUTION_UNRESOLVED'});
     providers = providers.filter((id) => !(task.routeAttempts || []).includes(id));
     if(!providers.length)throw Object.assign(Error('已授权评阅执行器均未能发送；保留作答以便核对连接。'),{code:'AGENT_ROUTES_EXHAUSTED',stage:'not_sent'});
-    const ready=await ensureTaskDispatchReadiness(task,providers,LEARNING_CARD_PROFILE,policy,task.executorLocked?task.executor:'');
+    const ready=await ensureTaskDispatchReadiness(task,providers,generationProfile,policy,task.executorLocked?task.executor:'');
     if(ready.decision!=='dispatch')throw Object.assign(Error('等待已授权学习卡执行器就绪'),{code:ready.decision==='manual_fallback'?'AGENT_UNAVAILABLE':'CAPABILITY_WAIT',stage:'not_sent',capabilityWait:ready.capabilityWait});
     providers=[ready.providerId];
     const running = taskChildProcesses.get(task.id);
@@ -302,7 +303,7 @@ async function generateLearningCardThroughControl(input, scope) {
     } };
   } else {
     const configRevision=crypto.createHash('sha256').update(JSON.stringify(policy)).digest('hex');
-    const ready=taskDispatchReadiness().ensureReady({providers,profileId:LEARNING_CARD_PROFILE,configRevision});
+    const ready=taskDispatchReadiness().ensureReady({providers,profileId:generationProfile,configRevision});
     if(ready.decision!=='dispatch')throw Object.assign(Error('正在检查已授权执行器，请稍后重试生成。'),{code:'AGENT_READINESS_PENDING',stage:'not_sent'});
     adapterCapabilityCache.value = { ...adapterCapabilityCache.value || {}, [ready.providerId]: ready.capability };
     providers=[ready.providerId];
@@ -310,35 +311,35 @@ async function generateLearningCardThroughControl(input, scope) {
   const failures = [];
   const release = scope?.taskExecution?.permitHeld ? () => {
   } : captureHeavyWorkGate.tryAcquire({ kind: 'agent_generation', studentId: student.id, sessionId: `practice-card-${crypto.randomUUID()}`, snapshot: captureTimelineResourceSnapshot() });
-  if (!release) throw new Error('后台正在处理资料；请稍后生成学习卡片，现有卡片不会改变');
+  if (!release) throw Object.assign(new Error(scope?.profileId ? '后台正在处理资料；本次资料分析将在稍后重试。' : '后台正在处理资料；请稍后生成学习卡片，现有卡片不会改变'), {stage:'not_sent',retrySafe:true});
   try {
     for (const providerId of providers) {
       assertCurrent();
       try {
         if (providerId === 'codex') {
           const capability = adapterCapabilities().codex;
-          const status = agentProfileStatus({ providerId, profile: LEARNING_CARD_PROFILE, capability, circuit: readTaskStore().runtime?.circuits?.codex });
+          const status = agentProfileStatus({ providerId, profile: generationProfile, capability, circuit: readTaskStore().runtime?.circuits?.codex });
           if (!status.automaticReady || !capability?.exePath) throw Object.assign(Error(status.message), { code: 'AGENT_UNAVAILABLE' });
           const value = await createCodexStructuredGenerator({ executable: capability.exePath, spawnProcess: spawnAdapterProcess, terminateProcess: terminateCaptureVisionProcess })(input);
           assertCurrent();
-          return value;
+          if (scope?.profileId) return {...value, _generation:{providerId,modelId: String(adapterCapabilityCache.value?.[providerId]?.model || providerId)}}; return value;
         }
         if (providerId === 'workbuddy') {
           const connected = await classificationAdapter(providerId);
           if (!connected || connected.unavailable) throw Object.assign(Error(connected?.message || 'WorkBuddy 后台通道尚未连接'), { code: connected?.code || 'AGENT_UNAVAILABLE' });
-          const qualification = await workBuddyQualification.checkProfile(connected.runtime, LEARNING_CARD_PROFILE);
-          await persistWorkBuddyControlledStatus(connected.runtime, null, qualification, [LEARNING_CARD_PROFILE]);
+          const qualification = await workBuddyQualification.checkProfile(connected.runtime, generationProfile);
+          await persistWorkBuddyControlledStatus(connected.runtime, null, qualification, [generationProfile]);
           if (!qualification.ready) throw Object.assign(Error(qualification.message || 'WorkBuddy 学习卡片合同未通过'), { code: qualification.code || 'AGENT_UNAVAILABLE' });
           const provider = await createWorkBuddyStructuredAdapter({ runtime: connected.runtime, qualification });
           const value = await createLlmApiStructuredGenerator({ provider })(input);
-          assertCurrent(); return value;
+          assertCurrent(); if (scope?.profileId) return {...value, _generation:{providerId,modelId: String(adapterCapabilityCache.value?.[providerId]?.model || providerId)}}; return value;
         }
         if (providerId === 'llm-api' || providerId.startsWith('custom:') || builtinStructuredProvider.PROVIDERS.includes(providerId)) {
           const adapter = await classificationAdapter(providerId);
           if (!adapter || adapter.unavailable) throw Object.assign(Error(adapter?.message || '结构化执行器尚未连接'), { code: adapter?.code || 'AGENT_UNAVAILABLE' });
-          if (adapter.structuredBuiltin) await ensureBuiltinStructuredQualification(adapter, LEARNING_CARD_PROFILE);
+          if (adapter.structuredBuiltin) await ensureBuiltinStructuredQualification(adapter, generationProfile);
           const value = await createLlmApiStructuredGenerator({ provider: adapter })(input);
-          assertCurrent(); return value;
+          assertCurrent(); if (scope?.profileId) return {...value, _generation:{providerId,modelId: String(adapterCapabilityCache.value?.[providerId]?.model || providerId)}}; return value;
         }
         throw Object.assign(Error('此执行器尚未接入学习卡片合同'), { code: 'AGENT_UNAVAILABLE' });
       } catch (error) {
@@ -4471,6 +4472,7 @@ function writeStudentMaterials(student, materials) {
   }
   writeJsonAtomic(studentMaterialsPath(student), { version: 1, studentId: String(student.id || ''), studentName: student.name || '', updatedAt: (new Date()).toISOString(), materials: normalizedMaterials });
   markTaskSourceDirty('student',student.id,'materials_changed');
+  academicsGrowthHost().received(String(student.id));
   return { changed: true, materials: normalizedMaterials };
 }
 const studentRawDiscoveryLastRun = new Map();
@@ -4528,13 +4530,13 @@ function studentDigestSourceRecords(student, uploadRecords = readUploadRecords()
     if (!id) continue;
     const materialPath = String(material.absolutePath || material.path || material.fileName || '');
     const absolutePath = path.isAbsolute(materialPath) ? materialPath : path.join(rawRoot, materialPath);
-    byId.set(id, { id, studentId: String(student.id), filename: material.fileName || path.basename(absolutePath), path: absolutePath, size: Number(material.size || 0), sha1: String(material.sha1 || '').toLowerCase(), status: normalizeUploadStatus(material.status), uploadedAt: material.uploadedAt || '', statusUpdatedAt: material.statusUpdatedAt || '', digestBatchId: material.digestBatchId || '', source: 'materials' });
+    byId.set(id, { id, studentId: String(student.id), filename: material.fileName || path.basename(absolutePath), path: absolutePath, size: Number(material.size || 0), sha1: String(material.sha1 || '').toLowerCase(), status: normalizeUploadStatus(material.status), uploadedAt: material.uploadedAt || '', statusUpdatedAt: material.statusUpdatedAt || '', digestBatchId: material.digestBatchId || '', source: 'materials', sourceGroupId: material.sourceGroupId || material.captureSessionId || '', observedAt: material.observedAt || material.capturedAt || '' });
   }
   for (const record of uploadRecords.filter((item) => String(item.studentId) === String(student.id))) {
     const id = String(record.id || '');
     if (!id) continue;
     const previous = byId.get(id) || {};
-    byId.set(id, { ...record, ...previous, id, filename: previous.filename || record.filename || path.basename(previous.path || record.path || ''), path: previous.path || record.path || '', size: Number(previous.size || record.size || 0), sha1: String(previous.sha1 || record.sha1 || '').toLowerCase(), status: normalizeUploadStatus(previous.status || record.status), source: previous.source ? 'materials+uploads' : 'uploads' });
+    byId.set(id, { ...record, ...previous, id, filename: previous.filename || record.filename || path.basename(previous.path || record.path || ''), path: previous.path || record.path || '', size: Number(previous.size || record.size || 0), sha1: String(previous.sha1 || record.sha1 || '').toLowerCase(), status: normalizeUploadStatus(previous.status || record.status), source: previous.source ? 'materials+uploads' : 'uploads', sourceGroupId: previous.sourceGroupId || record.sourceGroupId || record.captureSessionId || '', observedAt: previous.observedAt || record.observedAt || record.capturedAt || '' });
   }
   return Array.from(byId.values());
 }
@@ -20035,6 +20037,7 @@ async function executeTaskByAdapterCore(taskId, requestedExecutor = '', executio
         const inbox=await getSmartInbox();
         return JSON.stringify(await inbox.requestResume(task.input?.sourceId,task.input?.itemIds,{studentId:task.sourceId,automatic:dispatchOrigin!=='user'}));
       }
+    if(task.kind==='academics_growth_analysis')return JSON.stringify(await academicsGrowthHost().action({action:'queue',studentId:task.sourceId,materialIds:task.input.materialIds}));
     if (taskExecutionUnresolved(task)) return JSON.stringify({ ok: false, code: 'EXECUTION_UNRESOLVED', message: recoveryPlan(task).nextAction || '系统正在核对上次执行，不会重复派发同一批资料。' });
     const unresolved = findUnresolvedDispatchConflict(task, store.tasks);
     if (unresolved) {
@@ -32997,3 +33000,43 @@ const hostUiShell = require('./host-ui-shell.cjs').installHostUiShell({
   writeLanguage: locale => writeSettings({ ...readSettings(), uiLocale: locale }),
   broadcast: locale => { for (const window of BrowserWindow.getAllWindows()) if (!window.isDestroyed()) window.webContents.send('host-ui:locale', locale); updateCaptureControlWindow(); updateCaptureTray(); },
 });
+
+
+var academicsGrowthHostInstance;
+function academicsGrowthHost() {
+  return academicsGrowthHostInstance ||= require('./academics-growth-host.cjs').attachAcademicsGrowthHost({
+    ready: () => {try{projectArchiveRuntime.assertAccess();return businessStartupReady&&Boolean(publicLicenseStatus().active);}catch{return false;}},
+    track: work => projectArchiveRuntime.track(work),
+    allowed: id => {try {assertAgentProfileAllowed(id,DIGEST_PROFILE); const s=findStudentByKey(id);return Boolean(s&&!studentConversationCaptureBlocked(s));}catch{return false;}},
+    students: () => readStudentsIndex(),
+    student: id => findStudentByKey(id),
+    directory: studentAiManagerDir,
+    rawRoot: s => s.rawPath || getRawDir(s.name),
+    materials: id => studentDigestSourceRecords(findStudentByKey(id)),
+    projects: () => readProjectMetadata().map(normalizeProjectMetadata),
+    generate: (input,id) => generateLearningCardThroughControl(input,{studentId:id,profileId:DIGEST_PROFILE}),
+    transcript: material => transcribeProjectMaterialSource(material),
+    openSource: file => shell.openPath(file),
+    checkJob: (id,jobId) => {projectArchiveRuntime.assertAccess();assertAgentProfileAllowed(id,DIGEST_PROFILE);const t=readTaskStore({taskIds:[jobId]}).tasks.find(t=>t.id===jobId);if(t&&['cancelled','archived'].includes(t.status))throw Error('任务已取消，未采用新结果');},
+    onJob: (id,job) => {
+      const store=readTaskStore({taskIds:[job.id]}),current=store.tasks.find(t=>t.id===job.id);
+      if(current&&['cancelled','archived'].includes(current.status))return;
+      const status=job.status==='queued'?'pending':job.status;
+      const task=normalizeTaskEnvelope({...current,id:job.id,kind:'academics_growth_analysis',sourceType:'student',sourceId:id,sourceName:findStudentByKey(id)?.name||id,title:'学业与成长资料分析',status,executor:'internal',executionMode:'internal',automaticExecution:false,autoRetry:false,completionPolicy:'auto_after_validation',input:{materialIds:job.materialIds},permissions:{read:[],write:[],operations:[]},startedAt:job.startedAt||'',completedAt:job.completedAt||'',result:status==='succeeded'?{summary:'观察与导航点位已通过来源校验并更新',validation:{valid:true,checkedAt:taskNow()}}:null,error:job.error?{code:'ANALYSIS_FAILED',message:job.error}:null},current);
+      store.tasks=store.tasks.filter(t=>t.id!==job.id);store.tasks.push(task);writeTaskStore(store);
+      appendTaskEvent(job.id,'academics_growth_'+status,{studentId:id,error:job.error||''});
+      notify('onNativeTaskCenterChanged',JSON.stringify({taskId:job.id,status}));
+    },
+  });
+}
+ipcMain.handle('bridge:academicsGrowthAction', async (event,input={}) => {
+  if(event.sender!==mainWindow?.webContents)return {ok:false,message:'此操作仅面向本机主窗口'};
+  if(!publicLicenseStatus().active)return {ok:false,message:'请先激活主机'};
+  if(['queue','save-navigation','correct'].includes(input.action)){
+    try{projectArchiveRuntime.assertAccess();if(input.action==='queue')assertAgentProfileAllowed(input.studentId,DIGEST_PROFILE);}catch(e){return {ok:false,message:e.message};}
+  }
+  return academicsGrowthHost().action(input);
+});
+const academicsGrowthStartupTimer=setInterval(()=>{if(businessStartupReady&&publicLicenseStatus().active){clearInterval(academicsGrowthStartupTimer);void academicsGrowthHost().reconcile();}},60000);
+academicsGrowthStartupTimer.unref();
+app.on('before-quit',()=>{clearInterval(academicsGrowthStartupTimer);academicsGrowthHostInstance?.close();});

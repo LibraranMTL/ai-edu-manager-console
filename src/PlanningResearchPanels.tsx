@@ -13,7 +13,7 @@ export type ResearchApi = FavoriteApi & {
   preparePlanningShare?: (id: string, kind: string) => Promise<string>;
   publishPlanningShare?: (id: string, kind: string, hash: string) => Promise<string>;
 };
-const labels = { pathways: '升学路径', schools: '择校建议', majors: '专业探索', careers: '职业发展' };
+const labels = { pathways: '升学路径', schools: '择校建议', majors: '专业探索', careers: '职业岗位' };
 const fields: Record<string, string> = { routeOptions: '路线比较', milestones: '阶段节点', schoolOptions: '院校梯度与匹配', eligibility: '准入要求与缺口', majorOptions: '专业与核心学科', trialCourses: '试学与探索', roleOptions: '岗位职责与能力差距', practiceTasks: '实践验证任务', studentBasis: '本地学生依据', facts: '已查证的互联网事实', inferences: '适配推断（不是确定结论）', missing: '待补充与待核实', conditions: '适用条件', limitations: '限制', alternatives: '备选方案', actions: '近期行动' };
 const details = { pathways: ['routeOptions', 'milestones'], schools: ['schoolOptions', 'eligibility'], majors: ['majorOptions', 'trialCourses'], careers: ['roleOptions', 'practiceTasks'] };
 type Source = { url: string; title: string; fetchedAt: string; publishedAt: string; official: boolean };

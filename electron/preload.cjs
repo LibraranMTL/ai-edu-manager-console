@@ -1,7 +1,7 @@
 // Keep the legacy bridge working for older renderer bundles during an in-place upgrade.
 const { contextBridge, ipcRenderer } = require('electron');
 const invokeLegacy = (channel, ...args) => ipcRenderer.invoke('bridge:invokeLegacyAsync', channel, args);
-contextBridge.exposeInMainWorld('AndroidBridge', { getSharedProjectDeliverySettings() {
+contextBridge.exposeInMainWorld('AndroidBridge', { academicsGrowthAction(input) { return ipcRenderer.invoke('bridge:academicsGrowthAction', input); }, getSharedProjectDeliverySettings() {
   return ipcRenderer.invoke('bridge:getSharedProjectDeliverySettings');
 }, setSharedProjectDeliverySettings(input) {
   return ipcRenderer.invoke('bridge:setSharedProjectDeliverySettings', input);

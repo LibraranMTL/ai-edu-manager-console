@@ -7,6 +7,12 @@
       "beforeBusinessSha256": "e23e495d4c8638847098610f5e196bb05c76e0d9362e41ae68aa3870582f8527",
       "businessSha256": "a946c3e4b3fc0a1e0471b2270b2aacb3c25859f6a0c7365404ccbb2527193307",
       "reason": "Move language selection to the topbar, move theme selection to Basic Settings, and expose the existing student binding editor in project editing. The student audit action opens that editor."
+    },
+    {
+      "file": "src/main.tsx",
+      "beforeBusinessSha256": "e23e495d4c8638847098610f5e196bb05c76e0d9362e41ae68aa3870582f8527",
+      "businessSha256": "9afd5e662c70b90c9e2db6fee92e80594c30e6131283b826ff333948894bf78b",
+      "reason": "User-approved four academic areas, per-student routes, ability model views and renamed labels, 2026-12-09."
     }
   ]
 }

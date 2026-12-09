@@ -13,11 +13,14 @@ const main = fs.readFileSync(path.join(root, 'electron', 'main.cjs'), 'utf8');
 const capability = fs.readFileSync(path.join(root, 'electron', 'agent-capability-contract.cjs'), 'utf8');
 const planning = fs.readFileSync(path.join(root, 'electron', 'planning-guidance.cjs'), 'utf8');
 
-test('Windows v1.2 exposes exactly eight fixed first-level menu labels', () => {
-  const labels = ['学情工作台', '收集与整理', '学情与学习', '项目与成果', '规划与指导', '知识与协作', '精选课程', '系统设置'];
+test('Windows academics and growth exposes seven first-level menus and four academic areas', () => {
+  const labels = ['学情工作台', '收集与整理', '学业与成长', '项目与成果', '知识与协作', '精选课程', '系统设置'];
   labels.forEach((label) => assert.match(renderer, new RegExp(`label: '${label}'|>${label}<`)));
   assert.match(renderer, /v12-fixed-navigation/);
   assert.match(renderer, /项目知识管理/);
+  const sidebar=renderer.slice(renderer.indexOf('v12-fixed-navigation'),renderer.indexOf('settings-nav-group'));
+  assert.doesNotMatch(sidebar,/id: 'guidance' as NavigationGroup/);
+  ['学情中心','学前成长','生涯导航','升学择业'].forEach(label=>assert.ok(sidebar.includes(label)));
 });
 
 test('page tabs preserve requested information architecture and construction states', () => {

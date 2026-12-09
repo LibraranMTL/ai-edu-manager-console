@@ -22,7 +22,7 @@ test('report evidence is exposed as a read-only scoped bridge', () => {
 test('ordinary report UI reaches evidence and source in at most two actions', () => {
   assert.match(ui, /'查看依据'/);
   assert.match(ui, /openLearningReportEvidenceSource\(card\.evidenceId, sourceIndex\)/);
-  assert.match(ui, /只读查看，不会修改报告或成长模型/);
+  assert.match(ui, /只读查看，不会修改报告或能力模型/);
   assert.doesNotMatch(ui, /报告依据[\s\S]{0,500}批准依据/);
 });
 

@@ -54,8 +54,8 @@ test('management UI labels evidence provenance and rejects a synthetic total sco
 });
 
 test('learning state lives in the learning report navigation rather than the growth model tabs', () => {
-  assert.match(renderer, /\{ id: 'learning-reports', label: '学情报告', section: 'reports' \},\s*\{ id: 'learning-state', label: '学习状态', section: 'reports' \}/);
+  assert.match(renderer, /\{ id: 'learning-reports', label: '学情报告', section: 'reports' \},[\s\S]*?\{ id: 'learning-state', label: '学习状态', section: 'reports' \}/);
   assert.match(renderer, /activePageTab === 'learning-state'.*<LearningStatePanel/s);
-  const growthTabs = renderer.match(/aria-label="成长模型视图">([\s\S]*?)<\/div>/)?.[1] || '';
+  const growthTabs = renderer.match(/aria-label="能力模型视图">([\s\S]*?)<\/div>/)?.[1] || '';
   assert.doesNotMatch(growthTabs, /学习状态/);
 });

@@ -270,7 +270,7 @@ function mapGrowthIndexV2ToDomainSnapshot({ student, index = {}, sourcePath = ''
     evidenceIds: Array.isArray(item.evidenceIds) ? item.evidenceIds.map(String) : [],
     derived: true,
     publishableClaim: false,
-    reason: 'growth-index ability aggregation is a derived view and must not become a formal education Claim without review',
+    reason: 'growth-index ability aggregation is a derived view and needs a separate Claim that passes the v2 publication checks',
   }));
   return {
     ...evidenceView,

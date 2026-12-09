@@ -87,6 +87,9 @@ import {
   X,
 } from 'lucide-react';
 import './styles.css';
+import './academics-growth.css';
+const AcademicsGrowthPanel = React.lazy(() => import('./AcademicsGrowthPanel'));
+import { academicTabs, academicAreaForSection, readAcademicLocation, saveAcademicLocation } from './academics-navigation';
 import projectWorkspaceTemplateCatalog from '../shared/project-workspace-templates.json';
 import homeEntryCatalog from '../shared/home-entries.json';
 import { DigestStatusCard, type DigestWorkflowStatus } from './DigestStatusCard';
@@ -105,7 +108,7 @@ function MarkdownView(props: { content: string; onMermaidNodeClick?: (nodeId: st
 const studentLoginQrDataUrlCache = new Map<string, string>();
 const loadQrCode = () => import('qrcode').then((module) => module.default);
 
-type Section = 'home' | 'student-overview' | 'collection-overview' | 'photo-upload' | 'audio-capture' | 'share-capture' | 'learning-cards' | 'learning-companion' | 'knowledge-mastery' | 'topic-suggestions' | 'competition-recommendations' | 'guidance' | 'courses' | 'init' | 'inbox' | 'assets' | 'projects-new' | 'projects-existing' | 'growth' | 'reports' | 'cloud-reports' | 'cloud-learning-materials' | 'cloud-documents' | 'archive' | 'qa' | 'memory' | 'capture' | 'agent-capabilities' | 'soul' | 'rules' | 'conversation' | 'tasks' | 'settings';
+type Section = 'development' | 'career-navigation' | 'home' | 'student-overview' | 'collection-overview' | 'photo-upload' | 'audio-capture' | 'share-capture' | 'learning-cards' | 'learning-companion' | 'knowledge-mastery' | 'topic-suggestions' | 'competition-recommendations' | 'guidance' | 'courses' | 'init' | 'inbox' | 'assets' | 'projects-new' | 'projects-existing' | 'growth' | 'reports' | 'cloud-reports' | 'cloud-learning-materials' | 'cloud-documents' | 'archive' | 'qa' | 'memory' | 'capture' | 'agent-capabilities' | 'soul' | 'rules' | 'conversation' | 'tasks' | 'settings';
 type NavigationGroup = 'home' | 'collection' | 'learning' | 'projects' | 'guidance' | 'knowledge' | 'courses' | 'settings';
 type CourseSubmenu = 'learning' | 'management';
 type SettingsSubmenu = 'basic' | 'connection' | 'collaboration' | 'agent-qa';
@@ -146,7 +149,7 @@ type PublishingSourceType = 'learning_report' | 'archive_file';
 type PublishingFormat = 'pdf' | 'png' | 'markdown';
 type RuntimePlatform = 'android' | 'windows' | 'web' | string;
 type ProjectDashboardFocus = 'all' | 'active' | 'materials' | 'knowledge' | 'contributions' | 'risks' | 'digest';
-type GrowthView = 'abilities' | 'projects' | 'evidence' | 'learning';
+type GrowthView = 'changes' | 'abilities' | 'projects' | 'evidence' | 'learning';
 type LearningTrajectory = {
   ok: boolean;
   message?: string;
@@ -3756,7 +3759,7 @@ const zhCnText = {
   'nav.projects': '项目知识管理',
   'nav.projects.new': '新建项目',
   'nav.projects.existing': '已有项目',
-  'nav.growth': '成长模型',
+  'nav.growth': '能力模型',
   'nav.reports': '学情报告',
   'nav.archive': '学情资料',
   'nav.qa': '知识查询',
@@ -3904,7 +3907,7 @@ const uiTranslations: Record<LanguageCode, Partial<Record<TranslationKey, string
     'nav.projects': 'Project Knowledge',
     'nav.projects.new': 'New Project',
     'nav.projects.existing': 'Existing Projects',
-    'nav.growth': 'Growth Model',
+    'nav.growth': 'Ability Model',
     'nav.reports': 'Learning Reports',
     'nav.archive': 'Learning Records',
     'nav.qa': 'Knowledge Search',
@@ -6231,6 +6234,7 @@ function App() {
   const [selectedId, setSelectedId] = useState(students[0]?.id ?? '');
   const [activeSection, setActiveSection] = useState<Section>('home');
   const [navigationGroup, setNavigationGroup] = useState<NavigationGroup>('home');
+  const [academicArea, setAcademicArea] = useState<'learning'|'development'|'career'|'guidance'>('learning');
   const [activePageTab, setActivePageTab] = useState('home');
   const [studentPanelOpen, setStudentPanelOpen] = useState(false);
   const [agentSettingsTab, setAgentSettingsTab] = useState<AgentSettingsTab>('tools');
@@ -7218,7 +7222,7 @@ function App() {
   );
   const platformCourseEditAllowed = !isWindows || licenseCapability('platform_course_edit');
   const platformCoursePublishAllowed = !isWindows || licenseCapability('platform_course_publish');
-  const restrictedSections = new Set<Section>(['student-overview', 'collection-overview', 'photo-upload', 'audio-capture', 'share-capture', 'learning-cards', 'learning-companion', 'knowledge-mastery', 'topic-suggestions', 'competition-recommendations', 'guidance', 'init', 'inbox', 'assets', 'projects-new', 'projects-existing', 'growth', 'cloud-reports', 'cloud-learning-materials', 'cloud-documents', 'qa', 'memory', 'capture', 'agent-capabilities', 'soul', 'rules', 'conversation', 'tasks']);
+  const restrictedSections = new Set<Section>(['development','career-navigation','student-overview', 'collection-overview', 'photo-upload', 'audio-capture', 'share-capture', 'learning-cards', 'learning-companion', 'knowledge-mastery', 'topic-suggestions', 'competition-recommendations', 'guidance', 'init', 'inbox', 'assets', 'projects-new', 'projects-existing', 'growth', 'cloud-reports', 'cloud-learning-materials', 'cloud-documents', 'qa', 'memory', 'capture', 'agent-capabilities', 'soul', 'rules', 'conversation', 'tasks']);
   const expertAuthorizationFlow = Boolean(expertConsultationSource)
     && activeSection === 'settings'
     && settingsSubmenu === 'agent-qa'
@@ -14703,7 +14707,7 @@ ${JSON.stringify(items, null, 2)}
   const approveTaskFromCenter = async (task: TaskCenterItem, decision: 'approved' | 'rejected', reason = '') => {
     const actionName = task.status === 'reviewing' ? (decision === 'approved' ? '采用任务结果' : '退回修改') : (decision === 'approved' ? '允许执行' : '忽略任务');
     const highRisk = task.riskLevel === 'high' && decision === 'approved' && task.status !== 'reviewing';
-    if (highRisk && !window.confirm(hf("“{0}”会修改正式档案或成长模型，确认继续吗？", [task.title]))) return;
+    if (highRisk && !window.confirm(hf("“{0}”会修改正式档案或能力模型，确认继续吗？", [task.title]))) return;
     const defaultReason = decision === 'approved' ? '用户点击一键采用。' : '用户选择需要修改。';
     const published = applyTaskOperationResult(await bridge()?.approveTask?.(task.id, decision, reason || defaultReason), `${actionName}完成。`, task, task.status === 'reviewing' && decision === 'approved');
     const reportIdByKind: Record<string, LearningReportId> = {
@@ -16501,13 +16505,15 @@ ${JSON.stringify(items, null, 2)}
     </div>
   ) : null;
 
+  useEffect(()=>{if(navigationGroup!=='learning')return;const saved=readAcademicLocation(selectedStudent);setAcademicArea(saved.area);setActivePageTab(saved.tab);setActiveSection(saved.section as Section);if(saved.section==='knowledge-mastery')setGrowthView('learning');if(saved.area==='guidance')setGuidanceTab((academicTabs.guidance.find(t=>t.id===saved.tab)?.view||'overview') as GuidanceTab);},[selectedStudent?.id]);
+
   const openNavigationGroup = (group: NavigationGroup) => {
     setNavigationGroup(group);
     if (group === 'home') { setActivePageTab('home'); setActiveSection('home'); }
     if (group === 'collection') { setActivePageTab('collection-overview'); setActiveSection('inbox'); }
-    if (group === 'learning') { setActivePageTab('learning-reports'); setActiveSection('reports'); }
+    if (group === 'learning') { const saved=readAcademicLocation(selectedStudent); setAcademicArea(saved.area); setActivePageTab(saved.tab); setActiveSection(saved.section as Section);if(saved.section==='knowledge-mastery')setGrowthView('learning');if(saved.area==='guidance')setGuidanceTab((academicTabs.guidance.find(t=>t.id===saved.tab)?.view||'overview') as GuidanceTab); if(saved.area==='guidance'){const view=academicTabs.guidance.find(t=>t.id===saved.tab)?.view;setGuidanceTab((view||'overview') as GuidanceTab);} }
     if (group === 'projects') { setActivePageTab('project-knowledge'); setProjectPageMode('list'); setActiveSection('projects-existing'); }
-    if (group === 'guidance') { setActivePageTab('guidance'); setActiveSection('guidance'); }
+    if (group === 'guidance') { setNavigationGroup('learning'); setAcademicArea('guidance'); setActivePageTab('guidance-overview'); setGuidanceTab('overview'); setActiveSection('guidance'); }
     if (group === 'knowledge') { setActivePageTab('knowledge-assets'); setActiveSection('assets'); }
     if (group === 'courses') { setActivePageTab('course-learning'); openCourseSubmenu('learning'); }
     if (group === 'settings') { setActivePageTab('settings-basic'); openSettingsSubmenu('basic'); }
@@ -16525,7 +16531,8 @@ ${JSON.stringify(items, null, 2)}
   };
 
   const openWorkspaceTab = (group: NavigationGroup, tabId: string, section: Section, action?: () => void) => {
-    setNavigationGroup(group);
+    setNavigationGroup(group === 'guidance' ? 'learning' : group);
+    if(group==='learning'||group==='guidance'){const area=academicAreaForSection(section);setAcademicArea(area);saveAcademicLocation(selectedStudent?.id,{area,tab:tabId,section});}
     setActivePageTab(tabId);
     action?.();
     setActiveSection(section);
@@ -16680,7 +16687,9 @@ ${JSON.stringify(items, null, 2)}
   React.useEffect(() => {
     if (activeSection === 'home') { setNavigationGroup('home'); setActivePageTab('home'); }
     else if (activeSection === 'topic-suggestions' || activeSection === 'competition-recommendations' || activeSection === 'projects-new' || activeSection === 'projects-existing') setNavigationGroup('projects');
-    else if (activeSection === 'guidance') setNavigationGroup('guidance');
+    else if (activeSection === 'guidance') { setNavigationGroup('learning'); setAcademicArea('guidance'); }
+    else if (['development','career-navigation'].includes(activeSection)) { setNavigationGroup('learning'); setAcademicArea(activeSection==='development'?'development':'career'); }
+    else if (['reports','archive','knowledge-mastery','learning-cards','learning-companion'].includes(activeSection)) { setNavigationGroup('learning'); setAcademicArea('learning'); }
     else if (activeSection === 'cloud-documents') {
       setNavigationGroup('settings'); setSettingsSubmenu('agent-qa'); setAgentSettingsTab('cloud');
       setActivePageTab('settings-agent'); setActiveSection('settings');
@@ -16712,16 +16721,16 @@ ${JSON.stringify(items, null, 2)}
     ],
     learning: [
       { id: 'learning-reports', label: '学情报告', section: 'reports' },
-      { id: 'learning-state', label: '学习状态', section: 'reports' },
-      { id: 'learning-materials', label: '学习资料', section: 'archive' },
+            { id: 'learning-materials', label: '学情档案', section: 'archive' },
       { id: 'knowledge-mastery', label: '知识点掌握', section: 'knowledge-mastery', action: () => setGrowthView('learning') },
       { id: 'learning-cards', label: '学习卡片', section: 'learning-cards' },
-      { id: 'learning-companion', label: '学习模式', section: 'learning-companion' },
+      { id: 'learning-state', label: '学习状态', section: 'reports' },
+      { id: 'learning-companion', label: '学习导师', section: 'learning-companion' },
     ],
     projects: [
       { id: 'project-new', label: '新建项目', section: 'projects-new' },
       { id: 'project-knowledge', label: '项目知识管理', section: 'projects-existing', action: () => setProjectPageMode('list') },
-      { id: 'growth-model', label: '成长模型', section: 'growth', action: () => setGrowthView('abilities') },
+      { id: 'growth-model', label: '能力模型', section: 'growth', action: () => setGrowthView('abilities') },
       { id: 'topic-suggestions', label: '选题建议', section: 'topic-suggestions' },
       { id: 'competition-recommendations', label: '推荐比赛', section: 'competition-recommendations' },
     ],
@@ -16730,8 +16739,7 @@ ${JSON.stringify(items, null, 2)}
       { id: 'guidance-pathways', label: '升学路径', section: 'guidance', action: () => setGuidanceTab('pathways') },
       { id: 'guidance-schools', label: '择校建议', section: 'guidance', action: () => setGuidanceTab('schools') },
       { id: 'guidance-majors', label: '专业探索', section: 'guidance', action: () => setGuidanceTab('majors') },
-      { id: 'guidance-careers', label: '职业发展', section: 'guidance', action: () => setGuidanceTab('careers') },
-      { id: 'guidance-history', label: '更新记录与设置', section: 'guidance', action: () => setGuidanceTab('history') },
+      { id: 'guidance-careers', label: '职业岗位', section: 'guidance', action: () => setGuidanceTab('careers') },
     ],
     knowledge: [
       { id: 'knowledge-assets', label: '知识资产治理', section: 'assets' },
@@ -16780,19 +16788,21 @@ ${JSON.stringify(items, null, 2)}
     if (section === 'inbox') return activePageTab === 'screen-capture' ? '屏幕采集' : activePageTab === 'materials-import' ? '资料导入' : '收集与整理';
     if (section === 'tasks' && isWindows) return '资料整理';
     if (section === 'archive' && activePageTab === 'student-profile') return '学生档案';
-    if (section === 'archive' && activePageTab === 'learning-materials') return '学习资料';
+    if (section === 'archive' && activePageTab === 'learning-materials') return '学情档案';
     if (section === 'student-overview') return '学生总览';
     if (section === 'collection-overview') return '收集总览';
     if (section === 'photo-upload') return '拍照上传';
     if (section === 'audio-capture') return '录音采集';
     if (section === 'share-capture') return '资料收件箱';
     if (section === 'learning-cards') return '学习卡片';
-    if (section === 'learning-companion') return '学习模式';
+    if (section === 'learning-companion') return '学习导师';
     if (section === 'reports' && activePageTab === 'learning-state') return '学习状态';
     if (section === 'knowledge-mastery') return '知识点掌握';
     if (section === 'topic-suggestions') return '选题建议';
     if (section === 'competition-recommendations') return '推荐比赛';
-    if (section === 'guidance') return '规划与指导';
+    if(section==='development')return '学前成长';
+    if(section==='career-navigation')return '生涯导航';
+    if (section === 'guidance') return '升学择业';
     if (section === 'cloud-documents') return '云端同步设置';
     if (section === 'cloud-reports') return '云端学情报告';
     if (section === 'cloud-learning-materials') return '云端学习资料';
@@ -16803,6 +16813,7 @@ ${JSON.stringify(items, null, 2)}
     if (section === 'settings' && settingsSubmenu === 'collaboration') return t('nav.collaboration.settings');
     if (section === 'settings' && settingsSubmenu === 'agent-qa') return t('nav.agent.settings');
     const map: Record<Section, TranslationKey> = {
+      development:'nav.education', 'career-navigation':'nav.education',
       home: 'nav.home',
       'student-overview': 'nav.home',
       'collection-overview': 'nav.inbox',
@@ -16840,6 +16851,8 @@ ${JSON.stringify(items, null, 2)}
     return t(map[section]);
   };
   const sectionDescription = () => {
+    if(activeSection==='development')return '从日常材料持续观察发展变化，自动汇成成长记录与阶段报告。';
+    if(activeSection==='career-navigation')return '结合当前依据与阶段目标，查看学业、未来就业和项目准备情况。';
     if (activeSection === 'home') return '查看资料进入、自动消化、成长沉淀和报告更新；通常只需处理一个下一步。';
     if (activeSection === 'student-overview') return '只读聚合授权范围内的学生摘要；浏览不会改变全局当前学生。';
     if (activeSection === 'topic-suggestions') return '基于学生档案和已确认依据生成科创项目与社会实践候选。';
@@ -17032,16 +17045,15 @@ ${JSON.stringify(items, null, 2)}
               {([
                 { id: 'home' as NavigationGroup, label: '学情工作台', icon: Home },
                 { id: 'collection' as NavigationGroup, label: '收集与整理', icon: Inbox },
-                { id: 'learning' as NavigationGroup, label: '学情与学习', icon: BookOpen },
+                { id: 'learning' as NavigationGroup, label: '学业与成长', icon: BookOpen },
                 { id: 'projects' as NavigationGroup, label: '项目与成果', icon: FolderOpen },
-                { id: 'guidance' as NavigationGroup, label: '规划与指导', icon: Compass },
                 { id: 'knowledge' as NavigationGroup, label: '知识与协作', icon: Bot },
                 { id: 'courses' as NavigationGroup, label: '精选课程', icon: Play },
               ]).map((item) => {
                 const Icon = item.icon;
                 const locked = !windowsLicenseActive && item.id !== 'home';
                 return (
-                  <button
+                  <React.Fragment key={item.id}><button
                     className={`${navigationGroup === item.id ? 'nav-item active' : 'nav-item'}${locked ? ' locked' : ''}`}
                     key={item.id}
                     onClick={() => openNavigationGroup(item.id)}
@@ -17049,6 +17061,8 @@ ${JSON.stringify(items, null, 2)}
                   >
                     <Icon size={19} /><span>{ht(item.label)}</span>{locked && <KeyRound size={15} />}
                   </button>
+                  {item.id==='learning' && navigationGroup==='learning' && <div className="academic-subnav" aria-label={ht('学业与成长子菜单')}>{(['learning','development','career','guidance'] as const).map(area=><button key={area} className={academicArea===area?'active':''} onClick={()=>{const first=academicTabs[area][0];openWorkspaceTab('learning',first.id,first.section as Section,area==='guidance'?()=>setGuidanceTab('overview'):undefined);setAcademicArea(area);saveAcademicLocation(selectedStudent?.id,{area,tab:first.id,section:first.section});}}>{ht(({learning:'学情中心',development:'学前成长',career:'生涯导航',guidance:'升学择业'})[area])}</button>)}</div>}
+                  </React.Fragment>
                 );
               })}
               <div className="nav-group-block settings-nav-group">
@@ -17344,7 +17358,8 @@ ${JSON.stringify(items, null, 2)}
           </div>
         </header>
 
-        {isWindows && workspaceTabs[navigationGroup] && (
+        {isWindows && navigationGroup === 'learning' && academicArea !== 'learning' && <nav className="workspace-page-tabs" aria-label={ht('学业模块标签')}>{academicTabs[academicArea].map(tab=><button key={tab.id} className={activePageTab===tab.id?'workspace-page-tab active':'workspace-page-tab'} onClick={()=>openWorkspaceTab('learning',tab.id,tab.section as Section,academicArea==='guidance'?()=>setGuidanceTab(tab.view as GuidanceTab):undefined)}>{ht(tab.label)}</button>)}</nav>}
+        {isWindows && workspaceTabs[navigationGroup] && !(navigationGroup==='learning'&&academicArea!=='learning') && (
           <nav className={navigationGroup === 'collection' ? 'workspace-page-tabs collection-page-tabs' : 'workspace-page-tabs'} aria-label={hf("{0}页内导航", [navigationGroup])}>
             {workspaceTabs[navigationGroup]!.map((tab) => (
               <button
@@ -17679,7 +17694,7 @@ ${JSON.stringify(items, null, 2)}
         {!shouldBlockForAgentInstall && !isLicenseRestrictedSection && activeSection === 'guidance' && selectedStudent && (
           <section className="panel planning-panel guidance-panel">
             <div className="panel-heading">
-              <div><h2>{guidanceTab === 'overview' ? ht("规划总览") : guidanceTab === 'pathways' ? ht("升学路径") : guidanceTab === 'schools' ? ht("择校建议") : guidanceTab === 'majors' ? ht("专业探索") : guidanceTab === 'careers' ? ht("职业发展") : ht("更新记录与设置")}</h2><p>{hs("只生成建议版本，不自动报名、申请、建项目或修改学生目标。", false, false)}</p></div>
+              <div><div className="actions"><button className="secondary compact" onClick={()=>setGuidanceTab('history')}>{ht("更新记录与设置")}</button></div><h2>{guidanceTab === 'overview' ? ht("规划总览") : guidanceTab === 'pathways' ? ht("升学路径") : guidanceTab === 'schools' ? ht("择校建议") : guidanceTab === 'majors' ? ht("专业探索") : guidanceTab === 'careers' ? ht("职业岗位") : ht("更新记录与设置")}</h2><p>{hs("只生成建议版本，不自动报名、申请、建项目或修改学生目标。", false, false)}</p></div>
               <div><button className="primary compact" onClick={() => void refreshGuidancePage()} disabled={guidanceBusy}><RefreshCw size={16} />{guidanceBusy ? ht("研究任务执行中（最多约5分钟）…") : ht("手动更新")}</button>{guidanceBusy && <button className="secondary compact" onClick={() => void bridge()?.cancelGuidanceResearch?.(selectedStudent.id).then(raw => setGuidanceMessage(JSON.parse(raw).message)).catch(() => setGuidanceMessage('取消请求未确认，请稍后刷新研究记录。'))}>{hs("取消研究", false, false)}</button>}{guidanceTab === 'overview' && <React.Suspense fallback={null}><PlanningShareButton key={selectedStudent.id} studentId={selectedStudent.id} kind="guidance" api={bridge()} disabled={!guidancePlan || Boolean(guidanceConfigurationWarning)} /></React.Suspense>}</div>
             </div>
             <details className="guidance-advanced" key={selectedStudent.id}>
@@ -19122,7 +19137,7 @@ ${JSON.stringify(items, null, 2)}
                   <span className="workflow-index">1</span>
                   <strong>{hs("学生", false, false)}</strong>
                   <em>{students.length} {hs("个", true, false)}</em>
-                  <small>{hs("作为长期成长模型和主档案入口", false, false)}</small>
+                  <small>{hs("作为长期能力模型和主档案入口", false, false)}</small>
                 </div>
                 <div className="workflow-step">
                   <span className="workflow-index">2</span>
@@ -19140,7 +19155,7 @@ ${JSON.stringify(items, null, 2)}
                   <span className="workflow-index">4</span>
                   <strong>{hs("贡献", false, false)}</strong>
                   <em>{projects.filter((project) => project.publishedAt || project.status === 'published').length} {hs("个", true, false)}</em>
-                  <small>{hs("发布后进入学生综合汇总或成长模型", false, false)}</small>
+                  <small>{hs("发布后进入学生综合汇总或能力模型", false, false)}</small>
                 </div>
               </div>
               <div className="actions">
@@ -20083,9 +20098,9 @@ ${JSON.stringify(items, null, 2)}
                           <div className="actions compact-actions">
                             <button className="secondary compact" onClick={prepareProjectCompletion}><RefreshCw size={16} />{hs("刷新智能建议", false, false)}</button>
                             <button className="primary compact" onClick={executeSelectedProjectPromotionPlan} disabled={!promotionPlan?.items.length}>{hs("提交归档任务", false, false)}</button>
-                            <button className="primary compact" onClick={publishSelectedProjectPromotion} disabled={!['archived', 'published'].includes(selectedProject.status)}>{hs("发布到成长模型", false, false)}</button>
+                            <button className="primary compact" onClick={publishSelectedProjectPromotion} disabled={!['archived', 'published'].includes(selectedProject.status)}>{hs("发布到能力模型", false, false)}</button>
                           </div>
-                          <small className="inline-hint">{hs("请先处理风险知识并确认每名学生的独立证据。归档任务审核通过后，才能发布到成长模型。", false, false)}</small>
+                          <small className="inline-hint">{hs("请先处理风险知识并确认每名学生的独立证据。归档任务审核通过后，才能发布到能力模型。", false, false)}</small>
                         </div>
                       )}
                     </section>
@@ -20093,7 +20108,7 @@ ${JSON.stringify(items, null, 2)}
                       <section className="material-source-panel project-promotion-plan">
                         <div className="mini-heading">
                           <strong>{hs("归档确认清单", false, false)}</strong>
-                          <span>{hs("逐项选择动作：引用只记录来源；发布写入学生汇总或成长模型；吸收会复制文件到学生原始资料库。", false, false)}</span>
+                          <span>{hs("逐项选择动作：引用只记录来源；发布写入学生汇总或能力模型；吸收会复制文件到学生原始资料库。", false, false)}</span>
                         </div>
                         <div className="archive-grid">
                           <InfoPanel icon={<ListChecks />} title={ht("清单条目")} value={hf("{0} 项", [promotionPlan.items.length])} />
@@ -20172,26 +20187,26 @@ ${JSON.stringify(items, null, 2)}
           <section className="panel growth-model-panel">
             <div className="panel-heading">
               <div>
-                <h2>{selectedStudent.name} · {activeSection === 'knowledge-mastery' ? ht("知识点掌握") : ht("成长模型")}</h2>
-                <p>{activeSection === 'knowledge-mastery' ? ht("只展示有学生归属和可核对来源的知识轨迹，并支持按学科浏览。") : ht("查看能力画像、项目贡献和成长证据；知识轨迹已移至“学情与学习”。")}</p>
+                <h2>{selectedStudent.name} · {activeSection === 'knowledge-mastery' ? ht("知识点掌握") : ht("能力模型")}</h2>
+                <p>{activeSection === 'knowledge-mastery' ? ht("只展示有学生归属和可核对来源的知识轨迹，并支持按学科浏览。") : ht("查看能力画像、项目贡献和成长证据；知识轨迹已移至“学业与成长”。")}</p>
               </div>
               <Sparkles size={22} />
             </div>
-            {growthLoading && <div className="notice muted" role="status">{hs("正在后台读取成长模型，页面可继续操作…", false, false)}</div>}
+            {growthLoading && <div className="notice muted" role="status">{hs("正在后台读取能力模型，页面可继续操作…", false, false)}</div>}
             {activeSection === 'growth' && <div className="actions growth-primary-action">
-              <button className="secondary" onClick={() => void refreshSelectedGrowthModel(selectedStudent, true)} disabled={growthLoading}><RefreshCw size={18} />{hs("刷新成长模型", false, false)}</button>
+              <button className="secondary" onClick={() => void refreshSelectedGrowthModel(selectedStudent, true)} disabled={growthLoading}><RefreshCw size={18} />{hs("刷新能力模型", false, false)}</button>
             </div>}
             {activeSection === 'growth' && <details className="advanced-options growth-advanced-options">
               <summary>{hs("高级选项", false, false)}</summary>
             <div className="archive-grid">
               <InfoPanel icon={<UserRound />} title={ht("当前学生")} value={`${selectedStudent.name} · ${selectedStudent.grade}`} />
               <InfoPanel icon={<FolderOpen />} title={ht("知识库目录")} value={selectedStudentPaths.root} actionLabel={ht("打开目录")} onClick={async () => await bridge()?.openStudentRootDir?.(selectedStudent.id)} />
-              <InfoPanel icon={<Gauge />} title={ht("成长模型目录")} value={selectedStudentPaths.growthDir} actionLabel={ht("打开目录")} onClick={openSelectedGrowthModelDir} />
+              <InfoPanel icon={<Gauge />} title={ht("能力模型目录")} value={selectedStudentPaths.growthDir} actionLabel={ht("打开目录")} onClick={openSelectedGrowthModelDir} />
             </div>
             <div className="actions">
               <button className="primary" onClick={ensureSelectedGrowthModel}>
                 <Sparkles size={18} />
-                {hs("补建成长模型", false, false)}</button>
+                {hs("补建能力模型", false, false)}</button>
               <button className="secondary" onClick={rebuildSelectedGrowthIndex}>
                 <Share2 size={18} />
                 {hs("重建结构化索引", false, false)}</button>
@@ -20203,7 +20218,7 @@ ${JSON.stringify(items, null, 2)}
                 {hs("查看学情资料", false, false)}</button>
             </div>
             <div className="notice muted">
-              {hs("成长模型 v2 是长期成长的权威数据层。能力判断必须能回到成长证据，项目贡献必须能回到学习项目；学情报告不会在这里重复展示。", false, false)}</div>
+              {hs("能力模型 v2 是长期成长的权威数据层。能力判断必须能回到成长证据，项目贡献必须能回到学习项目；学情报告不会在这里重复展示。", false, false)}</div>
             <div className="growth-summary-grid">
               <InfoPanel icon={<Sparkles />} title={ht("能力维度")} value={hf("{0} 个", [growthIndex?.summary?.abilityCount ?? 0])} />
               <InfoPanel icon={<FolderOpen />} title={ht("项目贡献")} value={hf("{0} 个", [growthIndex?.summary?.projectCount ?? 0])} />
@@ -20216,10 +20231,10 @@ ${JSON.stringify(items, null, 2)}
               {hs("系统会自动确认来源完整且归属明确的低风险证据，并把信息不足的普通记录转为继续观察。这里只保留高风险、冲突、敏感或来源不明的记录供逐条确认。", false, false)}</div>
             </details>}
             <section className="growth-workbench">
-              {activeSection === 'growth' && <div className="growth-view-tabs" role="tablist" aria-label={ht("成长模型视图")}>
+              {activeSection === 'growth' && <div className="growth-view-tabs" role="tablist" aria-label={ht("能力模型视图")}>
                 <button className={growthView === 'abilities' ? 'active' : ''} onClick={() => setGrowthView('abilities')}><Gauge size={18} />{hs("能力画像", false, false)}</button>
-                <button className={growthView === 'projects' ? 'active' : ''} onClick={() => setGrowthView('projects')}><FolderOpen size={18} />{hs("项目贡献", false, false)}</button>
-                <button className={growthView === 'evidence' ? 'active' : ''} onClick={() => setGrowthView('evidence')}><ListChecks size={18} />{hs("成长证据", false, false)}</button>
+                <button className={growthView === 'changes' ? 'active' : ''} onClick={() => setGrowthView('changes')}><TrendingUp size={18} />{ht("发展变化")}</button>
+                <button className={growthView === 'evidence' ? 'active' : ''} onClick={() => setGrowthView('evidence')}><ListChecks size={18} />{ht("能力证据")}</button>
               </div>}
               <div className="growth-filters">
                 <input value={growthSearch} onChange={(event) => setGrowthSearch(event.target.value)} placeholder={growthView === 'learning' ? ht("搜索知识点名称或 ID") : ht("搜索能力、项目或证据")} />
@@ -20274,6 +20289,7 @@ ${JSON.stringify(items, null, 2)}
                 </>}
               </div>}
 
+              {['abilities','evidence','changes'].includes(growthView)&&<React.Suspense fallback={null}><AcademicsGrowthPanel key={selectedStudent.id+'-abilities'} student={{id:selectedStudent.id,name:selectedStudent.name,birthDate:selectedStudent.birthDate}} mode="development" tab={growthView==='changes'?'ability-changes':growthView==='evidence'?'ability-evidence':'ability-profiles'} api={bridge() as any} onPlanProject={()=>{}} onGuidance={()=>{}}/></React.Suspense>}
               {growthView === 'abilities' && <div className="growth-card-grid">
                 {filteredGrowthAbilities.map((ability) => (
                   <button className="growth-card" key={ability.abilityId || ability.name} onClick={() => { setGrowthAbilityFilter(ability.name); setGrowthView('evidence'); }}>
@@ -20287,6 +20303,7 @@ ${JSON.stringify(items, null, 2)}
                 {filteredGrowthAbilities.length === 0 && <div className="empty-state">{hs("暂无能力画像。先确认成长证据，系统会自动汇总能力维度。", false, false)}</div>}
               </div>}
 
+              {growthView === 'changes' && <div className="download-list growth-list">{filteredGrowthAbilities.map(a=><div key={a.abilityId||a.name} className="download-item"><span><strong>{a.name}</strong><small>{a.firstObservedAt?new Date(a.firstObservedAt).toLocaleDateString():ht('暂无')} → {a.lastObservedAt?new Date(a.lastObservedAt).toLocaleDateString():ht('暂无')}</small><small>{a.confirmedCount} / {a.evidenceCount} {ht('条证据；日期跨度与数量不等于能力增长。')}</small></span></div>)}{filteredGrowthAbilities.length===0&&<p>{ht('暂无可比较的历史证据。')}</p>}</div>}
               {growthView === 'projects' && <div className="download-list growth-list">
                 {filteredGrowthProjects.map((project) => (
                   <button className="download-item growth-project-row" key={project.contributionId || project.projectId} onClick={() => openGrowthProject(project.projectId)}>
@@ -20319,6 +20336,8 @@ ${JSON.stringify(items, null, 2)}
             {growthMessage && <div className="notice">{ht(growthMessage)}</div>}
           </section>
         )}
+
+        {!shouldBlockForAgentInstall && !isLicenseRestrictedSection && isWindows && ['development','career-navigation'].includes(activeSection) && <React.Suspense fallback={<section className="panel">{ht('正在读取成长数据…')}</section>}><AcademicsGrowthPanel key={selectedStudent?.id||'none'} student={selectedStudent ? {id:selectedStudent.id,name:selectedStudent.name,birthDate:selectedStudent.birthDate}:null} mode={activeSection==='development'?'development':'career'} tab={activePageTab} api={bridge() as any} onPlanProject={()=>openWorkspaceTab('projects','project-new','projects-new')} onGuidance={()=>openWorkspaceTab('learning','guidance-overview','guidance',()=>setGuidanceTab('overview'))}/></React.Suspense>}
 
         {!shouldBlockForAgentInstall && isWindows && activeSection === 'cloud-documents' && (
           <><div className="actions"><button className="secondary" onClick={() => setActiveSection('reports')}>{hs("返回学情报告", false, false)}</button></div><React.Suspense fallback={<section className="panel">{hs("正在加载云端同步设置…", false, false)}</section>}><CloudDocumentsPanel api={bridge()} localStudents={students.map((student) => ({
@@ -20452,14 +20471,14 @@ ${JSON.stringify(items, null, 2)}
                 {learningReports.find((item) => item.id === selectedLearningReportId)?.substantive === false && (
                   <div className="notice warning-notice">
                     <strong>{hs("当前文件是占位模板，不是正式学情报告", false, false)}</strong>
-                    <p>{hs("迁移资料中没有可直接显示的报告正文。请先确认成长模型与项目资料，再到“周期更新任务”生成正式报告；系统不会把占位内容当作已有结论。", false, false)}</p>
+                    <p>{hs("迁移资料中没有可直接显示的报告正文。请先确认能力模型与项目资料，再到“周期更新任务”生成正式报告；系统不会把占位内容当作已有结论。", false, false)}</p>
                   </div>
                 )}
                 {learningReportEvidence && (
                   <section className="report-evidence-panel" aria-label={ht("报告依据")}>
                     <div className="mini-heading">
                       <strong>{hs("报告依据", false, false)}</strong>
-                      <span>{ht(learningReportEvidence.message) || ht("只读查看，不会修改报告或成长模型。")}</span>
+                      <span>{ht(learningReportEvidence.message) || ht("只读查看，不会修改报告或能力模型。")}</span>
                     </div>
                     {learningReportEvidence.cards.map((card) => (
                       <article className="report-evidence-card" key={card.evidenceId}>
@@ -20760,7 +20779,7 @@ ${JSON.stringify(items, null, 2)}
             </>}
             {activePageTab === 'learning-materials' && (
               <div className="panel-heading learning-materials-heading">
-                <div><h2>{selectedStudent.name} {hs("· 学习资料", true, false)}</h2><p>{hs("按学科和知识类型浏览已进入当前学生档案的资料；分类仅影响浏览，不移动原文件。", false, false)}</p></div>
+                <div><h2>{selectedStudent.name} {hs("· 学情档案", true, false)}</h2><p>{hs("按学科和知识类型浏览已进入当前学生档案的资料；分类仅影响浏览，不移动原文件。", false, false)}</p></div>
                 <BookOpen size={22} />
               </div>
             )}
@@ -22373,7 +22392,7 @@ ${JSON.stringify(items, null, 2)}
                       {selectedCollaborationContribution && (
                         <div className="notice muted">
                           <strong>{hs("教师知识建议草稿：", false, false)}</strong>{selectedCollaborationContribution.content || selectedCollaborationContribution.title || ht("已返回建议")}
-                          <br />{hs("该内容尚未进入正式知识库或成长模型，需由学生主机后续确认。", false, false)}</div>
+                          <br />{hs("该内容尚未进入正式知识库或能力模型，需由学生主机后续确认。", false, false)}</div>
                       )}
                       {selectedCollaborationMessages.length > 0 && (
                         <div className="task-collaboration-messages">
@@ -23029,7 +23048,7 @@ ${JSON.stringify(items, null, 2)}
                         <strong>{selectedStudent.name} {hs("的跨主机档案同步", true, false)}</strong>
                         <p>
                           {archiveSync?.mappingStatus === 'exact'
-                            ? ht("已建立精确学生 ID 映射；仅同步已确认知识、已确认成长模型、已发布学情报告和教育档案版本。原始资料与草稿不会同步。")
+                            ? ht("已建立精确学生 ID 映射；仅同步已确认知识、已确认能力模型、已发布学情报告和教育档案版本。原始资料与草稿不会同步。")
                             : ht("当前协作关系没有唯一的一对一学生 ID 映射，系统已阻止档案同步，避免写入其他学生。")}
                         </p>
                         {archiveSync?.peers?.length ? (
@@ -23529,7 +23548,7 @@ ${JSON.stringify(items, null, 2)}
                           </label>
                         ))}
                         {(hostMigrationPlan.externalSources || []).length === 0 && <p className="muted-text">{hs("没有发现位于受管资料根目录之外的接管知识库或项目工作空间。", false, false)}</p>}
-                        <p className="muted-text">{hs("学生知识库、原始资料、学情分析汇总、成长模型、输出结果和教育档案历史版本为必选；项目目录默认全部包含。迁移包无需设置密码，并保留逐文件 SHA-256 完整性校验。", false, false)}</p>
+                        <p className="muted-text">{hs("学生知识库、原始资料、学情分析汇总、能力模型、输出结果和教育档案历史版本为必选；项目目录默认全部包含。迁移包无需设置密码，并保留逐文件 SHA-256 完整性校验。", false, false)}</p>
                         <p className="muted-text">{hs("不会迁移：", false, true)}{hostMigrationPlan.security?.excluded?.join('、')}{hs("。新电脑需要重新激活并重新连接终端。", true, false)}</p>
                         <div className="actions">
                           <button className="primary" type="button" onClick={createHostMigrationPackage} disabled={hostMigrationBusy}>

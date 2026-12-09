@@ -80,7 +80,7 @@ test('production host wires built-in adapters into all three task entry points a
   const ui = await fs.readFile(path.join(root, 'src', 'GlobalAgentControlCenter.tsx'), 'utf8');
   assert.match(main, /builtinStructuredProvider\.createAdapter/);
   assert.match(main, /ensureBuiltinStructuredQualification\(adapter, DIGEST_PROFILE\)/);
-  assert.match(main, /ensureBuiltinStructuredQualification\(adapter, LEARNING_CARD_PROFILE\)/);
+  assert.match(main, /ensureBuiltinStructuredQualification\(adapter, generationProfile\)/);
   assert.match(main, /action === 'verifyBuiltin'/);
   assert.match(ui, /检测并验证三类合同/);
 });

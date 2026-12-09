@@ -30,11 +30,11 @@ export function LearningCompanionPanel({ api, studentId, studentName }: { api?: 
     setBusy(true); setMessage('');
     try {
       const result = JSON.parse(await api.getCompanionLearningPage(studentId));
-      if (!result.ok) throw new Error(result.message || '学习模式暂不可用。');
+      if (!result.ok) throw new Error(result.message || '学习导师暂不可用。');
       setPage(result);
       const firstGroup = result.modeGroups?.find((item: Group) => item.id === groupId) || result.modeGroups?.[0];
       if (firstGroup && !firstGroup.actions.includes(actionId)) setActionId(firstGroup.actions[0]);
-    } catch (error) { setPage(null); setMessage(error instanceof Error ? error.message : '学习模式读取失败。'); }
+    } catch (error) { setPage(null); setMessage(error instanceof Error ? error.message : '学习导师读取失败。'); }
     finally { setBusy(false); }
   }
   useEffect(() => { void load(); }, [studentId]);
@@ -53,12 +53,12 @@ export function LearningCompanionPanel({ api, studentId, studentName }: { api?: 
     } catch (error) { setMessage(error instanceof Error ? error.message : '提示词复制失败。'); }
     finally { setBusy(false); }
   }
-  if (!studentId) return <section className="panel learning-companion-empty"><Sparkles size={28} /><h2>{hs("请先选择学生", false, false)}</h2><p>{hs("学习模式提示词严格绑定当前学生，不会沿用其他学生范围。", false, false)}</p></section>;
-  if (!page) return <section className="panel learning-companion-empty"><Bot size={28} /><h2>{busy ? hf("正在读取 {0} 的学习模式…", [studentName]) : ht("学习模式暂不可用")}</h2>{message && <p>{ht(message)}</p>}<button className="secondary" onClick={() => void load()} disabled={busy}><RefreshCw size={16} />{hs("重试", false, false)}</button></section>;
-  return <section className="panel learning-companion-page" aria-label={ht("学习模式")}>
-    <header className="learning-companion-heading"><div><span className="eyebrow">AGENT LEARNING COMPANION</span><h2>{page.student.name} {hs("· 学习模式", true, false)}</h2><p>{hs("与工具条使用同一套动作、提示词和 Agent 设置；这里只复制提示词，不自动发送，也不自动写回档案。", false, false)}</p></div><button className="secondary compact" onClick={() => void load()} disabled={busy}><RefreshCw size={16} />{hs("刷新设置", false, false)}</button></header>
+  if (!studentId) return <section className="panel learning-companion-empty"><Sparkles size={28} /><h2>{hs("请先选择学生", false, false)}</h2><p>{hs("学习导师提示词严格绑定当前学生，不会沿用其他学生范围。", false, false)}</p></section>;
+  if (!page) return <section className="panel learning-companion-empty"><Bot size={28} /><h2>{busy ? hf("正在读取 {0} 的学习导师…", [studentName]) : ht("学习导师暂不可用")}</h2>{message && <p>{ht(message)}</p>}<button className="secondary" onClick={() => void load()} disabled={busy}><RefreshCw size={16} />{hs("重试", false, false)}</button></section>;
+  return <section className="panel learning-companion-page" aria-label={ht("学习导师")}>
+    <header className="learning-companion-heading"><div><span className="eyebrow">AGENT LEARNING COMPANION</span><h2>{page.student.name} {hs("· 学习导师", true, false)}</h2><p>{hs("与工具条使用同一套动作、提示词和 Agent 设置；这里只复制提示词，不自动发送，也不自动写回档案。", false, false)}</p></div><button className="secondary compact" onClick={() => void load()} disabled={busy}><RefreshCw size={16} />{hs("刷新设置", false, false)}</button></header>
     <div className="learning-companion-context"><span><Bot size={16} /><strong>{hostTargetDisplayName(page.selectedTarget) || ht("通用 Agent")}</strong>{page.selectedTarget?.verified ? ht(" · 已验证") : ht(" · 剪贴板模式")}</span><span><ShieldCheck size={16} />{ht(scopeLabel)}</span><small>{ht(page.boundary)}</small></div>
-    <nav className="learning-companion-groups" aria-label={ht("学习模式分类")}>{page.modeGroups.map(item => <button key={item.id} className={item.id === group?.id ? 'active' : ''} aria-pressed={item.id === group?.id} onClick={() => { setGroupId(item.id); setActionId(item.actions[0]); setMessage(''); }}>{ht(item.label)}</button>)}</nav>
+    <nav className="learning-companion-groups" aria-label={ht("学习导师分类")}>{page.modeGroups.map(item => <button key={item.id} className={item.id === group?.id ? 'active' : ''} aria-pressed={item.id === group?.id} onClick={() => { setGroupId(item.id); setActionId(item.actions[0]); setMessage(''); }}>{ht(item.label)}</button>)}</nav>
     <div className="learning-companion-layout">
       <div className="learning-companion-actions">{(group?.actions || []).map(id => { const item = page.actions[id]; return item ? <button key={id} className={id === actionId ? 'active' : ''} aria-pressed={id === actionId} onClick={() => { setActionId(id); setMessage(''); }}><strong>{ht(item.label)}</strong><span>{ht(item.summary)}</span></button> : null; })}</div>
       <aside className="learning-companion-config">

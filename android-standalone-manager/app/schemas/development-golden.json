@@ -1,0 +1,5708 @@
+{
+  "schema": "development-scoring-golden-v1",
+  "scores": [
+    {
+      "definition": {
+        "scoreHeaderRow": 3,
+        "warnings": [],
+        "sourceSheet": "目标1a",
+        "id": "1a",
+        "name": "a. Manages feelings 控制情绪",
+        "objectiveName": "Objective 1  Regulates own emotions and behaviors \n目标1 调节自我情绪与行为",
+        "ageBands": [
+          {
+            "minMonths": 0,
+            "maxMonths": 12,
+            "row": 5,
+            "low": 1,
+            "high": 2,
+            "label": "0-1"
+          },
+          {
+            "minMonths": 12,
+            "maxMonths": 24,
+            "row": 6,
+            "low": 2,
+            "high": 4,
+            "label": "1-2"
+          },
+          {
+            "minMonths": 24,
+            "maxMonths": 36,
+            "row": 7,
+            "low": 3,
+            "high": 5,
+            "label": "2-3"
+          },
+          {
+            "minMonths": 36,
+            "maxMonths": 48,
+            "row": 8,
+            "low": 3,
+            "high": 6,
+            "label": "3-4"
+          },
+          {
+            "minMonths": 48,
+            "maxMonths": 60,
+            "row": 9,
+            "low": 5,
+            "high": 7,
+            "label": "4-5"
+          },
+          {
+            "minMonths": 60,
+            "maxMonths": 72,
+            "row": 10,
+            "low": 6,
+            "high": 8,
+            "label": "5-6"
+          }
+        ],
+        "anchors": [
+          {
+            "description": "Uses adult support to calm self\n▪ Calms self when touched gently, patted, massaged, rocked, or hears a soothing voice\n▪ Turns away from source of overstimulation and cries, but is soothed by being picked up\n能在成人的帮助下平静下来\n▪ 通过轻轻抚摸、拍打、按摩、摇晃，或聆听着轻柔舒缓的声音时，便会安静下来\n▪ 受到刺激后大声哭泣，但一被大人抱起，便会平静下来",
+            "level": 2,
+            "cell": "E4"
+          },
+          {
+            "description": "Comforts self by seeking out special objects or persons\n▪ Gets teddy bear from cubby when upset\n▪ Sits next to the favorite adult when sad\n会通过特定的物品和人来寻求安慰\n▪ 情绪低落时，会去抱着泰迪熊\n▪ 伤心时会坐在喜欢的大人旁边",
+            "level": 4,
+            "cell": "G4"
+          },
+          {
+            "description": "Is able to look at a situation differently or delay gratification\n▪ When the block area is full, looks to see what other areas are available\n▪ Scowl and says, \"I didn't get to paint this morning.\"  Pauses and adds, \"I have an idea. I can paint after snack.\"\n有多角度审时度势和延后满足的能力\n▪ 当积木区全是人时，会去看看有没有其他能玩的地方\n▪ 皱着眉头说“今天早上我还没画画呢。”停了一会又补充到“我吃完零食后就可以画了。”",
+            "level": 6,
+            "cell": "I4"
+          },
+          {
+            "description": "Controls strong emotions in an appropriate manner most of the time\n▪ Asserts, \" I'm mad. You're not sharing the blocks! I'm going to play with the ramps.\" \n▪ Says,\"  I'm so excited! We're going to the zoo today!\"  while jumping up and down\n在多数情况下能恰当地控制自己的激烈情绪\n▪ 声称道：“我生气了！你不给我玩积木！我要去玩滑梯了。”\n▪ 又蹦又跳地说：“好激动啊！我们今天要去动物园啦！”",
+            "level": 8,
+            "cell": "K4"
+          }
+        ],
+        "maxLevel": 9,
+        "objectiveId": "1",
+        "status": "active"
+      },
+      "observations": [],
+      "now": "2026-12-09T12:00:00.000Z",
+      "expected": {
+        "dimensionId": "1a",
+        "level": null,
+        "confidence": "low",
+        "coverage": {
+          "materials": 0,
+          "groups": 0,
+          "spanDays": 0
+        },
+        "evidenceIds": [],
+        "conflicts": [],
+        "validFrom": "",
+        "validTo": ""
+      }
+    },
+    {
+      "definition": {
+        "scoreHeaderRow": 3,
+        "warnings": [],
+        "sourceSheet": "目标1a",
+        "id": "1a",
+        "name": "a. Manages feelings 控制情绪",
+        "objectiveName": "Objective 1  Regulates own emotions and behaviors \n目标1 调节自我情绪与行为",
+        "ageBands": [
+          {
+            "minMonths": 0,
+            "maxMonths": 12,
+            "row": 5,
+            "low": 1,
+            "high": 2,
+            "label": "0-1"
+          },
+          {
+            "minMonths": 12,
+            "maxMonths": 24,
+            "row": 6,
+            "low": 2,
+            "high": 4,
+            "label": "1-2"
+          },
+          {
+            "minMonths": 24,
+            "maxMonths": 36,
+            "row": 7,
+            "low": 3,
+            "high": 5,
+            "label": "2-3"
+          },
+          {
+            "minMonths": 36,
+            "maxMonths": 48,
+            "row": 8,
+            "low": 3,
+            "high": 6,
+            "label": "3-4"
+          },
+          {
+            "minMonths": 48,
+            "maxMonths": 60,
+            "row": 9,
+            "low": 5,
+            "high": 7,
+            "label": "4-5"
+          },
+          {
+            "minMonths": 60,
+            "maxMonths": 72,
+            "row": 10,
+            "low": 6,
+            "high": 8,
+            "label": "5-6"
+          }
+        ],
+        "anchors": [
+          {
+            "description": "Uses adult support to calm self\n▪ Calms self when touched gently, patted, massaged, rocked, or hears a soothing voice\n▪ Turns away from source of overstimulation and cries, but is soothed by being picked up\n能在成人的帮助下平静下来\n▪ 通过轻轻抚摸、拍打、按摩、摇晃，或聆听着轻柔舒缓的声音时，便会安静下来\n▪ 受到刺激后大声哭泣，但一被大人抱起，便会平静下来",
+            "level": 2,
+            "cell": "E4"
+          },
+          {
+            "description": "Comforts self by seeking out special objects or persons\n▪ Gets teddy bear from cubby when upset\n▪ Sits next to the favorite adult when sad\n会通过特定的物品和人来寻求安慰\n▪ 情绪低落时，会去抱着泰迪熊\n▪ 伤心时会坐在喜欢的大人旁边",
+            "level": 4,
+            "cell": "G4"
+          },
+          {
+            "description": "Is able to look at a situation differently or delay gratification\n▪ When the block area is full, looks to see what other areas are available\n▪ Scowl and says, \"I didn't get to paint this morning.\"  Pauses and adds, \"I have an idea. I can paint after snack.\"\n有多角度审时度势和延后满足的能力\n▪ 当积木区全是人时，会去看看有没有其他能玩的地方\n▪ 皱着眉头说“今天早上我还没画画呢。”停了一会又补充到“我吃完零食后就可以画了。”",
+            "level": 6,
+            "cell": "I4"
+          },
+          {
+            "description": "Controls strong emotions in an appropriate manner most of the time\n▪ Asserts, \" I'm mad. You're not sharing the blocks! I'm going to play with the ramps.\" \n▪ Says,\"  I'm so excited! We're going to the zoo today!\"  while jumping up and down\n在多数情况下能恰当地控制自己的激烈情绪\n▪ 声称道：“我生气了！你不给我玩积木！我要去玩滑梯了。”\n▪ 又蹦又跳地说：“好激动啊！我们今天要去动物园啦！”",
+            "level": 8,
+            "cell": "K4"
+          }
+        ],
+        "maxLevel": 9,
+        "objectiveId": "1",
+        "status": "active"
+      },
+      "observations": [
+        {
+          "id": "one",
+          "studentId": "synthetic",
+          "dimensionId": "1a",
+          "level": 4,
+          "observedAt": "2026-12-08",
+          "sourceGroupId": "one",
+          "sourceUri": "fixture://one",
+          "excerpt": "Synthetic observed behavior.",
+          "rubricVersion": "fixture-v1",
+          "confidence": "high",
+          "assistance": "independent"
+        }
+      ],
+      "now": "2026-12-09T12:00:00.000Z",
+      "expected": {
+        "dimensionId": "1a",
+        "level": 4,
+        "confidence": "low",
+        "coverage": {
+          "materials": 1,
+          "groups": 1,
+          "spanDays": 0
+        },
+        "evidenceIds": [
+          "one"
+        ],
+        "conflicts": [],
+        "validFrom": "2026-12-08T00:00:00.000Z",
+        "validTo": "2026-12-08T00:00:00.000Z"
+      }
+    },
+    {
+      "definition": {
+        "scoreHeaderRow": 3,
+        "warnings": [],
+        "sourceSheet": "目标1a",
+        "id": "1a",
+        "name": "a. Manages feelings 控制情绪",
+        "objectiveName": "Objective 1  Regulates own emotions and behaviors \n目标1 调节自我情绪与行为",
+        "ageBands": [
+          {
+            "minMonths": 0,
+            "maxMonths": 12,
+            "row": 5,
+            "low": 1,
+            "high": 2,
+            "label": "0-1"
+          },
+          {
+            "minMonths": 12,
+            "maxMonths": 24,
+            "row": 6,
+            "low": 2,
+            "high": 4,
+            "label": "1-2"
+          },
+          {
+            "minMonths": 24,
+            "maxMonths": 36,
+            "row": 7,
+            "low": 3,
+            "high": 5,
+            "label": "2-3"
+          },
+          {
+            "minMonths": 36,
+            "maxMonths": 48,
+            "row": 8,
+            "low": 3,
+            "high": 6,
+            "label": "3-4"
+          },
+          {
+            "minMonths": 48,
+            "maxMonths": 60,
+            "row": 9,
+            "low": 5,
+            "high": 7,
+            "label": "4-5"
+          },
+          {
+            "minMonths": 60,
+            "maxMonths": 72,
+            "row": 10,
+            "low": 6,
+            "high": 8,
+            "label": "5-6"
+          }
+        ],
+        "anchors": [
+          {
+            "description": "Uses adult support to calm self\n▪ Calms self when touched gently, patted, massaged, rocked, or hears a soothing voice\n▪ Turns away from source of overstimulation and cries, but is soothed by being picked up\n能在成人的帮助下平静下来\n▪ 通过轻轻抚摸、拍打、按摩、摇晃，或聆听着轻柔舒缓的声音时，便会安静下来\n▪ 受到刺激后大声哭泣，但一被大人抱起，便会平静下来",
+            "level": 2,
+            "cell": "E4"
+          },
+          {
+            "description": "Comforts self by seeking out special objects or persons\n▪ Gets teddy bear from cubby when upset\n▪ Sits next to the favorite adult when sad\n会通过特定的物品和人来寻求安慰\n▪ 情绪低落时，会去抱着泰迪熊\n▪ 伤心时会坐在喜欢的大人旁边",
+            "level": 4,
+            "cell": "G4"
+          },
+          {
+            "description": "Is able to look at a situation differently or delay gratification\n▪ When the block area is full, looks to see what other areas are available\n▪ Scowl and says, \"I didn't get to paint this morning.\"  Pauses and adds, \"I have an idea. I can paint after snack.\"\n有多角度审时度势和延后满足的能力\n▪ 当积木区全是人时，会去看看有没有其他能玩的地方\n▪ 皱着眉头说“今天早上我还没画画呢。”停了一会又补充到“我吃完零食后就可以画了。”",
+            "level": 6,
+            "cell": "I4"
+          },
+          {
+            "description": "Controls strong emotions in an appropriate manner most of the time\n▪ Asserts, \" I'm mad. You're not sharing the blocks! I'm going to play with the ramps.\" \n▪ Says,\"  I'm so excited! We're going to the zoo today!\"  while jumping up and down\n在多数情况下能恰当地控制自己的激烈情绪\n▪ 声称道：“我生气了！你不给我玩积木！我要去玩滑梯了。”\n▪ 又蹦又跳地说：“好激动啊！我们今天要去动物园啦！”",
+            "level": 8,
+            "cell": "K4"
+          }
+        ],
+        "maxLevel": 9,
+        "objectiveId": "1",
+        "status": "active"
+      },
+      "observations": [
+        {
+          "id": "a",
+          "studentId": "synthetic",
+          "dimensionId": "1a",
+          "level": 4,
+          "observedAt": "2026-11-10",
+          "sourceGroupId": "a",
+          "sourceUri": "fixture://a",
+          "excerpt": "Synthetic observed behavior.",
+          "rubricVersion": "fixture-v1",
+          "confidence": "high",
+          "assistance": "independent"
+        },
+        {
+          "id": "b",
+          "studentId": "synthetic",
+          "dimensionId": "1a",
+          "level": 6,
+          "observedAt": "2026-12-08",
+          "sourceGroupId": "b",
+          "sourceUri": "fixture://b",
+          "excerpt": "Synthetic observed behavior.",
+          "rubricVersion": "fixture-v1",
+          "confidence": "high",
+          "assistance": "independent"
+        }
+      ],
+      "now": "2026-12-09T12:00:00.000Z",
+      "expected": {
+        "dimensionId": "1a",
+        "level": 6,
+        "confidence": "medium",
+        "coverage": {
+          "materials": 2,
+          "groups": 2,
+          "spanDays": 28
+        },
+        "evidenceIds": [
+          "a",
+          "b"
+        ],
+        "conflicts": [],
+        "validFrom": "2026-11-10T00:00:00.000Z",
+        "validTo": "2026-12-08T00:00:00.000Z"
+      }
+    },
+    {
+      "definition": {
+        "scoreHeaderRow": 3,
+        "warnings": [],
+        "sourceSheet": "目标1a",
+        "id": "1a",
+        "name": "a. Manages feelings 控制情绪",
+        "objectiveName": "Objective 1  Regulates own emotions and behaviors \n目标1 调节自我情绪与行为",
+        "ageBands": [
+          {
+            "minMonths": 0,
+            "maxMonths": 12,
+            "row": 5,
+            "low": 1,
+            "high": 2,
+            "label": "0-1"
+          },
+          {
+            "minMonths": 12,
+            "maxMonths": 24,
+            "row": 6,
+            "low": 2,
+            "high": 4,
+            "label": "1-2"
+          },
+          {
+            "minMonths": 24,
+            "maxMonths": 36,
+            "row": 7,
+            "low": 3,
+            "high": 5,
+            "label": "2-3"
+          },
+          {
+            "minMonths": 36,
+            "maxMonths": 48,
+            "row": 8,
+            "low": 3,
+            "high": 6,
+            "label": "3-4"
+          },
+          {
+            "minMonths": 48,
+            "maxMonths": 60,
+            "row": 9,
+            "low": 5,
+            "high": 7,
+            "label": "4-5"
+          },
+          {
+            "minMonths": 60,
+            "maxMonths": 72,
+            "row": 10,
+            "low": 6,
+            "high": 8,
+            "label": "5-6"
+          }
+        ],
+        "anchors": [
+          {
+            "description": "Uses adult support to calm self\n▪ Calms self when touched gently, patted, massaged, rocked, or hears a soothing voice\n▪ Turns away from source of overstimulation and cries, but is soothed by being picked up\n能在成人的帮助下平静下来\n▪ 通过轻轻抚摸、拍打、按摩、摇晃，或聆听着轻柔舒缓的声音时，便会安静下来\n▪ 受到刺激后大声哭泣，但一被大人抱起，便会平静下来",
+            "level": 2,
+            "cell": "E4"
+          },
+          {
+            "description": "Comforts self by seeking out special objects or persons\n▪ Gets teddy bear from cubby when upset\n▪ Sits next to the favorite adult when sad\n会通过特定的物品和人来寻求安慰\n▪ 情绪低落时，会去抱着泰迪熊\n▪ 伤心时会坐在喜欢的大人旁边",
+            "level": 4,
+            "cell": "G4"
+          },
+          {
+            "description": "Is able to look at a situation differently or delay gratification\n▪ When the block area is full, looks to see what other areas are available\n▪ Scowl and says, \"I didn't get to paint this morning.\"  Pauses and adds, \"I have an idea. I can paint after snack.\"\n有多角度审时度势和延后满足的能力\n▪ 当积木区全是人时，会去看看有没有其他能玩的地方\n▪ 皱着眉头说“今天早上我还没画画呢。”停了一会又补充到“我吃完零食后就可以画了。”",
+            "level": 6,
+            "cell": "I4"
+          },
+          {
+            "description": "Controls strong emotions in an appropriate manner most of the time\n▪ Asserts, \" I'm mad. You're not sharing the blocks! I'm going to play with the ramps.\" \n▪ Says,\"  I'm so excited! We're going to the zoo today!\"  while jumping up and down\n在多数情况下能恰当地控制自己的激烈情绪\n▪ 声称道：“我生气了！你不给我玩积木！我要去玩滑梯了。”\n▪ 又蹦又跳地说：“好激动啊！我们今天要去动物园啦！”",
+            "level": 8,
+            "cell": "K4"
+          }
+        ],
+        "maxLevel": 9,
+        "objectiveId": "1",
+        "status": "active"
+      },
+      "observations": [
+        {
+          "id": "a",
+          "studentId": "synthetic",
+          "dimensionId": "1a",
+          "level": 4,
+          "observedAt": "2026-11-10",
+          "sourceGroupId": "same",
+          "sourceUri": "fixture://a",
+          "excerpt": "Synthetic observed behavior.",
+          "rubricVersion": "fixture-v1",
+          "confidence": "high",
+          "assistance": "independent"
+        },
+        {
+          "id": "b",
+          "studentId": "synthetic",
+          "dimensionId": "1a",
+          "level": 6,
+          "observedAt": "2026-12-08",
+          "sourceGroupId": "same",
+          "sourceUri": "fixture://b",
+          "excerpt": "Synthetic observed behavior.",
+          "rubricVersion": "fixture-v1",
+          "confidence": "high",
+          "assistance": "independent"
+        }
+      ],
+      "now": "2026-12-09T12:00:00.000Z",
+      "expected": {
+        "dimensionId": "1a",
+        "level": 6,
+        "confidence": "low",
+        "coverage": {
+          "materials": 2,
+          "groups": 1,
+          "spanDays": 0
+        },
+        "evidenceIds": [
+          "b"
+        ],
+        "conflicts": [],
+        "validFrom": "2026-12-08T00:00:00.000Z",
+        "validTo": "2026-12-08T00:00:00.000Z"
+      }
+    },
+    {
+      "definition": {
+        "scoreHeaderRow": 3,
+        "warnings": [],
+        "sourceSheet": "目标1a",
+        "id": "1a",
+        "name": "a. Manages feelings 控制情绪",
+        "objectiveName": "Objective 1  Regulates own emotions and behaviors \n目标1 调节自我情绪与行为",
+        "ageBands": [
+          {
+            "minMonths": 0,
+            "maxMonths": 12,
+            "row": 5,
+            "low": 1,
+            "high": 2,
+            "label": "0-1"
+          },
+          {
+            "minMonths": 12,
+            "maxMonths": 24,
+            "row": 6,
+            "low": 2,
+            "high": 4,
+            "label": "1-2"
+          },
+          {
+            "minMonths": 24,
+            "maxMonths": 36,
+            "row": 7,
+            "low": 3,
+            "high": 5,
+            "label": "2-3"
+          },
+          {
+            "minMonths": 36,
+            "maxMonths": 48,
+            "row": 8,
+            "low": 3,
+            "high": 6,
+            "label": "3-4"
+          },
+          {
+            "minMonths": 48,
+            "maxMonths": 60,
+            "row": 9,
+            "low": 5,
+            "high": 7,
+            "label": "4-5"
+          },
+          {
+            "minMonths": 60,
+            "maxMonths": 72,
+            "row": 10,
+            "low": 6,
+            "high": 8,
+            "label": "5-6"
+          }
+        ],
+        "anchors": [
+          {
+            "description": "Uses adult support to calm self\n▪ Calms self when touched gently, patted, massaged, rocked, or hears a soothing voice\n▪ Turns away from source of overstimulation and cries, but is soothed by being picked up\n能在成人的帮助下平静下来\n▪ 通过轻轻抚摸、拍打、按摩、摇晃，或聆听着轻柔舒缓的声音时，便会安静下来\n▪ 受到刺激后大声哭泣，但一被大人抱起，便会平静下来",
+            "level": 2,
+            "cell": "E4"
+          },
+          {
+            "description": "Comforts self by seeking out special objects or persons\n▪ Gets teddy bear from cubby when upset\n▪ Sits next to the favorite adult when sad\n会通过特定的物品和人来寻求安慰\n▪ 情绪低落时，会去抱着泰迪熊\n▪ 伤心时会坐在喜欢的大人旁边",
+            "level": 4,
+            "cell": "G4"
+          },
+          {
+            "description": "Is able to look at a situation differently or delay gratification\n▪ When the block area is full, looks to see what other areas are available\n▪ Scowl and says, \"I didn't get to paint this morning.\"  Pauses and adds, \"I have an idea. I can paint after snack.\"\n有多角度审时度势和延后满足的能力\n▪ 当积木区全是人时，会去看看有没有其他能玩的地方\n▪ 皱着眉头说“今天早上我还没画画呢。”停了一会又补充到“我吃完零食后就可以画了。”",
+            "level": 6,
+            "cell": "I4"
+          },
+          {
+            "description": "Controls strong emotions in an appropriate manner most of the time\n▪ Asserts, \" I'm mad. You're not sharing the blocks! I'm going to play with the ramps.\" \n▪ Says,\"  I'm so excited! We're going to the zoo today!\"  while jumping up and down\n在多数情况下能恰当地控制自己的激烈情绪\n▪ 声称道：“我生气了！你不给我玩积木！我要去玩滑梯了。”\n▪ 又蹦又跳地说：“好激动啊！我们今天要去动物园啦！”",
+            "level": 8,
+            "cell": "K4"
+          }
+        ],
+        "maxLevel": 9,
+        "objectiveId": "1",
+        "status": "active"
+      },
+      "observations": [
+        {
+          "id": "a",
+          "studentId": "synthetic",
+          "dimensionId": "1a",
+          "level": 2,
+          "observedAt": "2026-12-05",
+          "sourceGroupId": "a",
+          "sourceUri": "fixture://a",
+          "excerpt": "Synthetic observed behavior.",
+          "rubricVersion": "fixture-v1",
+          "confidence": "high",
+          "assistance": "independent"
+        },
+        {
+          "id": "b",
+          "studentId": "synthetic",
+          "dimensionId": "1a",
+          "level": 7,
+          "observedAt": "2026-12-08",
+          "sourceGroupId": "b",
+          "sourceUri": "fixture://b",
+          "excerpt": "Synthetic observed behavior.",
+          "rubricVersion": "fixture-v1",
+          "confidence": "high",
+          "assistance": "independent"
+        }
+      ],
+      "now": "2026-12-09T12:00:00.000Z",
+      "expected": {
+        "dimensionId": "1a",
+        "level": 7,
+        "confidence": "low",
+        "coverage": {
+          "materials": 2,
+          "groups": 2,
+          "spanDays": 3
+        },
+        "evidenceIds": [
+          "a",
+          "b"
+        ],
+        "conflicts": [
+          "a",
+          "b"
+        ],
+        "validFrom": "2026-12-05T00:00:00.000Z",
+        "validTo": "2026-12-08T00:00:00.000Z"
+      }
+    },
+    {
+      "definition": {
+        "scoreHeaderRow": 3,
+        "warnings": [],
+        "sourceSheet": "目标1a",
+        "id": "1a",
+        "name": "a. Manages feelings 控制情绪",
+        "objectiveName": "Objective 1  Regulates own emotions and behaviors \n目标1 调节自我情绪与行为",
+        "ageBands": [
+          {
+            "minMonths": 0,
+            "maxMonths": 12,
+            "row": 5,
+            "low": 1,
+            "high": 2,
+            "label": "0-1"
+          },
+          {
+            "minMonths": 12,
+            "maxMonths": 24,
+            "row": 6,
+            "low": 2,
+            "high": 4,
+            "label": "1-2"
+          },
+          {
+            "minMonths": 24,
+            "maxMonths": 36,
+            "row": 7,
+            "low": 3,
+            "high": 5,
+            "label": "2-3"
+          },
+          {
+            "minMonths": 36,
+            "maxMonths": 48,
+            "row": 8,
+            "low": 3,
+            "high": 6,
+            "label": "3-4"
+          },
+          {
+            "minMonths": 48,
+            "maxMonths": 60,
+            "row": 9,
+            "low": 5,
+            "high": 7,
+            "label": "4-5"
+          },
+          {
+            "minMonths": 60,
+            "maxMonths": 72,
+            "row": 10,
+            "low": 6,
+            "high": 8,
+            "label": "5-6"
+          }
+        ],
+        "anchors": [
+          {
+            "description": "Uses adult support to calm self\n▪ Calms self when touched gently, patted, massaged, rocked, or hears a soothing voice\n▪ Turns away from source of overstimulation and cries, but is soothed by being picked up\n能在成人的帮助下平静下来\n▪ 通过轻轻抚摸、拍打、按摩、摇晃，或聆听着轻柔舒缓的声音时，便会安静下来\n▪ 受到刺激后大声哭泣，但一被大人抱起，便会平静下来",
+            "level": 2,
+            "cell": "E4"
+          },
+          {
+            "description": "Comforts self by seeking out special objects or persons\n▪ Gets teddy bear from cubby when upset\n▪ Sits next to the favorite adult when sad\n会通过特定的物品和人来寻求安慰\n▪ 情绪低落时，会去抱着泰迪熊\n▪ 伤心时会坐在喜欢的大人旁边",
+            "level": 4,
+            "cell": "G4"
+          },
+          {
+            "description": "Is able to look at a situation differently or delay gratification\n▪ When the block area is full, looks to see what other areas are available\n▪ Scowl and says, \"I didn't get to paint this morning.\"  Pauses and adds, \"I have an idea. I can paint after snack.\"\n有多角度审时度势和延后满足的能力\n▪ 当积木区全是人时，会去看看有没有其他能玩的地方\n▪ 皱着眉头说“今天早上我还没画画呢。”停了一会又补充到“我吃完零食后就可以画了。”",
+            "level": 6,
+            "cell": "I4"
+          },
+          {
+            "description": "Controls strong emotions in an appropriate manner most of the time\n▪ Asserts, \" I'm mad. You're not sharing the blocks! I'm going to play with the ramps.\" \n▪ Says,\"  I'm so excited! We're going to the zoo today!\"  while jumping up and down\n在多数情况下能恰当地控制自己的激烈情绪\n▪ 声称道：“我生气了！你不给我玩积木！我要去玩滑梯了。”\n▪ 又蹦又跳地说：“好激动啊！我们今天要去动物园啦！”",
+            "level": 8,
+            "cell": "K4"
+          }
+        ],
+        "maxLevel": 9,
+        "objectiveId": "1",
+        "status": "active"
+      },
+      "observations": [
+        {
+          "id": "old",
+          "studentId": "synthetic",
+          "dimensionId": "1a",
+          "level": 8,
+          "observedAt": "2026-01-01",
+          "sourceGroupId": "old",
+          "sourceUri": "fixture://old",
+          "excerpt": "Synthetic observed behavior.",
+          "rubricVersion": "fixture-v1",
+          "confidence": "high",
+          "assistance": "independent"
+        },
+        {
+          "id": "future",
+          "studentId": "synthetic",
+          "dimensionId": "1a",
+          "level": 5,
+          "observedAt": "2026-12-10",
+          "sourceGroupId": "future",
+          "sourceUri": "fixture://future",
+          "excerpt": "Synthetic observed behavior.",
+          "rubricVersion": "fixture-v1",
+          "confidence": "high",
+          "assistance": "independent"
+        },
+        {
+          "id": "undated",
+          "studentId": "synthetic",
+          "dimensionId": "1a",
+          "level": 4,
+          "observedAt": "",
+          "sourceGroupId": "undated",
+          "sourceUri": "fixture://undated",
+          "excerpt": "Synthetic observed behavior.",
+          "rubricVersion": "fixture-v1",
+          "confidence": "high",
+          "assistance": "independent"
+        },
+        {
+          "id": "revoked",
+          "studentId": "synthetic",
+          "dimensionId": "1a",
+          "level": 4,
+          "observedAt": "2026-12-08",
+          "sourceGroupId": "revoked",
+          "sourceUri": "fixture://revoked",
+          "excerpt": "Synthetic observed behavior.",
+          "rubricVersion": "fixture-v1",
+          "confidence": "high",
+          "assistance": "independent",
+          "revoked": true
+        }
+      ],
+      "now": "2026-12-09T12:00:00.000Z",
+      "expected": {
+        "dimensionId": "1a",
+        "level": null,
+        "confidence": "low",
+        "coverage": {
+          "materials": 3,
+          "groups": 0,
+          "spanDays": 0
+        },
+        "evidenceIds": [],
+        "conflicts": [],
+        "validFrom": "",
+        "validTo": ""
+      }
+    },
+    {
+      "definition": {
+        "scoreHeaderRow": 3,
+        "warnings": [],
+        "sourceSheet": "目标1a",
+        "id": "1a",
+        "name": "a. Manages feelings 控制情绪",
+        "objectiveName": "Objective 1  Regulates own emotions and behaviors \n目标1 调节自我情绪与行为",
+        "ageBands": [
+          {
+            "minMonths": 0,
+            "maxMonths": 12,
+            "row": 5,
+            "low": 1,
+            "high": 2,
+            "label": "0-1"
+          },
+          {
+            "minMonths": 12,
+            "maxMonths": 24,
+            "row": 6,
+            "low": 2,
+            "high": 4,
+            "label": "1-2"
+          },
+          {
+            "minMonths": 24,
+            "maxMonths": 36,
+            "row": 7,
+            "low": 3,
+            "high": 5,
+            "label": "2-3"
+          },
+          {
+            "minMonths": 36,
+            "maxMonths": 48,
+            "row": 8,
+            "low": 3,
+            "high": 6,
+            "label": "3-4"
+          },
+          {
+            "minMonths": 48,
+            "maxMonths": 60,
+            "row": 9,
+            "low": 5,
+            "high": 7,
+            "label": "4-5"
+          },
+          {
+            "minMonths": 60,
+            "maxMonths": 72,
+            "row": 10,
+            "low": 6,
+            "high": 8,
+            "label": "5-6"
+          }
+        ],
+        "anchors": [
+          {
+            "description": "Uses adult support to calm self\n▪ Calms self when touched gently, patted, massaged, rocked, or hears a soothing voice\n▪ Turns away from source of overstimulation and cries, but is soothed by being picked up\n能在成人的帮助下平静下来\n▪ 通过轻轻抚摸、拍打、按摩、摇晃，或聆听着轻柔舒缓的声音时，便会安静下来\n▪ 受到刺激后大声哭泣，但一被大人抱起，便会平静下来",
+            "level": 2,
+            "cell": "E4"
+          },
+          {
+            "description": "Comforts self by seeking out special objects or persons\n▪ Gets teddy bear from cubby when upset\n▪ Sits next to the favorite adult when sad\n会通过特定的物品和人来寻求安慰\n▪ 情绪低落时，会去抱着泰迪熊\n▪ 伤心时会坐在喜欢的大人旁边",
+            "level": 4,
+            "cell": "G4"
+          },
+          {
+            "description": "Is able to look at a situation differently or delay gratification\n▪ When the block area is full, looks to see what other areas are available\n▪ Scowl and says, \"I didn't get to paint this morning.\"  Pauses and adds, \"I have an idea. I can paint after snack.\"\n有多角度审时度势和延后满足的能力\n▪ 当积木区全是人时，会去看看有没有其他能玩的地方\n▪ 皱着眉头说“今天早上我还没画画呢。”停了一会又补充到“我吃完零食后就可以画了。”",
+            "level": 6,
+            "cell": "I4"
+          },
+          {
+            "description": "Controls strong emotions in an appropriate manner most of the time\n▪ Asserts, \" I'm mad. You're not sharing the blocks! I'm going to play with the ramps.\" \n▪ Says,\"  I'm so excited! We're going to the zoo today!\"  while jumping up and down\n在多数情况下能恰当地控制自己的激烈情绪\n▪ 声称道：“我生气了！你不给我玩积木！我要去玩滑梯了。”\n▪ 又蹦又跳地说：“好激动啊！我们今天要去动物园啦！”",
+            "level": 8,
+            "cell": "K4"
+          }
+        ],
+        "maxLevel": 9,
+        "objectiveId": "1",
+        "status": "active"
+      },
+      "observations": [
+        {
+          "id": "supported",
+          "studentId": "synthetic",
+          "dimensionId": "1a",
+          "level": 7,
+          "observedAt": "2026-12-08",
+          "sourceGroupId": "supported",
+          "sourceUri": "fixture://supported",
+          "excerpt": "Synthetic observed behavior.",
+          "rubricVersion": "fixture-v1",
+          "confidence": "low",
+          "assistance": "supported"
+        },
+        {
+          "id": "independent",
+          "studentId": "synthetic",
+          "dimensionId": "1a",
+          "level": 4,
+          "observedAt": "2026-12-06",
+          "sourceGroupId": "independent",
+          "sourceUri": "fixture://independent",
+          "excerpt": "Synthetic observed behavior.",
+          "rubricVersion": "fixture-v1",
+          "confidence": "high",
+          "assistance": "independent"
+        }
+      ],
+      "now": "2026-12-09T12:00:00.000Z",
+      "expected": {
+        "dimensionId": "1a",
+        "level": 4,
+        "confidence": "low",
+        "coverage": {
+          "materials": 2,
+          "groups": 2,
+          "spanDays": 2
+        },
+        "evidenceIds": [
+          "supported",
+          "independent"
+        ],
+        "conflicts": [
+          "supported",
+          "independent"
+        ],
+        "validFrom": "2026-12-06T00:00:00.000Z",
+        "validTo": "2026-12-08T00:00:00.000Z"
+      }
+    },
+    {
+      "definition": {
+        "scoreHeaderRow": 3,
+        "warnings": [],
+        "sourceSheet": "目标1a",
+        "id": "1a",
+        "name": "a. Manages feelings 控制情绪",
+        "objectiveName": "Objective 1  Regulates own emotions and behaviors \n目标1 调节自我情绪与行为",
+        "ageBands": [
+          {
+            "minMonths": 0,
+            "maxMonths": 12,
+            "row": 5,
+            "low": 1,
+            "high": 2,
+            "label": "0-1"
+          },
+          {
+            "minMonths": 12,
+            "maxMonths": 24,
+            "row": 6,
+            "low": 2,
+            "high": 4,
+            "label": "1-2"
+          },
+          {
+            "minMonths": 24,
+            "maxMonths": 36,
+            "row": 7,
+            "low": 3,
+            "high": 5,
+            "label": "2-3"
+          },
+          {
+            "minMonths": 36,
+            "maxMonths": 48,
+            "row": 8,
+            "low": 3,
+            "high": 6,
+            "label": "3-4"
+          },
+          {
+            "minMonths": 48,
+            "maxMonths": 60,
+            "row": 9,
+            "low": 5,
+            "high": 7,
+            "label": "4-5"
+          },
+          {
+            "minMonths": 60,
+            "maxMonths": 72,
+            "row": 10,
+            "low": 6,
+            "high": 8,
+            "label": "5-6"
+          }
+        ],
+        "anchors": [
+          {
+            "description": "Uses adult support to calm self\n▪ Calms self when touched gently, patted, massaged, rocked, or hears a soothing voice\n▪ Turns away from source of overstimulation and cries, but is soothed by being picked up\n能在成人的帮助下平静下来\n▪ 通过轻轻抚摸、拍打、按摩、摇晃，或聆听着轻柔舒缓的声音时，便会安静下来\n▪ 受到刺激后大声哭泣，但一被大人抱起，便会平静下来",
+            "level": 2,
+            "cell": "E4"
+          },
+          {
+            "description": "Comforts self by seeking out special objects or persons\n▪ Gets teddy bear from cubby when upset\n▪ Sits next to the favorite adult when sad\n会通过特定的物品和人来寻求安慰\n▪ 情绪低落时，会去抱着泰迪熊\n▪ 伤心时会坐在喜欢的大人旁边",
+            "level": 4,
+            "cell": "G4"
+          },
+          {
+            "description": "Is able to look at a situation differently or delay gratification\n▪ When the block area is full, looks to see what other areas are available\n▪ Scowl and says, \"I didn't get to paint this morning.\"  Pauses and adds, \"I have an idea. I can paint after snack.\"\n有多角度审时度势和延后满足的能力\n▪ 当积木区全是人时，会去看看有没有其他能玩的地方\n▪ 皱着眉头说“今天早上我还没画画呢。”停了一会又补充到“我吃完零食后就可以画了。”",
+            "level": 6,
+            "cell": "I4"
+          },
+          {
+            "description": "Controls strong emotions in an appropriate manner most of the time\n▪ Asserts, \" I'm mad. You're not sharing the blocks! I'm going to play with the ramps.\" \n▪ Says,\"  I'm so excited! We're going to the zoo today!\"  while jumping up and down\n在多数情况下能恰当地控制自己的激烈情绪\n▪ 声称道：“我生气了！你不给我玩积木！我要去玩滑梯了。”\n▪ 又蹦又跳地说：“好激动啊！我们今天要去动物园啦！”",
+            "level": 8,
+            "cell": "K4"
+          }
+        ],
+        "maxLevel": 9,
+        "objectiveId": "1",
+        "status": "active"
+      },
+      "observations": [
+        {
+          "id": "a",
+          "studentId": "synthetic",
+          "dimensionId": "1a",
+          "level": 4,
+          "observedAt": "2026-11-10",
+          "sourceGroupId": "a",
+          "sourceUri": "fixture://a",
+          "excerpt": "Synthetic observed behavior.",
+          "rubricVersion": "fixture-v1",
+          "confidence": "high",
+          "assistance": "independent"
+        },
+        {
+          "id": "b",
+          "studentId": "synthetic",
+          "dimensionId": "1a",
+          "level": 4,
+          "observedAt": "2026-11-17",
+          "sourceGroupId": "b",
+          "sourceUri": "fixture://b",
+          "excerpt": "Synthetic observed behavior.",
+          "rubricVersion": "fixture-v1",
+          "confidence": "high",
+          "assistance": "independent"
+        }
+      ],
+      "now": "2026-12-09T12:00:00.000Z",
+      "expected": {
+        "dimensionId": "1a",
+        "level": 4,
+        "confidence": "medium",
+        "coverage": {
+          "materials": 2,
+          "groups": 2,
+          "spanDays": 7
+        },
+        "evidenceIds": [
+          "a",
+          "b"
+        ],
+        "conflicts": [],
+        "validFrom": "2026-11-10T00:00:00.000Z",
+        "validTo": "2026-11-17T00:00:00.000Z"
+      }
+    }
+  ],
+  "navigation": [
+    {
+      "records": [],
+      "project": null,
+      "asOf": "2026-12-09",
+      "expected": {
+        "ani": {
+          "points": [
+            {
+              "id": 1,
+              "stage": 0,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 2,
+              "stage": 0,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 3,
+              "stage": 0,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 4,
+              "stage": 0,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 5,
+              "stage": 0,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 6,
+              "stage": 0,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 7,
+              "stage": 1,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 8,
+              "stage": 1,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 9,
+              "stage": 1,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 10,
+              "stage": 1,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 11,
+              "stage": 1,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 12,
+              "stage": 1,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 13,
+              "stage": 2,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 14,
+              "stage": 2,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 15,
+              "stage": 2,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 16,
+              "stage": 2,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 17,
+              "stage": 2,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 18,
+              "stage": 2,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 19,
+              "stage": 3,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 20,
+              "stage": 3,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 21,
+              "stage": 3,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 22,
+              "stage": 3,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 23,
+              "stage": 3,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 24,
+              "stage": 3,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 25,
+              "stage": 4,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 26,
+              "stage": 4,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 27,
+              "stage": 4,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 28,
+              "stage": 4,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 29,
+              "stage": 4,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 30,
+              "stage": 4,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 31,
+              "stage": 5,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 32,
+              "stage": 5,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 33,
+              "stage": 5,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 34,
+              "stage": 5,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 35,
+              "stage": 5,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 36,
+              "stage": 5,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 37,
+              "stage": 6,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 38,
+              "stage": 6,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 39,
+              "stage": 6,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 40,
+              "stage": 6,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 41,
+              "stage": 6,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 42,
+              "stage": 6,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 43,
+              "stage": 7,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 44,
+              "stage": 7,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 45,
+              "stage": 7,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 46,
+              "stage": 7,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 47,
+              "stage": 7,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 48,
+              "stage": 7,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 49,
+              "stage": 8,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 50,
+              "stage": 8,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 51,
+              "stage": 8,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 52,
+              "stage": 8,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 53,
+              "stage": 8,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 54,
+              "stage": 8,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 55,
+              "stage": 9,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 56,
+              "stage": 9,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 57,
+              "stage": 9,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 58,
+              "stage": 9,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 59,
+              "stage": 9,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 60,
+              "stage": 9,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 61,
+              "stage": 10,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 62,
+              "stage": 10,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 63,
+              "stage": 10,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 64,
+              "stage": 10,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 65,
+              "stage": 10,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 66,
+              "stage": 10,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 67,
+              "stage": 11,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 68,
+              "stage": 11,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 69,
+              "stage": 11,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 70,
+              "stage": 11,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 71,
+              "stage": 11,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 72,
+              "stage": 11,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            }
+          ],
+          "facts": 0,
+          "plans": 0,
+          "hits": 0,
+          "total": 72,
+          "score": 0
+        },
+        "fei": {
+          "points": [
+            {
+              "id": 1,
+              "stage": 0,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 2,
+              "stage": 0,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 3,
+              "stage": 0,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 4,
+              "stage": 0,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 5,
+              "stage": 1,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 6,
+              "stage": 1,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 7,
+              "stage": 1,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 8,
+              "stage": 1,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 9,
+              "stage": 2,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 10,
+              "stage": 2,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 11,
+              "stage": 2,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 12,
+              "stage": 2,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 13,
+              "stage": 3,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 14,
+              "stage": 3,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 15,
+              "stage": 3,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 16,
+              "stage": 3,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 17,
+              "stage": 4,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 18,
+              "stage": 4,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 19,
+              "stage": 4,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 20,
+              "stage": 4,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 21,
+              "stage": 5,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 22,
+              "stage": 5,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 23,
+              "stage": 5,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 24,
+              "stage": 5,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 25,
+              "stage": 6,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 26,
+              "stage": 6,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 27,
+              "stage": 6,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 28,
+              "stage": 6,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 29,
+              "stage": 7,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 30,
+              "stage": 7,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 31,
+              "stage": 7,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 32,
+              "stage": 7,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 33,
+              "stage": 8,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 34,
+              "stage": 8,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 35,
+              "stage": 8,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 36,
+              "stage": 8,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 37,
+              "stage": 9,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 38,
+              "stage": 9,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 39,
+              "stage": 9,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 40,
+              "stage": 9,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 41,
+              "stage": 10,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 42,
+              "stage": 10,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 43,
+              "stage": 10,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 44,
+              "stage": 10,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 45,
+              "stage": 11,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 46,
+              "stage": 11,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 47,
+              "stage": 11,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 48,
+              "stage": 11,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            }
+          ],
+          "facts": 0,
+          "plans": 0,
+          "hits": 0,
+          "total": 48,
+          "score": 0
+        },
+        "pmi": null,
+        "lsi": null
+      }
+    },
+    {
+      "records": [
+        {
+          "table": "ani",
+          "pointId": 1,
+          "kind": "plan",
+          "goal": "g",
+          "action": "a",
+          "due": "2026-12-31",
+          "at": "2026-12-01"
+        }
+      ],
+      "project": null,
+      "asOf": "2026-12-09",
+      "expected": {
+        "ani": {
+          "points": [
+            {
+              "id": 1,
+              "stage": 0,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [
+                {
+                  "table": "ani",
+                  "pointId": 1,
+                  "kind": "plan",
+                  "goal": "g",
+                  "action": "a",
+                  "due": "2026-12-31",
+                  "at": "2026-12-01"
+                }
+              ],
+              "status": "plan"
+            },
+            {
+              "id": 2,
+              "stage": 0,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 3,
+              "stage": 0,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 4,
+              "stage": 0,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 5,
+              "stage": 0,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 6,
+              "stage": 0,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 7,
+              "stage": 1,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 8,
+              "stage": 1,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 9,
+              "stage": 1,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 10,
+              "stage": 1,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 11,
+              "stage": 1,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 12,
+              "stage": 1,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 13,
+              "stage": 2,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 14,
+              "stage": 2,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 15,
+              "stage": 2,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 16,
+              "stage": 2,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 17,
+              "stage": 2,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 18,
+              "stage": 2,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 19,
+              "stage": 3,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 20,
+              "stage": 3,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 21,
+              "stage": 3,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 22,
+              "stage": 3,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 23,
+              "stage": 3,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 24,
+              "stage": 3,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 25,
+              "stage": 4,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 26,
+              "stage": 4,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 27,
+              "stage": 4,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 28,
+              "stage": 4,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 29,
+              "stage": 4,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 30,
+              "stage": 4,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 31,
+              "stage": 5,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 32,
+              "stage": 5,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 33,
+              "stage": 5,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 34,
+              "stage": 5,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 35,
+              "stage": 5,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 36,
+              "stage": 5,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 37,
+              "stage": 6,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 38,
+              "stage": 6,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 39,
+              "stage": 6,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 40,
+              "stage": 6,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 41,
+              "stage": 6,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 42,
+              "stage": 6,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 43,
+              "stage": 7,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 44,
+              "stage": 7,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 45,
+              "stage": 7,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 46,
+              "stage": 7,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 47,
+              "stage": 7,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 48,
+              "stage": 7,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 49,
+              "stage": 8,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 50,
+              "stage": 8,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 51,
+              "stage": 8,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 52,
+              "stage": 8,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 53,
+              "stage": 8,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 54,
+              "stage": 8,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 55,
+              "stage": 9,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 56,
+              "stage": 9,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 57,
+              "stage": 9,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 58,
+              "stage": 9,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 59,
+              "stage": 9,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 60,
+              "stage": 9,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 61,
+              "stage": 10,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 62,
+              "stage": 10,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 63,
+              "stage": 10,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 64,
+              "stage": 10,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 65,
+              "stage": 10,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 66,
+              "stage": 10,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 67,
+              "stage": 11,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 68,
+              "stage": 11,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 69,
+              "stage": 11,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 70,
+              "stage": 11,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 71,
+              "stage": 11,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 72,
+              "stage": 11,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            }
+          ],
+          "facts": 0,
+          "plans": 1,
+          "hits": 1,
+          "total": 72,
+          "score": 1.3888888888888888
+        },
+        "fei": {
+          "points": [
+            {
+              "id": 1,
+              "stage": 0,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 2,
+              "stage": 0,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 3,
+              "stage": 0,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 4,
+              "stage": 0,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 5,
+              "stage": 1,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 6,
+              "stage": 1,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 7,
+              "stage": 1,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 8,
+              "stage": 1,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 9,
+              "stage": 2,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 10,
+              "stage": 2,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 11,
+              "stage": 2,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 12,
+              "stage": 2,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 13,
+              "stage": 3,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 14,
+              "stage": 3,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 15,
+              "stage": 3,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 16,
+              "stage": 3,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 17,
+              "stage": 4,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 18,
+              "stage": 4,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 19,
+              "stage": 4,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 20,
+              "stage": 4,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 21,
+              "stage": 5,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 22,
+              "stage": 5,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 23,
+              "stage": 5,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 24,
+              "stage": 5,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 25,
+              "stage": 6,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 26,
+              "stage": 6,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 27,
+              "stage": 6,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 28,
+              "stage": 6,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 29,
+              "stage": 7,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 30,
+              "stage": 7,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 31,
+              "stage": 7,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 32,
+              "stage": 7,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 33,
+              "stage": 8,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 34,
+              "stage": 8,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 35,
+              "stage": 8,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 36,
+              "stage": 8,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 37,
+              "stage": 9,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 38,
+              "stage": 9,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 39,
+              "stage": 9,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 40,
+              "stage": 9,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 41,
+              "stage": 10,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 42,
+              "stage": 10,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 43,
+              "stage": 10,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 44,
+              "stage": 10,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 45,
+              "stage": 11,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 46,
+              "stage": 11,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 47,
+              "stage": 11,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 48,
+              "stage": 11,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            }
+          ],
+          "facts": 0,
+          "plans": 0,
+          "hits": 0,
+          "total": 48,
+          "score": 0
+        },
+        "pmi": null,
+        "lsi": null
+      }
+    },
+    {
+      "records": [
+        {
+          "table": "ani",
+          "pointId": 1,
+          "kind": "evidence",
+          "reviewStatus": "pending",
+          "sourceUri": "fixture://a",
+          "at": "2026-01-01"
+        },
+        {
+          "table": "fei",
+          "pointId": 48,
+          "kind": "evidence",
+          "reviewStatus": "approved",
+          "sourceUri": "fixture://b",
+          "at": "2026-01-01"
+        }
+      ],
+      "project": {
+        "levels": [
+          {
+            "verified": true,
+            "reviewStatus": "approved",
+            "at": "2026-01-01"
+          },
+          null,
+          {
+            "verified": true,
+            "reviewStatus": "approved",
+            "at": "2026-01-01"
+          }
+        ],
+        "fields": {
+          "name": {
+            "verified": true,
+            "reviewStatus": "approved",
+            "at": "2026-01-01"
+          }
+        },
+        "groups": {
+          "4": {
+            "verified": true,
+            "reviewStatus": "approved",
+            "at": "2026-01-01"
+          }
+        }
+      },
+      "asOf": "2026-12-09",
+      "expected": {
+        "ani": {
+          "points": [
+            {
+              "id": 1,
+              "stage": 0,
+              "column": 0,
+              "evidence": [],
+              "pending": [
+                {
+                  "table": "ani",
+                  "pointId": 1,
+                  "kind": "evidence",
+                  "reviewStatus": "pending",
+                  "sourceUri": "fixture://a",
+                  "at": "2026-01-01"
+                }
+              ],
+              "plans": [],
+              "status": "pending"
+            },
+            {
+              "id": 2,
+              "stage": 0,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 3,
+              "stage": 0,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 4,
+              "stage": 0,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 5,
+              "stage": 0,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 6,
+              "stage": 0,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 7,
+              "stage": 1,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 8,
+              "stage": 1,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 9,
+              "stage": 1,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 10,
+              "stage": 1,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 11,
+              "stage": 1,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 12,
+              "stage": 1,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 13,
+              "stage": 2,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 14,
+              "stage": 2,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 15,
+              "stage": 2,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 16,
+              "stage": 2,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 17,
+              "stage": 2,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 18,
+              "stage": 2,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 19,
+              "stage": 3,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 20,
+              "stage": 3,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 21,
+              "stage": 3,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 22,
+              "stage": 3,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 23,
+              "stage": 3,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 24,
+              "stage": 3,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 25,
+              "stage": 4,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 26,
+              "stage": 4,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 27,
+              "stage": 4,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 28,
+              "stage": 4,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 29,
+              "stage": 4,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 30,
+              "stage": 4,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 31,
+              "stage": 5,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 32,
+              "stage": 5,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 33,
+              "stage": 5,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 34,
+              "stage": 5,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 35,
+              "stage": 5,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 36,
+              "stage": 5,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 37,
+              "stage": 6,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 38,
+              "stage": 6,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 39,
+              "stage": 6,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 40,
+              "stage": 6,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 41,
+              "stage": 6,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 42,
+              "stage": 6,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 43,
+              "stage": 7,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 44,
+              "stage": 7,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 45,
+              "stage": 7,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 46,
+              "stage": 7,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 47,
+              "stage": 7,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 48,
+              "stage": 7,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 49,
+              "stage": 8,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 50,
+              "stage": 8,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 51,
+              "stage": 8,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 52,
+              "stage": 8,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 53,
+              "stage": 8,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 54,
+              "stage": 8,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 55,
+              "stage": 9,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 56,
+              "stage": 9,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 57,
+              "stage": 9,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 58,
+              "stage": 9,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 59,
+              "stage": 9,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 60,
+              "stage": 9,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 61,
+              "stage": 10,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 62,
+              "stage": 10,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 63,
+              "stage": 10,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 64,
+              "stage": 10,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 65,
+              "stage": 10,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 66,
+              "stage": 10,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 67,
+              "stage": 11,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 68,
+              "stage": 11,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 69,
+              "stage": 11,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 70,
+              "stage": 11,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 71,
+              "stage": 11,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 72,
+              "stage": 11,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            }
+          ],
+          "facts": 0,
+          "plans": 0,
+          "hits": 0,
+          "total": 72,
+          "score": 0
+        },
+        "fei": {
+          "points": [
+            {
+              "id": 1,
+              "stage": 0,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 2,
+              "stage": 0,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 3,
+              "stage": 0,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 4,
+              "stage": 0,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 5,
+              "stage": 1,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 6,
+              "stage": 1,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 7,
+              "stage": 1,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 8,
+              "stage": 1,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 9,
+              "stage": 2,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 10,
+              "stage": 2,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 11,
+              "stage": 2,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 12,
+              "stage": 2,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 13,
+              "stage": 3,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 14,
+              "stage": 3,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 15,
+              "stage": 3,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 16,
+              "stage": 3,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 17,
+              "stage": 4,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 18,
+              "stage": 4,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 19,
+              "stage": 4,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 20,
+              "stage": 4,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 21,
+              "stage": 5,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 22,
+              "stage": 5,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 23,
+              "stage": 5,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 24,
+              "stage": 5,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 25,
+              "stage": 6,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 26,
+              "stage": 6,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 27,
+              "stage": 6,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 28,
+              "stage": 6,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 29,
+              "stage": 7,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 30,
+              "stage": 7,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 31,
+              "stage": 7,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 32,
+              "stage": 7,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 33,
+              "stage": 8,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 34,
+              "stage": 8,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 35,
+              "stage": 8,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 36,
+              "stage": 8,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 37,
+              "stage": 9,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 38,
+              "stage": 9,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 39,
+              "stage": 9,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 40,
+              "stage": 9,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 41,
+              "stage": 10,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 42,
+              "stage": 10,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 43,
+              "stage": 10,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 44,
+              "stage": 10,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 45,
+              "stage": 11,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 46,
+              "stage": 11,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 47,
+              "stage": 11,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 48,
+              "stage": 11,
+              "column": 3,
+              "evidence": [
+                {
+                  "table": "fei",
+                  "pointId": 48,
+                  "kind": "evidence",
+                  "reviewStatus": "approved",
+                  "sourceUri": "fixture://b",
+                  "at": "2026-01-01"
+                }
+              ],
+              "pending": [],
+              "plans": [],
+              "status": "evidence"
+            }
+          ],
+          "facts": 1,
+          "plans": 0,
+          "hits": 1,
+          "total": 48,
+          "score": 2.0833333333333335
+        },
+        "pmi": {
+          "level": 1,
+          "coreCount": 1,
+          "groupCount": 1,
+          "score": 3.143148984657958
+        },
+        "lsi": 1.7421607726637636
+      }
+    },
+    {
+      "records": [],
+      "project": {
+        "levels": [
+          {
+            "verified": true,
+            "reviewStatus": "approved",
+            "at": "2026-01-01"
+          },
+          {
+            "verified": true,
+            "reviewStatus": "approved",
+            "at": "2026-01-01"
+          },
+          {
+            "verified": true,
+            "reviewStatus": "approved",
+            "at": "2026-01-01"
+          },
+          {
+            "verified": true,
+            "reviewStatus": "approved",
+            "at": "2026-01-01"
+          },
+          {
+            "verified": true,
+            "reviewStatus": "approved",
+            "at": "2026-01-01"
+          },
+          {
+            "verified": true,
+            "reviewStatus": "approved",
+            "at": "2026-01-01"
+          },
+          {
+            "verified": true,
+            "reviewStatus": "approved",
+            "at": "2026-01-01"
+          },
+          {
+            "verified": true,
+            "reviewStatus": "approved",
+            "at": "2026-01-01"
+          },
+          {
+            "verified": true,
+            "reviewStatus": "approved",
+            "at": "2026-01-01"
+          },
+          {
+            "verified": true,
+            "reviewStatus": "approved",
+            "at": "2026-01-01"
+          },
+          {
+            "verified": true,
+            "reviewStatus": "approved",
+            "at": "2026-01-01"
+          },
+          {
+            "verified": true,
+            "reviewStatus": "approved",
+            "at": "2026-01-01"
+          },
+          {
+            "verified": true,
+            "reviewStatus": "approved",
+            "at": "2026-01-01"
+          }
+        ],
+        "fields": {
+          "name": {
+            "verified": true,
+            "reviewStatus": "approved",
+            "at": "2026-01-01"
+          },
+          "baseline": {
+            "verified": true,
+            "reviewStatus": "approved",
+            "at": "2026-01-01"
+          },
+          "qcd": {
+            "verified": true,
+            "reviewStatus": "approved",
+            "at": "2026-01-01"
+          }
+        },
+        "groups": {
+          "4": {
+            "verified": true,
+            "reviewStatus": "approved",
+            "at": "2026-01-01"
+          },
+          "5": {
+            "verified": true,
+            "reviewStatus": "approved",
+            "at": "2026-01-01"
+          },
+          "6": {
+            "verified": true,
+            "reviewStatus": "approved",
+            "at": "2026-01-01"
+          },
+          "7": {
+            "verified": true,
+            "reviewStatus": "approved",
+            "at": "2026-01-01"
+          },
+          "8": {
+            "verified": true,
+            "reviewStatus": "approved",
+            "at": "2026-01-01"
+          },
+          "9": {
+            "verified": true,
+            "reviewStatus": "approved",
+            "at": "2026-01-01"
+          },
+          "10": {
+            "verified": true,
+            "reviewStatus": "approved",
+            "at": "2026-01-01"
+          },
+          "11": {
+            "verified": true,
+            "reviewStatus": "approved",
+            "at": "2026-01-01"
+          },
+          "12": {
+            "verified": true,
+            "reviewStatus": "approved",
+            "at": "2026-01-01"
+          },
+          "13": {
+            "verified": true,
+            "reviewStatus": "approved",
+            "at": "2026-01-01"
+          },
+          "14": {
+            "verified": true,
+            "reviewStatus": "approved",
+            "at": "2026-01-01"
+          },
+          "15": {
+            "verified": true,
+            "reviewStatus": "approved",
+            "at": "2026-01-01"
+          }
+        }
+      },
+      "asOf": "2026-12-09",
+      "expected": {
+        "ani": {
+          "points": [
+            {
+              "id": 1,
+              "stage": 0,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 2,
+              "stage": 0,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 3,
+              "stage": 0,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 4,
+              "stage": 0,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 5,
+              "stage": 0,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 6,
+              "stage": 0,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 7,
+              "stage": 1,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 8,
+              "stage": 1,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 9,
+              "stage": 1,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 10,
+              "stage": 1,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 11,
+              "stage": 1,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 12,
+              "stage": 1,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 13,
+              "stage": 2,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 14,
+              "stage": 2,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 15,
+              "stage": 2,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 16,
+              "stage": 2,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 17,
+              "stage": 2,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 18,
+              "stage": 2,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 19,
+              "stage": 3,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 20,
+              "stage": 3,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 21,
+              "stage": 3,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 22,
+              "stage": 3,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 23,
+              "stage": 3,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 24,
+              "stage": 3,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 25,
+              "stage": 4,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 26,
+              "stage": 4,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 27,
+              "stage": 4,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 28,
+              "stage": 4,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 29,
+              "stage": 4,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 30,
+              "stage": 4,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 31,
+              "stage": 5,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 32,
+              "stage": 5,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 33,
+              "stage": 5,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 34,
+              "stage": 5,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 35,
+              "stage": 5,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 36,
+              "stage": 5,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 37,
+              "stage": 6,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 38,
+              "stage": 6,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 39,
+              "stage": 6,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 40,
+              "stage": 6,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 41,
+              "stage": 6,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 42,
+              "stage": 6,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 43,
+              "stage": 7,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 44,
+              "stage": 7,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 45,
+              "stage": 7,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 46,
+              "stage": 7,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 47,
+              "stage": 7,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 48,
+              "stage": 7,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 49,
+              "stage": 8,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 50,
+              "stage": 8,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 51,
+              "stage": 8,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 52,
+              "stage": 8,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 53,
+              "stage": 8,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 54,
+              "stage": 8,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 55,
+              "stage": 9,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 56,
+              "stage": 9,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 57,
+              "stage": 9,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 58,
+              "stage": 9,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 59,
+              "stage": 9,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 60,
+              "stage": 9,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 61,
+              "stage": 10,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 62,
+              "stage": 10,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 63,
+              "stage": 10,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 64,
+              "stage": 10,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 65,
+              "stage": 10,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 66,
+              "stage": 10,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 67,
+              "stage": 11,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 68,
+              "stage": 11,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 69,
+              "stage": 11,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 70,
+              "stage": 11,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 71,
+              "stage": 11,
+              "column": 4,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 72,
+              "stage": 11,
+              "column": 5,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            }
+          ],
+          "facts": 0,
+          "plans": 0,
+          "hits": 0,
+          "total": 72,
+          "score": 0
+        },
+        "fei": {
+          "points": [
+            {
+              "id": 1,
+              "stage": 0,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 2,
+              "stage": 0,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 3,
+              "stage": 0,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 4,
+              "stage": 0,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 5,
+              "stage": 1,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 6,
+              "stage": 1,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 7,
+              "stage": 1,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 8,
+              "stage": 1,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 9,
+              "stage": 2,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 10,
+              "stage": 2,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 11,
+              "stage": 2,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 12,
+              "stage": 2,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 13,
+              "stage": 3,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 14,
+              "stage": 3,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 15,
+              "stage": 3,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 16,
+              "stage": 3,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 17,
+              "stage": 4,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 18,
+              "stage": 4,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 19,
+              "stage": 4,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 20,
+              "stage": 4,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 21,
+              "stage": 5,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 22,
+              "stage": 5,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 23,
+              "stage": 5,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 24,
+              "stage": 5,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 25,
+              "stage": 6,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 26,
+              "stage": 6,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 27,
+              "stage": 6,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 28,
+              "stage": 6,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 29,
+              "stage": 7,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 30,
+              "stage": 7,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 31,
+              "stage": 7,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 32,
+              "stage": 7,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 33,
+              "stage": 8,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 34,
+              "stage": 8,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 35,
+              "stage": 8,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 36,
+              "stage": 8,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 37,
+              "stage": 9,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 38,
+              "stage": 9,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 39,
+              "stage": 9,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 40,
+              "stage": 9,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 41,
+              "stage": 10,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 42,
+              "stage": 10,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 43,
+              "stage": 10,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 44,
+              "stage": 10,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 45,
+              "stage": 11,
+              "column": 0,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 46,
+              "stage": 11,
+              "column": 1,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 47,
+              "stage": 11,
+              "column": 2,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            },
+            {
+              "id": 48,
+              "stage": 11,
+              "column": 3,
+              "evidence": [],
+              "pending": [],
+              "plans": [],
+              "status": "missing"
+            }
+          ],
+          "facts": 0,
+          "plans": 0,
+          "hits": 0,
+          "total": 48,
+          "score": 0
+        },
+        "pmi": {
+          "level": 13,
+          "coreCount": 3,
+          "groupCount": 12,
+          "score": 100
+        },
+        "lsi": 33.333333333333336
+      }
+    }
+  ]
+}

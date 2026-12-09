@@ -127,6 +127,7 @@ async function main() {
   }
 
   fs.mkdirSync(packageRoot, { recursive: true });
+  fs.copyFileSync(path.join(repoRoot, 'shared/material-category-contract.json'), path.join(packageRoot, 'material-category-contract.json'));
   for (const filename of productionFiles) {
     const source = path.join(repoRoot, 'cloud-report-service', filename);
     if (!fs.statSync(source).isFile()) throw new Error(`缺少云端生产文件：${source}`);

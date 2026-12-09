@@ -24,7 +24,7 @@ function auditHostLocalization(){
  for(const row of manifest.changes){
   const source=fs.readFileSync(path.join(root,row.file),'utf8');
   const digest=crypto.createHash('sha256').update(JSON.stringify(businessProjection(source,row.file))).digest('hex');
-  const approved=layoutApproval.changes.some(change=>change.file===row.file&&change.beforeBusinessSha256===row.businessSha256&&change.businessSha256===digest);
+  const approved=[...layoutApproval.changes,...require('../docs/delivery/windows-academic-functional-approval-20261209.json').changes].some(change=>change.file===row.file&&change.beforeBusinessSha256===row.businessSha256&&change.businessSha256===digest);
   if(digest!==row.businessSha256&&!approved)errors.push({code:'BUSINESS_PROJECTION_CHANGED',file:row.file});
   for(const binding of protectedBindings[row.file]||[])if(source.includes(binding))errors.push({code:'USER_CONTENT_TRANSLATION',binding});
   const tree=ts.createSourceFile(row.file,source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);

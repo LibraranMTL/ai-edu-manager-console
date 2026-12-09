@@ -70,7 +70,7 @@ public final class TerminalLearningDialog {
 
     public static void openAction(Activity activity, Transport transport, String studentId, boolean teacher, String requestedAction) {
         if (studentId == null || studentId.length() == 0) {
-            new AlertDialog.Builder(activity).setMessage("请先进入或选择学生空间。").setPositiveButton("知道了", null).show();
+            new AlertDialog.Builder(activity).setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先进入或选择学生空间。")).setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("知道了"), null).show();
             return;
         }
         new Thread(new Runnable() { @Override public void run() {
@@ -107,7 +107,8 @@ public final class TerminalLearningDialog {
 
     private static void dispatchAction(Activity activity, Transport transport, String studentId, boolean teacher, String action,
                                        boolean practice, boolean planning, boolean planningSections, boolean trajectory) {
-        if ("practice".equals(action)) {
+        if ("preschool".equals(action)||"career".equals(action)) { AcademicsGrowthDialog.open(activity,transport,studentId,teacher,action);
+        } else if ("practice".equals(action)) {
             if (practice) showPractice(activity, transport, studentId);
             else showText(activity, "学习卡片暂不可用", "当前主机尚未提供学习卡片接口；请先更新主机端。");
         } else if ("trajectory".equals(action)) {
@@ -123,6 +124,7 @@ public final class TerminalLearningDialog {
     private static void showMenu(Activity activity, Transport transport, String studentId, boolean teacher, boolean practice,
                                  boolean planning, boolean planningSections, boolean favorites, boolean inbox, boolean trajectory) {
         ArrayList<String> labels = new ArrayList<String>(), actions = new ArrayList<String>();
+        labels.add("学前成长");actions.add("preschool");labels.add("生涯导航");actions.add("career");
         if (practice) { labels.add("学习卡片"); actions.add("practice"); }
         if (trajectory) { labels.add("知识点跟踪"); actions.add("trajectory"); }
         if (planning) {
@@ -136,13 +138,14 @@ public final class TerminalLearningDialog {
                 .setItems(labels.toArray(new String[0]), new DialogInterface.OnClickListener() {
                 @Override public void onClick(DialogInterface dialog, int index) {
                     String action = actions.get(index);
-                    if ("practice".equals(action)) showPractice(activity, transport, studentId);
+                    if ("preschool".equals(action)||"career".equals(action)) AcademicsGrowthDialog.open(activity,transport,studentId,teacher,action);
+                    else if ("practice".equals(action)) showPractice(activity, transport, studentId);
                     else if ("trajectory".equals(action)) showTrajectory(activity, transport, studentId);
                     else if ("favorites".equals(action)) showFavorites(activity, transport);
                     else if ("inbox".equals(action)) showInbox(activity, transport, studentId);
                     else if (action.startsWith("guidance:") && !planningSections) showText(activity, "规划指导暂不可用", "当前主机尚未提供结构化规划栏目；请先更新主机端。");
                     else showPlanning(activity, transport, studentId, teacher, action);
-                }}).setNegativeButton("关闭", null).show();
+                }}).setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("关闭"), null).show();
     }
 
     private static String scopeKey(Transport transport, String studentId) {
@@ -282,7 +285,7 @@ public final class TerminalLearningDialog {
     }
 
     private static void choosePracticeAttachment(Activity activity, AttachmentSelected callback) {
-        new AlertDialog.Builder(activity).setTitle("添加作答原件")
+        new AlertDialog.Builder(activity).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("添加作答原件"))
                 .setItems(new String[] { "拍照作答", "选择图片", "选择文件" }, new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface dialog, int which) {
                         PendingAttachmentPicker pending = new PendingAttachmentPicker(callback);
@@ -316,7 +319,7 @@ public final class TerminalLearningDialog {
                             callback.failed(error.getMessage());
                         }
                     }
-                }).setNegativeButton("取消", null).show();
+                }).setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("取消"), null).show();
     }
 
     public static boolean handleActivityResult(Activity activity, int requestCode, int resultCode, Intent data) {
@@ -387,8 +390,8 @@ public final class TerminalLearningDialog {
                 + "\n\n" + content.optString("prompt") + "\n\n" + (warning.isEmpty() ? "" : "离线缓存；提交后会在下次打开时重试。\n")
                 + (prefs(activity).contains(key + ":pending") ? "上一份作答待主机确认，请勿重复填写。\n" : "")
                 + ("completed".equals(state) ? "参考答案：" + content.optString("answer") + "\n" + content.optString("explanation") : "");
-        AlertDialog.Builder builder = new AlertDialog.Builder(activity).setTitle("学习卡片").setMessage(text).setNegativeButton("关闭", null);
-        if ("ready".equals(state) && warning.isEmpty()) builder.setPositiveButton("开始练习", new DialogInterface.OnClickListener() {
+        AlertDialog.Builder builder = new AlertDialog.Builder(activity).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("学习卡片")).setMessage(text).setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("关闭"), null);
+        if ("ready".equals(state) && warning.isEmpty()) builder.setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("开始练习"), new DialogInterface.OnClickListener() {
             @Override public void onClick(DialogInterface dialog, int which) {
                 new Thread(new Runnable() { @Override public void run() {
                     try { transport.post("/api/student-session/practice/" + cardId + "/start", new JSONObject()); showPractice(activity, transport, studentId); }
@@ -396,10 +399,10 @@ public final class TerminalLearningDialog {
                 }}).start();
             }
         });
-        if ("started".equals(state) && !prefs(activity).contains(key + ":pending")) builder.setPositiveButton("作答", new DialogInterface.OnClickListener() {
+        if ("started".equals(state) && !prefs(activity).contains(key + ":pending")) builder.setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("作答"), new DialogInterface.OnClickListener() {
             @Override public void onClick(DialogInterface dialog, int which) { answer(activity, transport, studentId, key, cardId, cardContent.optString("hint")); }
         });
-        if (prefs(activity).contains(key + ":pending")) builder.setNeutralButton("检查暂存作答", new DialogInterface.OnClickListener() {
+        if (prefs(activity).contains(key + ":pending")) builder.setNeutralButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("检查暂存作答"), new DialogInterface.OnClickListener() {
             @Override public void onClick(DialogInterface dialog, int which) {
                 try {
                     JSONObject record = new JSONObject(prefs(activity).getString(key + ":pending", ""));
@@ -408,14 +411,14 @@ public final class TerminalLearningDialog {
                     JSONObject storedAttachment = storedAttempt.optJSONObject("attachment");
                     if (storedAttachment != null) original += (original.isEmpty() ? "" : "\n\n") + "作答原件：" + storedAttachment.optString("name")
                             + "\n主机接收后将先进行 OCR/视觉理解，再进入评阅与反馈。";
-                    new AlertDialog.Builder(activity).setTitle("未确认作答原文").setMessage(original)
-                            .setNegativeButton("保留", null)
-                            .setPositiveButton("按原编号重试", new DialogInterface.OnClickListener() {
+                    new AlertDialog.Builder(activity).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("未确认作答原文")).setMessage(original)
+                            .setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("保留"), null)
+                            .setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("按原编号重试"), new DialogInterface.OnClickListener() {
                                 @Override public void onClick(DialogInterface retry, int selected) { showPractice(activity, transport, studentId); }
-                            }).setNeutralButton("丢弃本机暂存", new DialogInterface.OnClickListener() {
+                            }).setNeutralButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("丢弃本机暂存"), new DialogInterface.OnClickListener() {
                                 @Override public void onClick(DialogInterface discard, int selected) {
-                                    new AlertDialog.Builder(activity).setMessage("若主机此前已接收，此操作不会撤回主机作答。仅丢弃本机暂存并允许重新填写，确定？")
-                                            .setNegativeButton("取消", null).setPositiveButton("确定", new DialogInterface.OnClickListener() {
+                                    new AlertDialog.Builder(activity).setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("若主机此前已接收，此操作不会撤回主机作答。仅丢弃本机暂存并允许重新填写，确定？"))
+                                            .setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("取消"), null).setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("确定"), new DialogInterface.OnClickListener() {
                                                 @Override public void onClick(DialogInterface confirm, int value) {
                                                     deleteDraftAttachment(activity, storedAttempt);
                                                     prefs(activity).edit().remove(key + ":pending").apply(); showPractice(activity, transport, studentId);
@@ -433,13 +436,13 @@ public final class TerminalLearningDialog {
         LinearLayout form = new LinearLayout(activity); form.setOrientation(LinearLayout.VERTICAL); form.setPadding(24, 8, 24, 8);
         ScrollView formScroll = new ScrollView(activity); formScroll.setFillViewport(false); formScroll.addView(form);
         TextView hintView = new TextView(activity); hintView.setText("提示：" + (hint.isEmpty() ? "暂无" : hint)); form.addView(hintView);
-        EditText answer = new EditText(activity); answer.setHint("填写我的作答（可与图片/文件一起提交）"); answer.setMinLines(4); form.addView(answer);
+        EditText answer = new EditText(activity); answer.setHint(com.qxmatrix.terminallearning.TerminalUiLocale.t("填写我的作答（可与图片/文件一起提交）")); answer.setMinLines(4); form.addView(answer);
         final JSONObject[] selectedAttachment = new JSONObject[] { null };
         TextView attachmentStatus = new TextView(activity);
-        attachmentStatus.setText("可选：拍照或选择图片、PDF、DOCX、TXT、Markdown（最大 10 MiB）。\n图片会在主机中先做 OCR 与视觉理解；识别不清时保留原件并提示核对。");
+        attachmentStatus.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("可选：拍照或选择图片、PDF、DOCX、TXT、Markdown（最大 10 MiB）。\n图片会在主机中先做 OCR 与视觉理解；识别不清时保留原件并提示核对。"));
         attachmentStatus.setPadding(0, 12, 0, 8);
         form.addView(attachmentStatus);
-        Button attachmentButton = new Button(activity); attachmentButton.setText("拍照 / 上传图片或文件");
+        Button attachmentButton = new Button(activity); attachmentButton.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("拍照 / 上传图片或文件"));
         attachmentButton.setMinHeight((int) (48 * activity.getResources().getDisplayMetrics().density + 0.5f));
         form.addView(attachmentButton);
         attachmentButton.setOnClickListener(new View.OnClickListener() {
@@ -454,7 +457,7 @@ public final class TerminalLearningDialog {
                                 + (attachment.optBoolean("visualReview")
                                 ? "提交后先进行 OCR 与视觉理解，再进入评阅和反馈。"
                                 : "提交后先提取文件文字，再进入评阅和反馈。"));
-                        attachmentButton.setText("更换作答原件");
+                        attachmentButton.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("更换作答原件"));
                     }
                     @Override public void failed(String message) { attachmentStatus.setText(message); }
                 });
@@ -464,7 +467,7 @@ public final class TerminalLearningDialog {
         Spinner difficultyPicker = new Spinner(activity);
         difficultyPicker.setAdapter(new ArrayAdapter<String>(activity, android.R.layout.simple_spinner_dropdown_item, difficulty));
         difficultyPicker.setSelection(1); form.addView(difficultyPicker);
-        new AlertDialog.Builder(activity).setTitle("提交练习").setView(formScroll)
+        new AlertDialog.Builder(activity).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("提交练习")).setView(formScroll)
                 .setOnCancelListener(new DialogInterface.OnCancelListener() {
                     @Override public void onCancel(DialogInterface dialog) {
                         if (selectedAttachment[0] != null) {
@@ -472,13 +475,13 @@ public final class TerminalLearningDialog {
                         }
                     }
                 })
-                .setNegativeButton("取消", new DialogInterface.OnClickListener() {
+                .setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("取消"), new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface dialog, int which) {
                         if (selectedAttachment[0] != null) {
                             try { practiceDraftFile(activity, selectedAttachment[0]).delete(); } catch (Exception ignored) {}
                         }
                     }
-                }).setPositiveButton("提交", new DialogInterface.OnClickListener() {
+                }).setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("提交"), new DialogInterface.OnClickListener() {
                 @Override public void onClick(DialogInterface dialog, int which) {
                     String value = answer.getText().toString().trim();
                     if (value.isEmpty() && selectedAttachment[0] == null) { showText(activity, "未提交", "请填写文字作答，或拍照/选择一个作答文件。"); return; }
@@ -612,7 +615,7 @@ public final class TerminalLearningDialog {
                     labels[index] = (saved[index] ? "★ " : "☆ ") + (candidate == null ? "建议" : candidate.optString("title", candidate.optString("name", "建议")));
                 }
                 activity.runOnUiThread(new Runnable() { @Override public void run() {
-                    new AlertDialog.Builder(activity).setTitle("选择要收藏或取消的建议").setItems(labels, new DialogInterface.OnClickListener() {
+                    new AlertDialog.Builder(activity).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("选择要收藏或取消的建议")).setItems(labels, new DialogInterface.OnClickListener() {
                         @Override public void onClick(DialogInterface dialog, int which) {
                             JSONObject candidate = candidates.optJSONObject(which);
                             if (candidate == null || candidate.optString("id").isEmpty()) return;
@@ -628,7 +631,7 @@ public final class TerminalLearningDialog {
                                 activity.runOnUiThread(new Runnable() { @Override public void run() { showText(activity, "收藏", feedback); } });
                             }}).start();
                         }
-                    }).setNegativeButton("关闭", null).show();
+                    }).setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("关闭"), null).show();
                 }});
             } catch (Exception error) {
                 final String message = error.getMessage();
@@ -664,15 +667,15 @@ public final class TerminalLearningDialog {
         if (!pending.isEmpty()) {
             try {
                 JSONObject record = new JSONObject(pending);
-                new AlertDialog.Builder(activity).setTitle("上一份分享等待确认")
+                new AlertDialog.Builder(activity).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("上一份分享等待确认"))
                         .setMessage(record.optString("title") + "\n\n" + record.optString("text"))
-                        .setPositiveButton("按原编号重试", new DialogInterface.OnClickListener() {
+                        .setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("按原编号重试"), new DialogInterface.OnClickListener() {
                             @Override public void onClick(DialogInterface dialog, int which) { sendInbox(activity, transport, studentId, key, record); }
-                        }).setNegativeButton("稍后再说", null)
-                        .setNeutralButton("丢弃本机暂存", new DialogInterface.OnClickListener() {
+                        }).setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("稍后再说"), null)
+                        .setNeutralButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("丢弃本机暂存"), new DialogInterface.OnClickListener() {
                             @Override public void onClick(DialogInterface dialog, int which) {
-                                new AlertDialog.Builder(activity).setMessage("只丢弃本机暂存；若主机此前已接收，主机副本不会删除。确定继续？")
-                                        .setNegativeButton("取消", null).setPositiveButton("确定", new DialogInterface.OnClickListener() {
+                                new AlertDialog.Builder(activity).setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("只丢弃本机暂存；若主机此前已接收，主机副本不会删除。确定继续？"))
+                                        .setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("取消"), null).setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("确定"), new DialogInterface.OnClickListener() {
                                             @Override public void onClick(DialogInterface confirm, int selected) {
                                                 prefs(activity).edit().remove(key).apply(); showInbox(activity, transport, studentId);
                                             }
@@ -694,8 +697,8 @@ public final class TerminalLearningDialog {
             } catch (Exception error) { summary.append("暂无法读取：").append(error.getMessage()).append("\n"); }
             final String content = summary.toString();
             activity.runOnUiThread(new Runnable() { @Override public void run() {
-                new AlertDialog.Builder(activity).setTitle("文字分享收件箱").setMessage(content).setNegativeButton("关闭", null)
-                        .setPositiveButton("新建分享", new DialogInterface.OnClickListener() {
+                new AlertDialog.Builder(activity).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("文字分享收件箱")).setMessage(content).setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("关闭"), null)
+                        .setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("新建分享"), new DialogInterface.OnClickListener() {
                             @Override public void onClick(DialogInterface dialog, int which) { composeInbox(activity, transport, studentId, key); }
                         }).show();
             }});
@@ -704,10 +707,10 @@ public final class TerminalLearningDialog {
 
     private static void composeInbox(Activity activity, Transport transport, String studentId, String key) {
         LinearLayout form = new LinearLayout(activity); form.setOrientation(LinearLayout.VERTICAL); form.setPadding(24, 8, 24, 8);
-        EditText title = new EditText(activity); title.setHint("标题，如课堂笔记"); title.setSingleLine(true); title.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(80)}); form.addView(title);
-        EditText body = new EditText(activity); body.setHint("分享文字"); body.setMinLines(5); body.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(10000)}); form.addView(body);
-        new AlertDialog.Builder(activity).setTitle("分享给主机收件箱").setView(form).setNegativeButton("取消", null)
-                .setPositiveButton("发送", new DialogInterface.OnClickListener() {
+        EditText title = new EditText(activity); title.setHint(com.qxmatrix.terminallearning.TerminalUiLocale.t("标题，如课堂笔记")); title.setSingleLine(true); title.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(80)}); form.addView(title);
+        EditText body = new EditText(activity); body.setHint(com.qxmatrix.terminallearning.TerminalUiLocale.t("分享文字")); body.setMinLines(5); body.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(10000)}); form.addView(body);
+        new AlertDialog.Builder(activity).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("分享给主机收件箱")).setView(form).setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("取消"), null)
+                .setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("发送"), new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface dialog, int which) {
                         String text = body.getText().toString().trim();
                         if (text.isEmpty()) { showText(activity, "未发送", "请先填写分享内容。"); return; }
@@ -790,6 +793,6 @@ public final class TerminalLearningDialog {
         ScrollView scroll = new ScrollView(activity);
         TextView text = new TextView(activity); text.setPadding(32, 24, 32, 24); text.setTextSize(16); text.setText(content);
         scroll.addView(text);
-        new AlertDialog.Builder(activity).setTitle(title).setView(scroll).setPositiveButton("关闭", null).show();
+        new AlertDialog.Builder(activity).setTitle(title).setView(scroll).setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("关闭"), null).show();
     }
 }

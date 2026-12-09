@@ -20353,7 +20353,7 @@ ${JSON.stringify(items, null, 2)}
           </section>
         )}
 
-        {!shouldBlockForAgentInstall && !isLicenseRestrictedSection && isWindows && activeSection === 'development' && <React.Suspense fallback={<section className="panel">{ht('正在读取成长数据…')}</section>}><AcademicsGrowthPanel key={selectedStudent?.id||'none'} student={selectedStudent ? {id:selectedStudent.id,name:selectedStudent.name,birthDate:selectedStudent.birthDate}:null} mode="development" tab={activePageTab} api={bridge() as any} onTab={tab=>openWorkspaceTab('learning',tab,'development')}/></React.Suspense>}
+        {!shouldBlockForAgentInstall && !isLicenseRestrictedSection && isWindows && activeSection === 'development' && <React.Suspense fallback={<section className="panel">{ht('正在读取成长数据…')}</section>}><AcademicsGrowthPanel key={selectedStudent?.id||'none'} student={selectedStudent ? {id:selectedStudent.id,name:selectedStudent.name,birthDate:selectedStudent.birthDate}:null} mode="development" tab={activePageTab} api={bridge() as any} onTab={tab=>openWorkspaceTab('learning',tab,'development')} onExpert={revision=>openExpertConsultation('windows_report',{studentId:selectedStudent?.id,reportType:'preschool_stage_report',reportRevision:revision,suggestedMaterialCategories:['preschool_stage_report']})}/></React.Suspense>}
         {!shouldBlockForAgentInstall && !isLicenseRestrictedSection && isWindows && activeSection === 'career-navigation' && (
           <React.Suspense fallback={<section className="panel">{ht('正在读取成长数据…')}</section>}>
             <CareerNavigationPanel key={selectedStudent?.id || 'none'} student={selectedStudent ?? null} tab={activePageTab} api={bridge()} initialScope={startCareerAssessmentFor===selectedStudent?.id}

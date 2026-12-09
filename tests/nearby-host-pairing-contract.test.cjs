@@ -72,9 +72,9 @@ test('Android uses V2 no-code requests, supports host invitations, and preserves
   assert.match(tablet, /\/api\/pair\/status/);
   assert.match(tablet, /class PairInviteDecisionTask/);
   assert.match(tablet, /\/api\/pair\/tablet-accept/);
-  assert.match(tablet, /button\("等待主机连接", false\)/);
+  assert.match(tablet, /button\(com\.qxmatrix\.terminallearning\.TerminalUiLocale\.t\("等待主机连接"\), false\)/);
   assert.match(tablet, /protected void onStop\(\)[\s\S]*?stopWaitingForHostInvite\(\)/);
-  assert.match(tablet, /button\("查找局域网主机", true\)/);
+  assert.match(tablet, /button\(com\.qxmatrix\.terminallearning\.TerminalUiLocale\.t\("查找局域网主机"\), true\)/);
   assert.match(tablet, /filterNearbyHostsByCode/);
   assert.match(tablet, /host\.protocolVersion >= 2[\s\S]*?host\.machineCode\.toUpperCase\(\)\.contains\(query\)/);
   assert.match(tablet, /String discoveryEndpoint = response\.getAddress\(\)\.getHostAddress\(\) \+ ":" \+ port/);

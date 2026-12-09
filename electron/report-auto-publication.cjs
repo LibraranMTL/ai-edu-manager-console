@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const CONSERVATIVE_REPORT_PATTERN = /(本周期无实质变化|资料不足|继续积累|暂无足够依据|insufficient evidence|no substantive changes|continue collecting evidence)/iu;
 const WATCHING_QUALIFIER_PATTERN = /(待观察|继续观察|观察中|待确认|尚未确认|未确认|待核验|尚需核验|不作为正式结论|不形成正式结论|不能据此形成正式结论|under observation|not yet confirmed|provisional|not a confirmed conclusion)/iu;
 const NON_CONCLUSION_REPORT_SECTIONS = new Set([
+  'Daily routines','Stage milestones','For students','For parents','For teachers','Avoid this week','Observation points','Goals for the next stage','Suggested actions','Evidence sources',
   '每日固定动作',
   '阶段性里程碑',
   '给学生',
@@ -180,7 +181,7 @@ function repairReportDraftForAutoPublish(options = {}) {
     const escaped = String(section).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const heading = new RegExp(`^##\\s+${escaped}\\s*$`, 'im');
     if (heading.test(content)) continue;
-    content = `${content.trimEnd()}\n\n## ${section}\n\n资料不足，继续积累。\n`;
+    content = `${content.trimEnd()}\n\n## ${section}\n\n${options.reportLocale==='en'?'Insufficient evidence.':'资料不足，继续积累。'}\n`;
     corrections.push(`added_section:${section}`);
   }
 
@@ -202,7 +203,7 @@ function repairReportDraftForAutoPublish(options = {}) {
     });
     if (unusable.length) {
       corrections.push(`neutralized_unusable_evidence:${unusable.join(',')}`);
-      return '资料不足；该项依据未通过自动校验，不形成正式结论。';
+      return options.reportLocale==='en'?'Insufficient evidence.':'资料不足；该项依据未通过自动校验，不形成正式结论。';
     }
     const hasWatching = ids.some(id => String(evidenceById.get(id)?.status || '') === 'watching');
     if (hasWatching && !NON_CONCLUSION_REPORT_SECTIONS.has(section) && !WATCHING_QUALIFIER_PATTERN.test(line)) {

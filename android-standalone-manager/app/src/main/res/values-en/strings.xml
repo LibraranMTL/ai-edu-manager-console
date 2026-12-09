@@ -1,0 +1,25 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <string name="app_name">AI Education Manager</string>
+  <string name="section_home">Learning dashboard</string>
+  <string name="section_archives">Student records</string>
+  <string name="section_materials">Collect and organize</string>
+  <string name="section_learning">Learning actions</string>
+  <string name="section_reports">Academics and growth</string>
+  <string name="section_projects">Projects and outcomes</string>
+  <string name="section_settings">System settings</string>
+  <string name="section_picker_title">Learning workflow</string>
+  <string name="state_loading">Loading…</string>
+  <string name="state_empty">No data yet</string>
+  <string name="state_processing">Processing in the background</string>
+  <string name="state_storage_grant_lost">Folder access has expired</string>
+  <string name="state_network_unavailable">Network unavailable</string>
+  <string name="state_source_preserved">The operation did not complete; original data is preserved</string>
+  <string name="state_growth_attention">Growth evidence needs attention</string>
+  <string name="permission_camera_title">Add learning materials with the camera</string>
+  <string name="permission_camera_reason">Camera access is requested when you take a photo. Photos stay in the current student’s local materials.</string>
+  <string name="permission_microphone_title">Record learning audio</string>
+  <string name="permission_microphone_reason">Microphone access is requested when you start recording. Other functions remain available if permission is declined.</string>
+  <string name="permission_notification_title">Show background task progress</string>
+  <string name="permission_notification_reason">Notifications show recording, migration and long task progress. You can still check progress in the app if notifications are declined.</string>
+</resources>

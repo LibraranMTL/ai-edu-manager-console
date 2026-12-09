@@ -118,6 +118,7 @@ class AutoDigestWorker(context: Context, parameters: WorkerParameters) : Worker(
             runCatching { StudentDigestOrchestrator(applicationContext).digestSelected(student.id, eligible.map { it.getString("id") }.toSet(), explicitUserAction = false) }
                 .onSuccess { result ->
                     processed += result.optInt("processed")
+                    if(result.optInt("processed")>0)runCatching { AcademicsGrowthService(applicationContext).analyze(student.id,settings.maximumPerStudent) }.onFailure { failures += "${student.name}：成长观察分析未完成" }
                     val batchFailures = result.optJSONArray("failures")
                     if (batchFailures != null) for (index in 0 until batchFailures.length()) {
                         failures += "${student.name} · 第 ${batchFailures.optJSONObject(index)?.optInt("batch")} 批：" +

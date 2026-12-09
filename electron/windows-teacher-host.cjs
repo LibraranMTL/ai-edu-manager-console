@@ -27,6 +27,7 @@ function attachWindowsTeacherHost(options) {
     async read(req, studentId, section, item, projectId, allowedStudentIds, deviceId) {
       contexts.set(req, { type: 'device', deviceRole: 'windows_teacher', deviceId, terminalMode: 'personal', allowedStudentIds });
       try {
+        if(section==='academics-growth')return options.academics(studentId, new URL(req.url,'https://education-teacher.local').searchParams);
         if (section === 'reports') {
           const name = item ? 'report.read' : 'report.list';
           const route = new URL(req.url, 'https://education-teacher.local');

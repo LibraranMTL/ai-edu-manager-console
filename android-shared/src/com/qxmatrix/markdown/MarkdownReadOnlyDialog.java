@@ -70,11 +70,11 @@ public final class MarkdownReadOnlyDialog {
         // Keep the primary copy action above the scrollable reader.  On narrow phones a
         // bottom toolbar can otherwise fall behind the platform dialog button strip.
         final Button copy = new Button(activity);
-        copy.setText("复制正文");
+        copy.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("复制正文"));
         copy.setTextSize(15);
         copy.setTextColor(Color.WHITE);
         copy.setAllCaps(false);
-        copy.setContentDescription("复制正文到剪贴板");
+        copy.setContentDescription(com.qxmatrix.terminallearning.TerminalUiLocale.t("复制正文到剪贴板"));
         copy.setMinHeight(dp(activity, 48));
         android.graphics.drawable.GradientDrawable copyBackground = new android.graphics.drawable.GradientDrawable();
         copyBackground.setColor(accent);
@@ -146,7 +146,7 @@ public final class MarkdownReadOnlyDialog {
             }
         });
 
-        AlertDialog.Builder builder = new AlertDialog.Builder(activity).setTitle(title).setView(root).setPositiveButton("关闭", null);
+        AlertDialog.Builder builder = new AlertDialog.Builder(activity).setTitle(title).setView(root).setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("关闭"), null);
         if (secondaryLabel != null && secondaryLabel.length() > 0 && secondaryAction != null) {
             builder.setNeutralButton(secondaryLabel, secondaryAction);
         }
@@ -211,13 +211,13 @@ public final class MarkdownReadOnlyDialog {
         try { uri = Uri.parse(value); } catch (Exception error) { return true; }
         String scheme = uri.getScheme();
         if (!("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme))) return true;
-        new AlertDialog.Builder(activity).setTitle("打开外部链接？").setMessage(value)
-            .setPositiveButton("在浏览器打开", new DialogInterface.OnClickListener() {
+        new AlertDialog.Builder(activity).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("打开外部链接？")).setMessage(value)
+            .setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("在浏览器打开"), new DialogInterface.OnClickListener() {
                 @Override public void onClick(DialogInterface dialog, int which) {
                     try { activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(value))); }
                     catch (Exception error) { Toast.makeText(activity, "无法打开该链接。", Toast.LENGTH_SHORT).show(); }
                 }
-            }).setNegativeButton("取消", null).show();
+            }).setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("取消"), null).show();
         return true;
     }
 

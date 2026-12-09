@@ -31,6 +31,7 @@ import {
 import { renderTerminalMarkdown } from './terminal-markdown.js';
 import { TerminalProjectMaterialsPanel } from './TerminalProjectMaterialsPanel';
 import './terminal-styles.css';
+import AcademicReadPanel,{type AcademicReadInput} from './AcademicReadPanel';
 
 type StudentProgress = { submittedTodayCount?: number; recentUploadCount7?: number; previousUploadCount7?: number; recentTrend?: number; activeDays30?: number; knowledgeAssetCount?: number; newSinceLastDigestCount?: number; lastUploadAt?: string };
 type Student = { id: string; name: string; grade?: string; rawFileCount?: number; archiveFileCount?: number; pendingDigestCount?: number; processedDigestCount?: number; submittedTodayCount?: number; recentUploadCount7?: number; recentUploadTrend?: number; activeDays30?: number; knowledgeAssetCount?: number; newSinceLastDigestCount?: number; progress?: StudentProgress };
@@ -77,7 +78,7 @@ type DiscoveredHost = { deviceId: string; machineCode: string; displayName: stri
 type PendingPairRequest = { requestId: string; status: string; hostId: string; hostMachineCode: string; hostName: string; hostUrl: string; createdAt?: string; expiresAt?: string };
 type TailscaleStatus = { installed: boolean; canOpen: boolean; version?: string; downloadUrl: string };
 type ConnectionMethod = 'lan' | 'tailscale';
-type StudentWorkspace = 'courses' | 'auto-delivery' | 'capture' | 'documents' | 'project-report' | 'practice' | 'planning' | 'inbox' | 'collaboration' | 'conversation' | 'trajectory' | null;
+type StudentWorkspace = 'academics' | 'courses' | 'auto-delivery' | 'capture' | 'documents' | 'project-report' | 'practice' | 'planning' | 'inbox' | 'collaboration' | 'conversation' | 'trajectory' | null;
 type StudentPrimaryModule = 'collection' | 'connection' | 'archive' | 'learning' | 'project';
 type StudentPrimaryView = 'home' | StudentPrimaryModule;
 type LearningStatusInput = { overallState: 'smooth' | 'normal' | 'difficult'; currentContent: string; completed: string; difficulties: string; nextPlan: string; helpNeeded: string; notes: string };
@@ -186,10 +187,11 @@ type TerminalBridge = {
   chooseAutoFolder: () => Promise<{ ok: boolean; folder: string }>;
   configureAutoDelivery: (input: { enabled: boolean; folder: string; target: UploadTarget }) => Promise<{ ok: boolean }>;
   runAutoDelivery: () => Promise<{ ok: boolean }>;
-  getLearningCapabilities: () => Promise<{ capabilities?: { practice?: boolean; planningRead?: boolean; planningFavorites?: boolean; remoteInbox?: boolean; learningStatus?: boolean; learningTrajectory?: boolean; projectComprehensiveReport?: boolean; weeklyKnowledgeGrowthImage?: boolean; conversationImport?: boolean } }>;
+  getLearningCapabilities: () => Promise<{ capabilities?: { practice?: boolean; preschoolGrowthRead?:boolean; careerNavigationRead?:boolean; planningRead?: boolean; planningFavorites?: boolean; remoteInbox?: boolean; learningStatus?: boolean; learningTrajectory?: boolean; projectComprehensiveReport?: boolean; weeklyKnowledgeGrowthImage?: boolean; conversationImport?: boolean } }>;
   getPracticeDashboard: () => Promise<{ studentId: string; dashboard: PracticeDashboard; synchronization?: { pending?: number; rejected?: Array<{ attemptId: string; cardId: string; answer: string; error: string }>; warning?: string } }>;
   startPracticeCard: (cardId: string) => Promise<{ studentId: string; card: PracticeCard }>;
   submitPracticeCard: (cardId: string, input: { attemptId: string; answer: string; difficulty: string; confidence: number }) => Promise<{ studentId: string; card?: PracticeCard; duplicate?: boolean; pending?: boolean; message?: string }>;
+  readAcademicsGrowth: (input:AcademicReadInput)=>Promise<Parameters<typeof AcademicReadPanel>[0] extends {read:(...args:never[])=>infer R}?Awaited<R>:never>;
   getPlanningView: (kind: PlanningKind) => Promise<PlanningView>;
   getPlanningFavorites: (kind: 'topics' | 'competitions') => Promise<{ studentId: string; favorites: PlanningFavorite[] }>;
   setPlanningFavorite: (kind: 'topics' | 'competitions', versionId: string, candidateId: string, saved: boolean) => Promise<{ studentId: string; favorites: PlanningFavorite[] }>;
@@ -439,7 +441,8 @@ function TerminalLanguageControl() {
   return <label className="terminal-language-control">{ht('界面语言')}<select aria-label={ht('界面语言')} value={locale} onChange={event => void changeTerminalUiLocale(event.target.value)}><option value="zh-CN">中文</option><option value="en">English</option></select></label>;
 }
 function TerminalApp() {
-  useHostUiLocale();
+  const academicLocale=useHostUiLocale();
+  const [academicModule,setAcademicModule]=useState<'preschool'|'career'>('preschool');
   const api = window.terminalBridge;
   const [config, setConfig] = useState<TerminalConfig | null>(null);
   const [students, setStudents] = useState<Student[]>([]);
@@ -495,7 +498,7 @@ function TerminalApp() {
   const [agentCaptureBusy, setAgentCaptureBusy] = useState(false);
   const [agentBridge, setAgentBridge] = useState<StudentAgentState>({ enabled: false });
   const [agentBridgeBusy, setAgentBridgeBusy] = useState(false);
-  const [learningCapabilities, setLearningCapabilities] = useState<{ practice?: boolean; publications?: boolean; planningRead?: boolean; planningFavorites?: boolean; remoteInbox?: boolean; learningStatus?: boolean; learningTrajectory?: boolean; projectComprehensiveReport?: boolean; weeklyKnowledgeGrowthImage?: boolean; conversationImport?: boolean }>({});
+  const [learningCapabilities, setLearningCapabilities] = useState<{ practice?: boolean; publications?: boolean; preschoolGrowthRead?:boolean; careerNavigationRead?:boolean; planningRead?: boolean; planningFavorites?: boolean; remoteInbox?: boolean; learningStatus?: boolean; learningTrajectory?: boolean; projectComprehensiveReport?: boolean; weeklyKnowledgeGrowthImage?: boolean; conversationImport?: boolean }>({});
   const [practiceDashboard, setPracticeDashboard] = useState<PracticeDashboard | null>(null);
   const [rejectedPracticeAttempts, setRejectedPracticeAttempts] = useState<Array<{ attemptId: string; cardId: string; answer: string; error: string }>>([]);
   const [practiceAnswer, setPracticeAnswer] = useState('');
@@ -2020,7 +2023,9 @@ function TerminalApp() {
         </section> : null}
 
         {activePrimaryModule === 'archive' ? <section className="student-action-grid" aria-label={ht("教育档案功能")}>
-          <StudentActionTile icon={TrendingUp} title={ht("成长模型")} description={ht("查看能力与项目成长证据")} meta={ht("只读查看")} tone="tone-growth" active={activeWorkspace === 'documents' && documentMode === 'growth'} disabled={busy} onClick={() => openDocumentWorkspace('growth')} />
+          {api?.readAcademicsGrowth&&<><StudentActionTile icon={TrendingUp} title={ht('学前成长')} description={ht('成长总览、指标、档案与阶段报告')} meta={ht('只读查看')} tone="tone-growth" onClick={()=>{setAcademicModule('preschool');revealWorkspace('academics');}}/>
+          <StudentActionTile icon={Target} title={ht('生涯导航')} description={ht('导航概览、学业与就业、项目及诊断报告')} meta={ht('只读查看')} tone="tone-growth" onClick={()=>{setAcademicModule('career');revealWorkspace('academics');}}/></>}
+          <StudentActionTile icon={TrendingUp} title={ht("能力模型")} description={ht("查看能力与项目成长证据")} meta={ht("只读查看")} tone="tone-growth" active={activeWorkspace === 'documents' && documentMode === 'growth'} disabled={busy} onClick={() => openDocumentWorkspace('growth')} />
           <StudentActionTile icon={FileText} title={ht("学情报告")} description={ht("查看掌握情况和学习建议")} meta={ht("只读查看")} tone="tone-report" active={activeWorkspace === 'documents' && documentMode === 'reports'} disabled={busy} onClick={() => openDocumentWorkspace('reports')} />
           <StudentActionTile icon={Archive} title={ht("学情档案")} description={ht("查找本人已公开的档案内容")} meta={hf("{0} 份档案", [selectedStudent.archiveFileCount || 0])} tone="tone-archive" active={activeWorkspace === 'documents' && documentMode === 'archive'} disabled={busy} onClick={() => openDocumentWorkspace('archive')} />
           {learningCapabilities.learningTrajectory ? <StudentActionTile icon={TrendingUp} title={ht("知识点跟踪")} description={ht("按学科查看证据和复习优先级")} meta={ht("主机只读数据")} tone="tone-growth" active={activeWorkspace === 'trajectory'} disabled={busy} onClick={() => void openLearningTrajectory()} /> : null}
@@ -2097,6 +2102,7 @@ function TerminalApp() {
           <button className="student-workspace-close" type="button" onClick={() => setActiveWorkspace(null)} aria-label={ht("关闭当前功能工作区")}><X size={20} /></button>
         </header>
 
+        {activeWorkspace==='academics'&&api?.readAcademicsGrowth&&<AcademicReadPanel studentId={selectedStudent.id} module={academicModule} locale={academicLocale} read={input=>api.readAcademicsGrowth(input)}/>}
         {activeWorkspace === 'courses' ? <>
           <p className="student-workspace-description">{courseDisclaimer || ht("课程由第三方提供；教育管家负责安全访问入口与用户主动资料采集。")} {courseCatalogVersion ? hf("当前目录：{0}", [courseCatalogVersion]) : ''}</p>
           <div className="terminal-course-grid student-course-grid">
@@ -2241,7 +2247,7 @@ function TerminalApp() {
           <p className="student-workspace-description">{activePrimaryModule === 'project' ? ht("项目资料与知识只读取当前学生本人已关联项目的内容，不显示其他学生或未关联项目。") : ht("成长模型、学情报告与教育档案只读取当前学生自己的内容，不显示其他学生内容。")}</p>
           <div className="document-actions">
             {activePrimaryModule === 'project' ? <button className={documentMode === 'project-knowledge' ? 'terminal-primary' : 'terminal-secondary'} onClick={() => showProjectKnowledge()} disabled={busy}>{hs("项目资料与知识", false, false)}</button> : <>
-              <button className={documentMode === 'growth' ? 'terminal-primary' : 'terminal-secondary'} onClick={showGrowthSummary} disabled={busy}>{hs("查看成长模型", false, false)}</button>
+              <button className={documentMode === 'growth' ? 'terminal-primary' : 'terminal-secondary'} onClick={showGrowthSummary} disabled={busy}>{hs("查看能力模型", false, false)}</button>
               <button className={documentMode === 'reports' ? 'terminal-primary' : 'terminal-secondary'} onClick={showLearningReports} disabled={busy}>{hs("学情报告", false, false)}</button>
               <button className={documentMode === 'archive' ? 'terminal-primary' : 'terminal-secondary'} onClick={showArchiveFiles} disabled={busy}>{hs("教育档案", false, false)}</button>
             </>}

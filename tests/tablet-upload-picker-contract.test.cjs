@@ -7,7 +7,7 @@ const root = path.resolve(__dirname, '..');
 const source = fs.readFileSync(
   path.join(root, 'android-tablet-terminal', 'src', 'com', 'qxmatrix', 'eduterminal', 'MainActivity.java'),
   'utf8',
-);
+).replace(/com\.qxmatrix\.terminallearning\.TerminalUiLocale\.t\(("(?:[^"\\]|\\.)*")\)/g,'$1');
 
 test('tablet upload picker launches without resolveActivity preflight', () => {
   const method = source.match(/boolean launchPicker\([\s\S]*?\n    }/);

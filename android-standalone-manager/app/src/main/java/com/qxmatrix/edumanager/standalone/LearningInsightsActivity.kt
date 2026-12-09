@@ -27,31 +27,32 @@ class LearningInsightsActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.qxmatrix.terminallearning.TerminalUiLocale.initialize(this)
         studentId = intent.getStringExtra(EXTRA_STUDENT_ID).orEmpty()
         if (studentId.isBlank()) { finish(); return }
         view = normalizeTab(savedInstanceState?.getString(STATE_TAB) ?: intent.getStringExtra(EXTRA_INITIAL_TAB))
         requestedSourceId = intent.getStringExtra(EXTRA_SOURCE_ID).orEmpty()
         val ui = UiPreferences(this); ui.applyOrientation(this); palette = ui.palette()
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(14), dp(16), dp(12)); setBackgroundColor(palette.page) }
-        title = text("正在读取学习依据…", 21f); root.addView(title)
-        root.addView(text("只读取已确认或已保存的本机依据；不会因打开、刷新或切换学生调用模型或联网批处理。", 13f))
+        title = text(com.qxmatrix.terminallearning.TerminalUiLocale.t("正在读取学习依据…"), 21f); root.addView(title)
+        root.addView(text(com.qxmatrix.terminallearning.TerminalUiLocale.t("只读取已确认或已保存的本机依据；不会因打开、刷新或切换学生调用模型或联网批处理。"), 13f))
         val tabs = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         listOf(TAB_MASTERY to "知识点掌握", TAB_TIMELINE to "学习时间线", TAB_DIMENSIONS to "维度变化", TAB_REPORTS to "报告历史").forEach { (id, label) ->
             tabs.addView(button(label) { view = id; offset = 0; refresh() }, LinearLayout.LayoutParams(0, -2, 1f))
         }
         root.addView(tabs)
-        query = EditText(this).apply { hint = "搜索标题、状态、时间或来源"; setSingleLine(true) }
+        query = EditText(this).apply { hint = com.qxmatrix.terminallearning.TerminalUiLocale.t("搜索标题、状态、时间或来源"); setSingleLine(true) }
         query.setText(savedInstanceState?.getString(STATE_QUERY).orEmpty())
         offset = savedInstanceState?.getInt(STATE_OFFSET, 0) ?: 0
         root.addView(query)
         val paging = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        paging.addView(button("筛选／第一页") { offset = 0; refresh() }, LinearLayout.LayoutParams(0, -2, 1f))
-        paging.addView(button("上一页") { offset = (offset - PAGE_SIZE).coerceAtLeast(0); refresh() }, LinearLayout.LayoutParams(0, -2, 1f))
-        paging.addView(button("下一页") { offset += PAGE_SIZE; refresh() }, LinearLayout.LayoutParams(0, -2, 1f))
+        paging.addView(button(com.qxmatrix.terminallearning.TerminalUiLocale.t("筛选／第一页")) { offset = 0; refresh() }, LinearLayout.LayoutParams(0, -2, 1f))
+        paging.addView(button(com.qxmatrix.terminallearning.TerminalUiLocale.t("上一页")) { offset = (offset - PAGE_SIZE).coerceAtLeast(0); refresh() }, LinearLayout.LayoutParams(0, -2, 1f))
+        paging.addView(button(com.qxmatrix.terminallearning.TerminalUiLocale.t("下一页")) { offset += PAGE_SIZE; refresh() }, LinearLayout.LayoutParams(0, -2, 1f))
         root.addView(paging)
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(ScrollView(this).apply { addView(list) }, LinearLayout.LayoutParams(-1, 0, 1f))
-        root.addView(button("返回") { finish() })
+        root.addView(button(com.qxmatrix.terminallearning.TerminalUiLocale.t("返回")) { finish() })
         setContentView(root)
     }
 
@@ -94,7 +95,7 @@ class LearningInsightsActivity : Activity() {
                             showEvidence(row)
                         }
                     }
-                }.onFailure { title.text = "学习分析读取失败"; list.addView(text(it.message ?: "原记录保留", 15f)) }
+                }.onFailure { title.text = com.qxmatrix.terminallearning.TerminalUiLocale.t("学习分析读取失败"); list.addView(text(it.message ?: "原记录保留", 15f)) }
             }
         }
     }
@@ -115,12 +116,12 @@ class LearningInsightsActivity : Activity() {
             ?: listOf(row.optString("sourceId"))
         val projectId = row.optString("projectId")
         val message = "时间：${row.optString("time")}\n内容指纹：${row.optString("contentFingerprint")}\n来源：\n${sourceIds.joinToString("\n")}"
-        val dialog = AlertDialog.Builder(this).setTitle(row.optString("title", viewLabel())).setMessage(message).setNegativeButton("关闭", null)
+        val dialog = AlertDialog.Builder(this).setTitle(row.optString("title", viewLabel())).setMessage(message).setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("关闭"), null)
         when {
-            projectId.isNotBlank() -> dialog.setPositiveButton("打开项目依据") { _, _ -> startActivity(Intent(this, ProjectMaterialsActivity::class.java).putExtra(ProjectMaterialsActivity.EXTRA_PROJECT_ID, projectId)) }
-            view == TAB_MASTERY -> dialog.setPositiveButton("打开学习卡片与作答") { _, _ -> startActivity(Intent(this, LearningStudioActivity::class.java).putExtra(LearningStudioActivity.EXTRA_STUDENT_ID, studentId).putExtra(LearningStudioActivity.EXTRA_INITIAL_MODE, "artifact").putExtra("module", "cards")) }
-            view == TAB_TIMELINE -> dialog.setPositiveButton("打开对应记录") { _, _ -> openTimelineSource(row) }
-            view == TAB_REPORTS -> dialog.setPositiveButton("打开这组报告") { _, _ -> openReportRevision(row) }
+            projectId.isNotBlank() -> dialog.setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("打开项目依据")) { _, _ -> startActivity(Intent(this, ProjectMaterialsActivity::class.java).putExtra(ProjectMaterialsActivity.EXTRA_PROJECT_ID, projectId)) }
+            view == TAB_MASTERY -> dialog.setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("打开学习卡片与作答")) { _, _ -> startActivity(Intent(this, LearningStudioActivity::class.java).putExtra(LearningStudioActivity.EXTRA_STUDENT_ID, studentId).putExtra(LearningStudioActivity.EXTRA_INITIAL_MODE, "artifact").putExtra("module", "cards")) }
+            view == TAB_TIMELINE -> dialog.setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("打开对应记录")) { _, _ -> openTimelineSource(row) }
+            view == TAB_REPORTS -> dialog.setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("打开这组报告")) { _, _ -> openReportRevision(row) }
         }
         dialog.show()
     }
@@ -140,7 +141,7 @@ class LearningInsightsActivity : Activity() {
                             .putExtra(RawMaterialBrowserActivity.EXTRA_STUDENT_ID, studentId)
                             .putExtra(RawMaterialBrowserActivity.EXTRA_START_PATH, parent)
                             .putExtra(RawMaterialBrowserActivity.EXTRA_TITLE, "资料来源 · ${record.title}"))
-                    }.onFailure { AlertDialog.Builder(this).setTitle("来源暂时无法打开").setMessage(it.message ?: "原始记录仍保留").setPositiveButton("知道了", null).show() }
+                    }.onFailure { AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("来源暂时无法打开")).setMessage(it.message ?: "原始记录仍保留").setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("知道了"), null).show() }
                 }
             }
             "attempt", "review", "artifact", "action", "action_event", "decision" -> startActivity(Intent(this, LearningStudioActivity::class.java)
@@ -154,14 +155,14 @@ class LearningInsightsActivity : Activity() {
     private fun openReportRevision(row: JSONObject) {
         val reports = row.optJSONArray("reports") ?: return
         val items = (0 until reports.length()).map { reports.getJSONObject(it) }
-        AlertDialog.Builder(this).setTitle("选择报告").setItems(items.map { it.optString("title", "学情报告") }.toTypedArray()) { _, index ->
+        AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("选择报告")).setItems(items.map { it.optString("title", "学情报告") }.toTypedArray()) { _, index ->
             val report = items[index]
             startActivity(Intent(this, MarkdownBrowserActivity::class.java)
                 .putExtra(MarkdownBrowserActivity.EXTRA_MODE, MarkdownBrowserActivity.MODE_REPORT)
                 .putExtra(MarkdownBrowserActivity.EXTRA_STUDENT_ID, studentId)
                 .putExtra(MarkdownBrowserActivity.EXTRA_REPORT_ID, report.optString("reportId"))
                 .putExtra(MarkdownBrowserActivity.EXTRA_TITLE, report.optString("title", "学情报告")))
-        }.setNegativeButton("关闭", null).show()
+        }.setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("关闭"), null).show()
     }
 
     private fun matchesRequestedSource(row: JSONObject): Boolean {

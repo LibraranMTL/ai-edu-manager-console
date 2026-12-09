@@ -53,16 +53,17 @@ class MarkdownBrowserActivity : Activity() {
         popupMode = mode in setOf(MODE_ARCHIVE, MODE_REPORT, MODE_PROJECT, MODE_GROWTH_PROFILE)
         if (popupMode) setTheme(android.R.style.Theme_Material_Light_Dialog)
         super.onCreate(savedInstanceState)
+        com.qxmatrix.terminallearning.TerminalUiLocale.initialize(this)
         val ui = UiPreferences(this); ui.applyOrientation(this); val palette = ui.palette()
         window.statusBarColor = palette.page; window.navigationBarColor = palette.page
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(18, 18, 18, 18); setBackgroundColor(palette.page) }
         val toolbar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        toolbar.addView(Button(this).apply { text = "返回"; YouthUi.applyButton(this, palette, YouthButtonRole.COMPACT); setOnClickListener { finish() } }, weighted())
-        pickerButton = Button(this).apply { text = "选择文档"; YouthUi.applyButton(this, palette, YouthButtonRole.COMPACT); isEnabled = false; setOnClickListener { showPicker() } }; toolbar.addView(pickerButton, weighted())
-        modeButton = Button(this).apply { text = "查看原文"; YouthUi.applyButton(this, palette, YouthButtonRole.COMPACT); isEnabled = false; setOnClickListener { rendered = !rendered; updateDisplay() } }; toolbar.addView(modeButton, weighted())
+        toolbar.addView(Button(this).apply { text = com.qxmatrix.terminallearning.TerminalUiLocale.t("返回"); YouthUi.applyButton(this, palette, YouthButtonRole.COMPACT); setOnClickListener { finish() } }, weighted())
+        pickerButton = Button(this).apply { text = com.qxmatrix.terminallearning.TerminalUiLocale.t("选择文档"); YouthUi.applyButton(this, palette, YouthButtonRole.COMPACT); isEnabled = false; setOnClickListener { showPicker() } }; toolbar.addView(pickerButton, weighted())
+        modeButton = Button(this).apply { text = com.qxmatrix.terminallearning.TerminalUiLocale.t("查看原文"); YouthUi.applyButton(this, palette, YouthButtonRole.COMPACT); isEnabled = false; setOnClickListener { rendered = !rendered; updateDisplay() } }; toolbar.addView(modeButton, weighted())
         root.addView(toolbar, matchWrap())
         titleView = TextView(this).apply { text = intent.getStringExtra(EXTRA_TITLE).orEmpty().ifBlank { "Markdown 阅读器" }; textSize = 24f; setTextColor(palette.heading); setPadding(4, 14, 4, 4) }; root.addView(titleView, matchWrap())
-        statusView = TextView(this).apply { text = "正在读取文档…"; textSize = 14f; setTextColor(palette.muted); setPadding(4, 4, 4, 10) }; root.addView(statusView, matchWrap())
+        statusView = TextView(this).apply { text = com.qxmatrix.terminallearning.TerminalUiLocale.t("正在读取文档…"); textSize = 14f; setTextColor(palette.muted); setPadding(4, 4, 4, 10) }; root.addView(statusView, matchWrap())
         val content = FrameLayout(this)
         webView = WebView(this).apply {
             setBackgroundColor(Color.WHITE); settings.javaScriptEnabled = false; settings.allowFileAccess = false; settings.allowContentAccess = false
@@ -79,14 +80,14 @@ class MarkdownBrowserActivity : Activity() {
         if (mode == MODE_REPORT) {
             val output = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             output.addView(Button(this).apply {
-                text = "复制正文"
+                text = com.qxmatrix.terminallearning.TerminalUiLocale.t("复制正文")
                 setOnClickListener {
                     if (current != null && !isUnavailableReport(currentText)) (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager)
                         .setPrimaryClip(ClipData.newPlainText(titleView.text, MarkdownRenderer.reportBody(currentText)))
                 }
             }, weighted())
             output.addView(Button(this).apply {
-                text = "打印、导出与分享"
+                text = com.qxmatrix.terminallearning.TerminalUiLocale.t("打印、导出与分享")
                 setOnClickListener {
                     if (current != null && !isUnavailableReport(currentText)) startActivity(Intent(this@MarkdownBrowserActivity, EducationPublicationActivity::class.java)
                         .putExtra(EducationPublicationActivity.EXTRA_STUDENT_ID, intent.getStringExtra(EXTRA_STUDENT_ID))
@@ -248,7 +249,7 @@ class MarkdownBrowserActivity : Activity() {
     }
 
     private fun showPicker() {
-        AlertDialog.Builder(this).setTitle("选择 Markdown 文档").setItems(documents.map {
+        AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("选择 Markdown 文档")).setItems(documents.map {
             val date = if (it.lastModified > 0L) archiveDateFormat.format(Date(it.lastModified)) else "日期未知"
             "${it.title} · $date\n${it.path}"
         }.toTypedArray()) { _, which -> openDocument(documents[which]) }.show()
@@ -257,7 +258,7 @@ class MarkdownBrowserActivity : Activity() {
     private fun openDocument(document: Document) {
         val request = ++documentRequest
         current = null
-        statusView.text = "正在读取文档…"
+        statusView.text = com.qxmatrix.terminallearning.TerminalUiLocale.t("正在读取文档…")
         postSlowLoadNotice(request)
         Thread {
           val result = runCatching {
@@ -295,7 +296,7 @@ class MarkdownBrowserActivity : Activity() {
     private fun postSlowLoadNotice(request: Int) {
         mainHandler.postDelayed({
             if (!isFinishing && !isDestroyed && request == documentRequest && current == null) {
-                statusView.text = "正在安全核对接管资料与自动处理任务；可返回继续使用，完成后重新打开即可。原始文件不会被移动或覆盖。"
+                statusView.text = com.qxmatrix.terminallearning.TerminalUiLocale.t("正在安全核对接管资料与自动处理任务；可返回继续使用，完成后重新打开即可。原始文件不会被移动或覆盖。")
             }
         }, SLOW_LOAD_NOTICE_MILLIS)
     }

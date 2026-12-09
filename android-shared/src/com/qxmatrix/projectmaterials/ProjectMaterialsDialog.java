@@ -184,7 +184,7 @@ public final class ProjectMaterialsDialog {
         tools.setPadding(0, dp(8), 0, dp(6));
         search = new EditText(activity);
         search.setSingleLine(true);
-        search.setHint("搜索当前视图");
+        search.setHint(com.qxmatrix.terminallearning.TerminalUiLocale.t("搜索当前视图"));
         tools.addView(search, new LinearLayout.LayoutParams(0, dp(44), 1f));
         Button searchButton = smallButton("搜索");
         searchButton.setOnClickListener(new View.OnClickListener() {
@@ -216,9 +216,9 @@ public final class ProjectMaterialsDialog {
         root.addView(message, matchWrap());
 
         dialog = new AlertDialog.Builder(activity)
-            .setTitle("项目资料与知识")
+            .setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("项目资料与知识"))
             .setView(root)
-            .setNegativeButton("关闭", null)
+            .setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("关闭"), null)
             .create();
         dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
             @Override public void onDismiss(DialogInterface value) { requestSerial++; }
@@ -233,7 +233,7 @@ public final class ProjectMaterialsDialog {
     private void load() {
         final int serial = ++requestSerial;
         cached = false;
-        setMessage("正在读取主机授权范围…");
+        setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("正在读取主机授权范围…"));
         updateTabAppearance();
         final String selectedTab = tab;
         final String query = safe(search == null ? "" : search.getText().toString()).trim();
@@ -275,12 +275,12 @@ public final class ProjectMaterialsDialog {
                             organizationStatusLoaded = false;
                             if (fallback != null) {
                                 applyView(fallback, true);
-                                setMessage("当前显示24小时内的离线只读缓存；联网刷新后才能分类、审核或下载副本。");
+                                setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("当前显示24小时内的离线只读缓存；联网刷新后才能分类、审核或下载副本。"));
                             } else {
                                 currentItems = new JSONArray();
                                 list.removeAllViews();
                                 list.addView(empty("项目资料读取失败：" + concise(error)));
-                                setMessage("未使用跨主机或跨账号缓存。");
+                                setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("未使用跨主机或跨账号缓存。"));
                             }
                         }
                     });
@@ -386,7 +386,7 @@ public final class ProjectMaterialsDialog {
             : "需在Windows主机一次授权后，才会物理整理收件箱。", 12, 0xff55697d), matchWrap());
         JSONObject capacity = organizationStatus.optJSONObject("capacity");
         if (capacity != null && !capacity.optBoolean("ok", true)) {
-            organizationBar.addView(text("主机容量状态异常，自动整理已暂停；原件保持不变。",
+            organizationBar.addView(text(com.qxmatrix.terminallearning.TerminalUiLocale.t("主机容量状态异常，自动整理已暂停；原件保持不变。"),
                 12, 0xffa33a16), matchWrap());
         }
         if (enabled && project.can("organizationRun") && writable()) {
@@ -435,7 +435,7 @@ public final class ProjectMaterialsDialog {
 
     private void runOrganization() {
         if (cached || !organizationStatusLoaded || !project.can("organizationRun") || !writable()) {
-            setMessage("当前不能请求主机整理；请联网刷新权限和项目状态。");
+            setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("当前不能请求主机整理；请联网刷新权限和项目状态。"));
             return;
         }
         try {
@@ -448,7 +448,7 @@ public final class ProjectMaterialsDialog {
 
     private void retryOrganization(JSONObject operation) {
         if (cached || !organizationStatusLoaded || !project.can("organizationRetry") || !writable()) {
-            setMessage("当前不能重试自动整理；请联网刷新权限和项目状态。");
+            setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("当前不能重试自动整理；请联网刷新权限和项目状态。"));
             return;
         }
         try {
@@ -460,7 +460,7 @@ public final class ProjectMaterialsDialog {
                     materialIds.put(item.optString("materialId", ""));
                 }
             }
-            if (materialIds.length() == 0) { setMessage("当前没有可安全重试的异常项。"); return; }
+            if (materialIds.length() == 0) { setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("当前没有可安全重试的异常项。")); return; }
             JSONObject body = new JSONObject();
             body.put("materialIds", materialIds);
             body.put("idempotencyKey", key("android-organization-retry"));
@@ -472,7 +472,7 @@ public final class ProjectMaterialsDialog {
 
     private void organizationMutation(final String endpoint, final JSONObject body, final String successMessage) {
         final int serial = ++requestSerial;
-        setMessage("正在请求Windows主机执行并返回操作回执…");
+        setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("正在请求Windows主机执行并返回操作回执…"));
         new Thread(new Runnable() {
             @Override public void run() {
                 try {
@@ -524,7 +524,7 @@ public final class ProjectMaterialsDialog {
             LinearLayout card = card();
             if (!cached && (formalClassification || formalAdoption)) {
                 CheckBox select = new CheckBox(activity);
-                select.setText("加入批量处理");
+                select.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("加入批量处理"));
                 select.setOnClickListener(new View.OnClickListener() {
                     @Override public void onClick(View view) {
                         if (((CheckBox) view).isChecked()) selectedIds.add(materialId);
@@ -682,7 +682,7 @@ public final class ProjectMaterialsDialog {
 
     private void classify(List<JSONObject> materials, boolean formal) {
         if (cached || materials == null || materials.isEmpty()) {
-            setMessage("请先选择要处理的资料。"); return;
+            setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先选择要处理的资料。")); return;
         }
         try {
             JSONArray actions = new JSONArray();
@@ -713,7 +713,7 @@ public final class ProjectMaterialsDialog {
                 }
                 actions.put(action);
             }
-            if (actions.length() == 0) { setMessage("所选资料尚未选择分类。"); return; }
+            if (actions.length() == 0) { setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("所选资料尚未选择分类。")); return; }
             JSONObject body = new JSONObject();
             body.put("idempotencyKey", key(formal ? "android-classify" : "android-suggest"));
             body.put("items", actions);
@@ -724,7 +724,7 @@ public final class ProjectMaterialsDialog {
 
     private void adopt(List<JSONObject> materials, String state) {
         if (cached || materials == null || materials.isEmpty()) {
-            setMessage("请先选择要审核的资料。"); return;
+            setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先选择要审核的资料。")); return;
         }
         try {
             JSONArray actions = new JSONArray();
@@ -740,7 +740,7 @@ public final class ProjectMaterialsDialog {
                 action.put("state", state);
                 actions.put(action);
             }
-            if (actions.length() == 0) { setMessage("所选资料的当前采用状态不能执行该操作。"); return; }
+            if (actions.length() == 0) { setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("所选资料的当前采用状态不能执行该操作。")); return; }
             JSONObject body = new JSONObject();
             body.put("idempotencyKey", key("android-adoption"));
             body.put("reason", "由Android教师端执行项目采用审核。");
@@ -750,9 +750,9 @@ public final class ProjectMaterialsDialog {
     }
 
     private void mutate(final String endpoint, final JSONObject body, final String successMessage) {
-        if (cached || !writable()) { setMessage("当前视图只读，不能提交修改。"); return; }
+        if (cached || !writable()) { setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("当前视图只读，不能提交修改。")); return; }
         final int serial = ++requestSerial;
-        setMessage("正在由主机核对版本和权限…");
+        setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("正在由主机核对版本和权限…"));
         new Thread(new Runnable() {
             @Override public void run() {
                 try {
@@ -779,9 +779,9 @@ public final class ProjectMaterialsDialog {
     }
 
     private void openKnowledge(final JSONObject item) {
-        if (cached) { setMessage("离线缓存只显示知识索引，不能打开正文。"); return; }
+        if (cached) { setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("离线缓存只显示知识索引，不能打开正文。")); return; }
         final int serial = ++requestSerial;
-        setMessage("正在读取知识正文和固定来源…");
+        setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("正在读取知识正文和固定来源…"));
         new Thread(new Runnable() {
             @Override public void run() {
                 try {
@@ -802,10 +802,10 @@ public final class ProjectMaterialsDialog {
 
     private void previewEvidence(final JSONObject evidence) {
         if (cached || !project.can("evidenceConfirm")) {
-            setMessage("当前身份不能确认证据。"); return;
+            setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("当前身份不能确认证据。")); return;
         }
         final int serial = ++requestSerial;
-        setMessage("正在固定并核对贡献证据来源…");
+        setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("正在固定并核对贡献证据来源…"));
         new Thread(new Runnable() {
             @Override public void run() {
                 try {
@@ -843,16 +843,16 @@ public final class ProjectMaterialsDialog {
             } else details.append(source.optString("title", "项目知识固定版本"));
         }
         details.append("\n\n").append(preview.optString("message", "请确认固定来源版本。"));
-        new AlertDialog.Builder(activity).setTitle("确认项目贡献证据")
-            .setMessage(details.toString()).setNegativeButton("取消", null)
-            .setPositiveButton("确认并保存", new DialogInterface.OnClickListener() {
+        new AlertDialog.Builder(activity).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("确认项目贡献证据"))
+            .setMessage(details.toString()).setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("取消"), null)
+            .setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("确认并保存"), new DialogInterface.OnClickListener() {
                 @Override public void onClick(DialogInterface dialog, int which) { confirmEvidence(preview); }
             }).show();
     }
 
     private void confirmEvidence(final JSONObject preview) {
         final int serial = ++requestSerial;
-        setMessage("正在提交固定来源证据确认…");
+        setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("正在提交固定来源证据确认…"));
         new Thread(new Runnable() {
             @Override public void run() {
                 try {
@@ -884,7 +884,7 @@ public final class ProjectMaterialsDialog {
         TextView content = text(document.optString("content", "知识正文为空。"), 14, 0xff24384c);
         content.setTextIsSelectable(true);
         root.addView(content, matchWrap());
-        root.addView(text("\n固定来源版本", 15, 0xff16324f), matchWrap());
+        root.addView(text(com.qxmatrix.terminallearning.TerminalUiLocale.t("\n固定来源版本"), 15, 0xff16324f), matchWrap());
         JSONArray sources = document.optJSONArray("sources");
         if (sources != null) for (int i = 0; i < sources.length(); i++) {
             final JSONObject source = sources.optJSONObject(i);
@@ -905,16 +905,16 @@ public final class ProjectMaterialsDialog {
         ScrollView scroll = new ScrollView(activity);
         scroll.addView(root);
         new AlertDialog.Builder(activity).setTitle(item.optString("title", "项目知识"))
-            .setView(scroll).setPositiveButton("关闭", null).show();
+            .setView(scroll).setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("关闭"), null).show();
     }
 
     private void download(final JSONObject source) {
-        if (cached) { setMessage("离线缓存不能下载原文。"); return; }
-        if (!project.can("originalDownload")) { setMessage("当前身份没有原文副本权限。"); return; }
+        if (cached) { setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("离线缓存不能下载原文。")); return; }
+        if (!project.can("originalDownload")) { setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("当前身份没有原文副本权限。")); return; }
         final String materialId = source.optString("materialId", "");
         final int version = source.optInt("version", 0);
         final String title = source.optString("title", "项目资料");
-        setMessage("正在下载并校验固定版本副本…");
+        setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("正在下载并校验固定版本副本…"));
         new Thread(new Runnable() {
             @Override public void run() {
                 try {

@@ -1,3 +1,4 @@
+import materialCategoryContract from '../shared/material-category-contract.json';
 import { ht, hf, hs, useHostUiLocale } from './host-ui-locale';
 import React, { useEffect, useRef, useState } from 'react';
 import './cloud-documents.css';
@@ -55,7 +56,7 @@ export type CloudReportApi = {
 const reportNames: Record<string, string> = {
   learning_profile: '整体画像', learning_change: '历史变化', weekly_action: '每周行动建议', stage_summary: '阶段总结',
 };
-const categoryNames: Record<string, string> = { learning_report: '学情报告', learning_material: '学习资料', topic_suggestion: '选题建议', competition_recommendation: '推荐比赛', learning_card: '学习卡片', academic_navigation_report:'学业导航诊断报告' };
+const categoryNames: Record<string, string> = Object.fromEntries(materialCategoryContract.categories.map(row => [row.id, row.zh]));
 const inboxStatusNames: Record<string, string> = { available: '等待系统核对', leased: '系统正在核对', committed: '已安全接收', quarantined: '结果待核对—未采纳' };
 const materialIndexStatusNames: Record<string, string> = {
   ready: '可检索', pending: '等待索引', processing: '正在提取', retry: '等待重试', failed: '索引失败',
@@ -320,13 +321,13 @@ export function CloudDocumentsPanel({ api, localStudents, mode = 'settings', foc
           <div className="cloud-profile-preview"><strong>{hs("当前将同步的已填写信息", false, false)}</strong>
             <p>{profilePreview.length ? profilePreview.map(([, label, value]) => `${ht(label)}：${value}`).join('；') : ht("仅姓名")}{hs("。登录 ID、设备密钥、本机路径、Agent 配置、原始对话和原始证据不会上传。", true, false)}</p>
           </div>
-          {expertContext?.studentId===selectedLocalId && expertContext?.reportType==='academic_navigation_report' && (
-            <div className="cloud-profile-preview"><strong>{ht('学业导航诊断报告')}</strong>
+          {expertContext?.studentId===selectedLocalId && ['academic_navigation_report','preschool_stage_report'].includes(expertContext?.reportType||'') && (
+            <div className="cloud-profile-preview"><strong>{ht(expertContext?.reportType==='preschool_stage_report'?'学前成长阶段报告':'学业导航诊断报告')}</strong>
               <p>{expertContext.reportRevision ? hf('已选报告版本 {0}', [expertContext.reportRevision]) : ht('请先保存诊断报告，再确认分享。')}</p>
-              {expertContext.reportRevision && <button className="secondary" disabled={busy || !materialCategories.includes('academic_navigation_report') || !uploadStatus.materialCategories?.includes('academic_navigation_report') || Boolean(uploadStatus.pendingUploadScope)} onClick={()=>{
-                if(!window.confirm(ht('确认上传当前选定的学业导航诊断报告？')))return;
+              {expertContext.reportRevision && <button className="secondary" disabled={busy || !materialCategories.includes(expertContext.reportType||'') || !uploadStatus.materialCategories?.includes(expertContext.reportType||'') || Boolean(uploadStatus.pendingUploadScope)} onClick={()=>{
+                if(!window.confirm(ht('确认上传当前选定的报告版本？')))return;
                 void run(async ()=>{
-                  const result=await api?.academicsGrowthAction?.({action:'share-career-report',studentId:selectedLocalId,reportId:expertContext.reportRevision}) as {ok?:boolean;message?:string}|undefined;
+                  const result=await api?.academicsGrowthAction?.({action:expertContext.reportType==='preschool_stage_report'?'share-preschool-report':'share-career-report',studentId:selectedLocalId,reportId:expertContext.reportRevision}) as {ok?:boolean;message?:string}|undefined;
                   if(!result?.ok)throw Error(result?.message||ht('报告上传失败'));
                   setNotice(ht('该版本诊断报告已上传。'));
                 });

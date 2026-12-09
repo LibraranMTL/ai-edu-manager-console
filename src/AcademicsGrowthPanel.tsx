@@ -2,6 +2,7 @@ import React, {useEffect, useRef, useState} from 'react';
 import {Archive, ArrowDown, ArrowRight, ArrowUp, BarChart3, CheckCircle2, FileText, FolderOpen, RefreshCw, Search, X} from 'lucide-react';
 import {ht, hf, useHostUiLocale} from './host-ui-locale';
 import './preschool-growth.css';
+import {MarkdownView} from './MarkdownView';
 
 type TextPair = {zh:string; en:string};
 type Dimension = {
@@ -27,7 +28,9 @@ type Material = {id:string;name:string;type:string;recordedAt:string;observation
 type Change = {objectiveId:string;delta:number;first:{at:string;total:number};last:{at:string;total:number}};
 type Domain = {id:string;name:string;objectives:string[];observed:number};
 type Job = {id:string;materialIds:string[];status:string;error:string;createdAt:string;materialErrors?:{materialId:string;message:string}[]};
+type FrozenReport = {id:string;createdAt:string;reportLocale:string;periodDays:number;assessmentDate?:string;content:string};
 type View = {
+  preschoolReports?:Omit<FrozenReport,'content'>[];
   ok:boolean;message?:string;ageMonths:number|null;updatedAt:string;rubricVersion:string;
   dimensions:Dimension[];objectives:Objective[];scores:Score[];observations:Observation[];
   materials:Material[];snapshots:Snapshot[];jobs:Job[];periodDays:number;
@@ -40,6 +43,7 @@ type Props = {
   mode:'development';tab:string;
   api?:{academicsGrowthAction?:(input:unknown)=>Promise<unknown>};
   onTab?:(tab:string)=>void;
+  onExpert?:(reportId:string)=>void;
 };
 const statusKey=(score?:Score)=>score?.publication==='published'?'AI 正式画像':score?.level!=null?'初步估计':'持续积累';
 const classification:Record<string,string>={below:'低于期望',within:'符合期望',above:'高于期望',unknown:'证据或规则不足'};
@@ -76,12 +80,14 @@ function Trend({snapshots,objective,formatDate}:{snapshots:Snapshot[];objective:
 function Panel({title,children,action}:{title:string;children:React.ReactNode;action?:React.ReactNode}) {
   return <section className="pg-panel"><header><h3>{ht(title)}</h3>{action}</header>{children}</section>;
 }
-export default function AcademicsGrowthPanel({student,tab,api,onTab}:Props) {
+export default function AcademicsGrowthPanel({student,tab,api,onTab,onExpert}:Props) {
   const locale=useHostUiLocale();
   const english=/^en(?:-|$)/i.test(locale);
   const localized=(labels?:TextPair)=>labels?.[english?'en':'zh']||ht('量表文本待配置');
   const formatDate=(value:string)=>value?new Date(value).toLocaleDateString(english?'en-US':'zh-CN'):'—';
   const [data,setData]=useState<View|null>(null);
+  const [report,setReport]=useState<FrozenReport|null>(null);
+  const [unavailable,setUnavailable]=useState<string[]>([]);
   const [message,setMessage]=useState('');
   const [busy,setBusy]=useState(false);
   const [days,setDays]=useState(90);
@@ -96,7 +102,7 @@ export default function AcademicsGrowthPanel({student,tab,api,onTab}:Props) {
   const call=async(input:Record<string,unknown>)=>{
     if(!student||!api?.academicsGrowthAction)throw Error(ht('当前环境未连接 Windows 主机。'));
     const raw=await api.academicsGrowthAction({...input,studentId:student.id});
-    const result=(typeof raw==='string'?JSON.parse(raw):raw) as View&{queued?:number};
+    const result=(typeof raw==='string'?JSON.parse(raw):raw) as View&{queued?:number;report?:FrozenReport|null;unavailable?:string[]};
     if(!result?.ok)throw Error(result?.message||ht('成长数据处理失败。'));
     return result;
   };
@@ -108,7 +114,7 @@ export default function AcademicsGrowthPanel({student,tab,api,onTab}:Props) {
     }catch(e){if(active.current&&id===serial.current)setMessage((e as Error).message);}
   }
   useEffect(()=>{
-    active.current=true;setData(null);setMessage('');setOpened(null);
+    active.current=true;setData(null);setReport(null);setUnavailable([]);setMessage('');setOpened(null);
     void load();
     const interval=window.setInterval(()=>void load(),15000);
     return()=>{active.current=false;serial.current++;window.clearInterval(interval);};
@@ -123,6 +129,7 @@ export default function AcademicsGrowthPanel({student,tab,api,onTab}:Props) {
     try{
       const result=await call(input);
       if(!active.current)return;
+      if('report' in result){setReport(result.report||null);setUnavailable(result.unavailable||[]);}
       if(input.action!=='open-source')setMessage(ht(input.action==='queue'?(result.queued?'已排入后台分析，结果会自动更新。':'没有新的待分析材料。'):'已保存，相关结果已重新计算。'));
       await load();
     }catch(e){if(active.current)setMessage((e as Error).message);}
@@ -236,13 +243,14 @@ export default function AcademicsGrowthPanel({student,tab,api,onTab}:Props) {
       {!orderedMaterials.length&&<p className="pg-empty">{ht('暂无归档材料')}</p>}
       <details><summary>{ht('后台处理记录')}</summary>{data.jobs.map(j=><p key={j.id}>{formatDate(j.createdAt)} · {ht(({queued:'等待分析',running:'正在分析',succeeded:'处理完成',failed:'分析失败'} as Record<string,string>)[j.status]||j.status)} · {ht(j.error)}</p>)}</details>
     </Panel>}
-    {currentTab==='development-report'&&<article className="pg-panel ag-report"><header><h2>{ht('阶段成长报告')}</h2><button className="secondary" onClick={print}>{ht('打印 / 保存 PDF')}</button></header>
-      <p>{student.name} · {formatDate(data.updatedAt)} · {ht('AI 生成的推断')}</p>
-      <p>{ht('观察周期')} {days} {ht('天')} · {ht('已观察指标')} {dashboard.observed}/{dashboard.total} · {ht('连续跟踪')} {dashboard.tracked}</p>
-      <table className="pg-table"><thead><tr>{['指标','总分','年龄期望范围','状态'].map(h=><th key={h}>{ht(h)}</th>)}</tr></thead><tbody>{objectives.map(o=><tr key={o.id}><td>{o.id} · {localized(o.labels)}</td><td>{o.total??'—'}</td><td>{o.band?o.band.low+'—'+o.band.high:'—'}</td><td>{ht(classification[o.classification]||'证据或规则不足')}</td></tr>)}</tbody></table>
-      <h3>{ht('分维度记录')}</h3><table className="pg-table"><thead><tr>{['维度','级别','状态','观察期','有效期'].map(h=><th key={h}>{ht(h)}</th>)}</tr></thead><tbody>{data.scores.filter(s=>s.level!==null).map(s=><tr key={s.dimensionId}><td>{s.dimensionId} · {localized(data.dimensions.find(d=>d.id===s.dimensionId)?.labels.title)}</td><td>{s.level}</td><td>{ht(statusKey(s))}</td><td>{formatDate(s.validFrom)}—{formatDate(s.validTo)}</td><td>{formatDate(s.claim?.expiresAt||'')}</td></tr>)}</tbody></table>
-      <h3>{ht('支持依据')}</h3>{data.observations.map(o=><p key={o.id}>{formatDate(o.observedAt)} · {o.dimensionId} · {o.excerpt}</p>)}
-    </article>}
+    {currentTab==='development-report'&&<section className="pg-panel"><header><h2>{ht('阶段成长报告')}</h2><div className="pg-actions">
+      <button className="primary" disabled={busy} onClick={()=>void act({action:'save-preschool-report',periodDays:days})}>{ht('生成阶段报告')}</button>
+      <select aria-label={ht('报告版本')} value={report?.id||''} onChange={e=>void act({action:'preschool-report',reportId:e.target.value})}><option value="" disabled>{ht('请选择报告版本')}</option>{data.preschoolReports?.slice().reverse().map(row=><option key={row.id} value={row.id}>{row.assessmentDate||row.createdAt.slice(0,10)} · {row.periodDays} · {row.reportLocale}</option>)}</select>
+      {report&&onExpert&&<button className="secondary" onClick={()=>onExpert(report.id)}>{ht('请真人专家解读')}</button>}
+      {report&&<button className="secondary" onClick={print}>{ht('打印 / 保存 PDF')}</button>}</div></header>
+      {unavailable.length>0&&<p role="status">{ht('部分历史来源已失效或撤回')} · {unavailable.length}</p>}
+      {report?<article className="ag-report" lang={report.reportLocale}><MarkdownView content={report.content}/></article>:<p>{ht('尚无已保存的阶段报告。')}</p>}
+    </section>}
     <p className="pg-footnote">{ht('AI推断 · 点击指标可查看趋势、年龄期望与材料依据')}</p>
     {opened&&<dialog ref={dialog} className="pg-dialog" aria-labelledby="pg-dialog-title" onCancel={e=>{e.preventDefault();setOpened(null);}}><header><h2 id="pg-dialog-title">{currentMaterial?.name||ht('档案记录')}</h2><button className="secondary compact" aria-label={ht('关闭详情')} onClick={()=>setOpened(null)}><X size={18}/></button></header>
       {message&&<p role="status">{ht(message)}</p>}{currentMaterial&&<><p>{formatDate(currentMaterial.recordedAt)} · {materialStatus(currentMaterial).text}</p><button className="secondary" disabled={busy} onClick={()=>void act({action:'open-source',materialId:currentMaterial.id})}>{ht('查看原始材料')}</button></>}

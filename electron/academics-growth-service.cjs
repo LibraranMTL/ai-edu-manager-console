@@ -3,6 +3,7 @@ const fs=require('node:fs');const path=require('node:path');const crypto=require
 const scoring=require('./development-scoring.cjs');const nav=require('./career-navigation.cjs');
 const rubric=require('../shared/development-rubric.json');
 const development=require('./development-view.cjs');
+const {createAcademicReportDocument,reportMaterial}=require('./academic-report-document.cjs');
 const localizedDefinitions=development.localizeDefinitions(rubric.dimensions);
 const hash=v=>crypto.createHash('sha256').update(typeof v==='string'||Buffer.isBuffer(v)?v:JSON.stringify(v)).digest('hex');
 const ID=/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
@@ -41,7 +42,7 @@ function createAcademicsGrowthService(deps){
     stageNames:nav.STAGES,columns:nav.COLUMNS,milestones:nav.MILESTONES,requirements:nav.REQUIREMENTS,groups:nav.GROUPS};
  }
  function write(id,s){student(id);atomic(path.join(dir(id),'store.json'),s);}
- async function change(id,work){const p=(locks.get(id)||Promise.resolve()).catch(()=>{}).then(async()=>{const s=read(id),out=await work(s);write(id,s);return out;});locks.set(id,p);try{return await p;}finally{if(locks.get(id)===p)locks.delete(id);}}
+ async function change(id,work){const p=(locks.get(id)||Promise.resolve()).catch(()=>{}).then(async()=>{const s=read(id),out=await work(s);write(id,s);if(out?.report)Promise.resolve(deps.onReport?.(id,out.report)).catch(()=>{});return out;});locks.set(id,p);try{return await p;}finally{if(locks.get(id)===p)locks.delete(id);}}
  async function sources(id){
   student(id);const rows=await deps.materials(id),out=[];
   let root;try{root=await fs.promises.realpath(deps.rawRoot(student(id)));}catch(e){if(e.code==='ENOENT')return [];throw e;}
@@ -61,8 +62,8 @@ function createAcademicsGrowthService(deps){
  function derived(id,s,observations){const date=now(),defs=rubric.dimensions.filter(d=>d.status==='active');const scores=defs.map(d=>{const score=scoring.scoreDimension(d,observations.filter(o=>o.rubricVersion===rubric.version),date);const check=scoring.buildProfile({studentId:require('./education-growth-compatibility.cjs').portableStudentIdentity(id).id,score,observations,now:date,modelId:[...new Set(observations.filter(o=>score.evidenceIds.includes(o.id)).map(o=>o.modelId).filter(Boolean))].join(',')||'unknown',rubricVersion:rubric.version});return {...score,publication:check?.publishable?'published':score.level===null?'empty':'candidate',claim:check?.publishable?check.claim:null};});
  const age=scoring.ageMonths(student(id).birthDate,date);const objectives=development.OBJECTIVE_IDS.map(objectiveId=>{const parts=rubric.dimensions.filter(d=>d.objectiveId===objectiveId);const total=scoring.objectiveTotal(parts,scores);const explicit=rubric.objectiveExpectations[objectiveId];const per=parts.map(d=>scoring.expected(d.ageBands,age));const band=explicit?scoring.expected(explicit,age):per.length&&per.every(Boolean)?{low:per.reduce((n,b)=>n+b.low,0),high:per.reduce((n,b)=>n+b.high,0)}:null;return {id:objectiveId,labels:localizedDefinitions.find(d=>d.objectiveId===objectiveId)?.labels.objective,name:parts[0]?.objectiveName||`目标${objectiveId}（未配置）`,dimensionIds:parts.map(d=>d.id),total,band,classification:scoring.classify(total,band)};});
  return {scores,objectives,ageMonths:age,navigation:career(id,s,null,date),updatedAt:date.toISOString()};}
- async function overview(id,periodDays=90){
-  const {s,live,observations}=await current(id);
+ async function overview(id,periodDays=90,storedState){
+  const {s,live,observations}=await current(id,storedState);
   const d=derived(id,s,observations);
   const days=periodDays===30?30:90;
   const snapshots=s.snapshots.map(development.retainedSnapshot);
@@ -75,7 +76,19 @@ function createAcademicsGrowthService(deps){
     ...d,navigation:career(id,s,live),careerHistory:(s.careerReports||[]).map(({id,at,history})=>({id,at,...history})),
     observations,jobs:s.jobs,snapshots,events:s.events,materialCount:live.length,materials,periodDays:days,
     dashboard:development.dashboard({...d,observations,snapshots,materials,rubricVersion:rubric.version,now:now(),days}),
+    reportLocale:require('../shared/report-language-policy.cjs').resolveReportLanguage(student(id)).locale,
+    preschoolReports:(s.preschoolReports||[]).map(({id,createdAt,reportLocale,periodDays,assessmentDate})=>({id,createdAt,reportLocale,periodDays,assessmentDate})),
   };
+ }
+ async function savePreschoolReport(id,s,periodDays=90){
+  const view=await overview(id,periodDays,s);
+  const snapshot={rubricVersion:view.rubricVersion,ageMonths:view.ageMonths,objectives:view.objectives,scores:view.scores,
+   observations:view.observations,dashboard:view.dashboard};
+  const report=createAcademicReportDocument({type:'preschool_stage_report',student:student(id),view:snapshot,periodDays:view.periodDays,createdAt:now().toISOString()});
+  s.preschoolReports ||= [];
+  const prior=s.preschoolReports.find(row=>row.fingerprint===report.fingerprint&&row.reportLocale===report.reportLocale&&row.periodDays===report.periodDays);
+  if(prior)return prior;
+  s.preschoolReports.push(report);return report;
  }
  async function snapshot(id,s){const {live}=await current(id);const m=new Map(live.map(x=>[x.id,x]));const observations=s.observations.filter(o=>!o.revoked&&m.get(o.materialId)?.sha256===o.sha256);const cleanProof=r=>r&&!r.revoked&&m.get(r.materialId)?.sha256===r.sha256?r:null;
  const projectEvidence={levels:(s.projectEvidence.levels||[]).map(cleanProof),fields:Object.fromEntries(Object.entries(s.projectEvidence.fields||{}).map(([k,v])=>[k,cleanProof(v)])),groups:Object.fromEntries(Object.entries(s.projectEvidence.groups||{}).map(([k,v])=>[k,cleanProof(v)]))};
@@ -102,7 +115,7 @@ function createAcademicsGrowthService(deps){
     const j=s.jobs.find(j=>j.id===jobId);j.completedHashes=[...new Set([...(j.completedHashes||[]),m.sha256])];if(output.navigation.length||output.projectEvidence.length)s.careerRevision=(s.careerRevision||0)+1;await snapshot(id,s);
    });
   }catch(e){materialErrors.push({materialId:m.id,sha256:m.sha256,message:e.message,retrySafe:e.stage==='not_sent'||e.retrySafe===true});}}
-  await change(id,async s=>{const j=s.jobs.find(j=>j.id===jobId);if(!materialErrors.length||j.completedHashes?.length)await snapshot(id,s);j.materialErrors=materialErrors;j.status=materialErrors.length?'failed':'succeeded';j.retrySafe=materialErrors.every(e=>e.retrySafe);j.completedAt=now().toISOString();j.error=materialErrors.map(e=>e.message).join('；').slice(0,2000);deps.onJob?.(id,j);});
+  await change(id,async s=>{const j=s.jobs.find(j=>j.id===jobId);if(!materialErrors.length||j.completedHashes?.length)await snapshot(id,s);j.materialErrors=materialErrors;j.status=materialErrors.length?'failed':'succeeded';j.retrySafe=materialErrors.every(e=>e.retrySafe);j.completedAt=now().toISOString();j.error=materialErrors.map(e=>e.message).join('；').slice(0,2000);deps.onJob?.(id,j);if(!materialErrors.length||j.completedHashes?.length)return {ok:true,report:await savePreschoolReport(id,s,90)};});
  }catch(e){await change(id,s=>{const j=s.jobs.find(j=>j.id===jobId);if(j){j.status='failed';j.retrySafe=e.stage==='not_sent'||e.retrySafe===true;j.error=e.message;j.completedAt=now().toISOString();deps.onJob?.(id,j);}}).catch(()=>{});} }
  async function queueCore(id,ids,force=false){
   const live=await sources(id),state=read(id);
@@ -212,7 +225,7 @@ function createAcademicsGrowthService(deps){
    const value=career(id,state.s,state.live);
    const {materials,projects,revision,...frozen}=value;
    const person=student(id);const profile={name:person.name,school:person.school||''};
-   const fingerprint=hash([frozen,profile]);
+   const fingerprint=hash([frozen,profile,require('../shared/report-language-policy.cjs').resolveReportLanguage(person).locale]);
    s.careerReports ||= [];
    const previous=s.careerReports.at(-1);
    if(previous?.fingerprint===fingerprint)return {ok:true,report:previous};
@@ -220,7 +233,8 @@ function createAcademicsGrowthService(deps){
     ani:{score:value.ani.score,facts:value.ani.facts,total:value.ani.total},fei:{score:value.fei.score,facts:value.fei.facts,total:value.fei.total},
     pmi:value.pmi?.score??null,level:value.pmi?.level??null,lsi:value.lsi,
     points:['ani','fei'].flatMap(table=>value[table].points.filter(p=>p.status!=='missing').map(p=>({table,id:p.id,status:p.status,refs:p.evidence.map(r=>r.id)})))};
-   const report={id:crypto.randomUUID(),at:now().toISOString(),history,fingerprint,navigation:frozen,student:profile};
+   const document=createAcademicReportDocument({type:'academic_navigation_report',student:person,view:frozen,createdAt:now().toISOString()});
+   const report={id:crypto.randomUUID(),at:now().toISOString(),history,fingerprint,navigation:frozen,student:profile,reportLocale:document.reportLocale,document};
    s.careerReports.push(report);
    return {ok:true,report};
   });
@@ -233,9 +247,28 @@ function createAcademicsGrowthService(deps){
    const active=[...careerProofs(s),...Object.values(s.projectProofsById||{}).flatMap(projectEvidence=>careerProofs({projectEvidence}))];
    const unavailable=refs.filter(r=>r.reviewStatus==='approved'&&(byId.get(r.materialId)!==r.sha256||
     !active.some(x=>x.id===r.id&&x.reviewStatus==='approved'&&!x.revoked))).map(r=>r.id);
+   const document=report&&!report.document?createAcademicReportDocument({type:'academic_navigation_report',
+    student:{...student(id),...report.student,reportLocale:report.reportLocale||'zh-CN'},view:report.navigation,createdAt:report.at}):report?.document;
+   return {ok:true,report:report?{...report,document}:null,unavailable};
+  }
+  if(input.action==='save-preschool-report')return change(id,async s=>({ok:true,report:await savePreschoolReport(id,s,input.periodDays)}));
+  if(input.action==='preschool-report'){
+   const state=read(id), report=input.reportId?(state.preschoolReports||[]).find(row=>row.id===input.reportId):(state.preschoolReports||[]).at(-1);
+   const {live,observations}=await current(id), byId=new Map(live.map(row=>[row.id,row.sha256]));
+   const unavailable=(report?.references||[]).filter(row=>byId.get(row.materialId)!==row.sha256||!observations.some(item=>item.id===row.id)).map(row=>row.id);
    return {ok:true,report:report||null,unavailable};
   }
-  if(input.action==='reconcile')return change(id,async s=>{await snapshot(id,s);return {ok:true};});throw Error('不支持的成长操作');}
+  if(input.action==='categorized-reports'){
+   const s=read(id), newest=new Map();
+   for(const row of s.preschoolReports||[])newest.set(row.reportLocale+':'+row.periodDays,row);
+   const materials=[];
+   for(const row of newest.values()){
+    const result=await action({action:'preschool-report',studentId:id,reportId:row.id});
+    if(!result.unavailable.length)materials.push(reportMaterial(row));
+   }
+   return {ok:true,materials};
+  }
+  if(input.action==='reconcile')return change(id,async s=>{await snapshot(id,s);const view=await overview(id,90,s);const report=view.materialCount?await savePreschoolReport(id,s,90):null;return {ok:true,report};});throw Error('不支持的成长操作');}
  return {action,overview,queue,wait:async id=>running.get(id),rubric};
 }
 module.exports={createAcademicsGrowthService,OUTPUT_SCHEMA,atomic};

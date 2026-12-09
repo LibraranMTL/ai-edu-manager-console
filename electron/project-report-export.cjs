@@ -13,7 +13,7 @@ function html(value) { return String(value || '').replace(/&/g, '&amp;').replace
   .replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 
 function projectReportMarkdown(report = {}, options = {}) {
-  const ui = createHostUiLocalizer(require('../shared/host-ui-en.json'), { locale: options.locale || 'zh-CN' });
+  const ui = createHostUiLocalizer(require('../shared/host-ui-en.json'), { locale:report.reportLocale||options.locale||'zh-CN' });
   const t = value => ui.text(value), f = (key, values) => ui.format(key, values);
   const sections = Array.isArray(report.sections) ? report.sections : [];
   const typeLabel = t(text(report.reportTypeLabel) || reportTypeLabel(report.reportType));
@@ -72,7 +72,7 @@ function projectReportMarkdown(report = {}, options = {}) {
 }
 
 function projectReportHtml(report = {}, options = {}) {
-  const ui = createHostUiLocalizer(require('../shared/host-ui-en.json'), { locale: options.locale || 'zh-CN' });
+  const ui = createHostUiLocalizer(require('../shared/host-ui-en.json'), { locale:report.reportLocale||options.locale||'zh-CN' });
   const t = value => ui.text(value);
   const markdown = projectReportMarkdown(report, options);
   const title = `${line(report.project?.name) || t('项目')} · ${t(text(report.reportTypeLabel) || reportTypeLabel(report.reportType))}`;

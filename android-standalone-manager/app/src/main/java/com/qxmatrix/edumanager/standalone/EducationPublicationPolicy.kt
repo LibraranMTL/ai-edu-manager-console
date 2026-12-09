@@ -64,7 +64,7 @@ object EducationPublicationPolicy {
         EducationPublicationTemplate("growth-card", "成长要点卡", "适合手机查看和分享", listOf("png", "pdf")),
     )
 
-    private val placeholder = Regex("^(?:[-*+>\\s]*)(?:待生成|待补充|资料不足|本周期无实质变化)[。.!！?？\\s]*$")
+    private val placeholder = Regex("^(?:[-*+>\\s]*)(?:待生成|待补充|资料不足|本周期无实质变化|Insufficient evidence|No substantive changes)[。.!！?？\\s]*$")
     private val publishableStatuses = setOf("published", "current", "updated", "active")
 
     fun validatePublishedReport(studentId: String, expectedTitle: String, source: String): ValidatedEducationReport {

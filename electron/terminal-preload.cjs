@@ -38,6 +38,7 @@ contextBridge.exposeInMainWorld('terminalBridge', {
   publicationAction: (action,input) => ipcRenderer.invoke('terminal:publication-action',action,input),
   startPracticeCard: (cardId) => ipcRenderer.invoke('terminal:practice-start', cardId),
   submitPracticeCard: (cardId, input) => ipcRenderer.invoke('terminal:practice-submit', cardId, input),
+  readAcademicsGrowth: input => ipcRenderer.invoke('terminal:academics-growth-read',input),
   getPlanningView: (kind) => ipcRenderer.invoke('terminal:planning-view', kind),
   getPlanningFavorites: (kind) => ipcRenderer.invoke('terminal:planning-favorites', kind),
   setPlanningFavorite: (kind, versionId, candidateId, saved) => ipcRenderer.invoke('terminal:set-planning-favorite', kind, versionId, candidateId, saved),

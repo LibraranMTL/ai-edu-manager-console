@@ -238,6 +238,14 @@ class CloudReportSync(private val context: Context) {
         val current = status(studentId)
         require(current.configured) { "请先为当前学生开通云同步" }
         CloudUploadAuthorizationPolicy.validate(profileFields, categories, authorizationPurpose, authorizationExpiresAt)
+        if (categories.any { it in setOf("planning_overview", "preschool_stage_report") }) {
+            val connection = (URL(server() + "/health").openConnection() as HttpURLConnection).apply { connectTimeout=15000;readTimeout=15000;instanceFollowRedirects=false }
+            try {
+                val health=JSONObject(connection.inputStream.bufferedReader().use { it.readText().take(8192) })
+                val supported=health.optJSONArray("materialCategories")?.let { a -> (0 until a.length()).map { a.optString(it) }.toSet() }.orEmpty()
+                require(categories.filter { it in setOf("planning_overview", "preschool_stage_report") }.all { it in supported }) { "云服务尚不支持所选报告类别，请先更新云服务。" }
+            } finally { connection.disconnect() }
+        }
         val result = post(server(), "/v2/source-upload-scope", token(), JSONObject()
             .put("cloudStudentId", current.cloudStudentId).put("profileFields", JSONArray(profileFields.sorted()))
             .put("materialCategories", JSONArray(categories.sorted())).put("authorizationPurpose", authorizationPurpose)
@@ -389,6 +397,7 @@ class CloudReportSync(private val context: Context) {
         // A missing or invalid report must not block explicitly selected, independently
         // authorized materials. Report the partial failure after sending the other categories.
         synchronizeSelectedCategories(studentId, state.cloudStudentId)
+        synchronizeNewReports(studentId)
         reportFailure?.let { throw it }
         prefs.edit().putLong("lastSync:$studentId", System.currentTimeMillis())
             .putString("lastError:$studentId", "").apply()
@@ -425,6 +434,37 @@ class CloudReportSync(private val context: Context) {
         prefs.edit().putString("profileHash:$studentId", hash).apply()
     }
 
+    fun reportUploadVersions(studentId:String):List<JSONObject> {
+        StudentIndexRepository(context).requireExact(studentId)
+        val academic=AcademicsGrowthService(context).reportVersions(studentId)
+        val planning=ScopedContentRepository(context).list(studentId,listOf("artifact"),100).filter { JSONObject(it.payload).optString("module")=="overview" }.map { PlanningOverviewDocument.create(it) }
+        return academic+planning
+    }
+    fun uploadReportVersion(studentId:String,reportId:String) {
+        val state=status(studentId)
+        require(state.enabled&&state.pendingServerState.isBlank()&&!CloudUploadAuthorizationPolicy.isExpired(state.authorizationExpiresAt)) { "请先保存有效的上传授权。" }
+        val report=reportUploadVersions(studentId).single { it.getString("id")==reportId }
+        val category=report.getString("reportType");require(category in state.materialCategories) { "未授权上传此报告类别" }
+        require(category!="academic_navigation_report"||state.authorizationPurpose=="expert_interpretation")
+        if(category!="planning_overview"){
+            val checked=AcademicsGrowthService(context).read(studentId,if(category=="preschool_stage_report")"preschool" else "career",reportId=reportId)
+            require(checked.optJSONArray("unavailable")?.length()==0) { "该报告版本依据已失效或撤回，请重新生成。" }
+        }
+        val bytes=report.getString("content").toByteArray();val hash=ScopedContentPolicy.hash(bytes)
+        require(hash==report.getString("contentSha256")) { "报告内容已变化，请重新生成。" }
+        require(!Regex("[A-Za-z]:[\\\\/]|file://|/(?:Users|home)/").containsMatchIn(report.getString("content"))) { "报告包含本机路径，请先去敏" }
+        uploadMaterial(state.cloudStudentId,studentId,reportId,report.getString("title")+"-"+report.optString("createdAt").take(10)+".md",hash,bytes,category,"text/markdown")
+        prefs.edit().putString("materialHash:$studentId:$category:$reportId",hash).apply()
+    }
+    private fun synchronizeNewReports(studentId:String) {
+        val state=status(studentId);if(state.authorizationPurpose!="document_sync")return
+        val categories=state.materialCategories.intersect(setOf("planning_overview","preschool_stage_report"));if(categories.isEmpty())return
+        reportUploadVersions(studentId).filter { it.optString("reportType") in categories }.groupBy { it.optString("reportType")+":"+it.optString("reportLocale")+":"+it.optInt("periodDays") }
+            .values.mapNotNull { rows->rows.maxByOrNull { it.optString("createdAt") } }.forEach { report->
+                val key="materialHash:$studentId:${report.getString("reportType")}:${report.getString("id")}"
+                if(prefs.getString(key,"")!=report.getString("contentSha256"))uploadReportVersion(studentId,report.getString("id"))
+            }
+    }
     private fun synchronizeSelectedCategories(studentId: String, cloudStudentId: String) {
         val categories = status(studentId).materialCategories
         val rows = ScopedContentRepository(context).list(studentId, listOf("artifact"), 100, 0)

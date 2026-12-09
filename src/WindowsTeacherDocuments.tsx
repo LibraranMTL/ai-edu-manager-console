@@ -1,3 +1,4 @@
+import {ht,hf,useUiLocale,LanguageControl} from './secondary-ui-locale';
 import { type MouseEvent, useEffect, useRef } from 'react';
 import { MarkdownView } from './MarkdownView';
 
@@ -83,7 +84,7 @@ export function renderPlanning(kind: 'guidance' | 'topics' | 'competitions', dat
   if (!current) return { message: '主机尚未生成此类内容。', meta: '' };
   const date = displayDate(current.verifiedAt || current.createdAt);
   const meta = [current.version ? '第 ' + current.version + ' 版' : '', date ? '更新于 ' + date : ''].filter(Boolean).join(' · ');
-  const warning = [data.needsRefresh ? '学生资料已有变化，阅读时请核对最新依据。' : '', data.configurationWarning].filter(Boolean);
+  const warning = [data.needsRefresh ? ht('学生资料已有变化，阅读时请核对最新依据。') : '', data.configurationWarning].filter(Boolean);
   const blocks = warning.map(item => '> ' + item);
   if (kind === 'guidance') {
     blocks.push(sectionsMarkdown(current, guidanceFields));
@@ -112,18 +113,18 @@ export function GrowthOverview({ growth }: { growth: Growth }) {
     ['能力项', summary.abilityCount], ['关联项目', summary.projectCount],
   ] as const;
   return <div className="growth-overview">
-    {growth.updatedAt && <p className="meta">更新于 {displayDate(growth.updatedAt)}</p>}
-    <dl className="growth-metrics">{totals.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value ?? 0}</dd></div>)}</dl>
-    {!hasContent && <p className="meta">主机还没有可查看的成长记录。</p>}
-    {Boolean(growth.abilities?.length) && <section><h2>能力画像</h2><ul className="reader-cards">
+    {growth.updatedAt && <p className="meta">{ht("更新于")}{displayDate(growth.updatedAt)}</p>}
+    <dl className="growth-metrics">{totals.map(([label, value]) => <div key={ht(label)}><dt>{ht(label)}</dt><dd>{value ?? 0}</dd></div>)}</dl>
+    {!hasContent && <p className="meta">{ht("主机还没有可查看的成长记录。")}</p>}
+    {Boolean(growth.abilities?.length) && <section><h2>{ht("能力画像")}</h2><ul className="reader-cards">
       {growth.abilities?.map((item, index) => <li key={index}><strong>{item.name}</strong><span>{item.maturityLabel} · {item.trendLabel}</span>
-        <small>{item.evidenceCount} 条证据{item.projectNames?.length ? ' · ' + item.projectNames.join('、') : ''}</small></li>)}
+        <small>{item.evidenceCount} {ht("条证据")}{item.projectNames?.length ? ' · ' + item.projectNames.join('、') : ''}</small></li>)}
     </ul></section>}
-    {Boolean(growth.projects?.length) && <section><h2>项目贡献</h2><ul className="reader-cards">
-      {growth.projects?.map((item, index) => <li key={index}><strong>{item.projectName}</strong><span>{item.reviewStatusLabel} · {item.confirmedEvidenceCount} 条已确认</span>
+    {Boolean(growth.projects?.length) && <section><h2>{ht("项目贡献")}</h2><ul className="reader-cards">
+      {growth.projects?.map((item, index) => <li key={index}><strong>{item.projectName}</strong><span>{item.reviewStatusLabel} · {item.confirmedEvidenceCount} {ht("条已确认")}</span>
         {Boolean(item.abilityNames?.length) && <small>{item.abilityNames?.join('、')}</small>}</li>)}
     </ul></section>}
-    {Boolean(growth.recentEvidence?.length) && <section><h2>近期成长证据</h2><ul className="reader-cards">
+    {Boolean(growth.recentEvidence?.length) && <section><h2>{ht("近期成长证据")}</h2><ul className="reader-cards">
       {growth.recentEvidence?.map((item, index) => <li key={item.evidenceId || index}><strong>{item.title}</strong>
         <span>{item.statusLabel} · {item.ability}</span><small>{[item.projectName, displayDate(item.updatedAt)].filter(Boolean).join(' · ')}</small></li>)}
     </ul></section>}
@@ -153,13 +154,13 @@ export function TeacherReader({ model, busy, onClose, onMore, onLink }: {
     <header className="reader-heading">
       <div><p className="eyebrow">{model.student}</p><h2 id="teacher-document-title">{model.title}</h2>
         {model.meta && <span className="meta">{model.meta}</span>}</div>
-      <button type="button" onClick={onClose} autoFocus aria-label="关闭详情">关闭</button>
+      <button type="button" onClick={onClose} autoFocus aria-label={ht("关闭详情")}>{ht("关闭")}</button>
     </header>
     <div className="reader-scroll" onClick={handleLink}>
       {model.message && <p className="reader-notice" role="status">{model.message}</p>}
       {model.markdown && <MarkdownView content={model.markdown} />}
       {model.imageBase64 && <figure className="weekly-image"><img src={'data:image/png;base64,' + model.imageBase64} alt={model.title} /></figure>}
     </div>
-    {onMore && <footer className="reader-footer"><button disabled={busy} onClick={onMore}>{busy ? '正在读取…' : '继续读取报告'}</button></footer>}
+    {onMore && <footer className="reader-footer"><button disabled={busy} onClick={onMore}>{busy ? ht('正在读取…') : ht('继续读取报告')}</button></footer>}
   </dialog>;
 }

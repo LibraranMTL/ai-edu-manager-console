@@ -2,6 +2,7 @@ import React, {useEffect, useRef, useState} from 'react';
 import {ArrowRight, ChevronRight, Compass, FileText, Flag, FolderOpen, Printer, RefreshCw, UserRound, X} from 'lucide-react';
 import {ht, hostGradeDisplayName, useHostUiLocale} from './host-ui-locale';
 import './career-navigation.css';
+import {MarkdownView} from './MarkdownView';
 
 type Table = 'ani' | 'fei';
 type Metric = Table | 'pmi' | 'lsi' | 'level';
@@ -22,7 +23,7 @@ type Navigation = {scope: Scope; scopeConfirmed: boolean; assessed: boolean; rev
   projectId: string; projectName: string; projectProof: {levels:(Proof|null)[]; fields:Record<string,Proof|null>; groups:Record<string,Proof|null>}|null;
   projects: {id:string;name:string}[]; materials: {id:string;name:string}[];
   stageNames: string[]; gradeLabels: string[]; milestones: string[]; requirements: string[]; groups:string[]; columns: Record<Table,string[]> };
-type Report = { id:string; at:string; navigation:Navigation; student?:{name:string;school:string} };
+type Report = { document?:{content:string;reportLocale:string}; id:string; at:string; navigation:Navigation; student?:{name:string;school:string} };
 type Detail = {table:Table;id:number} | {kind:'level'|'field'|'group';key:string};
 type Props = {student: {id:string;name:string;grade:string;school:string;goal:string} | null; tab:string;
   api?: {academicsGrowthAction?:(input:unknown)=>Promise<unknown>}; onTab:(tab:string)=>void;
@@ -270,6 +271,7 @@ function ReportMatrix({data,table}:{data:Navigation;table:Table}) {
       <td key={p.id}>{p.id} <Chip status={p.status}/></td>)}</tr>)}</tbody></table></div>;
 }
 function ReportSheets({student,report,unavailable}:{student:NonNullable<Props['student']>;report:Report;unavailable:string[]}) {
+  if(report.document)return <article className="cn-report" lang={report.document.reportLocale}><MarkdownView content={report.document.content}/></article>;
   const data=report.navigation;
   const gap=data.progress.gaps.slice(0,3);
   return <article className="cn-report">

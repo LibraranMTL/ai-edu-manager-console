@@ -1,4 +1,5 @@
 'use strict';
+const {programText:tx,programFormat:tf}=require('./report-text-scope.cjs');
 
 const crypto = require('node:crypto');
 
@@ -30,33 +31,33 @@ function criterionId(input, index) {
 }
 
 function normalizeProjectSuccessCriteria(input) {
-  if (!Array.isArray(input)) invalid('成功标准必须是列表。');
-  if (input.length > MAX_CRITERIA) invalid(`每个项目最多保存 ${MAX_CRITERIA} 条成功标准。`);
+  if (!Array.isArray(input)) invalid(tx('成功标准必须是列表。'));
+  if (input.length > MAX_CRITERIA) invalid(tf("每个项目最多保存 {0} 条成功标准。",[MAX_CRITERIA]));
   const ids = new Set();
   return input.map((raw, index) => {
     const title = clean(raw?.title, 121);
-    if (!title || title.length > 120) invalid('成功标准标题不能为空且不能超过 120 字。');
+    if (!title || title.length > 120) invalid(tx('成功标准标题不能为空且不能超过 120 字。'));
     const kind = clean(raw?.kind);
-    if (!['numeric', 'descriptive'].includes(kind)) invalid('成功标准类型无效。');
+    if (!['numeric', 'descriptive'].includes(kind)) invalid(tx('成功标准类型无效。'));
     const id = criterionId(raw, index);
-    if (ids.has(id)) invalid('成功标准编号不能重复。');
+    if (ids.has(id)) invalid(tx('成功标准编号不能重复。'));
     ids.add(id);
     const base = { criterionId: id, title, kind, conditions: list(raw?.conditions, 20, 301),
       validationMethod: clean(raw?.validationMethod, 301), active: raw?.active !== false };
     if (base.conditions.some((item) => item.length > 300) || base.validationMethod.length > 300) {
-      invalid('适用条件和验证方法单项不能超过 300 字。');
+      invalid(tx('适用条件和验证方法单项不能超过 300 字。'));
     }
     if (kind === 'descriptive') return base;
     const operator = clean(raw?.operator);
-    if (!['lte', 'gte', 'between', 'eq'].includes(operator)) invalid('数值标准缺少有效比较方式。');
+    if (!['lte', 'gte', 'between', 'eq'].includes(operator)) invalid(tx('数值标准缺少有效比较方式。'));
     const unit = clean(raw?.unit, 40);
     if (operator === 'between') {
       const targetMin = Number(raw?.targetMin), targetMax = Number(raw?.targetMax);
-      if (!Number.isFinite(targetMin) || !Number.isFinite(targetMax) || targetMin > targetMax) invalid('数值范围无效。');
+      if (!Number.isFinite(targetMin) || !Number.isFinite(targetMax) || targetMin > targetMax) invalid(tx('数值范围无效。'));
       return { ...base, operator, targetMin, targetMax, unit };
     }
     const targetValue = Number(raw?.targetValue);
-    if (!Number.isFinite(targetValue)) invalid('数值目标无效。');
+    if (!Number.isFinite(targetValue)) invalid(tx('数值目标无效。'));
     return { ...base, operator, targetValue, unit };
   });
 }
@@ -94,20 +95,20 @@ function validateDescriptiveInference(raw, { criteria = [], evidenceIds = [] } =
   const criterionById = new Map(criteria.filter((item) => item.kind === 'descriptive' && item.active !== false).map((item) => [item.criterionId, item]));
   const allowedEvidence = new Set(evidenceIds.map(String));
   const criterionIdValue = clean(raw?.criterionId, 80);
-  if (!criterionById.has(criterionIdValue)) invalid('AI 推定引用了不存在或非描述性的成功标准。', 'project_report_candidate_invalid');
+  if (!criterionById.has(criterionIdValue)) invalid(tx('AI 推定引用了不存在或非描述性的成功标准。'), 'project_report_candidate_invalid');
   let status = clean(raw?.status);
-  if (!DESCRIPTIVE_STATUSES.has(status)) invalid('AI 推定状态无效。', 'project_report_candidate_invalid');
+  if (!DESCRIPTIVE_STATUSES.has(status)) invalid(tx('AI 推定状态无效。'), 'project_report_candidate_invalid');
   let supportingEvidenceIds = list(raw?.supportingEvidenceIds, 50, 120);
   let counterEvidenceIds = list(raw?.counterEvidenceIds, 50, 120);
   if ([...supportingEvidenceIds, ...counterEvidenceIds].some((id) => !allowedEvidence.has(id))) {
-    invalid('AI 推定引用了当前报告快照之外的证据。', 'project_report_candidate_invalid');
+    invalid(tx('AI 推定引用了当前报告快照之外的证据。'), 'project_report_candidate_invalid');
   }
   if (supportingEvidenceIds.length && counterEvidenceIds.length) status = 'conflicted';
   if (!supportingEvidenceIds.length && !counterEvidenceIds.length && status.startsWith('inferred_')) status = 'insufficient_evidence';
   if (!supportingEvidenceIds.length && ['inferred_achieved', 'inferred_partially_achieved'].includes(status)) status = 'insufficient_evidence';
   const confidence = CONFIDENCE.has(clean(raw?.confidence)) ? clean(raw.confidence) : 'low';
   const reasoning = clean(raw?.reasoning, 1200);
-  if (!reasoning) invalid('AI 推定必须说明推定依据。', 'project_report_candidate_invalid');
+  if (!reasoning) invalid(tx('AI 推定必须说明推定依据。'), 'project_report_candidate_invalid');
   return { criterionId: criterionIdValue, status, confidence, reasoning,
     supportingEvidenceIds, counterEvidenceIds,
     missingValidation: list(raw?.missingValidation, 20, 300), applicableConditions: list(raw?.applicableConditions, 20, 300),
@@ -117,13 +118,13 @@ function validateDescriptiveInference(raw, { criteria = [], evidenceIds = [] } =
 function validateIterationEvents(input, evidenceIds = []) {
   const allowed = new Set(evidenceIds.map(String));
   if (!Array.isArray(input)) return [];
-  if (input.length > 50) invalid('迭代时间线最多包含 50 个节点。', 'project_report_candidate_invalid');
+  if (input.length > 50) invalid(tx('迭代时间线最多包含 50 个节点。'), 'project_report_candidate_invalid');
   return input.map((raw, index) => {
     const type = clean(raw?.type);
     const ids = list(raw?.evidenceIds, 20, 120);
     const reasonEvidenceIds = list(raw?.reasonEvidenceIds, 20, 120);
     if (!ITERATION_TYPES.has(type) || !ids.length || [...ids, ...reasonEvidenceIds].some((id) => !allowed.has(id))) {
-      invalid('迭代时间线包含越界类型或证据。', 'project_report_candidate_invalid');
+      invalid(tx('迭代时间线包含越界类型或证据。'), 'project_report_candidate_invalid');
     }
     return { eventId: clean(raw?.eventId, 80) || `iteration-${index + 1}`, type,
       title: clean(raw?.title, 160), description: clean(raw?.description, 1200), occurredAt: clean(raw?.occurredAt, 40),

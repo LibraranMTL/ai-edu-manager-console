@@ -44,7 +44,7 @@ class StudioInputFactory(private val context: Context, private val repository: S
                 .put("objective", LearningStudioPolicy.redact(project.objective, student.name).take(1_000))
                 .put("changeToken", projectChanges.getString(project.id, "").orEmpty())
         })
-        val input = JSONObject().put("module", module).put("profile", profile).put("profileSourceId", "profile")
+        val input = JSONObject().put("module", module).apply { if(module!="cards")put("reportLocale",ReportLanguagePolicy.locale(student)).put("languagePolicy",ReportLanguagePolicy.instruction(student)) }.put("profile", profile).put("profileSourceId", "profile")
             .put("goal", LearningStudioPolicy.redact(student.goal, student.name)).put("topic", LearningStudioPolicy.redact(topic.take(500), student.name))
             .put("projects", projects).put("sources", sources)
             .put("mode", if (recent) "published_report_practice" else "reference_suggestion")

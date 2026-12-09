@@ -38,7 +38,7 @@ function deriveWorkKey(task = {}) {
     const growth = String(task.input?.growthFingerprint || taskSourceVersion(task));
     const cycle = periodKey || scheduledPeriod(task) || String(task.idempotencyKey || 'current');
     const versions = [growth, pipelineVersion];
-    if (['learning_profile', 'learning_changes', 'learning_stage'].includes(kind) && ['en', 'en-US', 'en-GB'].includes(task.input?.reportLocale)) versions.push('report-locale:en');
+    if (['en', 'en-US', 'en-GB'].includes(task.input?.reportLocale)) versions.push('report-locale:en');
     return `${kind}:${sourceId}:${cycle}:${stableHash(versions).slice(0, 24)}`;
   }
   if (kind === 'maintenance_lint') return `${kind}:${sourceId}:${periodKey || scheduledPeriod(task) || 'current'}`;

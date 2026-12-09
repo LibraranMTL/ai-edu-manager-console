@@ -31,6 +31,7 @@ class RawMaterialBrowserActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.qxmatrix.terminallearning.TerminalUiLocale.initialize(this)
         val preferences = UiPreferences(this); preferences.applyOrientation(this); palette = preferences.palette()
         window.statusBarColor = palette.page; window.navigationBarColor = palette.page
         student = StudentIndexRepository(this).requireExact(requireNotNull(intent.getStringExtra(EXTRA_STUDENT_ID)))
@@ -58,8 +59,8 @@ class RawMaterialBrowserActivity : Activity() {
 
     private fun refresh() {
         val relative = currentPath()
-        pathView.text = "资料路径：$relative"
-        statusView.text = "正在读取……"
+        pathView.text = com.qxmatrix.terminallearning.TerminalUiLocale.f("资料路径：{0}", relative)
+        statusView.text = com.qxmatrix.terminallearning.TerminalUiLocale.t("正在读取……")
         list.removeAllViews()
         Thread {
             val result = runCatching {
@@ -78,7 +79,7 @@ class RawMaterialBrowserActivity : Activity() {
             }
             runOnUiThread {
                 result.onSuccess(::renderEntries).onFailure {
-                    statusView.text = "读取失败：${it.message ?: "未知错误"}"
+                    statusView.text = com.qxmatrix.terminallearning.TerminalUiLocale.f("读取失败：{0}", it.message ?: "未知错误")
                 }
             }
         }.start()
@@ -109,14 +110,14 @@ class RawMaterialBrowserActivity : Activity() {
             if (canDelete) add("删除原件")
         }.toTypedArray()
         AlertDialog.Builder(this).setTitle(name)
-            .setMessage("大小：${Formatter.formatFileSize(this, file.length())}\n类型：$mime" +
+            .setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.f("大小：{0}\n类型：{1}", Formatter.formatFileSize(this, file.length()), mime) +
                 if (canDelete) "\n\n删除仅作用于当前学生的这份原件。" else "\n\n当前入口为只读浏览。")
             .setItems(actions) { _, which -> when (actions[which]) {
                 "打开原文件" -> openFile(file.uri, mime)
                 "分享／导出原件" -> shareFile(file, name, mime)
                 else -> confirmDelete(file, logicalPath, name)
             } }
-            .setNegativeButton("关闭", null)
+            .setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("关闭"), null)
             .show()
     }
 
@@ -125,24 +126,24 @@ class RawMaterialBrowserActivity : Activity() {
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         share.clipData = android.content.ClipData.newUri(contentResolver, name, file.uri)
         runCatching { startActivity(Intent.createChooser(share, "选择保存或分享应用（仅此原件）")) }
-            .onFailure { statusView.text = "没有可用导出应用，原件保留" }
+            .onFailure { statusView.text = com.qxmatrix.terminallearning.TerminalUiLocale.t("没有可用导出应用，原件保留") }
     }
 
     private fun confirmDelete(file: DocumentFile, logicalPath: String, name: String) {
-        AlertDialog.Builder(this).setTitle("永久删除这份原件？")
-            .setMessage("学生：${student.name}\n文件：$name\n大小：${Formatter.formatFileSize(this, file.length())}\n\n原件会从资料库删除，并从资料队列及文件资产索引中标记为已移除；既有报告和历史版本不会被连带删除。此操作不可恢复。")
-            .setNegativeButton("取消", null)
-            .setPositiveButton("确认删除") { _, _ -> deleteOriginal(logicalPath, name) }
+        AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("永久删除这份原件？"))
+            .setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.f("学生：{0}\n文件：{1}\n大小：{2}\n\n原件会从资料库删除，并从资料队列及文件资产索引中标记为已移除；既有报告和历史版本不会被连带删除。此操作不可恢复。", student.name, name, Formatter.formatFileSize(this, file.length())))
+            .setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("取消"), null)
+            .setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("确认删除")) { _, _ -> deleteOriginal(logicalPath, name) }
             .show()
     }
 
     private fun deleteOriginal(logicalPath: String, name: String) {
-        statusView.text = "正在删除 $name……"
+        statusView.text = com.qxmatrix.terminallearning.TerminalUiLocale.f("正在删除 {0}……", name)
         Thread {
             val result = runCatching { FileAssetService(this).deleteStudentOriginal(student.id, logicalPath) }
             runOnUiThread {
-                result.onSuccess { statusView.text = "$name 已删除；历史报告仍保留。"; refresh() }
-                    .onFailure { statusView.text = "删除失败：${it.message ?: "未知错误"}；原件未被重复处理。" }
+                result.onSuccess { statusView.text = com.qxmatrix.terminallearning.TerminalUiLocale.f("{0} 已删除；历史报告仍保留。", name); refresh() }
+                    .onFailure { statusView.text = com.qxmatrix.terminallearning.TerminalUiLocale.f("删除失败：{0}；原件未被重复处理。", it.message ?: "未知错误") }
             }
         }.start()
     }
@@ -153,8 +154,8 @@ class RawMaterialBrowserActivity : Activity() {
         try {
             startActivity(Intent.createChooser(intent, "选择查看应用"))
         } catch (_: ActivityNotFoundException) {
-            AlertDialog.Builder(this).setTitle("没有可用的查看应用").setMessage("设备上没有能够打开此文件类型的应用。原文件仍保留在资料库中。")
-                .setPositiveButton("知道了", null).show()
+            AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("没有可用的查看应用")).setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("设备上没有能够打开此文件类型的应用。原文件仍保留在资料库中。"))
+                .setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("知道了"), null).show()
         }
     }
 

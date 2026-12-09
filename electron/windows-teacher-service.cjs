@@ -14,7 +14,7 @@ const DEVICE = /^win-teacher-[a-f0-9-]{36}$/;
 const SECRET = /^[a-f0-9]{64}$/;
 const AGENT_READ = new Set(['student.overview', 'knowledge.query', 'archive.list', 'report.list', 'report.read']);
 const WORKSPACE_READS = new Set(['archives', 'archive-file', 'reports', 'growth', 'projects', 'project-files',
-  'project-file', 'project-report', 'guidance', 'topics', 'competitions', 'growth-weeks', 'growth-image']);
+  'project-file', 'project-report', 'guidance', 'topics', 'competitions', 'academics-growth', 'growth-weeks', 'growth-image']);
 const UPLOAD_SOURCES = new Set(['windows_teacher_terminal', 'windows_teacher_image', 'windows_teacher_screen_capture',
   'windows_teacher_agent_conversation', 'windows_teacher_auto_delivery']);
 const PROJECT_READS = new Set(['project-files', 'project-file', 'project-report']);

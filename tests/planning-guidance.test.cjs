@@ -88,7 +88,7 @@ test('deidentified research input excludes direct identity and raw private field
     const serialized = JSON.stringify(query);
     assert.doesNotMatch(serialized, /测试甲|13800000000|private@example\.com|不发送的学校档案/);
     assert.match(serialized, /北京市/);
-    assert.deepEqual(Object.keys(query).sort(), ['age', 'ageBand', 'careerDirections', 'confirmedGrowthSignals', 'currentRegion', 'grade', 'interests', 'learningSignals', 'preferences', 'projectSignals', 'routes', 'schema', 'subjectStrengths', 'targetRegions', 'targetStage'].sort());
+    assert.deepEqual(Object.keys(query).sort(), ['age', 'ageBand', 'careerDirections', 'confirmedGrowthSignals', 'currentRegion', 'grade', 'interests', 'languagePolicy', 'reportLocale', 'learningSignals', 'preferences', 'projectSignals', 'routes', 'schema', 'subjectStrengths', 'targetRegions', 'targetStage'].sort());
   } finally { cleanup(); }
 });
 

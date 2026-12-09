@@ -1921,5 +1921,12 @@
   "Windows 主机正在迁移历史资料；本终端只读等待，不会在本机执行磁盘迁移。": "The Windows host is migrating historical materials; this terminal waits read-only and does not perform disk migration on this device.",
   "WorkBuddy MCP 配置格式无效。": "WorkBuddy MCP configuration format is invalid.",
   "学生端学习工具条": "Student Learning Toolbar",
-  "隐藏工具条": "Hide toolbar"
+  "隐藏工具条": "Hide toolbar",
+  "查看能力模型": "View ability model",
+  "学前成长": "Preschool growth",
+  "生涯导航": "Career navigation",
+  "成长总览、指标、档案与阶段报告": "Growth overview, indicators, records and stage reports",
+  "导航概览、学业与就业、项目及诊断报告": "Navigation overview, academics, careers, projects and reports",
+  "学业与成长": "Academics and growth",
+  "能力模型": "Ability model"
 }

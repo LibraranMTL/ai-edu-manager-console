@@ -7,7 +7,7 @@ $studentKeystorePassword = [Environment]::GetEnvironmentVariable('EDU_ANDROID_ST
 $studentKeyAlias = [Environment]::GetEnvironmentVariable('EDU_ANDROID_STUDENT_KEY_ALIAS', 'Process')
 $studentKeyPassword = [Environment]::GetEnvironmentVariable('EDU_ANDROID_STUDENT_KEY_PASSWORD', 'Process')
 $expectedCertificateSha256 = '42FF27472C21FD214C17A9DFB153DA0454489D4E2AD70CE823F3369118A5F1CB'
-$versionName = '0.6.34'
+$versionName = '0.6.35'
 $candidateTag = [Environment]::GetEnvironmentVariable('EDU_ANDROID_STUDENT_CANDIDATE_TAG', 'Process')
 if (-not [string]::IsNullOrWhiteSpace($candidateTag)) {
   $candidateTag = ($candidateTag.Trim() -replace '[^A-Za-z0-9._-]+', '-').Trim('-')
@@ -87,13 +87,17 @@ try {
   }
   $finalApk = Join-Path $releaseDir $artifactName
 
-  Remove-Item -LiteralPath $buildDir -Recurse -Force -ErrorAction SilentlyContinue
+  $expectedBuildDir = [IO.Path]::GetFullPath((Join-Path $realScriptRoot 'build'))
+  $resolvedScriptRoot = (Resolve-Path -LiteralPath $realScriptRoot).Path.TrimEnd('\')
+  if ([IO.Path]::GetDirectoryName($expectedBuildDir) -ne $resolvedScriptRoot -or [IO.Path]::GetFileName($expectedBuildDir) -ne 'build') { throw 'Unsafe Android build directory' }
+  Remove-Item -LiteralPath $expectedBuildDir -Recurse -Force -ErrorAction SilentlyContinue
   New-Item -ItemType Directory -Force -Path $genDir, $classesDir, $dexDir, $releaseDir | Out-Null
 
   & $aapt package -f -m `
     -J $genDir `
     -M (Join-Path $scriptRoot 'AndroidManifest.xml') `
     -S (Join-Path $scriptRoot 'res') `
+    -A (Join-Path $projectRoot 'android-shared\assets') `
     -I $androidJar
   Assert-LastExitCode 'aapt generate R.java'
 
@@ -103,6 +107,8 @@ try {
     (Join-Path $scriptRoot 'src\com\qxmatrix\eduterminal\ConversationDraftStore.java'),
     (Join-Path $projectRoot 'android-shared\src\com\qxmatrix\projectmaterials\ProjectMaterialsDialog.java'),
     (Join-Path $projectRoot 'android-shared\src\com\qxmatrix\terminallearning\TerminalLearningDialog.java'),
+    (Join-Path $projectRoot 'android-shared\src\com\qxmatrix\terminallearning\AcademicsGrowthDialog.java'),
+    (Join-Path $projectRoot 'android-shared\src\com\qxmatrix\terminallearning\TerminalUiLocale.java'),
     (Join-Path $projectRoot 'android-shared\src\com\qxmatrix\markdown\MarkdownReadOnlyDialog.java'),
     (Join-Path $scriptRoot 'src\com\qxmatrix\eduterminal\ProjectMaterialUploadQueue.java'),
     (Join-Path $scriptRoot 'src\com\qxmatrix\eduterminal\StudentCollectionInbox.java'),
@@ -116,9 +122,8 @@ try {
     (Join-Path $genDir 'com\qxmatrix\eduterminal\R.java')
   )
 
-  & $javac -encoding UTF-8 -g:none -parameters -source 8 -target 8 `
-    -bootclasspath $androidJar `
-    -classpath $zxingJar `
+  & $javac -encoding UTF-8 -g:none -parameters --release 8 `
+    -classpath "$androidJar;$zxingJar" `
     -d $classesDir `
     $javaFiles
   Assert-LastExitCode 'javac'
@@ -137,6 +142,7 @@ try {
   & $aapt package -f `
     -M (Join-Path $scriptRoot 'AndroidManifest.xml') `
     -S (Join-Path $scriptRoot 'res') `
+    -A (Join-Path $projectRoot 'android-shared\assets') `
     -I $androidJar `
     -F $unsignedApk
   Assert-LastExitCode 'aapt package APK resources'

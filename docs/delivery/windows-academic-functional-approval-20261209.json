@@ -1,0 +1,19 @@
+{
+  "schema": "edu-manager.academic-functional-approval.v1",
+  "authorization": "User approved the all-client implementation plan in this chat on 2026-12-09.",
+  "scopeDocument": "../superpowers/specs/2026-12-09-all-clients-growth-bilingual-implementation.md",
+  "changes": [
+    {
+      "file": "src/CloudDocumentsPanel.tsx",
+      "beforeBusinessSha256": "1c49359b21f76cc024c58d09d92adc7539f3824a5cc0311dcfd3bf985025f954",
+      "businessSha256": "9664abb8185cd53e2a5627a6f4f2fbed66325f07f06eb3adbdb53861b898d085",
+      "reason": "Add the two explicitly selected report categories and version-confirmed stage report sharing; preserve existing grants."
+    },
+    {
+      "file": "src/terminal-main.tsx",
+      "beforeBusinessSha256": "dddd3bf4823d5d43c747e8477523037ef2f615141682c053e10e7063055d9c2c",
+      "businessSha256": "e33801b8be27906f2a67433aad75eaa9fb9c5d85bae93ed23ef05ca7b8eff628",
+      "reason": "Add read-only preschool/career workspaces and role-specific entry buttons; preserve existing controlled forms."
+    }
+  ]
+}

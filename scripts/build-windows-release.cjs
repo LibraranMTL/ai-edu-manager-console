@@ -404,10 +404,13 @@ function build() {
     // Student/teacher terminal entry points are delivered as separate products.
     // Excluding them from the host keeps the host runtime bounded without weakening
     // any host capability or raising the package-size safety limit.
-    for (const terminalEntry of ['terminal-main.cjs', 'terminal-preload.cjs']) {
+    for (const terminalEntry of ['terminal-main.cjs', 'terminal-preload.cjs','windows-teacher-main.cjs','windows-teacher-preload.cjs']) {
       const target = path.join(stagedElectron, terminalEntry);
       assertInside(target, stagedElectron, 'terminal entry cleanup');
       fs.rmSync(target, { force: true });
+    }
+    for(const name of ['secondary-ui-en.json','host-ui-en-overrides.json','host-localization-policy.json']){
+      const file=path.join(stageRoot,'shared',name);assertInside(file,path.join(stageRoot,'shared'),'authoring catalogue cleanup');fs.rmSync(file,{force:true});
     }
     compileLifecycleHook(path.join(stageRoot, 'electron', 'agent-lifecycle-hook.cs'), path.join(stageRoot, 'electron', 'agent-lifecycle-hook.exe'));
     bundleCourseImportRuntime();

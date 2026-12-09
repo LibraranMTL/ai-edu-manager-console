@@ -16,5 +16,7 @@
   "stagingRemoved": true,
   "contractsPassed": 291,
   "sharedRegressionPassed": 16,
-  "otherClientReleaseFieldsPreserved": true
+  "otherClientReleaseFieldsPreserved": true,
+  "supersededBy": "0.6.41/111",
+  "followUp": "English update status refresh corrected in0.6.41; original0.6.40 APK retained."
 }

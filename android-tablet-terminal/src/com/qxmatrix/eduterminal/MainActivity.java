@@ -127,8 +127,8 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     static final int REQUEST_DIRECT_UPLOAD = 8112;
     static final int REQUEST_DIRECT_IMAGE_UPLOAD = 8113;
     static final int REQUEST_IMPORT_CONVERSATION_FILE = 8114;
-    static final String VERSION_NAME = "0.6.40";
-    static final int VERSION_CODE = 110;
+    static final String VERSION_NAME = "0.6.41";
+    static final int VERSION_CODE = 111;
     static final String CONNECTION_BACKUP_KIND = "ai-edu-manager-tablet-connection-backup";
     static final int CONNECTION_BACKUP_VERSION = 1;
     static final String UPDATE_MANIFEST_URL = "https://www.greatbg.com/download/edu-manager-version.json";
@@ -7890,6 +7890,11 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         }
     }
 
+    void updateCheckStatus(String message) {
+        status(message);
+        if (settingsStatusText != null) settingsStatusText.setText(message);
+    }
+
     void toast(String message) {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
     }
@@ -10232,10 +10237,10 @@ class TabletUpdateCheckTask implements Runnable {
                     activity.showUpdatePrompt(displayVersion, releaseNotes, downloadUrl, expectedSha256);
                 }});
             } else if (!automatic) {
-                activity.runOnUiThread(new StatusTask(activity, com.qxmatrix.terminallearning.TerminalUiLocale.t("当前平板终端已是最新版本 v") + MainActivity.VERSION_NAME));
+                activity.runOnUiThread(() -> activity.updateCheckStatus(com.qxmatrix.terminallearning.TerminalUiLocale.t("当前平板终端已是最新版本 v") + MainActivity.VERSION_NAME));
             }
         } catch (Exception error) {
-            if (!automatic) activity.runOnUiThread(new StatusTask(activity, "检查更新失败：" + error.getMessage()));
+            if (!automatic) activity.runOnUiThread(() -> activity.updateCheckStatus(com.qxmatrix.terminallearning.TerminalUiLocale.t("检查更新失败：") + error.getMessage()));
         }
     }
 }

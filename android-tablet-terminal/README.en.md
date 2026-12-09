@@ -4,9 +4,9 @@
 
 ## Current stable release
 
-Version **0.6.40**, versionCode **110**, released December 9, 2026. Android package: `com.qxmatrix.eduterminal`. The APK retains the original release signing certificate.
+Version **0.6.41**, versionCode **111**, released December 9, 2026. Android package: `com.qxmatrix.eduterminal`. The APK retains the original release signing certificate.
 
-[Download APK](https://www.greatbg.com/download/AI-edu-manager-tablet-terminal-0.6.40.apk) · [Exact hash and certificate](../docs/delivery/android-student-0.6.40-release.json)
+[Download APK](https://www.greatbg.com/download/AI-edu-manager-tablet-terminal-0.6.41.apk) · [Exact hash and certificate](../docs/delivery/android-student-0.6.41-release.json)
 
 ## Academics and Growth
 
@@ -23,4 +23,6 @@ Back up local data, then install the new APK over the existing app. Do not unins
 
 The [Chinese project notes](README.md) retain earlier implementation and build history. The current release index above is authoritative for this version; historical device results apply only to the builds named in those records.
 
-[0.6.40发布与真机验收 / Release and device acceptance](../docs/delivery/android-student-0.6.40-release.md)
+[0.6.41发布与真机验收 / Release and device acceptance](../docs/delivery/android-student-0.6.41-release.md)
+
+[0.6.41发布与真机验收 / Release and device acceptance](../docs/delivery/android-student-0.6.41-release.md)

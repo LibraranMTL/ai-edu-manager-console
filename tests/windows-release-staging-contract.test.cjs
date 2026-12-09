@@ -39,8 +39,8 @@ test('staged runtime is dependency-free after Vite has bundled renderer dependen
   assert.doesNotMatch(releaseScript, /runtimePackage\.(?:dependencies|devDependencies)/);
   assert.match(releaseScript, /Minimal runtime package unexpectedly contains node_modules/);
   assert.match(releaseScript, /app\.asar exceeds 21 MiB/);
-  assert.deepEqual(packageJson.build.asarUnpack, ['electron/invoke-agent.ps1', 'electron/capture-timeline-ocr.ps1', 'electron/project-knowledge-guard.ps1', 'electron/practice-print-gdi.ps1', 'electron/windows-firewall.ps1']);
-  assert.match(releaseScript, /asarUnpack: \['electron\/invoke-agent\.ps1', 'electron\/capture-timeline-ocr\.ps1', 'electron\/project-knowledge-guard\.ps1', 'electron\/practice-print-gdi\.ps1', 'electron\/windows-firewall\.ps1'\]/);
+  assert.deepEqual(packageJson.build.asarUnpack, ['electron/invoke-agent.ps1', 'electron/capture-timeline-ocr.ps1', 'electron/project-knowledge-guard.ps1', 'electron/practice-print-gdi.ps1', 'electron/windows-firewall.ps1', 'dist/assets/pdf.worker*.mjs', 'electron/practice-rich-text.mjs']);
+  assert.match(releaseScript, /asarUnpack: \['electron\/invoke-agent\.ps1', 'electron\/capture-timeline-ocr\.ps1', 'electron\/project-knowledge-guard\.ps1', 'electron\/practice-print-gdi\.ps1', 'electron\/windows-firewall\.ps1', 'dist\/assets\/pdf\.worker\*\.mjs', 'electron\/practice-rich-text\.mjs'\]/);
   assert.match(releaseScript, /Packaged Agent parameter bridge is missing/);
   assert.match(releaseScript, /Packaged timeline OCR bridge is missing/);
   assert.match(releaseScript, /Packaged knowledge commit guard is missing/);

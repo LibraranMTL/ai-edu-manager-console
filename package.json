@@ -93,7 +93,9 @@
       "electron/capture-timeline-ocr.ps1",
       "electron/project-knowledge-guard.ps1",
       "electron/practice-print-gdi.ps1",
-      "electron/windows-firewall.ps1"
+      "electron/windows-firewall.ps1",
+      "dist/assets/pdf.worker*.mjs",
+      "electron/practice-rich-text.mjs"
     ],
     "win": {
       "artifactName": "AI-edu-manager-console-Windows-${version}.${ext}",

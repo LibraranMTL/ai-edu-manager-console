@@ -116,8 +116,8 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     static final int REQUEST_CAPTURE_STUDENT_QR = 8110;
     static final int REQUEST_AUTO_DELIVERY_FOLDER = 8111;
     static final int REQUEST_IMPORT_CONVERSATION_FILE = 8112;
-    static final String VERSION_NAME = "0.1.5";
-    static final int VERSION_CODE = 6;
+    static final String VERSION_NAME = "0.1.6";
+    static final int VERSION_CODE = 7;
     static final String CONNECTION_BACKUP_KIND = "ai-edu-manager-teacher-connection-backup";
     static final int CONNECTION_BACKUP_VERSION = 1;
     static final String UPDATE_MANIFEST_URL = "https://www.greatbg.com/download/edu-manager-version.json";

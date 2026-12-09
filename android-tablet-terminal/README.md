@@ -1,18 +1,17 @@
-﻿# AI教育管家平板终端
+# AI教育管家平板终端
 
 [English](README.en.md) | **简体中文**
 
 ## 当前正式版 · 2026-12-09
 
-**Android学生端 0.6.35 / 105** 已正式发布，包名 `com.qxmatrix.eduterminal`，沿用原升级证书。
+**Android学生端 0.6.40 / 110** 已正式发布，包名 `com.qxmatrix.eduterminal`，沿用原升级证书。
 
-[下载APK](https://www.greatbg.com/download/AI-edu-manager-tablet-terminal-0.6.35.apk) · [版本与哈希](../docs/delivery/all-client-release-20261209.json) · [学业与成长说明](../docs/academics-growth.zh-CN.md)
+[下载APK](https://www.greatbg.com/download/AI-edu-manager-tablet-terminal-0.6.40.apk) · [版本与哈希](../docs/delivery/android-student-0.6.40-release.json) · [学业与成长说明](../docs/academics-growth.zh-CN.md)
 
 本版同步学前成长四标签、生涯导航五标签、八类授权材料及中英文显示。按既有学生及项目权限只读查看主机发布的内容，不在此入口修改评分。 界面语言、学习语言和报告语言分别设置，历史正文保持不变。
 
-覆盖升级保留原数据目录；不要先卸载或清空应用数据。原签名已核验，本版未重复Android真机覆盖升级验收。
+覆盖升级保留原数据目录；不要先卸载或清空应用数据。原签名已核验，本版已完成华为TAS-AL00/Android12真机覆盖安装和英文首页、成长读取验收。
 
-2026-12-09真机补验：教师0.1.7、学生0.6.39/109独立兼容候选已完成华为Android12覆盖安装及成长读取验证；官网学生正式版仍为0.6.35。英文首页仍有漏译，详见[验收记录](../docs/delivery/android-real-device-acceptance-20261209.md)。
 
 以下保留早期功能和开发记录；历史版本或试点状态不代表当前发布状态。
 
@@ -20,9 +19,9 @@
 
 - 应用名称：AI教育管家平板终端
 - 包名：com.qxmatrix.eduterminal
-- 当前正式版本：0.6.35（code 105）
-- 正式 APK：`AI-edu-manager-tablet-terminal-0.6.35.apk`；已发布，精确哈希和证书见上方正式清单。
-- APK SHA-256：`6D3CA47B48AC9FA97617B0352FA533C445B1A838CE221D316F2CB09A9CDC82F0`。
+- 当前正式版本：0.6.40（code 110）
+- 正式 APK：`AI-edu-manager-tablet-terminal-0.6.40.apk`；已发布，精确哈希和证书见上方正式清单。
+- APK SHA-256：`65D48D44B718816BF21696DF2FEB4300A123DE3F611946C23A408D9BCE280777`。
 - 签名状态：沿用 Android 学生端既有升级证书 `42FF27472C21FD214C17A9DFB153DA0454489D4E2AD70CE823F3369118A5F1CB`；v1/v2/v3 校验通过。
 - 本次试构建曾覆盖同目录下的 0.6.18 文件；该旧文件当前哈希与既有记录不一致，不再作为有效历史候选使用。
 
@@ -105,3 +104,5 @@
 powershell -ExecutionPolicy Bypass -File android-tablet-terminal\build.ps1
 ```
 
+
+[0.6.40发布与真机验收 / Release and device acceptance](../docs/delivery/android-student-0.6.40-release.md)

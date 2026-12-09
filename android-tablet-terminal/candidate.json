@@ -1,16 +1,17 @@
 {
-  "status": "candidate",
-  "name": "0.6.39",
-  "code": 109,
-  "tag": "device-growth-0639-20261209-r1",
+  "status": "stable",
+  "name": "0.6.40",
+  "code": 110,
+  "tag": "home-en-0640-20261209-r3",
   "previousPublishedName": "0.6.35",
   "previousPublishedCode": 105,
-  "highestObservedDeviceName": "0.6.38",
-  "highestObservedDeviceCode": 108,
-  "reason": "The connected original-certificate device has build 108 without the academic reader. Build 109 adds the current stable growth implementation without a downgrade.",
-  "physicalAcceptance": "passed-growth-read-views-with-localization-findings",
-  "sha256": "7FF5D326E7C8915610F6ED0986C2178211E6B682F5A33251B99C55D56A6A98E1",
+  "highestObservedDeviceName": "0.6.39",
+  "highestObservedDeviceCode": 109,
+  "reason": "Complete the English student home/navigation and preserve in-place upgrades from observed build109.",
+  "physicalAcceptance": "passed-on-HUAWEI-TAS-AL00-Android12",
   "certificateSha256": "42FF27472C21FD214C17A9DFB153DA0454489D4E2AD70CE823F3369118A5F1CB",
-  "bytes": 3323009,
-  "acceptanceReport": "../docs/delivery/android-real-device-acceptance-20261209.md"
+  "acceptanceReport": "../docs/delivery/android-student-0.6.40-release.md",
+  "sha256": "65D48D44B718816BF21696DF2FEB4300A123DE3F611946C23A408D9BCE280777",
+  "bytes": 3327105,
+  "publishedAt": "2026-12-09T14:18:12.705632+00:00"
 }

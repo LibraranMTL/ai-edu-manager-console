@@ -54,7 +54,7 @@ Windows Focus Mode supports application and website rules for a more focused lea
 | Windows host | **0.24.10** | Manage students, materials, projects, agents, reports and connected clients |
 | Windows student | **0.19.5** | Collect learning material and use the student workspace with a host |
 | Windows teacher | **0.1.3** | Browse authorized student workspaces, collect materials and view host-published reports |
-| Android student | **0.6.35** | Upload or share learning material and view content provided by the host |
+| Android student | **0.6.40** | Upload or share learning material and view content provided by the host |
 | Android teacher | **0.1.7** | Select a student and project, collect material and view host records |
 | Android standalone | **1.3.10** | Run a full student knowledge workspace directly on an Android device |
 
@@ -155,7 +155,7 @@ Cloud service **2.3.1** is deployed. [English release notes](CHANGELOG.en.md) ·
 
 Close the previous version and install over the existing Windows installation under the same account. On Android, install the new APK signed with the original certificate. Retain the existing data directory; do not uninstall or clear app data first. Back up local data before upgrading. Candidate test profiles remain separate from stable profiles.
 
-The release passed file, permission and data-retention checks, including Windows launches with existing isolated test profiles. Android physical-device upgrade acceptance was not repeated for this release; Windows installer payloads were verified without running the installer wizard. Windows packages remain unsigned.
+The release passed file, permission and data-retention checks, including Windows launches with existing isolated test profiles. Android student0.6.40 passed Huawei Android12 in-place upgrade, English home and live growth/career read checks; Android Standalone acceptance was not repeated; Windows installer payloads were verified without running the installer wizard. Windows packages remain unsigned.
 
 ## Development
 

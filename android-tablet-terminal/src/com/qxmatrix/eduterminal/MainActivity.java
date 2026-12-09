@@ -127,8 +127,8 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     static final int REQUEST_DIRECT_UPLOAD = 8112;
     static final int REQUEST_DIRECT_IMAGE_UPLOAD = 8113;
     static final int REQUEST_IMPORT_CONVERSATION_FILE = 8114;
-    static final String VERSION_NAME = "0.6.39";
-    static final int VERSION_CODE = 109;
+    static final String VERSION_NAME = "0.6.40";
+    static final int VERSION_CODE = 110;
     static final String CONNECTION_BACKUP_KIND = "ai-edu-manager-tablet-connection-backup";
     static final int CONNECTION_BACKUP_VERSION = 1;
     static final String UPDATE_MANIFEST_URL = "https://www.greatbg.com/download/edu-manager-version.json";
@@ -569,8 +569,8 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         title.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("AI教育管家"));
         title.setTextSize(isPhoneLayout() ? 22 : 30);
         if (isPhoneLayout()) title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 22);
-        title.setSingleLine(true);
-        title.setMaxLines(1);
+        title.setSingleLine(false);
+        title.setMaxLines(2);
         title.setTextColor(Color.rgb(15, 32, 31));
         title.setGravity(Gravity.START);
         title.setTypeface(null, 1);
@@ -1955,7 +1955,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         updateSharedUploadButton();
         refreshCaptureUi();
         updateStudentProgressCard();
-        if (message != null && message.length() > 0 && studentSessionText != null) studentSessionText.setText(message);
+        if (message != null && message.length() > 0 && studentSessionText != null) studentSessionText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t(message));
         if (!pendingShareBatches.isEmpty()) showPendingShareDestination();
     }
 
@@ -7156,7 +7156,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         JSONObject learningState = learningStatePayload == null ? null : learningStatePayload.optJSONObject("data");
         ArrayList<String> actions = dashboardWorkbenchActions(learningState, learningStatusPayload, sessionPayload);
         if (actions.isEmpty()) {
-            String summary = learningStateError == null ? "当前学生尚未记录具体行动。" : conciseDashboardError(learningStateError);
+            String summary = learningStateError == null ? com.qxmatrix.terminallearning.TerminalUiLocale.t("当前学生尚未记录具体行动。") : conciseDashboardError(learningStateError);
             dashboardPriorityText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("暂时没有可核验的下一步行动。\n\n") + summary
                 + com.qxmatrix.terminallearning.TerminalUiLocale.t(" 可在“学习行动 → 填写学习状态”的“下一步计划”中记录具体任务。"));
             dashboardWeeklyActionText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("主机尚无本周行动记录；学生端不会用空泛模板替代真实任务。"));
@@ -7202,7 +7202,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             JSONObject project = projectsPayload.optJSONObject(i); if (project == null) continue;
             if ("archived".equals(project.optString("status", "")) || "completed".equals(project.optString("status", ""))) continue;
             String name = project.optString("name", "").trim(); if (name.length() == 0) continue;
-            String line = name + " · 进入项目管理核对资料、综合报告和下一步任务";
+            String line = name + com.qxmatrix.terminallearning.TerminalUiLocale.t(" · 进入项目管理核对资料、综合报告和下一步任务");
             if (seen.add(line)) result.add(line);
         }
         return result;
@@ -7233,21 +7233,21 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             }
         }
         if (project == null) return projectSummaryForDashboard();
-        String name = project.optString("name", "重点项目").trim();
+        String name = project.optString("name", com.qxmatrix.terminallearning.TerminalUiLocale.t("重点项目")).trim();
         JSONArray deliverables = project.optJSONArray("deliverables");
         String milestone = deliverables == null ? "" : deliverables.optString(0, "").trim();
-        return (name.length() == 0 ? "重点项目" : name) + (milestone.length() > 0
-            ? "\n当前里程碑：" + limitDashboardText(milestone, 140)
-            : "\n下一步：进入项目管理查看项目资料、综合报告并确认具体任务。");
+        return (name.length() == 0 ? com.qxmatrix.terminallearning.TerminalUiLocale.t("重点项目") : name) + (milestone.length() > 0
+            ? com.qxmatrix.terminallearning.TerminalUiLocale.t("\n当前里程碑：") + limitDashboardText(milestone, 140)
+            : com.qxmatrix.terminallearning.TerminalUiLocale.t("\n下一步：进入项目管理查看项目资料、综合报告并确认具体任务。"));
     }
 
     String dashboardWorkbenchDimensions(JSONObject learningState) {
         JSONObject snapshot = learningState == null ? null : learningState.optJSONObject("fiveDimensionSnapshot");
         JSONObject dimensions = snapshot == null ? null : snapshot.optJSONObject("dimensions");
-        if (dimensions == null) return "主机尚未形成可展示的五维证据摘要。";
+        if (dimensions == null) return com.qxmatrix.terminallearning.TerminalUiLocale.t("主机尚未形成可展示的五维证据摘要。");
         StringBuilder out = new StringBuilder();
         String[] keys = new String[] { "goals", "mindset", "problems", "methods", "efficiency" };
-        String[] labels = new String[] { "目标", "心态", "问题", "方法", "效率" };
+        String[] labels = new String[] { com.qxmatrix.terminallearning.TerminalUiLocale.t("目标"), com.qxmatrix.terminallearning.TerminalUiLocale.t("心态"), com.qxmatrix.terminallearning.TerminalUiLocale.t("问题"), com.qxmatrix.terminallearning.TerminalUiLocale.t("方法"), com.qxmatrix.terminallearning.TerminalUiLocale.t("效率") };
         for (int i = 0; i < keys.length; i++) {
             JSONObject item = dimensions.optJSONObject(keys[i]);
             String summary = dashboardDimensionSummary(keys[i], item);
@@ -7258,15 +7258,15 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     }
 
     String dashboardDimensionSummary(String key, JSONObject item) {
-        if (item == null || "insufficient_evidence".equals(item.optString("status", ""))) return "证据不足，保持待观察";
+        if (item == null || "insufficient_evidence".equals(item.optString("status", ""))) return com.qxmatrix.terminallearning.TerminalUiLocale.t("证据不足，保持待观察");
         if ("goals".equals(key) || "problems".equals(key) || "methods".equals(key)) {
             JSONArray items = item.optJSONArray("items"); JSONObject first = items == null ? null : items.optJSONObject(0);
             String title = firstNonEmpty(first, "title", "statement", "description");
             if (title.length() > 0) return limitDashboardText(title, 90);
         }
-        if ("mindset".equals(key)) return item.optJSONObject("selfReport") == null ? "证据不足，保持待观察" : "已有学生自述，需结合后续观察";
-        if ("efficiency".equals(key)) return "仅展示描述性记录，不合成总分";
-        return "已有记录，等待更多证据核验";
+        if ("mindset".equals(key)) return item.optJSONObject("selfReport") == null ? com.qxmatrix.terminallearning.TerminalUiLocale.t("证据不足，保持待观察") : com.qxmatrix.terminallearning.TerminalUiLocale.t("已有学生自述，需结合后续观察");
+        if ("efficiency".equals(key)) return com.qxmatrix.terminallearning.TerminalUiLocale.t("仅展示描述性记录，不合成总分");
+        return com.qxmatrix.terminallearning.TerminalUiLocale.t("已有记录，等待更多证据核验");
     }
 
     void updateDashboardWeeklyMaterialChart(JSONObject hostImage, String error) {
@@ -7340,10 +7340,10 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
 
     String projectSummaryForDashboard() {
         List<LearningProject> available = projectsForSelectedStudent();
-        if (available.isEmpty()) return "当前学生暂未关联进行中的项目。";
+        if (available.isEmpty()) return com.qxmatrix.terminallearning.TerminalUiLocale.t("当前学生暂未关联进行中的项目。");
         LearningProject project = available.get(0);
-        String suffix = available.size() > 1 ? "；另有 " + (available.size() - 1) + " 个关联项目。" : "。";
-        return "当前重点：" + project.name + suffix;
+        String suffix = available.size() > 1 ? com.qxmatrix.terminallearning.TerminalUiLocale.t("；另有 ") + (available.size() - 1) + com.qxmatrix.terminallearning.TerminalUiLocale.t(" 个关联项目。") : "。";
+        return com.qxmatrix.terminallearning.TerminalUiLocale.t("当前重点：") + project.name + suffix;
     }
 
     String weeklyGrowthWeekValue(Object value) {
@@ -7357,9 +7357,9 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     String weeklyStatsEmptyMessage(String error) {
         String value = error == null ? "" : error;
         if (value.contains("资料上传统计暂不可用") || value.contains("weekly_upload_trend_unavailable") || value.contains("尚未生成")) {
-            return "本周暂无可计入统计的资料；这不代表没有学习进展，也不会把“无资料”表述为能力结论。";
+            return com.qxmatrix.terminallearning.TerminalUiLocale.t("本周暂无可计入统计的资料；这不代表没有学习进展，也不会把“无资料”表述为能力结论。");
         }
-        return value.length() == 0 ? "主机尚未生成最近7天资料统计图。" : "资料统计图暂不可用：" + conciseDashboardError(value);
+        return value.length() == 0 ? com.qxmatrix.terminallearning.TerminalUiLocale.t("主机尚未生成最近7天资料统计图。") : com.qxmatrix.terminallearning.TerminalUiLocale.t("资料统计图暂不可用：") + conciseDashboardError(value);
     }
 
     String conciseDashboardError(String value) {
@@ -7963,8 +7963,8 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
 
     private void refreshCockpitStatus() {
         if (cockpitStatusText == null) return;
-        String student = selectedStudent == null ? "未进入学生空间" : selectedStudent.name;
-        String connection = connectedHostId().length() == 0 ? "主机未连接" : "主机已连接";
+        String student = selectedStudent == null ? com.qxmatrix.terminallearning.TerminalUiLocale.t("未进入学生空间") : selectedStudent.name;
+        String connection = com.qxmatrix.terminallearning.TerminalUiLocale.t(connectedHostId().length() == 0 ? "主机未连接" : "主机已连接");
         int pending = collectionReadyCount() + currentStudentPendingQueueCount();
         cockpitStatusText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("学生  ") + student + "    ·    " + connection + com.qxmatrix.terminallearning.TerminalUiLocale.t("    ·    待发送/核对  ") + pending);
         if (navigationStudentText != null) navigationStudentText.setText(student);
@@ -8039,7 +8039,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
 
     private Button navigationButton(String text, View.OnClickListener listener) {
         Button button = new Button(this);
-        button.setText(text);
+        button.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t(text));
         button.setAllCaps(false);
         button.setTextColor(Color.WHITE);
         button.setTextSize(15);
@@ -8121,7 +8121,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         dimensionsCard.addView(dashboardFiveDimensionsText);
         Button dimensionsButton = button(com.qxmatrix.terminallearning.TerminalUiLocale.t("查看能力模型"), false);
         dimensionsButton.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View view) { openPanelPath("教育档案", "成长模型"); loadGrowthSummary(); }
+            @Override public void onClick(View view) { openPanelPath("教育档案", "能力模型"); loadGrowthSummary(); }
         });
         dimensionsCard.addView(dimensionsButton);
         section.addView(dimensionsCard);
@@ -8179,11 +8179,11 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         LinearLayout card = card();
         card.setPadding(dp(14), dp(13), dp(14), dp(12));
         card.setBackground(roundedSolid(color, dp(18), mixColor(color, Color.rgb(168, 197, 191), 0.35f)));
-        TextView titleView = label(title);
+        TextView titleView = label(com.qxmatrix.terminallearning.TerminalUiLocale.t(title));
         titleView.setTextSize(17);
         titleView.setTextColor(Color.rgb(17, 53, 65));
         card.addView(titleView);
-        TextView subtitleView = label(subtitle);
+        TextView subtitleView = label(com.qxmatrix.terminallearning.TerminalUiLocale.t(subtitle));
         subtitleView.setTextSize(12);
         subtitleView.setTextColor(Color.rgb(81, 105, 107));
         subtitleView.setPadding(0, dp(3), 0, dp(8));
@@ -8196,7 +8196,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
 
     private TextView dashboardInsightText(String value, int size, int color) {
         TextView text = new TextView(this);
-        text.setText(value);
+        text.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t(value));
         text.setTextSize(size);
         text.setTextColor(color);
         text.setLineSpacing(dp(2), 1.1f);
@@ -8209,6 +8209,8 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         card.setOrientation(LinearLayout.VERTICAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
         card.setPadding(dp(12), dp(13), dp(12), dp(12));
+        title = com.qxmatrix.terminallearning.TerminalUiLocale.t(title);
+        description = com.qxmatrix.terminallearning.TerminalUiLocale.t(description);
         card.setContentDescription(title + "。" + description);
         card.setBackground(dashboardButtonBackground(color));
         card.setElevation(dp(4));
@@ -8230,18 +8232,18 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         titleRow.addView(iconView, new LinearLayout.LayoutParams(dp(32), dp(32)));
 
         TextView titleView = new TextView(this);
-        titleView.setText(title);
+        titleView.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t(title));
         titleView.setTextColor(Color.WHITE);
         titleView.setTextSize(isPhoneLayout() ? 15 : 18);
         titleView.setTypeface(null, 1);
-        titleView.setSingleLine(true);
+        titleView.setMaxLines(2);
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         titleParams.setMargins(dp(8), 0, 0, 0);
         titleRow.addView(titleView, titleParams);
         card.addView(titleRow, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         TextView descriptionView = new TextView(this);
-        descriptionView.setText(description);
+        descriptionView.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t(description));
         descriptionView.setTextColor(Color.rgb(226, 244, 248));
         descriptionView.setTextSize(isPhoneLayout() ? 12 : 13);
         descriptionView.setMaxLines(2);
@@ -8283,18 +8285,19 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             if (title.contains("收集") || title.contains("采集") || title.contains("搜集") || title.contains("上传")) destination = "collection";
             else if (title.contains("连接") || title.contains("主机") || title.contains("学生空间") || title.contains("终端")) destination = "connection";
             else if (title.contains("项目资料") || title.contains("项目综合报告") || title.contains("项目导师") || title.contains("项目管理")) destination = "project";
-            else if (title.contains("档案") || title.contains("报告") || title.contains("成长模型") || title.contains("规划指导") || title.contains("知识点")) destination = "archive";
+            else if (title.contains("档案") || title.contains("报告") || title.contains("成长模型") || title.contains("能力模型") || title.contains("规划指导") || title.contains("知识点")) destination = "archive";
             else if (title.contains("学习行动") || title.contains("精选课程") || title.contains("学习卡片") || title.contains("学习导师")) destination = "learning";
         }
         showWorkspace(destination);
         View target = null;
         for (String title : titles) {
-            LinearLayout body = panelBodies.get(title);
-            Button toggle = panelToggles.get(title);
+            String panelTitle = com.qxmatrix.terminallearning.TerminalUiLocale.t(title);
+            LinearLayout body = panelBodies.get(panelTitle);
+            Button toggle = panelToggles.get(panelTitle);
             if (body == null || toggle == null) continue;
             body.setVisibility(View.VISIBLE);
-            toggle.setText(panelButtonText(true, title, panelDescription(toggle)));
-            target = panelShells.get(title);
+            toggle.setText(panelButtonText(true, panelTitle, panelDescription(toggle)));
+            target = panelShells.get(panelTitle);
         }
         if (target != null) scrollToView(target);
     }
@@ -10218,7 +10221,9 @@ class TabletUpdateCheckTask implements Runnable {
                 json.optString("tabletVersionName", json.optString("androidVersionName", json.optString("versionName", ""))));
             String url = json.optString("tabletTerminalUrl",
                 json.optString("tabletUrl", json.optString("androidUrl", json.optString("apkUrl", ""))));
-            String notes = json.optString("tabletTerminalNotes", json.optString("notes", ""));
+            boolean english = "en".equals(activity.getSharedPreferences("edu-ui-language", 0).getString("locale", "zh-CN"));
+            String notes = english ? json.optString("tabletTerminalNotesEn", json.optString("notesEn", json.optString("tabletTerminalNotes", json.optString("notes", ""))))
+                : json.optString("tabletTerminalNotes", json.optString("notes", ""));
             String sha256 = json.optString("tabletTerminalSha256", "");
             if (versionCode > MainActivity.VERSION_CODE && url.length() > 0) {
                 final String displayVersion = versionName.length() > 0 ? versionName : String.valueOf(versionCode);
@@ -10227,7 +10232,7 @@ class TabletUpdateCheckTask implements Runnable {
                     activity.showUpdatePrompt(displayVersion, releaseNotes, downloadUrl, expectedSha256);
                 }});
             } else if (!automatic) {
-                activity.runOnUiThread(new StatusTask(activity, "当前平板终端已是最新版本 v" + MainActivity.VERSION_NAME + "。"));
+                activity.runOnUiThread(new StatusTask(activity, com.qxmatrix.terminallearning.TerminalUiLocale.t("当前平板终端已是最新版本 v") + MainActivity.VERSION_NAME));
             }
         } catch (Exception error) {
             if (!automatic) activity.runOnUiThread(new StatusTask(activity, "检查更新失败：" + error.getMessage()));

@@ -2,7 +2,7 @@
 
 [简体中文](academics-growth.zh-CN.md) | **English**
 
-Released December 9, 2026: Windows host 0.24.10, Windows student 0.19.5, Windows teacher 0.1.3, Android student 0.6.35, Android teacher 0.1.7, Android Standalone 1.3.10, cloud service 2.3.1.
+Released December 9, 2026: Windows host 0.24.10, Windows student 0.19.5, Windows teacher 0.1.3, Android student 0.6.40, Android teacher 0.1.7, Android Standalone 1.3.10, cloud service 2.3.1.
 
 ## Navigation
 
@@ -35,4 +35,4 @@ Interface language controls program labels and rubric descriptions. Learning lan
 
 Install over the existing installation, retaining the same account, data directory and Android package identity/signature. Do not uninstall or clear data first. Back up local data; candidate profiles remain separate from stable profiles.
 
-See [release records and limits](delivery/全端正式发布记录-20261209.md) and [exact versions, hashes and certificates](delivery/all-client-release-20261209.json). Physical Android upgrade acceptance, production model end-to-end acceptance and Windows two-device acceptance were not repeated in this release. Existing automated tests and isolated runtime checks do not replace those checks.
+See [release records and limits](delivery/全端正式发布记录-20261209.md) and [exact versions, hashes and certificates](delivery/all-client-release-20261209.json). Android student0.6.40 passed Huawei Android12 in-place installation, English home and growth/career read acceptance; see the [follow-up](delivery/android-student-0.6.40-release.md). Production model end-to-end and Windows two-device acceptance were not repeated. Existing automated tests and isolated runtime checks do not replace those checks.

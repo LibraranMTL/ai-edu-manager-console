@@ -47,13 +47,13 @@ test('Android student dashboard candidate advances beyond the observed device wi
   const build = read('android-tablet-terminal/build.ps1');
 
   const release = JSON.parse(read('release/android-student-release.json'));
-  assert.equal(release.versionName, '0.6.35');
-  assert.equal(release.versionCode, 105);
-  assert.equal(release.filename, 'AI-edu-manager-tablet-terminal-0.6.35.apk');
-  assert.ok(manifest.includes('android:versionCode="109"'));
-  assert.ok(manifest.includes('android:versionName="0.6.39"'));
-  assert.ok(source.includes('VERSION_NAME = "0.6.39"'));
-  assert.ok(source.includes('VERSION_CODE = 109'));
+  assert.equal(release.versionName, '0.6.40');
+  assert.equal(release.versionCode, 110);
+  assert.equal(release.filename, 'AI-edu-manager-tablet-terminal-0.6.40.apk');
+  assert.ok(manifest.includes('android:versionCode="110"'));
+  assert.ok(manifest.includes('android:versionName="0.6.40"'));
+  assert.ok(source.includes('VERSION_NAME = "0.6.40"'));
+  assert.ok(source.includes('VERSION_CODE = 110'));
   const candidate=require('../android-tablet-terminal/candidate.json');
   assert.ok(candidate.code>candidate.highestObservedDeviceCode);
   assert.match(build, /42FF27472C21FD214C17A9DFB153DA0454489D4E2AD70CE823F3369118A5F1CB/);

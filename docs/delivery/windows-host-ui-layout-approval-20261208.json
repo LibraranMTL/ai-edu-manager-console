@@ -13,6 +13,18 @@
       "beforeBusinessSha256": "e23e495d4c8638847098610f5e196bb05c76e0d9362e41ae68aa3870582f8527",
       "businessSha256": "9afd5e662c70b90c9e2db6fee92e80594c30e6131283b826ff333948894bf78b",
       "reason": "User-approved four academic areas, per-student routes, ability model views and renamed labels, 2026-12-09."
+    },
+    {
+      "file": "src/CloudDocumentsPanel.tsx",
+      "beforeBusinessSha256": "1c49359b21f76cc024c58d09d92adc7539f3824a5cc0311dcfd3bf985025f954",
+      "businessSha256": "21597de6c04d4deab8fd19bb520824a2beaf35d9e9c9b89eaf3e5d93986264ec",
+      "reason": "Implement user-approved career navigation cockpit, profile assessment entry and report consultation integration."
+    },
+    {
+      "file": "src/main.tsx",
+      "beforeBusinessSha256": "e23e495d4c8638847098610f5e196bb05c76e0d9362e41ae68aa3870582f8527",
+      "businessSha256": "2415c51becb3c498d53d5024901d2e70db3cf174745be343aafceeed6ea6268a",
+      "reason": "Implement user-approved career navigation cockpit, profile assessment entry and report consultation integration."
     }
   ]
 }

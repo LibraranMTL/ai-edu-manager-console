@@ -9,7 +9,7 @@ const PROFILE_FIELDS = Object.freeze([
 
 const MATERIAL_CATEGORIES = Object.freeze([
   'learning_report', 'learning_material', 'topic_suggestion',
-  'competition_recommendation', 'learning_card',
+  'competition_recommendation', 'learning_card', 'academic_navigation_report',
 ]);
 
 const V2_SCOPES = Object.freeze([

@@ -33016,6 +33016,7 @@ function academicsGrowthHost() {
     projects: () => readProjectMetadata().map(normalizeProjectMetadata),
     generate: (input,id) => generateLearningCardThroughControl(input,{studentId:id,profileId:DIGEST_PROFILE}),
     transcript: material => transcribeProjectMaterialSource(material),
+    reviewerId: () => getHostIdentity().hostId,
     openSource: file => shell.openPath(file),
     checkJob: (id,jobId) => {projectArchiveRuntime.assertAccess();assertAgentProfileAllowed(id,DIGEST_PROFILE);const t=readTaskStore({taskIds:[jobId]}).tasks.find(t=>t.id===jobId);if(t&&['cancelled','archived'].includes(t.status))throw Error('任务已取消，未采用新结果');},
     onJob: (id,job) => {
@@ -33032,8 +33033,33 @@ function academicsGrowthHost() {
 ipcMain.handle('bridge:academicsGrowthAction', async (event,input={}) => {
   if(event.sender!==mainWindow?.webContents)return {ok:false,message:'此操作仅面向本机主窗口'};
   if(!publicLicenseStatus().active)return {ok:false,message:'请先激活主机'};
-  if(['queue','save-navigation','correct'].includes(input.action)){
+  if(['queue','save-navigation','correct','review-navigation','attach-navigation-evidence','save-career-report'].includes(input.action)){
     try{projectArchiveRuntime.assertAccess();if(input.action==='queue')assertAgentProfileAllowed(input.studentId,DIGEST_PROFILE);}catch(e){return {ok:false,message:e.message};}
+  }
+  if(input.action==='share-career-report'){
+    try{
+      projectArchiveRuntime.assertAccess();
+      if(!input.reportId)throw Error('请选择实际保存的报告版本。');
+      const result=await academicsGrowthHost().action({...input,action:'career-report'});
+      if(!result.ok||!result.report||result.unavailable.length)throw Error('该报告版本不可用或依据已撤回，请重新生成。');
+      const runtime=await getCloudReportRuntime();
+      const report=result.report,d=report.navigation;
+      const content=JSON.stringify({
+        reportId:report.id, assessmentDate:d.scope.asOf, term:d.scope.term, stage:d.stageNames[d.scope.stage],
+        project:d.projectName, ruleVersion:d.ruleVersion, ruleStatus:'试算', publishedAt:report.at,
+        ANI:{score:d.ani.score,points:d.ani.hits,evidence:d.ani.facts,total:d.ani.total},
+        FEI:{score:d.fei.score,points:d.fei.hits,evidence:d.fei.facts,total:d.fei.total},
+        PMI:d.pmi,LSI:d.lsi, targetProgress:{completed:d.progress.done,total:d.progress.total,planned:d.progress.planned},
+        evidence:['ani','fei'].flatMap(table=>d[table].points.filter(point=>point.evidence.length).map(point=>({
+          metric:table.toUpperCase(),point:point.id,dates:[...new Set(point.evidence.map(ref=>ref.effectiveDate).filter(Boolean))],
+        }))),
+      },null,2);
+      const uploaded=await runtime.uploadCloudMaterial(String(input.studentId),{
+        category:'academic_navigation_report',materialId:'career-report:'+report.id,idempotencyKey:'career-report:'+report.id,
+        displayName:'学业导航诊断报告-'+d.scope.asOf+'.md',contentType:'text/markdown',content:'# 学业导航诊断报告\n\n```json\n'+content+'\n```\n',
+      });
+      return {ok:true,revisionId:uploaded.revisionId};
+    }catch(error){return {ok:false,message:error.message};}
   }
   return academicsGrowthHost().action(input);
 });

@@ -19,7 +19,7 @@ const profileFieldOptions = [
 ] as const;
 const materialCategoryOptions = [
   ['learning_report', '学情报告'], ['learning_material', '学习资料'], ['topic_suggestion', '选题建议'],
-  ['competition_recommendation', '比赛推荐'], ['learning_card', '学习卡片'],
+  ['competition_recommendation', '比赛推荐'], ['learning_card', '学习卡片'], ['academic_navigation_report', '学业导航诊断报告'],
 ] as const;
 const auditNames: Record<string, string> = {
   'student.create': '创建云端学生', 'source.enrollment.create': '生成来源端开通码',

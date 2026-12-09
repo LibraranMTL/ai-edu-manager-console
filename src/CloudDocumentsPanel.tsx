@@ -15,7 +15,7 @@ type UploadScope = { profileFields: string[]; materialCategories: string[]; auth
 type UploadStatus = { configured: boolean; enabled: boolean; cloudStudentId?: string; lastSyncAt?: number; serverVerifiedAt?: number; syncing?: boolean; lastError?: string; pendingServerWriteState?: boolean | null; pendingUploadScope?: UploadScope | null; savedUploadScope?: UploadScope | null; uploadScopePersistence?: 'default' | 'local_requires_enrollment' | 'local_requires_upgrade' | 'pending_cloud' | 'cloud_confirmed'; profileFields?: string[]; materialCategories?: string[]; authorizationPurpose?: AuthorizationPurpose; authorizationExpiresAt?: number; healthObjectScope?: string[]; lastUploaded?: number; lastUnchanged?: number; lastReady?: number; skipped?: { filename: string; reason: string }[] };
 type CloudInboxItem = { submissionId: string; provider: string; projectId: string; status: string; updatedAt: number; quarantinedReason?: string };
 type RemoteAgentStatus = { sessionId: string; provider?: string; status?: string; expiresAt?: number; revokedAt?: number; projectId?: string; taskId?: string };
-type ExpertContext = { sourcePage?: 'windows_home' | 'windows_report'; reportType?: string; reportRevision?: string; suggestedMaterialCategories?: string[] };
+type ExpertContext = { studentId?: string; sourcePage?: 'windows_home' | 'windows_report' | 'windows_career_navigation'; reportType?: string; reportRevision?: string; suggestedMaterialCategories?: string[] };
 type ExpertDraft = { schema: 'edu-manager.expert-consultation-draft.v1'; studentId: string; purpose: 'expert_learning_interpretation'; profileFields: string[]; materialCategories: string[]; updatedAt: string; reviewedAuthorizationVersion?: string; sourcePage?: ExpertContext['sourcePage']; reportType?: string; reportRevision?: string; suggestedMaterialCategories?: string[] };
 type ExpertDraftStatus = { draft: ExpertDraft | null; authorizationVersion: string; authorizationValid: boolean; reviewed: boolean };
 
@@ -23,6 +23,7 @@ export type CloudReportApi = {
   cloudReportSettings?: () => Promise<string>;
   cloudReportSaveSettings?: (serverUrl: string) => Promise<string>;
   cloudReportCheckConnection?: (serverUrl: string) => Promise<string>;
+  academicsGrowthAction?: (input:unknown)=>Promise<unknown>;
   cloudReportEnrollSource?: (input: { serverUrl: string; localStudentId: string; profileFields?: string[]; materialCategories?: string[]; authorizationPurpose: AuthorizationPurpose; authorizationExpiresAt: number }) => Promise<string>;
   cloudReportSetUpload?: (studentId: string, enabled: boolean) => Promise<string>;
   cloudReportSetUploadScope?: (studentId: string, input: { profileFields: string[]; materialCategories: string[]; authorizationPurpose: AuthorizationPurpose; authorizationExpiresAt: number }) => Promise<string>;
@@ -54,7 +55,7 @@ export type CloudReportApi = {
 const reportNames: Record<string, string> = {
   learning_profile: '整体画像', learning_change: '历史变化', weekly_action: '每周行动建议', stage_summary: '阶段总结',
 };
-const categoryNames: Record<string, string> = { learning_report: '学情报告', learning_material: '学习资料', topic_suggestion: '选题建议', competition_recommendation: '推荐比赛', learning_card: '学习卡片' };
+const categoryNames: Record<string, string> = { learning_report: '学情报告', learning_material: '学习资料', topic_suggestion: '选题建议', competition_recommendation: '推荐比赛', learning_card: '学习卡片', academic_navigation_report:'学业导航诊断报告' };
 const inboxStatusNames: Record<string, string> = { available: '等待系统核对', leased: '系统正在核对', committed: '已安全接收', quarantined: '结果待核对—未采纳' };
 const materialIndexStatusNames: Record<string, string> = {
   ready: '可检索', pending: '等待索引', processing: '正在提取', retry: '等待重试', failed: '索引失败',
@@ -75,7 +76,7 @@ async function unwrap<T>(work: Promise<string> | undefined): Promise<T> {
   return result.data as T;
 }
 
-export function CloudDocumentsPanel({ api, localStudents, mode = 'settings', focusedStudentId = '', expertIntent = false, expertSourcePage, expertContext }: { api?: CloudReportApi; localStudents: Student[]; mode?: 'settings' | 'reports' | 'materials'; focusedStudentId?: string; expertIntent?: boolean; expertSourcePage?: 'windows_home' | 'windows_report'; expertContext?: ExpertContext }) {
+export function CloudDocumentsPanel({ api, localStudents, mode = 'settings', focusedStudentId = '', expertIntent = false, expertSourcePage, expertContext }: { api?: CloudReportApi; localStudents: Student[]; mode?: 'settings' | 'reports' | 'materials'; focusedStudentId?: string; expertIntent?: boolean; expertSourcePage?: 'windows_home' | 'windows_report' | 'windows_career_navigation'; expertContext?: ExpertContext }) {
   useHostUiLocale();
   const [page, setPage] = useState<'connection' | 'results' | 'agents' | 'inbox'>(mode === 'settings' ? 'connection' : 'results');
   const [serverUrl, setServerUrl] = useState('https://www.greatbg.com/edu-cloud');
@@ -176,7 +177,7 @@ export function CloudDocumentsPanel({ api, localStudents, mode = 'settings', foc
   }
   async function persistExpertDraft(studentId: string, nextProfileFields: string[], nextMaterialCategories: string[], reviewedAuthorizationVersion?: string) {
     if (!api?.cloudReportSaveExpertConsultationDraft || !studentId) return;
-    const retainedContext = expertContext || expertDraftStatus?.draft || {};
+    const retainedContext = expertContext?.studentId && expertContext.studentId!==studentId ? {} : expertContext || expertDraftStatus?.draft || {};
     const status = await unwrap<ExpertDraftStatus>(api.cloudReportSaveExpertConsultationDraft(studentId, {
       profileFields: nextProfileFields, materialCategories: nextMaterialCategories, reviewedAuthorizationVersion,
       sourcePage: retainedContext.sourcePage || expertSourcePage,
@@ -270,7 +271,7 @@ export function CloudDocumentsPanel({ api, localStudents, mode = 'settings', foc
       </details>
       <details className="cloud-setup" open><summary>{hs("授权上传学情资料", false, false)}</summary>
         <p><strong>{hs("授权上传学情资料，平台将派遣专属真人专家进行分析提供建议", false, false)}</strong></p>
-        {expertIntent && <div className="cloud-expert-intent" role="note" data-expert-source={expertSourcePage}><strong>{hs("真人专家解读咨询草稿", false, false)}</strong><span>{hs("这里只准备授权范围；进入页面不会上传资料、创建咨询单或改变授权。", false, false)}</span><small>{expertSourcePage === 'windows_report' ? ht("来自学情报告页") : ht("来自学情工作台首页")}{expertContext?.reportType ? hf(" · 报告 {0}", [expertContext.reportType]) : ''}{expertContext?.reportRevision ? hf(" · 修订 {0}", [expertContext.reportRevision]) : ''}</small></div>}
+        {expertIntent && (!expertContext?.studentId || expertContext.studentId===selectedLocalId) && <div className="cloud-expert-intent" role="note" data-expert-source={expertSourcePage}><strong>{hs("真人专家解读咨询草稿", false, false)}</strong><span>{hs("这里只准备授权范围；进入页面不会上传资料、创建咨询单或改变授权。", false, false)}</span><small>{expertSourcePage === 'windows_career_navigation' ? ht('来自生涯导航') : expertSourcePage === 'windows_report' ? ht("来自学情报告页") : ht("来自学情工作台首页")}{expertContext?.reportType ? hf(" · 报告 {0}", [expertContext.reportType]) : ''}{expertContext?.reportRevision ? hf(" · 修订 {0}", [expertContext.reportRevision]) : ''}</small></div>}
         <p>{hs("资料按类别授权，不按单文件授权；勾选的类别包含当前有效内容及后续更新，可随时关闭后续上传。", false, false)}</p>
         {localStudents.length ? <>
           <label>{hs("本机学生", false, false)}<select value={selectedLocalId} disabled={busy} onChange={event => { setUploadStatus({ configured: false, enabled: false }); setExpertDraftStatus(null); setSelectedLocalId(event.target.value); }}>
@@ -319,6 +320,19 @@ export function CloudDocumentsPanel({ api, localStudents, mode = 'settings', foc
           <div className="cloud-profile-preview"><strong>{hs("当前将同步的已填写信息", false, false)}</strong>
             <p>{profilePreview.length ? profilePreview.map(([, label, value]) => `${ht(label)}：${value}`).join('；') : ht("仅姓名")}{hs("。登录 ID、设备密钥、本机路径、Agent 配置、原始对话和原始证据不会上传。", true, false)}</p>
           </div>
+          {expertContext?.studentId===selectedLocalId && expertContext?.reportType==='academic_navigation_report' && (
+            <div className="cloud-profile-preview"><strong>{ht('学业导航诊断报告')}</strong>
+              <p>{expertContext.reportRevision ? hf('已选报告版本 {0}', [expertContext.reportRevision]) : ht('请先保存诊断报告，再确认分享。')}</p>
+              {expertContext.reportRevision && <button className="secondary" disabled={busy || !materialCategories.includes('academic_navigation_report') || !uploadStatus.materialCategories?.includes('academic_navigation_report') || Boolean(uploadStatus.pendingUploadScope)} onClick={()=>{
+                if(!window.confirm(ht('确认上传当前选定的学业导航诊断报告？')))return;
+                void run(async ()=>{
+                  const result=await api?.academicsGrowthAction?.({action:'share-career-report',studentId:selectedLocalId,reportId:expertContext.reportRevision}) as {ok?:boolean;message?:string}|undefined;
+                  if(!result?.ok)throw Error(result?.message||ht('报告上传失败'));
+                  setNotice(ht('该版本诊断报告已上传。'));
+                });
+              }}>{ht('确认并上传报告版本')}</button>}
+            </div>
+          )}
           <div className="cloud-action-row"><button className="primary" disabled={busy} onClick={() => void run(async () => {
               const status = await unwrap<UploadStatus>(api?.cloudReportSetUploadScope?.(selectedLocalId, { profileFields, materialCategories, ...confirmedAuthorization() }));
               setUploadStatus(status);

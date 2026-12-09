@@ -88,6 +88,7 @@ import {
 } from 'lucide-react';
 import './styles.css';
 import './academics-growth.css';
+const CareerNavigationPanel = React.lazy(() => import('./CareerNavigationPanel'));
 const AcademicsGrowthPanel = React.lazy(() => import('./AcademicsGrowthPanel'));
 import { academicTabs, academicAreaForSection, readAcademicLocation, saveAcademicLocation } from './academics-navigation';
 import projectWorkspaceTemplateCatalog from '../shared/project-workspace-templates.json';
@@ -1484,6 +1485,7 @@ type AndroidBridge = {
   cloudReportDownload?: (cloudStudentId: string, revisionId: string) => Promise<string>;
   cloudReportListDocuments?: (cloudStudentId: string) => Promise<string>;
   cloudReportDownloadDocument?: (cloudStudentId: string, documentId: string, reveal?: boolean) => Promise<string>;
+  academicsGrowthAction?: (input: unknown) => Promise<unknown>;
   cloudReportListMaterials?: (cloudStudentId: string, options?: { category?: string; history?: boolean; cursor?: string }) => Promise<string>;
   cloudReportDownloadMaterial?: (cloudStudentId: string, revisionId: string, reveal?: boolean) => Promise<string>;
   cloudReportImportMaterial?: (localStudentId: string, cloudStudentId: string, revisionId: string) => Promise<string>;
@@ -6231,6 +6233,7 @@ function App() {
   const [learningWorkflowOpen, setLearningWorkflowOpen] = useState(() => loadLanguage() === 'en');
   useEffect(() => { document.documentElement.lang = language; document.title = language === 'en' ? 'AI Education Manager' : 'AI教育管家控制台'; }, [language]);
   const [draft, setDraft] = useState<StudentDraft>(defaultDraft);
+  const [startCareerAssessmentFor, setStartCareerAssessmentFor] = useState('');
   const [selectedId, setSelectedId] = useState(students[0]?.id ?? '');
   const [activeSection, setActiveSection] = useState<Section>('home');
   const [navigationGroup, setNavigationGroup] = useState<NavigationGroup>('home');
@@ -6239,7 +6242,7 @@ function App() {
   const [studentPanelOpen, setStudentPanelOpen] = useState(false);
   const [agentSettingsTab, setAgentSettingsTab] = useState<AgentSettingsTab>('tools');
   const [expertConsultationSource, setExpertConsultationSource] = useState<ExpertConsultationSource | ''>('');
-  const [expertConsultationContext, setExpertConsultationContext] = useState<{ reportType?: string; reportRevision?: string; suggestedMaterialCategories?: string[] }>({});
+  const [expertConsultationContext, setExpertConsultationContext] = useState<{ studentId?: string; reportType?: string; reportRevision?: string; suggestedMaterialCategories?: string[] }>({});
   const [learningWorkbenchAvailable, setLearningWorkbenchAvailable] = useState(true);
   const [agentControlSubtab, setAgentControlSubtab] = useState<AgentControlSubtab>('tool-control');
   const [agentDataTab, setAgentDataTab] = useState<AgentDataTab>('memory');
@@ -10393,7 +10396,7 @@ ${sourceText}`;
     }
     setStudents(next);
     saveStudents(next);
-    syncStudentsToHost(next);
+    return syncStudentsToHost(next);
   };
 
   const applyAdoptScanResult = (result: KnowledgeBaseScanResult) => {
@@ -10496,7 +10499,15 @@ ${sourceText}`;
     }
   };
 
-  const addStudent = async () => {
+  const openStudentCareerAssessment = (studentId: string) => {
+    setStartCareerAssessmentFor(studentId);
+    setNavigationGroup('learning');
+    setAcademicArea('career');
+    setActivePageTab('career-overview');
+    setActiveSection('career-navigation');
+    saveAcademicLocation(studentId,{area:'career',tab:'career-overview',section:'career-navigation'});
+  };
+  const addStudent = async (startCareerAssessment = false) => {
     setStudentSaveMessage('');
     if (createMode === 'adopted') {
       const cleanName = sanitizeName(draft.name);
@@ -10552,9 +10563,9 @@ ${sourceText}`;
         },
       };
       const next = [student, ...students];
-      persist(next);
+      if (startCareerAssessment) await persist(next); else persist(next);
       setSelectedId(student.id);
-      setActiveSection('qa');
+      if (startCareerAssessment) openStudentCareerAssessment(student.id); else setActiveSection('qa');
       setDigestMessage(`已接管「${cleanName}」已有知识库。请确认 ${getAgentToolProfile(student.agentTool).name} 中的工作规则已更新。`);
       window.setTimeout(() => setDigestMessage(''), 5200);
       return;
@@ -10637,9 +10648,9 @@ ${sourceText}`;
       }
     }
     const next = [student, ...students];
-    persist(next);
+    if (startCareerAssessment) await persist(next); else persist(next);
     setSelectedId(student.id);
-    setActiveSection('archive');
+    if(startCareerAssessment) openStudentCareerAssessment(student.id); else setActiveSection('archive');
     setDigestMessage(`已保存「${student.name}」学生档案，并完成目录、AGENT.md 和基础文档初始化。`);
     window.setTimeout(() => setDigestMessage(''), 5200);
   };
@@ -16961,7 +16972,7 @@ ${JSON.stringify(items, null, 2)}
     setActiveSection('inbox');
   };
 
-  const openExpertConsultation = useCallback((source: ExpertConsultationSource, context: { reportType?: string; reportRevision?: string; suggestedMaterialCategories?: string[] } = {}) => {
+  const openExpertConsultation = useCallback((source: ExpertConsultationSource, context: { studentId?: string; reportType?: string; reportRevision?: string; suggestedMaterialCategories?: string[] } = {}) => {
     setExpertConsultationSource(source);
     setExpertConsultationContext(context);
     setNavigationGroup('settings');
@@ -18311,8 +18322,13 @@ ${JSON.stringify(items, null, 2)}
                 </section>
               )}
 
+              {isWindows && <details className="material-source-panel">
+                <summary>{ht('学业导航评估')}</summary>
+                <p>{ht('保存学生档案后确认学段、学期和评估日期。')}</p>
+                <button type="button" className="secondary" onClick={() => void addStudent(true)}>{ht('保存档案并开始评估')}</button>
+              </details>}
               <div className="actions">
-                <button className="primary" onClick={addStudent}>
+                <button className="primary" onClick={() => void addStudent()}>
                   <CheckCircle2 size={18} />
                   {createMode === 'adopted' ? ht("确认接管") : ht("保存学生档案并初始化")}
                 </button>
@@ -20289,7 +20305,7 @@ ${JSON.stringify(items, null, 2)}
                 </>}
               </div>}
 
-              {['abilities','evidence','changes'].includes(growthView)&&<React.Suspense fallback={null}><AcademicsGrowthPanel key={selectedStudent.id+'-abilities'} student={{id:selectedStudent.id,name:selectedStudent.name,birthDate:selectedStudent.birthDate}} mode="development" tab={growthView==='changes'?'ability-changes':growthView==='evidence'?'ability-evidence':'ability-profiles'} api={bridge() as any} onPlanProject={()=>{}} onGuidance={()=>{}}/></React.Suspense>}
+              {['abilities','evidence','changes'].includes(growthView)&&<React.Suspense fallback={null}><AcademicsGrowthPanel key={selectedStudent.id+'-abilities'} student={{id:selectedStudent.id,name:selectedStudent.name,birthDate:selectedStudent.birthDate}} mode="development" tab={growthView==='changes'?'ability-changes':growthView==='evidence'?'ability-evidence':'ability-profiles'} api={bridge() as any}/></React.Suspense>}
               {growthView === 'abilities' && <div className="growth-card-grid">
                 {filteredGrowthAbilities.map((ability) => (
                   <button className="growth-card" key={ability.abilityId || ability.name} onClick={() => { setGrowthAbilityFilter(ability.name); setGrowthView('evidence'); }}>
@@ -20337,7 +20353,20 @@ ${JSON.stringify(items, null, 2)}
           </section>
         )}
 
-        {!shouldBlockForAgentInstall && !isLicenseRestrictedSection && isWindows && ['development','career-navigation'].includes(activeSection) && <React.Suspense fallback={<section className="panel">{ht('正在读取成长数据…')}</section>}><AcademicsGrowthPanel key={selectedStudent?.id||'none'} student={selectedStudent ? {id:selectedStudent.id,name:selectedStudent.name,birthDate:selectedStudent.birthDate}:null} mode={activeSection==='development'?'development':'career'} tab={activePageTab} api={bridge() as any} onPlanProject={()=>openWorkspaceTab('projects','project-new','projects-new')} onGuidance={()=>openWorkspaceTab('learning','guidance-overview','guidance',()=>setGuidanceTab('overview'))}/></React.Suspense>}
+        {!shouldBlockForAgentInstall && !isLicenseRestrictedSection && isWindows && activeSection === 'development' && <React.Suspense fallback={<section className="panel">{ht('正在读取成长数据…')}</section>}><AcademicsGrowthPanel key={selectedStudent?.id||'none'} student={selectedStudent ? {id:selectedStudent.id,name:selectedStudent.name,birthDate:selectedStudent.birthDate}:null} mode="development" tab={activePageTab} api={bridge() as any}/></React.Suspense>}
+        {!shouldBlockForAgentInstall && !isLicenseRestrictedSection && isWindows && activeSection === 'career-navigation' && (
+          <React.Suspense fallback={<section className="panel">{ht('正在读取成长数据…')}</section>}>
+            <CareerNavigationPanel key={selectedStudent?.id || 'none'} student={selectedStudent ?? null} tab={activePageTab} api={bridge()} initialScope={startCareerAssessmentFor===selectedStudent?.id}
+              onTab={tab => {setStartCareerAssessmentFor('');openWorkspaceTab('learning', tab, 'career-navigation');}}
+              onInbox={() => openWorkspaceTab('collection', 'share-capture', 'share-capture')}
+              onEditStudent={() => openWorkspaceTab('home', 'student-profile', 'archive', () => {
+                setStartCareerAssessmentFor('');
+                requestAnimationFrame(() => document.querySelector('.student-profile-editor')?.scrollIntoView({block:'start'}));
+              })}
+              onPlanProject={() => openWorkspaceTab('projects','project-new','projects-new')}
+              onExpert={revision => openExpertConsultation('windows_career_navigation', {studentId:selectedStudent?.id,reportType:'academic_navigation_report', reportRevision:revision, suggestedMaterialCategories:['academic_navigation_report']})} />
+          </React.Suspense>
+        )}
 
         {!shouldBlockForAgentInstall && isWindows && activeSection === 'cloud-documents' && (
           <><div className="actions"><button className="secondary" onClick={() => setActiveSection('reports')}>{hs("返回学情报告", false, false)}</button></div><React.Suspense fallback={<section className="panel">{hs("正在加载云端同步设置…", false, false)}</section>}><CloudDocumentsPanel api={bridge()} localStudents={students.map((student) => ({
@@ -20702,6 +20731,7 @@ ${JSON.stringify(items, null, 2)}
             </div>
             {studentEditDraft && (
               <section className="student-profile-editor">
+                {isWindows && <button className="secondary compact" type="button" onClick={() => selectedStudent && openStudentCareerAssessment(selectedStudent.id)}>{ht('学业导航评估')}</button>}
                 <div className="mini-heading">
                   <strong>{hs("学生资料编辑", false, false)}</strong>
                   <span>{hs("用于调整姓名、年级、学校、联系方式和目标；保存资料不会自动移动本机知识库目录。", false, false)}</span>

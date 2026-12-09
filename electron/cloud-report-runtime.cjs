@@ -9,7 +9,7 @@ const { sourceProof } = require('./cloud-device-proof.cjs');
 const { DEFAULT_CLOUD_SERVER, checkedServerUrl, cloudRequestUrl } = require('./cloud-endpoint.cjs');
 
 const DEFAULT_PROFILE_FIELDS = Object.freeze(['displayName', 'grade', 'school', 'learningGoal', 'currentRegion', 'phone', 'email', 'birthday', 'address', 'guardian']);
-const MATERIAL_CATEGORIES = Object.freeze(['learning_report', 'learning_material', 'topic_suggestion', 'competition_recommendation', 'learning_card']);
+const MATERIAL_CATEGORIES = Object.freeze(['learning_report', 'learning_material', 'topic_suggestion', 'competition_recommendation', 'learning_card', 'academic_navigation_report']);
 const DEFAULT_MATERIAL_CATEGORIES = Object.freeze(['learning_report']);
 const UPLOAD_AUTHORIZATION_PURPOSES = Object.freeze(['document_sync', 'expert_interpretation']);
 const MAX_UPLOAD_AUTHORIZATION_MS = 365 * 24 * 60 * 60 * 1000;
@@ -603,6 +603,10 @@ function createCloudReportRuntime({ dataDir, protect, unprotect, resolveReportDi
     if (!binding?.enabled || !usesV2UploadScope(binding)) throw new Error('当前学生尚未开通新版资料同步');
     const category = String(material?.category || '');
     if (!binding.materialCategories?.includes(category)) throw new Error('该资料类别未授权上传');
+    if (category === 'academic_navigation_report' && (binding.pendingUploadScope ||
+        binding.authorizationPurpose !== 'expert_interpretation' || Number(binding.authorizationExpiresAt || 0) <= Date.now())) {
+      throw new Error('请先保存并确认有效的真人专家解读授权。');
+    }
     const bytes = Buffer.isBuffer(material.bytes) ? material.bytes : Buffer.from(String(material.content || ''), 'utf8');
     if (!bytes.length || bytes.length > 20 * 1024 * 1024) throw new Error('资料大小无效');
     const materialId = String(material.materialId || '');
@@ -885,7 +889,7 @@ function createCloudReportRuntime({ dataDir, protect, unprotect, resolveReportDi
     const profileFields = DEFAULT_PROFILE_FIELDS.filter((field) => (Array.isArray(input.profileFields) ? input.profileFields : []).includes(field));
     if (!profileFields.includes('displayName')) profileFields.unshift('displayName');
     const materialCategories = MATERIAL_CATEGORIES.filter((category) => (Array.isArray(input.materialCategories) ? input.materialCategories : []).includes(category));
-    const sourcePage = ['windows_home', 'windows_report'].includes(String(input.sourcePage || '')) ? String(input.sourcePage) : '';
+    const sourcePage = ['windows_home', 'windows_report', 'windows_career_navigation'].includes(String(input.sourcePage || '')) ? String(input.sourcePage) : '';
     const suggestedMaterialCategories = MATERIAL_CATEGORIES.filter((category) => (Array.isArray(input.suggestedMaterialCategories) ? input.suggestedMaterialCategories : []).includes(category));
     return { schema: 'edu-manager.expert-consultation-draft.v1', studentId: id, purpose: 'expert_learning_interpretation',
       profileFields, materialCategories, updatedAt: new Date().toISOString(),

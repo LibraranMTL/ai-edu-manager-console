@@ -8,7 +8,7 @@ test('complete objective totals and PDF expectation boundaries',()=>{assert.equa
 test('one source group cannot manufacture longitudinal support; absence is null',()=>{const d=rubric.dimensions.find(x=>x.id==='1a'),now=new Date('2026-12-09');const base={dimensionId:'1a',rubricVersion:rubric.version,sourceGroupId:'same',assistance:'independent',confidence:'high'};const s=score.scoreDimension(d,[{...base,id:'a',level:4,observedAt:'2026-11-10'},{...base,id:'b',level:6,observedAt:'2026-12-08'}],now);assert.equal(s.coverage.groups,1);assert.equal(s.confidence,'low');assert.equal(score.scoreDimension(d,[],now).level,null);});
 test('navigation formula preserves 72/48 and continuous PMI baseline',()=>{const at='2026-01-01',records=[{table:'ani',pointId:1,kind:'evidence',sourceUri:'fixture://a',at},{table:'ani',pointId:1,kind:'plan',goal:'g',action:'a',due:'2027-01-01',at}];const n=navigationMetrics(records,null,'2026-12-09');assert.equal(n.ani.hits,1);assert.equal(n.ani.facts,1);assert.equal(n.ani.plans,1);assert.equal(n.ani.score,100/72);assert.equal(n.fei.total,48);assert.equal(n.lsi,null);const proof={verified:true,at};const full=navigationMetrics([],{levels:Array(13).fill(proof),fields:{name:proof,baseline:proof,qcd:proof},groups:Object.fromEntries(Array.from({length:12},(_,i)=>[i+4,proof]))},'2026-12-09');assert.equal(full.pmi.score,100);const gap=navigationMetrics([],{levels:[proof,null,proof],fields:{},groups:{}},'2026-12-09');assert.equal(gap.pmi.level,1);});
 async function fixture(t,generate){const root=fs.mkdtempSync(path.join(os.tmpdir(),'edu-growth-test-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));fs.mkdirSync(path.join(root,'raw'));const content=['2026-11-10 小禾表达感受后换了游戏。','2026-12-08 小禾表达感受后换了游戏。'];const materials=content.map((text,i)=>{const p=path.join(root,'raw',`${i}.txt`);fs.writeFileSync(p,text);return {id:'m'+i,studentId:'student-a',path:p,observedAt:text.slice(0,10),sourceGroupId:'activity-'+i};});const statuses=[];const service=createAcademicsGrowthService({now:()=>new Date('2026-12-09T12:00:00Z'),student:id=>id==='student-a'?{id,name:'虚构',birthDate:'2022-09-09'}:null,directory:()=>root,rawRoot:()=>path.join(root,'raw'),materials:()=>materials,projects:()=>[],extract:async m=>({text:fs.readFileSync(m.path,'utf8')}),generate:generate|| (async ({input})=>({observations:[{dimensionId:'1a',level:6,excerpt:'小禾表达感受后换了游戏。',observedAt:input.material.observedAt,confidence:'high',assistance:'independent'}],navigation:[{table:'ani',pointId:1,excerpt:'小禾表达感受后换了游戏。'}],projectEvidence:[],_generation:{modelId:'fixture-model'}})),onJob:(_id,j)=>statuses.push(j.status)});return {service,root,materials,statuses};}
-test('real file analysis automatically produces a versioned profile and deduplicates',async t=>{const f=await fixture(t);const q=await f.service.queue('student-a');assert.equal(q.queued,2);await f.service.wait('student-a');const view=await f.service.overview('student-a');assert.equal(view.observations.length,2);assert.equal(view.scores.find(x=>x.dimensionId==='1a').publication,'published');assert.equal(view.scores.find(x=>x.dimensionId==='1a').claim.publication.modelId,'fixture-model');assert.equal(view.navigation.ani.hits,1);assert.equal(view.objectives.find(o=>o.id==='1').total,null);assert.equal(view.objectives.find(o=>o.id==='24').total,null);assert.equal((await f.service.queue('student-a')).queued,0);assert.deepEqual(f.statuses,['queued','running','succeeded']);assert.ok(fs.existsSync(path.join(f.root,'academics-growth','current-profile.json')));});
+test('real file analysis automatically produces a versioned profile and deduplicates',async t=>{const f=await fixture(t);const q=await f.service.queue('student-a');assert.equal(q.queued,2);await f.service.wait('student-a');const view=await f.service.overview('student-a');assert.equal(view.observations.length,2);assert.equal(view.scores.find(x=>x.dimensionId==='1a').publication,'published');assert.equal(view.scores.find(x=>x.dimensionId==='1a').claim.publication.modelId,'fixture-model');assert.equal(view.navigation.ani.hits,0);assert.equal(view.navigation.ani.points[0].pending.length,2);assert.equal(view.objectives.find(o=>o.id==='1').total,null);assert.equal(view.objectives.find(o=>o.id==='24').total,null);assert.equal((await f.service.queue('student-a')).queued,0);assert.deepEqual(f.statuses,['queued','running','succeeded']);assert.ok(fs.existsSync(path.join(f.root,'academics-growth','current-profile.json')));});
 test('withdrawn or changed sources no longer support official profile or navigation',async t=>{const f=await fixture(t);await f.service.queue('student-a');await f.service.wait('student-a');let v=await f.service.overview('student-a');await f.service.action({action:'correct',studentId:'student-a',observationId:v.observations[0].id});v=await f.service.overview('student-a');assert.equal(v.scores.find(x=>x.dimensionId==='1a').publication,'candidate');fs.writeFileSync(f.materials[1].path,'已变更的内容');v=await f.service.overview('student-a');assert.equal(v.observations.length,0);assert.equal(v.navigation.ani.hits,0);});
 test('hallucinated quotation fails without changing observations or snapshot',async t=>{const f=await fixture(t,async()=>({observations:[{dimensionId:'1a',level:6,excerpt:'不存在的原文',observedAt:'2026-12-08',confidence:'high',assistance:'independent'}],navigation:[],projectEvidence:[]}));await f.service.queue('student-a');await f.service.wait('student-a');const v=await f.service.overview('student-a');assert.equal(v.observations.length,0);assert.equal(v.snapshots.length,0);assert.equal(v.jobs[0].status,'failed');});
 test('cross-student API and project selection fail closed',async t=>{const f=await fixture(t);await assert.rejects(()=>f.service.overview('student-b'));await assert.rejects(()=>f.service.action({action:'save-navigation',studentId:'student-a',patch:{projectId:'other-project'}}));});
@@ -19,8 +19,37 @@ test('one failed source does not block other sources or subsequent automatic bat
   return {observations:[],navigation:[{table:'ani',pointId:2,excerpt:'小禾表达感受后换了游戏。'}],projectEvidence:[]};
  });
  await f.service.queue('student-a');await f.service.wait('student-a');
- let v=await f.service.overview('student-a');assert.equal(v.jobs[0].status,'failed');assert.equal(v.jobs[0].completedHashes.length,1);assert.equal(v.jobs[0].materialErrors.length,1);assert.equal(v.navigation.ani.facts,1);
+ let v=await f.service.overview('student-a');assert.equal(v.jobs[0].status,'failed');assert.equal(v.jobs[0].completedHashes.length,1);assert.equal(v.jobs[0].materialErrors.length,1);assert.equal(v.navigation.ani.facts,0);assert.equal(v.navigation.ani.points[1].pending.length,1);
  const file=path.join(f.root,'raw','new.txt');fs.writeFileSync(file,'2026-12-09 小禾表达感受后换了游戏。');f.materials.push({id:'m2',studentId:'student-a',path:file,sourceGroupId:'new-activity'});
  assert.equal((await f.service.queue('student-a')).queued,1);await f.service.wait('student-a');v=await f.service.overview('student-a');assert.equal(v.jobs.at(-1).status,'succeeded');
  assert.equal((await f.service.action({action:'queue',studentId:'student-a'})).queued,1);await f.service.wait('student-a');
+});
+
+test('career scope, manual review, target deviation and frozen report stay consistent', async t => {
+  const {service}=await fixture(t);
+  const id='student-a',run=(action,props={})=>service.action({action,studentId:id,...props});
+  assert.equal((await run('career-overview')).navigation.assessed,false);
+  await service.queue(id);
+  await service.wait(id);
+  let view=(await run('career-overview')).navigation;
+  const pending=view.ani.points[0].pending[0];
+  assert.equal(view.ani.facts,0);
+  await run('save-navigation',{revision:view.revision,patch:{
+    scope:{term:'2026秋',asOf:'2026-12-09',stage:6,grade:10},
+    target:{title:'阶段学习计划',due:'2026-12-31',grade:12,level:null,confirmed:true,
+      items:[{table:'ani',pointId:1,due:'2026-12-08'},{table:'fei',pointId:1,due:'2026-12-12'}]},
+  }});
+  await assert.rejects(()=>run('review-navigation',{revision:view.revision,evidenceId:pending.id,status:'approved'}),/另一窗口/);
+  await run('review-navigation',{evidenceId:pending.id,status:'approved'});
+  const before=await run('save-career-report');
+  assert.equal(before.report.navigation.ani.hits,1);
+  assert.equal(before.report.navigation.progress.actual,50);
+  assert.equal(before.report.navigation.progress.deviation,0);
+  assert.equal((await run('save-career-report')).report.id,before.report.id);
+  await run('review-navigation',{evidenceId:pending.id,status:'revoked'});
+  const historical=await run('career-report',{reportId:before.report.id});
+  assert.equal(historical.report.navigation.ani.hits,1);
+  assert.deepEqual(historical.unavailable,[pending.id]);
+  assert.equal((await run('career-overview')).navigation.progress.deviation,-50);
+  assert.equal((await run('career-report',{reportId:'other-report'})).report,null);
 });

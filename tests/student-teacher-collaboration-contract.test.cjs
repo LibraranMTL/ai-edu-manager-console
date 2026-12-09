@@ -98,7 +98,7 @@ test('teacher project knowledge is a read-only file dialog and collaboration 404
   assert.doesNotMatch(projectFlow, /ProjectMaterialsDialog\.open/);
   assert.match(teacher, /showReadOnlyFilePicker\(project\.name \+ " · 项目知识"/);
   assert.match(teacher, /showReadOnlyFilePicker\(studentName \+ " · 学情档案"/);
-  assert.match(teacher, /showCollaborationTextDialog\("成长模型"/);
+  assert.match(teacher, /showCollaborationTextDialog\("能力模型"/);
   assert.match(teacher, /class LearningReportResultTask implements Runnable/);
   assert.match(teacher, /applyLearningReportDialog\(title, content, error, studentId, path, status, updatedAt, viewGeneration\)/);
   const reportFlow = teacher.slice(teacher.indexOf('void loadLearningReport(String reportId)'), teacher.indexOf('void updateReportButtonSelection()'));

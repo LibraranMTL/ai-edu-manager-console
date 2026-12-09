@@ -135,7 +135,7 @@ export function WindowsTeacherUpload({ student, projects, uploads, refresh, call
     {error && <p className="reader-notice" role="status">{ht(error)}</p>}
     {state.files.length > 0 && <section className="collection-drafts">
       <h3>{ht("待上传 ·")}{state.files.length} {ht("项")}</h3>
-      <ul className="upload-list">{state.files.map(item => <li key={item.id}><span>{item.name}</span><small>{sourceLabels[item.sourceType] || ht('资料')}</small>
+      <ul className="upload-list">{state.files.map(item => <li key={item.id}><span>{item.name}</span><small>{sourceLabels[item.sourceType] ? ht(sourceLabels[item.sourceType]) : ht('资料')}</small>
         <button disabled={busy} onClick={() => void action('discard-draft', { id: item.id })}>{ht("移除")}</button></li>)}</ul>
       <button className="primary" disabled={busy || state.capture.active && state.capture.matchesTarget} onClick={() => void submit()}>{ht("确认上传")}</button>
     </section>}

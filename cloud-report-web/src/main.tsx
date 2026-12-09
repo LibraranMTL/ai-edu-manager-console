@@ -20,6 +20,8 @@ const profileFieldOptions = [
   ['phone', '手机号'], ['email', '邮箱'], ['birthday', '生日'], ['address', '地址'], ['guardian', '监护人信息'],
 ] as const;
 const materialCategoryOptions = materialCategoryContract.categories.map(row => [row.id, row.zh] as const);
+const reportTypeName=(type:string,fallback:string)=>names[type]?ht(names[type]):fallback;
+const categoryDisplayName=(id:string)=>{const row=materialCategoryOptions.find(([key])=>key===id);return row?ht(row[1]):id;};
 const auditNames: Record<string, string> = {
   'student.create': '创建云端学生', 'source.enrollment.create': '生成来源端开通码',
   'source.enrollment.redeem': '来源端完成开通', 'grant.issue.report.write': '开通报告上传许可',
@@ -151,7 +153,7 @@ function App() {
     (type === 'all' || item.reportType === type)
     && (source === 'all' || item.originPlatform === source)
     && (!date || item.publishedAt.slice(0, 10) === date)
-    && `${names[item.reportType] || item.filename} ${item.filename}`.includes(search.trim())), [reports, search, type, source, date]);
+    && `${reportTypeName(item.reportType, item.filename)} ${item.filename}`.includes(search.trim())), [reports, search, type, source, date]);
   const selectedReport = reports.find(item => item.revisionId === selectedReportId);
   const filteredDocuments = useMemo(() => documents.filter(item => item.displayName.includes(search.trim())), [documents, search]);
 
@@ -266,7 +268,7 @@ function App() {
             </div>
             <div className="grant-list"><strong>{ht("新版资料授权")}</strong>
               {v2Grants.filter(item => item.revokedAt === null && item.scope.endsWith('.read')).map(item => <div key={`${item.deviceId}:${item.scope}:${item.category}`}>
-                <span title={item.deviceId}>{ht("Windows 主机 ·")}{item.deviceId.slice(-8)} · {item.scope === 'student_profile.read' ? hf("基础信息 {0} 项",[item.fields.length]) : materialCategoryOptions.find(([id]) => id === item.category)?.[1] || item.category}</span>
+                <span title={item.deviceId}>{ht("Windows 主机 ·")}{item.deviceId.slice(-8)} · {item.scope === 'student_profile.read' ? hf("基础信息 {0} 项",[item.fields.length]) : categoryDisplayName(item.category)}</span>
                 <button disabled={busy} onClick={() => { if (!window.confirm(ht('撤销这项新版资料许可？已合法下载的本机副本不会自动删除。'))) return; void act(async () => {
                   await api('/v2/grants/revoke', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ deviceId: item.deviceId,
                     cloudStudentId: selectedId, scope: item.scope, category: item.category }) }); await loadGrants(); setMessage('新版资料许可已撤销。');
@@ -302,7 +304,7 @@ function App() {
             <p>{ht("仅记录操作时间、设备标识和对象标识；不记录管理员凭据、设备令牌或文档正文。")}</p>
             <button className="outline" disabled={busy} onClick={() => void act(() => loadAudit())}>{ht("刷新记录")}</button>
             <div className="grant-list">{auditEvents.map(item => <div key={item.id}>
-              <span>{new Date(item.occurredAt).toLocaleString('zh-CN')} · {auditNames[item.action] || item.action}</span>
+              <span>{new Date(item.occurredAt).toLocaleString('zh-CN')} · {auditNames[item.action] ? ht(auditNames[item.action]) : item.action}</span>
               <small title={item.actorId}>{item.actorId === 'admin_local' ? ht('管理员') : hf("设备 {0}",[item.actorId.slice(-8)])}{item.targetId ? hf(" · 对象 {0}",[item.targetId.slice(-8)]) : ''}</small>
             </div>)}{auditEvents.length === 0 && <p>{ht("暂无操作记录。")}</p>}</div>
             {auditCursor && <button className="outline" disabled={busy} onClick={() => void act(() => loadAudit(selectedId, auditCursor))}>{ht("加载更早记录")}</button>}
@@ -324,7 +326,7 @@ function App() {
             }); }} /></label>}
           </div>
           <div className={tab === 'reports' ? 'report-workarea' : ''}><div className="table-scroll"><table><thead><tr><th>{ht("文档名称")}</th><th>{tab === 'reports' ? ht('报告类型') : ht('文件类型')}</th><th>{tab === 'reports' ? ht('来源') : ht('大小')}</th><th>{tab === 'reports' ? ht('生成时间') : ht('上传时间')}</th>{tab === 'reports' && <th>{ht("版本")}</th>}<th>{ht("操作")}</th></tr></thead><tbody>
-            {tab === 'reports' ? filteredReports.map(item => <tr key={item.revisionId}><td><button className="row-select" onClick={() => setSelectedReportId(item.revisionId)}>{names[item.reportType] || item.filename}</button></td><td>{names[item.reportType] || item.reportType}</td>
+            {tab === 'reports' ? filteredReports.map(item => <tr key={item.revisionId}><td><button className="row-select" onClick={() => setSelectedReportId(item.revisionId)}>{reportTypeName(item.reportType, item.filename)}</button></td><td>{reportTypeName(item.reportType, item.reportType)}</td>
               <td>{item.originPlatform === 'windows' ? 'Windows' : 'Android'}</td><td>{item.publishedAt}</td><td>{item.revisionId.slice(-8)}</td><td>
                 <button className="text-button" disabled={busy} onClick={() => void act(() => download(`/v1/reports/${item.revisionId}/content`, item.filename, true))}>{ht("下载 / 查看")}</button></td></tr>)
               : filteredDocuments.map(item => <tr key={item.documentId}><td>{item.displayName}</td><td>{item.contentType.split('/').pop()}</td><td>{Math.ceil(item.byteSize / 1024)} KB</td>
@@ -339,8 +341,8 @@ function App() {
           </tbody></table>{(tab === 'reports' ? filteredReports.length : filteredDocuments.length) === 0 && <p className="empty">{ht("当前没有符合条件的文档。")}</p>}</div>
           <div className="mobile-items">
             {tab === 'reports' ? filteredReports.map(item => <article key={item.revisionId}>
-              <button className="row-select" onClick={() => setSelectedReportId(item.revisionId)}>{names[item.reportType] || item.filename}</button>
-              <p>{names[item.reportType] || item.reportType} · {item.originPlatform === 'windows' ? 'Windows' : 'Android'}</p>
+              <button className="row-select" onClick={() => setSelectedReportId(item.revisionId)}>{reportTypeName(item.reportType, item.filename)}</button>
+              <p>{reportTypeName(item.reportType, item.reportType)} · {item.originPlatform === 'windows' ? 'Windows' : 'Android'}</p>
               <small>{item.publishedAt} · {item.revisionId.slice(-8)}</small>
               <button className="text-button" disabled={busy} onClick={() => void act(() => download(`/v1/reports/${item.revisionId}/content`, item.filename, true))}>{ht("下载")}</button>
             </article>) : filteredDocuments.map(item => <article key={item.documentId}>
@@ -358,8 +360,8 @@ function App() {
             {(tab === 'reports' ? filteredReports.length : filteredDocuments.length) === 0 && <p className="empty">{ht("当前没有符合条件的文档。")}</p>}
           </div>
           {tab === 'reports' && <aside className="report-detail"><h3>{ht("文档详情")}</h3>{selectedReport ? <>
-            <strong>{names[selectedReport.reportType] || selectedReport.filename}</strong>
-            <dl><dt>{ht("报告类型")}</dt><dd>{names[selectedReport.reportType] || selectedReport.reportType}</dd>
+            <strong>{reportTypeName(selectedReport.reportType, selectedReport.filename)}</strong>
+            <dl><dt>{ht("报告类型")}</dt><dd>{reportTypeName(selectedReport.reportType, selectedReport.reportType)}</dd>
               <dt>{ht("来源")}</dt><dd>{selectedReport.originPlatform === 'windows' ? 'Windows' : 'Android'}</dd>
               <dt>{ht("生成时间")}</dt><dd>{selectedReport.publishedAt}</dd>
               <dt>{ht("版本")}</dt><dd>{selectedReport.revisionId.slice(-8)}</dd></dl>

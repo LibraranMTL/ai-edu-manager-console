@@ -196,7 +196,7 @@ function TeacherApp() {
       <section className="detail">
         {current ? <>
           <div className="student-heading"><div><span className="eyebrow">{ht("学生档案")}</span><h1>{current.name}</h1></div><span className="meta">{current.grade || current.studentId}</span></div>
-          <nav className="tabs" aria-label={ht("学生资料")}>{tabs.map(item => <button key={item.value} className={tab === item.value ? 'active' : ''} onClick={() => setTab(item.value)}>{item.name}</button>)}</nav>
+          <nav className="tabs" aria-label={ht("学生资料")}>{tabs.map(item => <button key={item.value} className={tab === item.value ? 'active' : ''} onClick={() => setTab(item.value)}>{ht(item.name)}</button>)}</nav>
           <StudentPane key={current.studentId + ':' + tab + ':' + status?.revision} student={current} tab={tab}
             uploads={snapshot?.uploads.items.filter(item => item.studentId === current.studentId) || []} refresh={load} />
         </> : <p>{ht("从左侧选择学生。")}</p>}

@@ -117,16 +117,16 @@ export function GrowthOverview({ growth }: { growth: Growth }) {
     <dl className="growth-metrics">{totals.map(([label, value]) => <div key={ht(label)}><dt>{ht(label)}</dt><dd>{value ?? 0}</dd></div>)}</dl>
     {!hasContent && <p className="meta">{ht("主机还没有可查看的成长记录。")}</p>}
     {Boolean(growth.abilities?.length) && <section><h2>{ht("能力画像")}</h2><ul className="reader-cards">
-      {growth.abilities?.map((item, index) => <li key={index}><strong>{item.name}</strong><span>{item.maturityLabel} · {item.trendLabel}</span>
+      {growth.abilities?.map((item, index) => <li key={index}><strong>{item.name}</strong><span>{ht(item.maturityLabel)} · {ht(item.trendLabel)}</span>
         <small>{item.evidenceCount} {ht("条证据")}{item.projectNames?.length ? ' · ' + item.projectNames.join('、') : ''}</small></li>)}
     </ul></section>}
     {Boolean(growth.projects?.length) && <section><h2>{ht("项目贡献")}</h2><ul className="reader-cards">
-      {growth.projects?.map((item, index) => <li key={index}><strong>{item.projectName}</strong><span>{item.reviewStatusLabel} · {item.confirmedEvidenceCount} {ht("条已确认")}</span>
+      {growth.projects?.map((item, index) => <li key={index}><strong>{item.projectName}</strong><span>{ht(item.reviewStatusLabel)} · {item.confirmedEvidenceCount} {ht("条已确认")}</span>
         {Boolean(item.abilityNames?.length) && <small>{item.abilityNames?.join('、')}</small>}</li>)}
     </ul></section>}
     {Boolean(growth.recentEvidence?.length) && <section><h2>{ht("近期成长证据")}</h2><ul className="reader-cards">
       {growth.recentEvidence?.map((item, index) => <li key={item.evidenceId || index}><strong>{item.title}</strong>
-        <span>{item.statusLabel} · {item.ability}</span><small>{[item.projectName, displayDate(item.updatedAt)].filter(Boolean).join(' · ')}</small></li>)}
+        <span>{ht(item.statusLabel)} · {item.ability}</span><small>{[item.projectName, displayDate(item.updatedAt)].filter(Boolean).join(' · ')}</small></li>)}
     </ul></section>}
   </div>;
 }

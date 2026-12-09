@@ -522,5 +522,13 @@
   "验证连接": "Verify Connection",
   "（已停用）": "(Disabled)",
   "（建档必需）": "(required for record creation)",
-  "； 自动备份": "; Auto backup"
+  "； 自动备份": "; Auto backup",
+  "已形成": "Formed",
+  "正在形成": "Forming",
+  "证据不足": "Insufficient evidence",
+  "持续增强": "Continuously Strengthening",
+  "保持稳定": "Stable",
+  "尚不足以判断": "Insufficient to determine",
+  "已发布": "Published",
+  "待观察": "Under observation"
 }

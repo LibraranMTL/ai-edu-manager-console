@@ -84,10 +84,10 @@ test('student public link preview is host mediated and bounded before submit', (
 });
 
 test('student candidate and teacher release expose their expected Android versions', () => {
-  assert.match(student, /VERSION_NAME = "0\.6\.35"/u);
-  assert.match(student, /VERSION_CODE = 105/u);
-  assert.match(studentManifest, /android:versionName="0\.6\.35"/u);
-  assert.match(studentManifest, /android:versionCode="105"/u);
+  assert.match(student, /VERSION_NAME = "0\.6\.39"/u);
+  assert.match(student, /VERSION_CODE = 109/u);
+  assert.match(studentManifest, /android:versionName="0\.6\.39"/u);
+  assert.match(studentManifest, /android:versionCode="109"/u);
   assert.match(teacher, /VERSION_NAME = "0\.1\.7"/u);
   assert.match(teacher, /VERSION_CODE = 8/u);
   assert.match(teacherManifest, /android:versionName="0\.1\.7"/u);

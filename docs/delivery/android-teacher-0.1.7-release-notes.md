@@ -16,6 +16,6 @@ The paired Windows host must actually run 0.24.10 or later. Version 0.24.9 lacks
 
 SHA-256: `E5027D41A0641EE4D0AD18C49B6E7E650BBFD30F66393C6A0182F3D2A4EACC73`
 
-当前主机真实学生授权读取通过；278项Android合同和30项相关检查通过。未连接ADB手机，本次手机点击和覆盖安装验收仍待用户验证。
+已在华为TAS-AL00完成原证书覆盖安装和学前成长、生涯导航实际页面验证；英文首页仍有漏译，完整边界见[真机验收记录](android-real-device-acceptance-20261209.md)。
 
-Live student-authorized reads on the installed host passed, along with 278 Android contracts and 30 targeted checks. No ADB device was connected; phone interaction and in-place installation acceptance remain unverified for this build.
+Original-certificate in-place installation and live growth/career views passed on a Huawei TAS-AL00. English home/navigation translation remains incomplete. See the [physical-device acceptance report](android-real-device-acceptance-20261209.md) for limits.

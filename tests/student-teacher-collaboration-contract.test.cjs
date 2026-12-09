@@ -75,7 +75,7 @@ test('Windows student exposes the same collaboration functions and confirms upda
 });
 
 test('current client sources and formal manifest remain aligned', () => {
-  assert.match(read('android-tablet-terminal/AndroidManifest.xml'), /versionCode="105"[\s\S]*versionName="0\.6\.35"/);
+  assert.match(read('android-tablet-terminal/AndroidManifest.xml'), /versionCode="109"[\s\S]*versionName="0\.6\.39"/);
   assert.match(read('android-teacher-terminal/AndroidManifest.xml'), /versionCode="8"[\s\S]*versionName="0\.1\.7"/);
   const terminalVersion = JSON.parse(read('windows-terminal-version.json'));
   const candidate = JSON.parse(read('package.json'));

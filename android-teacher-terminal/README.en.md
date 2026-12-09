@@ -18,7 +18,9 @@ Interface, learning and report languages are independent. New reports use the se
 
 ## Upgrade and validation
 
-Back up local data, then install the new APK over the existing app. Do not uninstall or clear app data first. Package identity, version increment and original certificate continuity have been verified. Physical-device upgrade acceptance was not repeated for this release.
+Back up local data, then install the new APK over the existing app. Do not uninstall or clear app data first. Package identity, version increment and original certificate continuity have been verified. Physical-device acceptance is documented in the follow-up below.
+
+December 9 device follow-up: Huawei Android12 in-place installation and growth reads passed for teacher0.1.7 and the separate student0.6.39/109 candidate. Public student stable remains0.6.35. General English home/navigation labels are incomplete; see the [acceptance report](../docs/delivery/android-real-device-acceptance-20261209.md).
 
 The [Chinese project notes](README.md) retain earlier implementation and build history. The current release index above is authoritative for this version; historical device results apply only to the builds named in those records.
 

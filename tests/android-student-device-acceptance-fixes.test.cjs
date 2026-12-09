@@ -77,11 +77,11 @@ test('structured planning is capability gated and rendered from host sections on
   for (const section of ['pathways', 'majors', 'careers']) assert.match(planning, new RegExp(section));
 });
 
-test('Android student promoted release matches the app and all published channels', () => {
+test('Android student source matches its candidate and preserves published channels', () => {
   const manifest = read('android-tablet-terminal/AndroidManifest.xml');
   const activity = read('android-tablet-terminal/src/com/qxmatrix/eduterminal/MainActivity.java');
   const build = read('android-tablet-terminal/build.ps1');
-  const candidate = require('../docs/delivery/all-client-candidate-versions-20261209.json').androidStudent;
+  const candidate = require('../android-tablet-terminal/candidate.json');
   const formal = JSON.parse(read('release/edu-manager-version.json'));
   const windows = JSON.parse(read('release/windows/edu-manager-version.json'));
   const published = JSON.parse(read('release/android-student-release.json'));
@@ -94,8 +94,12 @@ test('Android student promoted release matches the app and all published channel
   assert.match(build, /EDU_ANDROID_STUDENT_CANDIDATE_TAG/);
   assert.equal(formal.tabletTerminalVersionCode,published.versionCode);
   assert.equal(formal.tabletTerminalVersionName,published.versionName);
-  assert.equal(candidate.code,published.versionCode);
-  assert.equal(candidate.name,published.versionName);
+  assert.ok(candidate.code>=published.versionCode);
+  if(candidate.code>published.versionCode){
+    assert.equal(candidate.status,'candidate');
+    assert.equal(candidate.previousPublishedCode,published.versionCode);
+    assert.ok(candidate.code>candidate.highestObservedDeviceCode);
+  }else assert.equal(candidate.name,published.versionName);
   assert.equal(formal.tabletTerminalSha256,published.sha256);
   assert.equal(formal.tabletTerminalReleaseStatus,'stable');
   for(const key of ['teacherTerminalVersionName','windowsVersionName','windowsTerminalVersionName','standaloneVersionName'])assert.equal(formal[key],windows[key]);

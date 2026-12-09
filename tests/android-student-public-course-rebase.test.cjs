@@ -41,7 +41,7 @@ test('Android student public-course candidate adds isolated projection trust and
   assert.doesNotMatch(source, /return \("https"\.equalsIgnoreCase\(uri\.getScheme\(\)\) \|\| "http"/);
 });
 
-test('Android student dashboard release is promoted at the next version with its existing upgrade certificate', () => {
+test('Android student dashboard candidate advances beyond the observed device with its existing upgrade certificate', () => {
   const manifest = read('android-tablet-terminal/AndroidManifest.xml');
   const source = read('android-tablet-terminal/src/com/qxmatrix/eduterminal/MainActivity.java');
   const build = read('android-tablet-terminal/build.ps1');
@@ -50,10 +50,12 @@ test('Android student dashboard release is promoted at the next version with its
   assert.equal(release.versionName, '0.6.35');
   assert.equal(release.versionCode, 105);
   assert.equal(release.filename, 'AI-edu-manager-tablet-terminal-0.6.35.apk');
-  assert.ok(manifest.includes('android:versionCode="105"'));
-  assert.ok(manifest.includes('android:versionName="0.6.35"'));
-  assert.ok(source.includes('VERSION_NAME = "0.6.35"'));
-  assert.ok(source.includes('VERSION_CODE = 105'));
+  assert.ok(manifest.includes('android:versionCode="109"'));
+  assert.ok(manifest.includes('android:versionName="0.6.39"'));
+  assert.ok(source.includes('VERSION_NAME = "0.6.39"'));
+  assert.ok(source.includes('VERSION_CODE = 109'));
+  const candidate=require('../android-tablet-terminal/candidate.json');
+  assert.ok(candidate.code>candidate.highestObservedDeviceCode);
   assert.match(build, /42FF27472C21FD214C17A9DFB153DA0454489D4E2AD70CE823F3369118A5F1CB/);
   assert.match(build, /EDU_ANDROID_STUDENT_KEYSTORE/);
   assert.match(build, /EDU_ANDROID_STUDENT_CANDIDATE_TAG/);

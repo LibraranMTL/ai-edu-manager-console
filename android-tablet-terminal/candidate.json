@@ -1,0 +1,16 @@
+{
+  "status": "candidate",
+  "name": "0.6.39",
+  "code": 109,
+  "tag": "device-growth-0639-20261209-r1",
+  "previousPublishedName": "0.6.35",
+  "previousPublishedCode": 105,
+  "highestObservedDeviceName": "0.6.38",
+  "highestObservedDeviceCode": 108,
+  "reason": "The connected original-certificate device has build 108 without the academic reader. Build 109 adds the current stable growth implementation without a downgrade.",
+  "physicalAcceptance": "passed-growth-read-views-with-localization-findings",
+  "sha256": "7FF5D326E7C8915610F6ED0986C2178211E6B682F5A33251B99C55D56A6A98E1",
+  "certificateSha256": "42FF27472C21FD214C17A9DFB153DA0454489D4E2AD70CE823F3369118A5F1CB",
+  "bytes": 3323009,
+  "acceptanceReport": "../docs/delivery/android-real-device-acceptance-20261209.md"
+}

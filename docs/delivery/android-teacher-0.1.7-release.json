@@ -15,6 +15,7 @@
   "targetedTests": 30,
   "localInstalledHost": "0.24.10",
   "liveStudentHttpReads": "passed-for-preschool-and-career",
-  "physicalAcceptance": "pending-user-retry-no-adb-device",
-  "backup": "/var/backups/edu-teacher-growth-planning-017-20261209-r1"
+  "physicalAcceptance": "passed-growth-read-views-on-HUAWEI-TAS-AL00-Android12-with-localization-findings",
+  "backup": "/var/backups/edu-teacher-growth-planning-017-20261209-r1",
+  "physicalAcceptanceReport": "android-real-device-acceptance-20261209.md"
 }

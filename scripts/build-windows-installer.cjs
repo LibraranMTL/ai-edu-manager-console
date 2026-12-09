@@ -61,7 +61,7 @@ async function main() {
   if (stagePackage.name !== 'edu-manager-launcher' || stagePackage.version !== version || stagePackage.author !== 'Robogala') {
     throw new Error('Runtime identity/version/publisher mismatch.');
   }
-  const output = candidateTag
+  const output = process.env.EDU_WINDOWS_INSTALLER_OUTPUT_DIR ? path.resolve(process.env.EDU_WINDOWS_INSTALLER_OUTPUT_DIR) : candidateTag
     ? path.join(repo, 'release', 'windows', 'candidates', candidateTag, 'installer')
     : path.join(repo, 'release', 'windows', `installer-${version}`);
   if (fs.existsSync(output)) throw new Error(`Refusing to overwrite an existing installer delivery: ${output}`);

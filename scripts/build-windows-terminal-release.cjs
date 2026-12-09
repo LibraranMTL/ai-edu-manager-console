@@ -41,14 +41,18 @@ const learningModeFiles = [
   'electron/structured-generation.cjs',
 ];
 const artifactName = `${artifactBase}.exe`;
-const stageBase = path.resolve(process.env.LOCALAPPDATA || os.tmpdir(), 'AI-Education-Manager', 'terminal-release-stage');
+const stageBase = process.env.EDU_WINDOWS_TERMINAL_STAGE_BASE
+  ? path.resolve(process.env.EDU_WINDOWS_TERMINAL_STAGE_BASE)
+  : path.resolve(process.env.LOCALAPPDATA || os.tmpdir(), 'AI-Education-Manager', 'terminal-release-stage');
 const stageRoot = path.resolve(stageBase, candidateTag ? `${version}-${candidateTag}` : version);
 const stageOutput = path.join(stageRoot, 'out');
 const candidateOutputDirectory = String(process.env.EDU_WINDOWS_TERMINAL_CANDIDATE_OUTPUT_DIR || '').trim();
 const defaultReleaseDir = candidateTag
   ? path.join(repoRoot, 'release', 'windows-terminal', 'candidates', candidateTag)
   : path.join(repoRoot, 'release', 'windows-terminal');
-const releaseDir = candidateOutputDirectory ? path.resolve(candidateOutputDirectory) : defaultReleaseDir;
+const releaseDir = candidateOutputDirectory ? path.resolve(candidateOutputDirectory)
+  : process.env.EDU_WINDOWS_TERMINAL_RELEASE_OUTPUT_DIR ? path.resolve(process.env.EDU_WINDOWS_TERMINAL_RELEASE_OUTPUT_DIR)
+  : defaultReleaseDir;
 const electronLanguages = ['zh-CN', 'en-US'];
 // Keep the student terminal bounded and without runtime node_modules.
 // The learning workbench uses a 64 KiB allowance and the local MCP installer

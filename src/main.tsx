@@ -1,4 +1,4 @@
-import { ht, hf, hs, useHostUiLocale, setHostUiLocale, hostUiReady, defaultHostUiLocale, isNativeWindowsHost } from './host-ui-locale';
+import { ht, hf, hs, hostGradeDisplayName, useHostUiLocale, setHostUiLocale, hostUiReady, defaultHostUiLocale, isNativeWindowsHost } from './host-ui-locale';
 import { brandAssetsForLocale } from './brand-assets';
 import React, { useEffect, useMemo, useState } from 'react';
 const HostLearningWorkflow = React.lazy(() => import('./HostLearningWorkflow').then(m => ({ default: m.HostLearningWorkflow })));
@@ -17261,7 +17261,7 @@ ${JSON.stringify(items, null, 2)}
             <span className="avatar">{selectedStudent?.name.slice(0, 1) || '?'}</span>
             <span className="current-student-dock-copy">
               <strong>{selectedStudent?.name || ht("选择学生档案")}</strong>
-              <small>{selectedStudent ? `${selectedStudent.grade} · ${selectedStudent.loginId || getAgentToolProfile(selectedStudent.agentTool).name}` : ht("查看、新建或切换学生")}</small>
+              <small>{selectedStudent ? `${hostGradeDisplayName(selectedStudent.grade)} · ${selectedStudent.loginId || getAgentToolProfile(selectedStudent.agentTool).name}` : ht("查看、新建或切换学生")}</small>
             </span>
             <ChevronRight size={18} />
           </button>
@@ -17310,7 +17310,7 @@ ${JSON.stringify(items, null, 2)}
               {students.map((student) => (
                 <button className={student.id === selectedId ? 'student-dialog-item selected' : 'student-dialog-item'} type="button" key={student.id} onClick={() => selectStudentFromDialog(student.id)}>
                   <span className="avatar">{student.name.slice(0, 1)}</span>
-                  <span><strong>{student.name}</strong><small>{student.grade} · {student.loginId || student.school || getAgentToolProfile(student.agentTool).name}</small></span>
+                  <span><strong>{student.name}</strong><small>{hostGradeDisplayName(student.grade)} · {student.loginId || student.school || getAgentToolProfile(student.agentTool).name}</small></span>
                   {student.id === selectedId && <em>{hs("当前", false, false)}</em>}
                 </button>
               ))}
@@ -17502,7 +17502,7 @@ ${JSON.stringify(items, null, 2)}
               </div>
               <div className="home-student-context">
                 <span className="large-avatar">{selectedStudent?.name.slice(0, 1) || '?'}</span>
-                <div><strong>{selectedStudent?.name || ht("尚未选择学生")}</strong><small>{selectedStudent ? `${selectedStudent.grade} · ${selectedStudent.currentRegion || selectedStudent.school || ht("地区待补充")}` : ht("可从左下角学生面板选择")}</small></div>
+                <div><strong>{selectedStudent?.name || ht("尚未选择学生")}</strong><small>{selectedStudent ? `${hostGradeDisplayName(selectedStudent.grade)} · ${selectedStudent.currentRegion || selectedStudent.school || ht("地区待补充")}` : ht("可从左下角学生面板选择")}</small></div>
                 <button className="secondary compact" type="button" onClick={() => setStudentPanelOpen(true)}>{hs("切换/编辑档案", false, false)}</button>
               </div>
               <div className="home-quick-entry-grid" aria-label={ht("学情工作台快捷入口")}>
@@ -17653,7 +17653,7 @@ ${JSON.stringify(items, null, 2)}
               {studentOverview.map((student) => (
                 <article className="student-overview-card" key={student.id}>
                   <span className="avatar">{student.name.slice(0, 1)}</span>
-                  <div><strong>{student.name}</strong><small>{student.grade || ht("年级待补充")} · {student.school || ht("学校待补充")}</small></div>
+                  <div><strong>{student.name}</strong><small>{hostGradeDisplayName(student.grade) || ht("年级待补充")} · {student.school || ht("学校待补充")}</small></div>
                   <dl><div><dt>{hs("地区", false, false)}</dt><dd>{student.currentRegion || ht("待补充")}</dd></div><div><dt>{hs("目标阶段", false, false)}</dt><dd>{student.targetStage || ht("待补充")}</dd></div><div><dt>{hs("项目", false, false)}</dt><dd>{student.projectCount} {hs("个", true, false)}</dd></div><div><dt>{hs("待处理资料", false, false)}</dt><dd>{student.pendingDigestCount} {hs("份", true, false)}</dd></div></dl>
                 </article>
               ))}
@@ -18080,7 +18080,7 @@ ${JSON.stringify(items, null, 2)}
                                       studentIds: event.target.checked ? [...rule.studentIds, student.id] : rule.studentIds.filter((id) => id !== student.id),
                                     })}
                                   />
-                                  <span>{student.name}{student.grade ? ` · ${student.grade}` : ''}</span>
+                                  <span>{student.name}{student.grade ? ` · ${hostGradeDisplayName(student.grade)}` : ''}</span>
                                 </label>
                               ))}
                             </fieldset>
@@ -20215,7 +20215,7 @@ ${JSON.stringify(items, null, 2)}
             {activeSection === 'growth' && <details className="advanced-options growth-advanced-options">
               <summary>{hs("高级选项", false, false)}</summary>
             <div className="archive-grid">
-              <InfoPanel icon={<UserRound />} title={ht("当前学生")} value={`${selectedStudent.name} · ${selectedStudent.grade}`} />
+              <InfoPanel icon={<UserRound />} title={ht("当前学生")} value={`${selectedStudent.name} · ${hostGradeDisplayName(selectedStudent.grade)}`} />
               <InfoPanel icon={<FolderOpen />} title={ht("知识库目录")} value={selectedStudentPaths.root} actionLabel={ht("打开目录")} onClick={async () => await bridge()?.openStudentRootDir?.(selectedStudent.id)} />
               <InfoPanel icon={<Gauge />} title={ht("能力模型目录")} value={selectedStudentPaths.growthDir} actionLabel={ht("打开目录")} onClick={openSelectedGrowthModelDir} />
             </div>
@@ -20415,7 +20415,7 @@ ${JSON.stringify(items, null, 2)}
             <details className="advanced-options reports-advanced-options">
               <summary>{hs("高级", false, false)}</summary>
               <div className="archive-grid">
-              <InfoPanel icon={<UserRound />} title={ht("当前学生")} value={`${selectedStudent.name} · ${selectedStudent.grade}`} />
+              <InfoPanel icon={<UserRound />} title={ht("当前学生")} value={`${selectedStudent.name} · ${hostGradeDisplayName(selectedStudent.grade)}`} />
               <InfoPanel icon={<BookOpen />} title={ht("报告目录")} value={learningReportFolder || selectedStudentPaths.reportDir} />
               <InfoPanel icon={<Archive />} title={ht("报告数量")} value={hf("{0} 份", [learningReports.length || learningReportDefinitions.length])} />
               <InfoPanel icon={<ListChecks />} title={ht("报告提醒")} value={learningReportHealth?.warnings?.length ? hf("学情报告需要检查：{0}。", [learningReportHealth.warnings.map(ht).join("; ")]) : ht(learningReportHealth?.message) || ht("刷新后显示报告健康度")} />
@@ -20575,7 +20575,7 @@ ${JSON.stringify(items, null, 2)}
               <div>
                 <h2>{selectedStudent.name} · {getAgentToolProfile(selectedStudent.agentTool).name}</h2>
                 <p>
-                  {selectedStudent.grade} · {selectedStudent.school}
+                  {hostGradeDisplayName(selectedStudent.grade)} · {selectedStudent.school}
                 </p>
               </div>
             </div>

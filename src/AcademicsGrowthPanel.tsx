@@ -129,7 +129,7 @@ export default function AcademicsGrowthPanel({student,tab,api,onTab}:Props) {
     finally{if(active.current)setBusy(false);}
   }
   if(!student)return <section className="panel"><h2>{ht('学前成长')}</h2><p>{ht('请先选择或新建学生档案。')}</p></section>;
-  if(!data)return <section className="panel" role="status"><p>{message||ht('正在读取成长数据…')}</p><button className="secondary" onClick={()=>void load()}>{ht('重试')}</button></section>;
+  if(!data)return <section className="panel" role="status"><p>{ht(message)||ht('正在读取成长数据…')}</p><button className="secondary" onClick={()=>void load()}>{ht('重试')}</button></section>;
   const dashboard=data.dashboard;
   const objectives=data.objectives;
   const objective=objectives.find(o=>o.id===selected)||objectives[0];
@@ -145,10 +145,10 @@ export default function AcademicsGrowthPanel({student,tab,api,onTab}:Props) {
   const materialStatus=(material:Material)=>{
     const job=data.jobs.slice().reverse().find(j=>j.materialIds.includes(material.id));
     const error=job?.materialErrors?.find(e=>e.materialId===material.id)?.message;
-    if(error)return {text:ht('分析失败'),detail:error};
+    if(error)return {text:ht('分析失败'),detail:ht(error)};
     if(material.observationIds.length)return {text:hf('关联{0}项指标',[new Set(data.observations.filter(o=>o.materialId===material.id).map(o=>data.dimensions.find(d=>d.id===o.dimensionId)?.objectiveId)).size]),detail:''};
     if(job?.status==='succeeded')return {text:ht('已归档，暂无行为线索'),detail:''};
-    return {text:ht(({running:'正在分析',queued:'等待分析',failed:'分析失败'} as Record<string,string>)[job?.status||'']||'已归档'),detail:job?.error||''};
+    return {text:ht(({running:'正在分析',queued:'等待分析',failed:'分析失败'} as Record<string,string>)[job?.status||'']||'已归档'),detail:ht(job?.error||'')};
   };
   const proof=(o:Observation)=><article className="pg-observation" key={o.id}>
     <strong>{o.dimensionId} · {localized(data.dimensions.find(d=>d.id===o.dimensionId)?.labels.title)} · {ht('估计级别')} {o.level}</strong>
@@ -169,14 +169,14 @@ export default function AcademicsGrowthPanel({student,tab,api,onTab}:Props) {
       <strong>{s.dimensionId} · {localized(data.dimensions.find(d=>d.id===s.dimensionId)?.labels.title)}</strong>
       <p>{ht('AI 生成的推断')} · {ht('级别')} {s.level} · {hf('{0}次活动',[s.coverage.groups])}</p><small>{formatDate(s.validFrom)} — {formatDate(s.validTo)}</small>
     </article>)}{!data.scores.some(s=>s.publication==='published')&&<p>{ht('暂无自动发布的能力画像。')}</p>}</section>;
-  if(tab==='ability-evidence')return <section className="pg"><h3>{ht('AI 能力依据')}</h3>{data.observations.map(proof)}{message&&<p role="status">{message}</p>}</section>;
+  if(tab==='ability-evidence')return <section className="pg"><h3>{ht('AI 能力依据')}</h3>{data.observations.map(proof)}{message&&<p role="status">{ht(message)}</p>}</section>;
   if(tab==='ability-changes')return <section className="pg"><h3>{ht('AI 能力历史')}</h3>{checkpoints.map(s=><p key={s.id}>{formatDate(s.at)} · {s.scores.filter(s=>s.publication==='published').map(s=>s.dimensionId+' '+s.level).join(' · ')||ht('持续积累')}</p>)}</section>;
   return <div className="pg">
     <div className="pg-profile"><div><strong>{student.name}</strong><span>{data.ageMonths===null?ht('年龄待补充'):hf('{0}岁{1}个月',[Math.floor(data.ageMonths/12),data.ageMonths%12])}</span></div>
       <label>{ht('观察周期')}<select value={days} onChange={e=>setDays(Number(e.target.value))}><option value="90">{ht('最近90天')}</option><option value="30">{ht('最近30天')}</option></select></label>
       <small>{ht('更新于')} {formatDate(data.updatedAt)}</small><button className="secondary" disabled={busy} onClick={()=>void act({action:'queue'})}><RefreshCw size={15}/>{ht('更新资料分析')}</button>
     </div>
-    {message&&<div className="pg-notice" role="status">{message}</div>}
+    {message&&<div className="pg-notice" role="status">{ht(message)}</div>}
     {currentTab==='development-dashboard'&&<>
       <div className="pg-kpis">
         <div className="pg-kpi"><span>{ht('已观察指标')}<FileText size={19}/></span><strong>{dashboard.observed} / {dashboard.total}</strong><small>{hf('{0}项待积累',[dashboard.total-dashboard.observed])}</small><div className="pg-bar"><i style={{width:dashboard.observed*100/dashboard.total+'%'}}/></div></div>
@@ -234,7 +234,7 @@ export default function AcademicsGrowthPanel({student,tab,api,onTab}:Props) {
     {currentTab==='development-records'&&<Panel title="档案记录"><label className="pg-search"><Search size={16}/><input placeholder={ht('搜索档案')} aria-label={ht('搜索档案')} value={archiveSearch} onChange={e=>setArchiveSearch(e.target.value)}/></label>
       {orderedMaterials.filter(m=>m.name.toLowerCase().includes(archiveSearch.toLowerCase())).map(m=><button className="pg-archive-row" key={m.id} onClick={()=>setOpened(m.id)}><FileText size={23}/><span><strong>{m.name}</strong><small>{formatDate(m.recordedAt)} · {m.type.toUpperCase()} · {materialStatus(m).text}</small>{materialStatus(m).detail&&<small>{materialStatus(m).detail}</small>}</span><ArrowRight size={17}/></button>)}
       {!orderedMaterials.length&&<p className="pg-empty">{ht('暂无归档材料')}</p>}
-      <details><summary>{ht('后台处理记录')}</summary>{data.jobs.map(j=><p key={j.id}>{formatDate(j.createdAt)} · {ht(({queued:'等待分析',running:'正在分析',succeeded:'处理完成',failed:'分析失败'} as Record<string,string>)[j.status]||j.status)} · {j.error}</p>)}</details>
+      <details><summary>{ht('后台处理记录')}</summary>{data.jobs.map(j=><p key={j.id}>{formatDate(j.createdAt)} · {ht(({queued:'等待分析',running:'正在分析',succeeded:'处理完成',failed:'分析失败'} as Record<string,string>)[j.status]||j.status)} · {ht(j.error)}</p>)}</details>
     </Panel>}
     {currentTab==='development-report'&&<article className="pg-panel ag-report"><header><h2>{ht('阶段成长报告')}</h2><button className="secondary" onClick={print}>{ht('打印 / 保存 PDF')}</button></header>
       <p>{student.name} · {formatDate(data.updatedAt)} · {ht('AI 生成的推断')}</p>
@@ -245,7 +245,7 @@ export default function AcademicsGrowthPanel({student,tab,api,onTab}:Props) {
     </article>}
     <p className="pg-footnote">{ht('AI推断 · 点击指标可查看趋势、年龄期望与材料依据')}</p>
     {opened&&<dialog ref={dialog} className="pg-dialog" aria-labelledby="pg-dialog-title" onCancel={e=>{e.preventDefault();setOpened(null);}}><header><h2 id="pg-dialog-title">{currentMaterial?.name||ht('档案记录')}</h2><button className="secondary compact" aria-label={ht('关闭详情')} onClick={()=>setOpened(null)}><X size={18}/></button></header>
-      {message&&<p role="status">{message}</p>}{currentMaterial&&<><p>{formatDate(currentMaterial.recordedAt)} · {materialStatus(currentMaterial).text}</p><button className="secondary" disabled={busy} onClick={()=>void act({action:'open-source',materialId:currentMaterial.id})}>{ht('查看原始材料')}</button></>}
+      {message&&<p role="status">{ht(message)}</p>}{currentMaterial&&<><p>{formatDate(currentMaterial.recordedAt)} · {materialStatus(currentMaterial).text}</p><button className="secondary" disabled={busy} onClick={()=>void act({action:'open-source',materialId:currentMaterial.id})}>{ht('查看原始材料')}</button></>}
       {data.observations.filter(o=>o.materialId===opened).map(proof)}
       {!data.observations.some(o=>o.materialId===opened)&&<p className="pg-empty">{ht('此档案暂无有效行为观察。')}</p>}
     </dialog>}

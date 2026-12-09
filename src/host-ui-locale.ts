@@ -33,6 +33,14 @@ export function hs(text: string, before: boolean, after: boolean): string {
 }
 export function hostMissingTerms() { return [...missing]; }
 
+// Translate only recognized school-stage labels, preserving custom grade text.
+const standardGrades = new Set(['家庭','幼儿园','幼儿园小班','幼儿园中班','幼儿园大班','托班','小班','中班','大班','学前','一年级','二年级','三年级','四年级','五年级','六年级','七年级','八年级','九年级','初一','初二','初三','高一','高二','高三','大学','本科','大一','大二','大三','大四','研究生','硕士','博士']);
+export function hostGradeDisplayName(value: string) {
+  const numbered = /^([1-9]|1[0-2])年级$/.exec(value);
+  if (numbered) return hf('{0}年级', [numbered[1]]);
+  return standardGrades.has(value) ? ht(value) : value;
+}
+
 native?.onLocale(value => { if (enabled) setHostUiLocale(value, true); });
 
 // Only the built-in generic target has a program-owned display name.

@@ -164,7 +164,7 @@ export function LearningStatePanel({ studentId, studentName, actionApi }: { stud
       } }) as { status?: string; reason?: string; reused?: boolean };
       await refresh(true);
       setMessage(result.status === 'suppressed'
-        ? `行动意图已保留：${actionStatusLabels[result.status] || result.status}（${result.reason || '门禁未满足'}）。`
+        ? hf('行动意图已保留：{0}（{1}）。', [ht(actionStatusLabels[result.status] || result.status), ht(result.reason || '门禁未满足')])
         : result.reused ? '已复用同一复测窗口中的现有行动，没有重复创建。' : '下一步行动已进入现有任务或学习卡链路。');
     } catch (error) { setMessage(error instanceof Error ? error.message : '行动派发失败。'); }
     finally { setBusy(false); }

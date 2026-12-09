@@ -1,6 +1,6 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {ArrowRight, ChevronRight, Compass, FileText, Flag, FolderOpen, Printer, RefreshCw, UserRound, X} from 'lucide-react';
-import {ht, useHostUiLocale} from './host-ui-locale';
+import {ht, hostGradeDisplayName, useHostUiLocale} from './host-ui-locale';
 import './career-navigation.css';
 
 type Table = 'ani' | 'fei';
@@ -237,7 +237,7 @@ function PointDrawer({data,detail,act,onInbox,close,message}:{data:Navigation;de
   const [reviewDates,setReviewDates]=useState<Record<string,string>>({});
   const [plan,setPlan]=useState(point?.plans[0]||{goal:'',action:'',due:''});
   const proofs=point?[...point.evidence,...point.pending]:proof?[proof]:[];
-  return <Drawer title={title} close={close}>{message&&<p role="status">{message}</p>}
+  return <Drawer title={title} close={close}>{message&&<p role="status">{ht(message)}</p>}
     {'kind' in detail&&detail.kind==='level'&&<p className="cn-note">{ht(data.requirements[Number(detail.key)-1])}</p>}
     <div className="cn-filters">{[['review','确认举证'],['collect','资料采集'],...(point?[['plan','点位规划']]:[])].map(([id,label])=><button key={id} aria-pressed={tab===id} onClick={()=>setTab(id)}>{ht(label)}</button>)}</div>
     {tab==='review'&&<>{!proofs.length&&<p className="cn-empty">{ht('暂无可核验依据')}</p>}
@@ -273,7 +273,7 @@ function ReportSheets({student,report,unavailable}:{student:NonNullable<Props['s
   const data=report.navigation;
   const gap=data.progress.gaps.slice(0,3);
   return <article className="cn-report">
-    <section className="cn-sheet cn-cover"><span>AI教育管家</span><h1>{ht('学业导航诊断报告')}</h1><p>{report.student?.name||student.name} · {report.student?.school||student.school}</p><dl><dt>{ht('评估范围')}</dt><dd>{data.scope.term} · {data.scope.asOf}</dd><dt>{ht('确认学段')}</dt><dd>{data.stage===null?'—':ht(data.stageNames[data.stage])}</dd><dt>{ht('关联项目')}</dt><dd>{data.projectName||'—'}</dd><dt>{ht('规则版本')}</dt><dd>{data.ruleVersion} · {ht('规则试算')}</dd><dt>{ht('报告版本')}</dt><dd>{report.id}</dd></dl></section>
+    <section className="cn-sheet cn-cover"><span>{ht('AI教育管家')}</span><h1>{ht('学业导航诊断报告')}</h1><p>{report.student?.name||student.name} · {report.student?.school||student.school}</p><dl><dt>{ht('评估范围')}</dt><dd>{data.scope.term} · {data.scope.asOf}</dd><dt>{ht('确认学段')}</dt><dd>{data.stage===null?'—':ht(data.stageNames[data.stage])}</dd><dt>{ht('关联项目')}</dt><dd>{data.projectName||'—'}</dd><dt>{ht('规则版本')}</dt><dd>{data.ruleVersion} · {ht('规则试算')}</dd><dt>{ht('报告版本')}</dt><dd>{report.id}</dd></dl></section>
     <section className="cn-sheet"><h2>{ht('整体解读')}</h2><p>ANI {nfmt(data.ani.score)} · {ht('已举证')} {data.ani.facts}/{data.ani.total}，{ht('已规划')} {data.ani.plans}。</p>
       <p>FEI {nfmt(data.fei.score)} · {ht('已举证')} {data.fei.facts}/{data.fei.total}，{ht('已规划')} {data.fei.plans}。</p><p>{ht('指数表示举证与规划覆盖，规划不代表已达成。未选择项目时不计算 PMI 与 LSI。')}</p><Peer data={data}/></section>
     <section className="cn-sheet"><h2>{ht('诊断摘要')}</h2><Instruments data={data}/><TargetSummary data={data}/><p>{ht('连续核验级别')} {data.pmi?.level??'—'}/13</p></section>
@@ -342,7 +342,7 @@ export default function CareerNavigationPanel({student,tab,api,onTab,initialScop
   const matrix=tab==='career-ani'?'ani':tab==='career-fei'?'fei':null;
   const isReport=tab==='career-report';
   if(!student)return <section className="panel">{ht('请先选择或新建学生档案。')}</section>;
-  if(!data)return <section className="panel" role="status"><p>{message||ht('正在读取成长数据…')}</p>{message&&<button className="secondary" onClick={()=>void load()}>{ht('重试')}</button>}</section>;
+  if(!data)return <section className="panel" role="status"><p>{ht(message)||ht('正在读取成长数据…')}</p>{message&&<button className="secondary" onClick={()=>void load()}>{ht('重试')}</button>}</section>;
   const openScope=()=>setDrawer('scope');
   const openStage=(stage:number)=>{setFilterStage(stage);setFilter('stage');onTab('career-ani');};
   const save=()=>void act({action:'save-career-report'});
@@ -355,12 +355,12 @@ export default function CareerNavigationPanel({student,tab,api,onTab,initialScop
   };
   return <div className="cn">
     <header className="cn-heading"><div><h2>{ht(isReport?'诊断报告':matrix?(matrix==='ani'?'学业导航表':'未来就业表'):tab==='career-pmi'?'项目规划表':'学业导航驾驶舱')}</h2>
-      <p>{student.name} · {student.grade||ht('年级位置待确认')} · {data.scope.term||ht('评估范围待确认')} · {data.projectName||ht('项目待选择')}</p></div>
+      <p>{student.name} · {hostGradeDisplayName(student.grade)||ht('年级位置待确认')} · {data.scope.term||ht('评估范围待确认')} · {data.projectName||ht('项目待选择')}</p></div>
       <div className="cn-actions">{(!matrix&&tab!=='career-pmi')&&<button className="secondary cn-expert" onClick={()=>onExpert(isReport?report?.id:history.at(-1)?.id)}><UserRound size={16}/>{ht('请真人专家解读')}</button>}
         {!isReport&&<button className="secondary" disabled={busy} onClick={()=>void act({action:'queue'})}><RefreshCw size={15}/>{ht('更新资料分析')}</button>}
         <button className="primary" onClick={openScope}>{ht(data.scopeConfirmed?'调整评估范围':'确认评估范围')}</button></div>
     </header>
-    {message&&<p className="cn-notice" role="status">{message}</p>}
+    {message&&<p className="cn-notice" role="status">{ht(message)}</p>}
     {matrix?<Panel title={indices[matrix]} aside={<span>{nfmt(data.assessed?data[matrix].score:null)} · {data[matrix].hits}/{data[matrix].total}</span>}>
       <div className="cn-filters">{[['stage','按学段'],['all','全部点位'],['gaps','待补录']].map(([id,label])=><button key={id} aria-pressed={id===filter} onClick={()=>setFilter(id)}>{ht(label)}</button>)}
         {filter==='stage'&&<select aria-label={ht('选择学段')} value={filterStage??data.stage??''} onChange={e=>setFilterStage(Number(e.target.value))}><option value="" disabled>{ht('请选择')}</option>{data.stageNames.map((s,i)=><option key={s} value={i}>{ht(s)}</option>)}</select>}</div>
@@ -382,8 +382,8 @@ export default function CareerNavigationPanel({student,tab,api,onTab,initialScop
         <button onClick={()=>onTab('career-report')}><FileText size={18}/><span>{ht('查看诊断报告')}</span><ArrowRight size={16}/></button>
       </div></Panel>
     </>}
-    {drawer==='scope'&&<Drawer title="学业导航评估" close={()=>setDrawer(null)}>{message&&<p role="status">{message}</p>}<ScopeForm data={data} onEditStudent={onEditStudent} onSave={async (scope,projectId)=>{const ok=await act({action:'save-navigation',patch:{scope,projectId}});if(ok)setDrawer(null);return ok;}}/></Drawer>}
-    {drawer==='target'&&<Drawer title="确认目标与计划" close={()=>setDrawer(null)}>{message&&<p role="status">{message}</p>}<TargetForm data={data} defaultGoal={student.goal} onSave={async target=>{const ok=await act({action:'save-navigation',patch:{target,goal:target.title}});if(ok)setDrawer(null);return ok;}}/></Drawer>}
+    {drawer==='scope'&&<Drawer title="学业导航评估" close={()=>setDrawer(null)}>{message&&<p role="status">{ht(message)}</p>}<ScopeForm data={data} onEditStudent={onEditStudent} onSave={async (scope,projectId)=>{const ok=await act({action:'save-navigation',patch:{scope,projectId}});if(ok)setDrawer(null);return ok;}}/></Drawer>}
+    {drawer==='target'&&<Drawer title="确认目标与计划" close={()=>setDrawer(null)}>{message&&<p role="status">{ht(message)}</p>}<TargetForm data={data} defaultGoal={student.goal} onSave={async target=>{const ok=await act({action:'save-navigation',patch:{target,goal:target.title}});if(ok)setDrawer(null);return ok;}}/></Drawer>}
     {drawer&&typeof drawer==='object'&&<PointDrawer key={JSON.stringify(drawer)} data={data} detail={drawer} message={message} act={act} onInbox={onInbox} close={()=>setDrawer(null)}/>}
   </div>;
 }

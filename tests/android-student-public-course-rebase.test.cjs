@@ -41,14 +41,15 @@ test('Android student public-course candidate adds isolated projection trust and
   assert.doesNotMatch(source, /return \("https"\.equalsIgnoreCase\(uri\.getScheme\(\)\) \|\| "http"/);
 });
 
-test('Android student dashboard candidate increments version and enforces the existing upgrade certificate', () => {
+test('Android student dashboard release is promoted at the next version with its existing upgrade certificate', () => {
   const manifest = read('android-tablet-terminal/AndroidManifest.xml');
   const source = read('android-tablet-terminal/src/com/qxmatrix/eduterminal/MainActivity.java');
   const build = read('android-tablet-terminal/build.ps1');
 
   const release = JSON.parse(read('release/android-student-release.json'));
-  assert.equal(release.versionName, '0.6.34');
-  assert.equal(release.versionCode, 104);
+  assert.equal(release.versionName, '0.6.35');
+  assert.equal(release.versionCode, 105);
+  assert.equal(release.filename, 'AI-edu-manager-tablet-terminal-0.6.35.apk');
   assert.ok(manifest.includes('android:versionCode="105"'));
   assert.ok(manifest.includes('android:versionName="0.6.35"'));
   assert.ok(source.includes('VERSION_NAME = "0.6.35"'));

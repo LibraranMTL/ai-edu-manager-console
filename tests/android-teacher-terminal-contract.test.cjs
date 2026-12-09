@@ -106,6 +106,6 @@ test('Windows host release packages and advertises teacher-terminal support', ()
   assert.match(windowsBuild, /teacherTerminalSupport: true/);
   assert.equal(JSON.parse(releaseManifest).windowsVersionName, JSON.parse(windowsManifest).windowsVersionName,
     'formal host version must match the Windows manifest');
-  assert.match(releaseManifest, /"teacherTerminalVersionName": "0\.1\.5"/);
-  assert.match(releaseManifest, /AI-edu-manager-teacher-terminal-0\.1\.5\.apk/);
+  assert.match(releaseManifest, /"teacherTerminalVersionName": "0\.1\.6"/);
+  assert.match(releaseManifest, /AI-edu-manager-teacher-terminal-0\.1\.6\.apk/);
 });

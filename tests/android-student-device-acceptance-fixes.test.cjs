@@ -77,21 +77,28 @@ test('structured planning is capability gated and rendered from host sections on
   for (const section of ['pathways', 'majors', 'careers']) assert.match(planning, new RegExp(section));
 });
 
-test('Android student release matches the signed application and preserves other current releases', () => {
+test('Android student candidate matches its app while published release channels stay separate', () => {
   const manifest = read('android-tablet-terminal/AndroidManifest.xml');
+  const activity = read('android-tablet-terminal/src/com/qxmatrix/eduterminal/MainActivity.java');
   const build = read('android-tablet-terminal/build.ps1');
-  const formal = read('release/edu-manager-version.json');
-  assert.match(manifest, /android:versionCode="104"/u);
-  assert.match(manifest, /android:versionName="0\.6\.34"/u);
-  assert.match(build, /\$versionName = '0\.6\.34'/u);
-  assert.match(build, /AI-edu-manager-tablet-terminal-\$versionName\.apk/u);
-  assert.match(formal, /"tabletTerminalVersionCode": 104/u);
-  assert.match(formal, /"tabletTerminalVersionName": "0\.6\.34"/u);
-  assert.match(formal, /AI-edu-manager-tablet-terminal-0\.6\.34\.apk/u);
-  assert.match(formal, /"teacherTerminalVersionName": "0\.1\.5"/u);
-  assert.match(formal, /"windowsVersionName": "0\.23\.8"/u);
-  assert.match(formal, /"windowsTerminalVersionName": "0\.19\.1"/u);
-  assert.match(formal, /"standaloneVersionName": "1\.3\.7"/u);
+  const candidate = require('../docs/delivery/all-client-candidate-versions-20261209.json').androidStudent;
+  const formal = JSON.parse(read('release/edu-manager-version.json'));
+  const windows = JSON.parse(read('release/windows/edu-manager-version.json'));
+  const published = JSON.parse(read('release/android-student-release.json'));
+  assert.equal(Number(manifest.match(/android:versionCode="(\d+)"/)[1]),candidate.code);
+  assert.equal(manifest.match(/android:versionName="([^"]+)"/)[1],candidate.name);
+  assert.equal(Number(activity.match(/VERSION_CODE = (\d+)/)[1]),candidate.code);
+  assert.equal(activity.match(/VERSION_NAME = "([^"]+)"/)[1],candidate.name);
+  assert.equal(build.match(/\$versionName = '([^']+)'/)[1],candidate.name);
+  assert.match(build, /AI-edu-manager-tablet-terminal-\$versionName\.apk/);
+  assert.match(build, /EDU_ANDROID_STUDENT_CANDIDATE_TAG/);
+  assert.equal(formal.tabletTerminalVersionCode,published.versionCode);
+  assert.equal(formal.tabletTerminalVersionName,published.versionName);
+  assert.ok(candidate.code>published.versionCode);
+  for(const key of ['teacherTerminalVersionName','windowsVersionName','windowsTerminalVersionName','standaloneVersionName'])assert.equal(formal[key],windows[key]);
+  assert.equal(formal.windowsReleaseStatus,'stable');
+  assert.equal(formal.windowsTerminalReleaseStatus,'stable');
+  assert.equal(formal.standaloneReleaseStatus,'stable');
 });
 
 test('Android student refreshes its scoped v2 course projection every sixty seconds', () => {

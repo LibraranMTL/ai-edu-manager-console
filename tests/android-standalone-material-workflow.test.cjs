@@ -96,13 +96,17 @@ test('unknown digest batches stay technical and do not request billing reconcili
 
 test('file and camera intake leave the UI thread before touching the Room-backed ledger', () => {
   const activity = read('MainActivity.kt')
-  const selectedImport = activity.slice(activity.indexOf('private fun importSelectedFiles'), activity.indexOf('private fun chooseStudentForAssets'))
-  const cameraImport = activity.slice(activity.indexOf('private fun importCapturedPhoto'), activity.indexOf('private fun importSelectedFiles'))
+  const selectedImport = activity.slice(activity.indexOf('private fun importSelectedFiles'), activity.indexOf('private fun chooseCollectionTarget'))
+  const cameraImport = activity.slice(activity.indexOf('private fun commitCapturedPhoto'), activity.indexOf('private fun clearPendingCameraImport'))
   for (const source of [selectedImport, cameraImport]) {
-    assert.match(source, /lifecycleScope\.launch/)
-    assert.match(source, /withContext\(Dispatchers\.IO\)/)
-    assert.match(source, /fileAssetService\.importToStudent/)
+    assert.match(source, /lifecycleScope\.launch[\s\S]*withContext\(Dispatchers\.IO\)/)
   }
+  assert.match(selectedImport, /CollectionTarget\(studentId, pendingImportProjectId\)/)
+  assert.match(selectedImport, /withContext\(Dispatchers\.IO\)[\s\S]*CollectionIntake\(this@MainActivity\)\.deliverUri\(target, uri/)
+  assert.match(cameraImport, /withContext\(Dispatchers\.IO\)[\s\S]*fileAssetService\.importToStudent/)
+  assert.match(cameraImport, /target\.studentId in project\.studentIds/)
+  assert.match(read('CollectionIntake.kt'), /FileAssetService\(context\)\.importValidatedBytes\(student\.id/)
+
 })
 
 test('legacy reports and growth documents remain discoverable without moving originals', () => {

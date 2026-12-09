@@ -43,8 +43,12 @@ test('student space remains exact ID or QR only and does not expose teacher dire
 test('student learning trajectory endpoint is session scoped and returns summary fields only', () => {
   assert.match(host, /learningTrajectory: true/);
   assert.match(host, /pathname === '\/api\/student-session\/learning-trajectory'/);
-  const handler = host.slice(host.indexOf('function handleTerminalLearningTrajectory'), host.indexOf('function handleTerminalPlanning'));
-  assert.match(handler, /terminalLearningStudent\(request, response\)/);
+  const ts = require('typescript');
+  const tree = ts.createSourceFile('main.cjs',host,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS);
+  const declaration = tree.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==='handleTerminalLearningTrajectory');
+  assert.ok(declaration,'session-scoped learning trajectory handler must exist');
+  const handler = declaration.getText(tree);
+  assert.match(handler, /terminalLearningStudent\(\s*request,\s*response\s*\)/);
   assert.match(handler, /request\.authContext\?\.type !== 'student_session'/);
   assert.match(handler, /queryLearningTrajectory/);
   for (const field of ['knowledgePoint', 'evidenceCount', 'lastPracticedAt', 'reviewPriority', 'recommendedReviewAt', 'retentionNote']) {

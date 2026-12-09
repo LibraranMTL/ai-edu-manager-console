@@ -1,6 +1,6 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
+const fs = require('./helpers/native-ui-source.cjs').fs
 const path = require('node:path')
 
 const repo = path.resolve(__dirname, '..')
@@ -46,7 +46,7 @@ test('learning and report entries open the shared insights screen at the intende
   assert.match(insights, /openReportRevision/)
 })
 
-test('student management and settings remain utility routes while growth stays in education archives', () => {
+test('student management and settings remain utility routes while academic modules stay discoverable', () => {
   const main = read('MainActivity.kt')
   const reportsStart = main.indexOf('private fun renderReports')
   const projectStart = main.indexOf('private fun renderProjects')
@@ -55,9 +55,10 @@ test('student management and settings remain utility routes while growth stays i
   const projectPage = main.slice(projectStart, settingsStart)
   assert.match(main, /setPositiveButton\("管理学生档案"/)
   assert.match(main, /contentDescription = "打开系统设置"/)
-  assert.match(reportsPage, /addGrowthModelActions\(\)/)
-  assert.doesNotMatch(projectPage, /addGrowthModelActions\(\)/)
-  assert.match(projectPage, /规划与成果/)
+  for (const label of ['能力模型','学前成长','生涯导航']) assert.match(reportsPage,new RegExp(`addFold\\("${label}"`))
+  assert.doesNotMatch(projectPage, /addFold\("能力模型"/)
+  for (const label of ['管理项目','项目资料与知识','项目导师']) assert.match(projectPage,new RegExp(`addFold\\("${label}"`))
+  assert.match(projectPage,/项目综合报告/)
 })
 
 test('utility routes survive process state saving before primary navigation normalization', () => {

@@ -22,6 +22,7 @@ public final class AcademicsGrowthDialog {
     private final boolean teacher;
     private String module;
     private boolean english;
+    private boolean local;
     private int days = 90, page = 0, request = 0;
     private LinearLayout body;
     private AlertDialog dialog;
@@ -32,6 +33,10 @@ public final class AcademicsGrowthDialog {
     public static void open(Activity a,TerminalLearningDialog.Transport t,String id,boolean teacher,String module) {
         if(id==null||id.isEmpty())return;
         new AcademicsGrowthDialog(a,t,id,teacher,module).show();
+    }
+    public static void open(Activity a,TerminalLearningDialog.Transport t,String id,boolean teacher,String module,boolean local) {
+        if(id==null||id.isEmpty())return;
+        AcademicsGrowthDialog reader=new AcademicsGrowthDialog(a,t,id,teacher,module);reader.local=local;reader.show();
     }
     private String tr(String zh,String en){return english?en:zh;}
     private TextView text(String value){TextView v=new TextView(activity);v.setText(value);v.setTextSize(16);v.setPadding(14,12,14,12);return v;}
@@ -48,14 +53,14 @@ public final class AcademicsGrowthDialog {
     private void load(){
         final int serial=++request;body.removeAllViews();body.addView(text(tr("正在读取…","Loading…")));
         new Thread(()->{try{JSONObject value=transport.get(route(""));activity.runOnUiThread(()->{if(serial==request&&dialog.isShowing())render(value);});}
-            catch(Exception error){activity.runOnUiThread(()->{if(serial!=request||!dialog.isShowing())return;body.removeAllViews();body.addView(text(tr("主机暂不支持此模块或读取失败，请更新主机后重试。","This module is unavailable. Update the paired host and retry.")));button(tr("重试","Retry"),this::load);});}}).start();
+            catch(Exception error){activity.runOnUiThread(()->{if(serial!=request||!dialog.isShowing())return;body.removeAllViews();body.addView(text((local?tr("本机成长数据暂不可读取，请返回后重试；已有资料保留。","Local growth data is unavailable. Go back and retry; existing materials are preserved."):tr("主机暂不支持此模块或读取失败，请更新主机后重试。","This module is unavailable. Update the paired host and retry."))));button(tr("重试","Retry"),this::load);});}}).start();
     }
     private JSONArray array(JSONObject object,String key){JSONArray a=object==null?null:object.optJSONArray(key);return a==null?new JSONArray():a;}
     private String number(JSONObject o,String key){return o==null||o.isNull(key)?"—":o.optString(key,"—");}
     private void render(JSONObject value){
         body.removeAllViews();
         button(english?"中文":"English",()->{TerminalUiLocale.choose(activity);});
-        body.addView(text(tr("主机计算结果 · 当前授权范围内只读","Host assessment · Read-only within your authorization")));
+        body.addView(text((local?tr("本机计算结果 · 只读查看","Local assessment · Read-only view"):tr("主机计算结果 · 当前授权范围内只读","Host assessment · Read-only within your authorization"))));
         String[] tabs="preschool".equals(module)?new String[]{tr("成长总览","Growth overview"),tr("成长指标","Growth indicators"),tr("档案记录","Archive records"),tr("阶段报告","Stage reports")}:
             new String[]{tr("导航概览","Navigation overview"),tr("学业导航表","Academic navigation"),tr("未来就业表","Career readiness"),tr("项目规划表","Project planning"),tr("诊断报告","Diagnostic reports")};
         for(int i=0;i<tabs.length;i++){final int index=i;button((page==i?"● ":"")+tabs[i],()->{page=index;render(value);});}
@@ -82,7 +87,7 @@ public final class AcademicsGrowthDialog {
             if(page==3){JSONArray levels=array(labels,"milestones"),requirements=array(labels,"requirements");JSONObject proof=nav.optJSONObject("projectProof");for(int i=0;i<levels.length();i++){
                 JSONObject row=array(proof,"levels").optJSONObject(i);body.addView(text((i+1)+" · "+levels.optString(i)+"\n"+(row==null?requirements.optString(i):row.optString("excerpt"))));}}
         }
-        if(page==tabs.length-1){JSONArray reports=array(value,"preschool".equals(module)?"preschoolReports":"careerHistory");if(reports.length()==0)body.addView(text(tr("主机尚无已保存的报告版本。","The host has no saved report versions.")));
+        if(page==tabs.length-1){JSONArray reports=array(value,"preschool".equals(module)?"preschoolReports":"careerHistory");if(reports.length()==0)body.addView(text((local?tr("本机尚无已保存的报告版本。","No saved report versions on this device."):tr("主机尚无已保存的报告版本。","The host has no saved report versions."))));
             for(int i=reports.length()-1;i>=0;i--){JSONObject row=reports.optJSONObject(i);if(row!=null)button(row.optString("createdAt",row.optString("at"))+" · "+row.optString("reportLocale"),()->readReport(row.optString("id")));}}
     }
     private void readReport(String id){final int serial=++request;new Thread(()->{try{JSONObject result=transport.get(route(id)),report=result.optJSONObject("report");if(report==null)throw new Exception();

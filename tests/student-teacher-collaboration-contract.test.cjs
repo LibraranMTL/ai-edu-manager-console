@@ -90,8 +90,10 @@ test('current client sources and formal manifest remain aligned', () => {
   assert.equal(formal.teacherTerminalVersionName, '0.1.8');
   assert.equal(formal.teacherTerminalVersionCode, 9);
   const standaloneBuild = read('android-standalone-manager/app/build.gradle.kts');
-  assert.equal(require('../docs/delivery/all-client-candidate-versions-20261209.json').androidStandalone.name, standaloneBuild.match(/versionName\s*=\s*"([^"]+)"/)[1]);
-  assert.equal(require('../docs/delivery/all-client-candidate-versions-20261209.json').androidStandalone.code, Number(standaloneBuild.match(/versionCode\s*=\s*(\d+)/)[1]));
+  const standaloneCandidate = JSON.parse(read('android-standalone-manager/candidate.json'));
+  assert.equal(standaloneCandidate.versionName, standaloneBuild.match(/versionName\s*=\s*"([^"]+)"/)[1]);
+  assert.equal(standaloneCandidate.versionCode, Number(standaloneBuild.match(/versionCode\s*=\s*(\d+)/)[1]));
+  assert.ok(formal.standaloneVersionCode <= standaloneCandidate.versionCode);
 });
 
 test('teacher project knowledge is a read-only file dialog and collaboration 404 is explained', () => {

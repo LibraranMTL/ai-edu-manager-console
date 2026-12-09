@@ -72,7 +72,7 @@ test('W13 sidebar shows the five learning-loop destinations and keeps settings s
   const main = read('MainActivity.kt');
   assert.match(main, /primarySections\(\)\.forEach/);
   assert.match(main, /ScrollView\(this@MainActivity\).*LinearLayout\.LayoutParams\(ViewGroup\.LayoutParams\.MATCH_PARENT, 0, 1f\)/s);
-  assert.match(main, /val settings = themedButton\("⚙  设置"/);
+  assert.match(main, /val settings = themedButton\(TerminalUiLocale\.t\("⚙  设置"\)/);
 });
 
 test('W13 Agent conversations are explicit, immutable, deduplicated and shareable', () => {

@@ -37,7 +37,7 @@ test('Android standalone uses adaptive youth-friendly action grids without remov
   assert.match(main, /GridLayout/);
   assert.match(main, /actionGridColumns/);
   assert.match(main, /YouthUi\.applyLearningCard/);
-  assert.match(main, /\$\{student\.name\}的学习舱/);
+  assert.match(main, /TerminalUiLocale\.f\("🚀  \{0\}的学习舱\\n单机本地 · 已激活", student\.name\)/);
   assert.match(main, /文件资产中心/);
   assert.match(main, /查看识别结果/);
   assert.match(main, /消化资料/);

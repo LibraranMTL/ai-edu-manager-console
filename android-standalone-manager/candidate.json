@@ -1,9 +1,9 @@
 {
   "schema": "edu-manager.android-candidate.v1",
-  "versionName": "1.3.10",
-  "versionCode": 44,
+  "versionName": "1.3.11",
+  "versionCode": 45,
   "releaseStatus": "candidate",
-  "previousFormalVersion": "1.3.9",
-  "formalReleaseRecord": "delivery/AI-Education-Manager-Android-Standalone-1.3.10-release.json",
-  "purpose": "Academic growth, report consent and bilingual candidate; unsigned until the original release certificate is applied. Public release manifests remain unchanged."
+  "previousFormalVersion": "1.3.10",
+  "formalReleaseRecord": "delivery/AI-Education-Manager-Android-Standalone-1.3.11-release.json",
+  "purpose": "English standalone home, preschool growth and career navigation; requires original-certificate signing and real-device upgrade acceptance before publication."
 }

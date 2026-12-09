@@ -36,7 +36,7 @@ class AcademicsGrowthActivity:Activity() {
         button(t("报告生成语言（独立于界面）","Report language (independent of interface)")){
             val student=StudentIndexRepository(this).requireExact(studentId)
             AlertDialog.Builder(this).setTitle(t("新报告语言；历史正文保持原样","New report language; existing documents are preserved"))
-                .setSingleChoiceItems(arrayOf("简体中文","English"),if(ReportLanguagePolicy.locale(student)=="en")1 else 0){dialog,index->StudentIndexRepository(this).setReportLocale(studentId,if(index==1)"en" else "zh-CN");dialog.dismiss()}.setNegativeButton(t("取消","Cancel"),null).show()
+                .setSingleChoiceItems(arrayOf(t("简体中文","Simplified Chinese"),"English"),if(ReportLanguagePolicy.locale(student)=="en")1 else 0){dialog,index->StudentIndexRepository(this).setReportLocale(studentId,if(index==1)"en" else "zh-CN");dialog.dismiss()}.setNegativeButton(t("取消","Cancel"),null).show()
         }
         if(module=="career"){
             button(t("选择关联项目","Select a linked project")){selectProject()}
@@ -53,13 +53,13 @@ class AcademicsGrowthActivity:Activity() {
             override fun get(route:String):JSONObject {val uri=android.net.Uri.parse("https://education.local$route");require(uri.path=="/api/student-session/academics-growth");return service.read(studentId,uri.getQueryParameter("module")?:module,uri.getQueryParameter("periodDays")?.toIntOrNull()?:90,uri.getQueryParameter("reportId").orEmpty())}
             override fun post(route:String,body:JSONObject):JSONObject=error("Read only")
             override fun hostId()="android-local:$studentId"
-        },studentId,false,module)
+        },studentId,false,module,true)
     }
     private fun runWork(work:()->JSONObject){if(busy)return;busy=true
         val waiting=AlertDialog.Builder(this).setMessage(t("正在处理，已保存的版本会保留…","Working; saved versions are preserved…")).setCancelable(false).show()
         Thread { val result=runCatching { LicenseManager(this).requireActive();work() };runOnUiThread {busy=false;if(isFinishing||isDestroyed)return@runOnUiThread;waiting.dismiss()
             result.onSuccess { AlertDialog.Builder(this).setMessage(t("处理完成。","Completed.")+if(it.optJSONArray("errors")?.length()?.let { count->count>0 }==true)"\n"+t("部分材料未采用，请查看原始记录。","Some materials were not adopted. Review the source records.")else "").setPositiveButton(t("查看","View")){_,_->openReader()}.show() }
-                .onFailure { AlertDialog.Builder(this).setMessage(it.message?:t("未完成","Not completed")).setPositiveButton(t("知道了","OK"),null).show() }
+                .onFailure { AlertDialog.Builder(this).setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t(it.message?:t("未完成","Not completed"))).setPositiveButton(t("知道了","OK"),null).show() }
         }}.start()
     }
     private fun form():LinearLayout=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL;setPadding(22,0,22,0) }

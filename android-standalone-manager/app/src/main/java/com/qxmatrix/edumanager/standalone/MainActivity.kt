@@ -1,5 +1,7 @@
 package com.qxmatrix.edumanager.standalone
 
+import com.qxmatrix.terminallearning.TerminalUiLocale
+
 import android.Manifest
 import android.app.AlertDialog
 import android.content.BroadcastReceiver
@@ -244,8 +246,8 @@ class MainActivity : ComponentActivity() {
                     text = com.qxmatrix.terminallearning.TerminalUiLocale.f("档案只读保护\n\n{0}\n\n原始资料未删除，损坏索引未被覆盖。请保留应用数据和原有资料目录；不要卸载应用或新建空索引。", error.message)
                     textSize = 18f; setTextColor(palette.text)
                 }, matchWrap())
-                addView(themedButton("重新读取档案") { recreate() }, matchWrap())
-                addView(themedButton("预览上次有效索引") {
+                addView(themedButton(TerminalUiLocale.t("重新读取档案")) { recreate() }, matchWrap())
+                addView(themedButton(TerminalUiLocale.t("预览上次有效索引")) {
                     runCatching { StudentIndexRepository(this@MainActivity).recoveryPreview() }.onSuccess { records ->
                         if (records.isNullOrEmpty()) { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("暂无可恢复快照"), "保留原始资料和应用数据，等待受控备份恢复；不能用空索引覆盖。") }
                         else AlertDialog.Builder(this@MainActivity).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("恢复前复核"))
@@ -370,12 +372,12 @@ class MainActivity : ComponentActivity() {
                 setTextColor(palette.text)
                 setPadding(0, dp(20), 0, dp(12))
             }, matchWrap())
-            addView(themedButton("复制设备码") {
+            addView(themedButton(TerminalUiLocale.t("复制设备码")) {
                 val clipboard = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                 clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Android 单机版设备码", deviceCode))
                 statusText.text = com.qxmatrix.terminallearning.TerminalUiLocale.t("设备码已复制，请发送给销售或客服生成本机激活码。")
             }, matchWrap())
-            addView(themedButton("浏览与导出本机已有资料（不调用模型）") {
+            addView(themedButton(TerminalUiLocale.t("浏览与导出本机已有资料（不调用模型）")) {
                 val existing = runCatching { StudentIndexRepository(this@MainActivity).list() }
                 existing.onFailure { statusText.text = com.qxmatrix.terminallearning.TerminalUiLocale.f("档案读取失败，原件保留：{0}", it.message) }.onSuccess { records ->
                     if (records.isEmpty()) { statusText.text = com.qxmatrix.terminallearning.TerminalUiLocale.t("本机暂无学生档案"); return@onSuccess }
@@ -390,15 +392,15 @@ class MainActivity : ComponentActivity() {
                 }
             }, matchWrap())
             addView(input, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16) })
-            addView(themedButton("从剪贴板粘贴") {
+            addView(themedButton(TerminalUiLocale.t("从剪贴板粘贴")) {
                 val clipboard = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                 input.setText(clipboard.primaryClip?.getItemAt(0)?.coerceToText(this@MainActivity)?.toString().orEmpty())
             }, matchWrap())
-            addView(themedButton("扫码激活") {
+            addView(themedButton(TerminalUiLocale.t("扫码激活")) {
                 @Suppress("DEPRECATION")
                 startActivityForResult(Intent(this@MainActivity, LicenseQrScannerActivity::class.java), REQUEST_LICENSE_QR_SCAN)
             }, matchWrap())
-            addView(themedButton("从相册识别二维码") {
+            addView(themedButton(TerminalUiLocale.t("从相册识别二维码")) {
                 @Suppress("DEPRECATION")
                 startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                     addCategory(Intent.CATEGORY_OPENABLE)
@@ -406,10 +408,10 @@ class MainActivity : ComponentActivity() {
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }, REQUEST_LICENSE_QR_IMAGE)
             }, matchWrap())
-            addView(themedButton("激活并进入教育管家", YouthButtonRole.PRIMARY) {
+            addView(themedButton(TerminalUiLocale.t("激活并进入教育管家"), YouthButtonRole.PRIMARY) {
                 runProductActivation(input.text.toString())
             }, matchWrap())
-            addView(themedButton("恢复上次联网激活") { runProductActivation("", recover = true) }, matchWrap())
+            addView(themedButton(TerminalUiLocale.t("恢复上次联网激活")) { runProductActivation("", recover = true) }, matchWrap())
             addView(statusText, matchWrap())
             addView(TextView(this@MainActivity).apply {
                 text = com.qxmatrix.terminallearning.TerminalUiLocale.t("购买的激活码首次使用需联网，无需发送设备码；激活后本地功能可在有效期内离线使用。原 AIE3 授权码仍可离线激活。换机或恢复出厂设置请联系售后核验。")
@@ -449,10 +451,10 @@ class MainActivity : ComponentActivity() {
         val frame = FrameLayout(this).apply { setBackgroundColor(palette.page) }
         frame.addView(ImageView(this).apply {
             setImageResource(uiPreferences.skin().backgroundResource()); scaleType = ImageView.ScaleType.CENTER_CROP; alpha = 0.12f
-            contentDescription = com.qxmatrix.terminallearning.TerminalUiLocale.f("{0}界面背景", uiPreferences.skin().label)
+            contentDescription = com.qxmatrix.terminallearning.TerminalUiLocale.f("{0}界面背景", TerminalUiLocale.t(uiPreferences.skin().label))
         }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         val root = LinearLayout(this).apply { orientation = if (wideLayout) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL; setBackgroundColor(Color.TRANSPARENT) }
-        currentStudentButton = themedButton("当前学生", YouthButtonRole.COMPACT) { showCurrentStudentPicker() }
+        currentStudentButton = themedButton(TerminalUiLocale.t("当前学生"), YouthButtonRole.COMPACT) { showCurrentStudentPicker() }
         if (wideLayout) {
             root.addView(buildNavigation(), LinearLayout.LayoutParams(dp(navigationWidthDp()), ViewGroup.LayoutParams.MATCH_PARENT))
         } else {
@@ -550,7 +552,7 @@ class MainActivity : ComponentActivity() {
             navigationButtons[section] = button; menu.addView(button, matchWrap())
         }
         addView(ScrollView(this@MainActivity).apply { isFillViewport = true; addView(menu) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        val settings = themedButton("⚙  设置", YouthButtonRole.NAVIGATION) { renderSection(AppSection.SETTINGS) }
+        val settings = themedButton(TerminalUiLocale.t("⚙  设置"), YouthButtonRole.NAVIGATION) { renderSection(AppSection.SETTINGS) }
         settings.contentDescription = com.qxmatrix.terminallearning.TerminalUiLocale.t("打开系统设置")
         navigationButtons[AppSection.SETTINGS] = settings
         addView(settings, matchWrap())
@@ -595,8 +597,8 @@ class MainActivity : ComponentActivity() {
     private fun updateCurrentStudentButton() {
         if (!::currentStudentButton.isInitialized) return
         val student = selectedStudent()
-        currentStudentButton.text = if (student == null) "🚀  先建立学生档案" else "🚀  ${student.name}的学习舱\n单机本地 · 已激活"
-        currentStudentButton.contentDescription = if (student == null) "建立学生档案" else "当前学生是${student.name}，点击切换"
+        currentStudentButton.text = if (student == null) TerminalUiLocale.t("🚀  先建立学生档案") else TerminalUiLocale.f("🚀  {0}的学习舱\n单机本地 · 已激活", student.name)
+        currentStudentButton.contentDescription = if (student == null) TerminalUiLocale.t("建立学生档案") else TerminalUiLocale.f("当前学生是{0}，点击切换", student.name)
     }
 
     private fun rememberCurrentStudent(student: StudentRecord) {
@@ -617,7 +619,7 @@ class MainActivity : ComponentActivity() {
         }
         val selected = selectedStudent()
         AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("切换当前学生"))
-            .setSingleChoiceItems(students.map { "${it.name} · ${it.grade.ifBlank { "未填写年级" }}" }.toTypedArray(), students.indexOfFirst { it.id == selected?.id }) { dialog, which ->
+            .setSingleChoiceItems(students.map { "${it.name} · ${TerminalUiLocale.gradeCaption(it.grade.ifBlank { TerminalUiLocale.t("未填写年级") })}" }.toTypedArray(), students.indexOfFirst { it.id == selected?.id }) { dialog, which ->
                 rememberCurrentStudent(students[which])
                 dialog.dismiss()
                 renderSection(activeSection)
@@ -627,7 +629,7 @@ class MainActivity : ComponentActivity() {
             .show()
     }
 
-    private fun withCurrentStudent(emptyMessage: String = "请先建立或接管学生档案。", action: (StudentRecord) -> Unit) {
+    private fun withCurrentStudent(emptyMessage: String = TerminalUiLocale.t("请先建立或接管学生档案。"), action: (StudentRecord) -> Unit) {
         val student = selectedStudent()
         if (student == null) showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("没有学生档案"), emptyMessage) else action(student)
     }
@@ -661,13 +663,13 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun defaultSectionSubtitle(section: AppSection): String = com.qxmatrix.terminallearning.TerminalUiLocale.t(when (section) {
-        AppSection.HOME -> "查看收集、整理、报告和学习的完整进度"
-        AppSection.ARCHIVES -> "新建、接管、切换或迁移学生档案"
-        AppSection.MATERIALS -> "添加资料并查看自动整理进度"
-        AppSection.LEARNING -> "完成今日学习、反馈和复测"
-        AppSection.REPORTS -> "查看最新学情、历史变化和档案明细"
-        AppSection.PROJECTS -> "查看项目进展、规划、成果与成长模型"
-        AppSection.SETTINGS -> "调整自动处理、数据、应用与高级设置"
+        AppSection.HOME -> TerminalUiLocale.t("查看收集、整理、报告和学习的完整进度")
+        AppSection.ARCHIVES -> TerminalUiLocale.t("新建、接管、切换或迁移学生档案")
+        AppSection.MATERIALS -> TerminalUiLocale.t("添加资料并查看自动整理进度")
+        AppSection.LEARNING -> TerminalUiLocale.t("完成今日学习、反馈和复测")
+        AppSection.REPORTS -> TerminalUiLocale.t("查看最新学情、历史变化和档案明细")
+        AppSection.PROJECTS -> TerminalUiLocale.t("查看项目进展、规划、成果与成长模型")
+        AppSection.SETTINGS -> TerminalUiLocale.t("调整自动处理、数据、应用与高级设置")
     })
 
     private fun configurePortraitNavigationButton(button: Button, label: String) {
@@ -720,9 +722,9 @@ class MainActivity : ComponentActivity() {
         sectionNote(com.qxmatrix.terminallearning.TerminalUiLocale.t("收集资料后，系统自动整理并更新学情；学习结果会作为新证据回到整理流程。"))
         sectionContent.addView(TextView(this).apply {
             text = if (current == null) {
-                "还没有学生档案。建立或接管档案后，即可开始收集资料。"
+                TerminalUiLocale.t("还没有学生档案。建立或接管档案后，即可开始收集资料。")
             } else {
-                "${current.name} · ${current.grade.ifBlank { "未填写年级" }}\n资料 ${queue.size} 份 · 等待整理 $pending · 正在整理 $processing · 自动恢复 $recovering · 归属待确认 $needsHelp\n本机共有 $students 份学生档案 · $projects 个学习项目"
+                TerminalUiLocale.f("{0} · {1}\n资料 {2} 份 · 等待整理 {3} · 正在整理 {4} · 自动恢复 {5} · 归属待确认 {6}\n本机共有 {7} 份学生档案 · {8} 个学习项目", current.name, TerminalUiLocale.gradeCaption(current.grade.ifBlank { TerminalUiLocale.t("未填写年级") }), queue.size, pending, processing, recovering, needsHelp, students, projects)
             }
             textSize = 16f; setTextColor(palette.text); setPadding(dp(18), dp(16), dp(18), dp(16)); YouthUi.applyStatusCard(this, palette)
         }, matchWrap())
@@ -732,30 +734,30 @@ class MainActivity : ComponentActivity() {
             PipelineStageUiState(
                 PipelineStage.COLLECTION,
                 if (queue.isEmpty()) PipelineUserStatus.EMPTY else PipelineUserStatus.READY,
-                "1　收集资料",
-                if (queue.isEmpty()) "添加作业、试卷、笔记、录音或对话" else "已收集 ${queue.size} 份，可继续添加",
-                if (queue.isEmpty()) "从这里开始" else "继续添加",
+                TerminalUiLocale.t("1　收集资料"),
+                if (queue.isEmpty()) TerminalUiLocale.t("添加作业、试卷、笔记、录音或对话") else TerminalUiLocale.f("已收集 {0} 份，可继续添加", queue.size),
+                if (queue.isEmpty()) TerminalUiLocale.t("从这里开始") else TerminalUiLocale.t("继续添加"),
             ),
             PipelineStageUiState(
                 PipelineStage.DIGEST,
                 when { needsHelp > 0 -> PipelineUserStatus.NEEDS_HELP; processing + recovering > 0 -> PipelineUserStatus.PROCESSING; pending > 0 -> PipelineUserStatus.WAITING; else -> PipelineUserStatus.READY },
-                "2　整理消化",
-                when { needsHelp > 0 -> "$needsHelp 份资料归属需要确认"; processing > 0 -> "$processing 份资料正在自动整理"; recovering > 0 -> "$recovering 份资料等待系统恢复"; pending > 0 -> "$pending 份资料等待自动整理"; else -> "当前资料已完成整理" },
-                when { needsHelp > 0 -> "$needsHelp 份待确认"; processing > 0 -> "$processing 份处理中"; recovering > 0 -> "$recovering 份自动恢复"; pending > 0 -> "$pending 份等待"; else -> "已完成" },
+                TerminalUiLocale.t("2　整理消化"),
+                when { needsHelp > 0 -> TerminalUiLocale.f("{0} 份资料归属需要确认", needsHelp); processing > 0 -> TerminalUiLocale.f("{0} 份资料正在自动整理", processing); recovering > 0 -> TerminalUiLocale.f("{0} 份资料等待系统恢复", recovering); pending > 0 -> TerminalUiLocale.f("{0} 份资料等待自动整理", pending); else -> TerminalUiLocale.t("当前资料已完成整理") },
+                when { needsHelp > 0 -> TerminalUiLocale.f("{0} 份待确认", needsHelp); processing > 0 -> TerminalUiLocale.f("{0} 份处理中", processing); recovering > 0 -> TerminalUiLocale.f("{0} 份自动恢复", recovering); pending > 0 -> TerminalUiLocale.f("{0} 份等待", pending); else -> TerminalUiLocale.t("已完成") },
             ),
             PipelineStageUiState(
                 PipelineStage.REPORT,
                 when { needsHelp > 0 -> PipelineUserStatus.NEEDS_HELP; pending + processing + recovering > 0 -> PipelineUserStatus.WAITING; else -> PipelineUserStatus.READY },
-                "3　学情报告",
-                when { needsHelp > 0 -> "确认资料归属后再更新"; pending + processing + recovering > 0 -> "资料整理完成后自动更新"; else -> "查看最新报告、依据和历史版本" },
-                when { needsHelp > 0 -> "归属待确认"; pending + processing + recovering > 0 -> "等待更新"; else -> "查看报告" },
+                TerminalUiLocale.t("3　学情报告"),
+                when { needsHelp > 0 -> TerminalUiLocale.t("确认资料归属后再更新"); pending + processing + recovering > 0 -> TerminalUiLocale.t("资料整理完成后自动更新"); else -> TerminalUiLocale.t("查看最新报告、依据和历史版本") },
+                when { needsHelp > 0 -> TerminalUiLocale.t("归属待确认"); pending + processing + recovering > 0 -> TerminalUiLocale.t("等待更新"); else -> TerminalUiLocale.t("查看报告") },
             ),
             PipelineStageUiState(
                 PipelineStage.LEARNING,
                 if (current == null) PipelineUserStatus.EMPTY else PipelineUserStatus.READY,
-                "4　学习行动",
-                if (current == null) "建立学生档案后生成个人学习行动" else "继续课程、学习卡片、反馈和复测",
-                if (current == null) "尚未开始" else "开始学习",
+                TerminalUiLocale.t("4　学习行动"),
+                if (current == null) TerminalUiLocale.t("建立学生档案后生成个人学习行动") else TerminalUiLocale.t("继续课程、学习卡片、反馈和复测"),
+                if (current == null) TerminalUiLocale.t("尚未开始") else TerminalUiLocale.t("开始学习"),
             ),
         )
         addActionGrid(stages.mapIndexed { index, stage ->
@@ -772,8 +774,8 @@ class MainActivity : ComponentActivity() {
         }, matchWrap())
         sectionHeading(com.qxmatrix.terminallearning.TerminalUiLocale.t("项目与成长"))
         addActionGrid(listOf(
-            YouthAction("◆", "项目进展", if (projects > 0) "查看 $projects 个项目的阶段、待办和成果" else "建立学习项目并汇总资料与成果", if (projects > 0) "$projects 个项目" else "尚无项目") { renderSection(AppSection.PROJECTS) },
-            YouthAction("↗", com.qxmatrix.terminallearning.TerminalUiLocale.t("成长变化"), com.qxmatrix.terminallearning.TerminalUiLocale.t("查看成长模型与来源证据"), "教育档案") { renderSection(AppSection.REPORTS) },
+            YouthAction("◆", TerminalUiLocale.t("项目进展"), if (projects > 0) TerminalUiLocale.f("查看 {0} 个项目的阶段、待办和成果", projects) else TerminalUiLocale.t("建立学习项目并汇总资料与成果"), if (projects > 0) TerminalUiLocale.f("{0} 个项目", projects) else TerminalUiLocale.t("尚无项目")) { renderSection(AppSection.PROJECTS) },
+            YouthAction("↗", com.qxmatrix.terminallearning.TerminalUiLocale.t("成长变化"), com.qxmatrix.terminallearning.TerminalUiLocale.t("查看成长模型与来源证据"), TerminalUiLocale.t("教育档案")) { renderSection(AppSection.REPORTS) },
         ), preferredColumns = 2, colorful = false)
         addExpertConsultationCard("android_home")
     }
@@ -808,28 +810,28 @@ class MainActivity : ComponentActivity() {
             } }
             if (activeSection != AppSection.HOME || selectedStudent()?.id != student.id || !chart.isAttachedToWindow) return@launch
             result.onSuccess { snapshot ->
-                next.text = snapshot.actions.firstOrNull()?.let { "$it\n来自已选行动，可在学习行动中查看。" }
-                    ?: "尚无已选行动。可先查看学习卡片和建议，再选择一项开始。"
-                activity.text = "本周行动：" + (snapshot.actions.takeIf { it.isNotEmpty() }?.joinToString("；") ?: "暂无已选行动") + "（来自待办，未限定截止日期）" +
-                    "\n重点项目：" + (snapshot.projects.takeIf { it.isNotEmpty() }?.joinToString("；") { "${it.name}（${it.status}）" } ?: "暂无关联项目")
+                next.text = snapshot.actions.firstOrNull()?.let { TerminalUiLocale.f("{0}\n来自已选行动，可在学习行动中查看。", it) }
+                    ?: TerminalUiLocale.t("尚无已选行动。可先查看学习卡片和建议，再选择一项开始。")
+                activity.text = TerminalUiLocale.t("本周行动：") + (snapshot.actions.takeIf { it.isNotEmpty() }?.joinToString("；") ?: TerminalUiLocale.t("暂无已选行动")) + TerminalUiLocale.t("（来自待办，未限定截止日期）") +
+                    TerminalUiLocale.t("\n重点项目：") + (snapshot.projects.takeIf { it.isNotEmpty() }?.joinToString("；") { "${it.name}（${it.status}）" } ?: TerminalUiLocale.t("暂无关联项目"))
                 val self = snapshot.state
                 val projections = snapshot.dimensions.associateBy { it.id }
                 fun line(label: String, id: String, selfValue: String, profileValue: String = ""): String {
-                    if (selfValue.isNotBlank()) return "$label：$selfValue［学生自述］"
-                    if (profileValue.isNotBlank()) return "$label：$profileValue［学生档案］"
+                    if (selfValue.isNotBlank()) return TerminalUiLocale.f("{0}：{1}［学生自述］", TerminalUiLocale.t(label), selfValue)
+                    if (profileValue.isNotBlank()) return TerminalUiLocale.f("{0}：{1}［学生档案］", TerminalUiLocale.t(label), profileValue)
                     val observed = projections[id]
-                    return if (observed != null && observed.source == "confirmed_evidence") "$label：${observed.summary}［已确认证据 ${observed.evidenceIds.size} 条］"
-                    else "$label：资料不足"
+                    return if (observed != null && observed.source == "confirmed_evidence") TerminalUiLocale.f("{0}：{1}［已确认证据 {2} 条］", TerminalUiLocale.t(label), observed.summary, observed.evidenceIds.size)
+                    else TerminalUiLocale.f("{0}：资料不足", TerminalUiLocale.t(label))
                 }
                 dimensions.text = listOf(
-                    line("目标", "goal", self?.optString("goal").orEmpty(), student.goal),
-                    line("心态", "mindset", self?.optString("state").orEmpty()),
-                    line("问题", "problem", self?.optString("problem").orEmpty()),
-                    line("方法", "method", self?.optString("method").orEmpty()),
-                    line("效率", "efficiency", self?.optString("efficiency").orEmpty()),
+                    line(TerminalUiLocale.t("目标"), "goal", self?.optString("goal").orEmpty(), student.goal),
+                    line(TerminalUiLocale.t("心态"), "mindset", self?.optString("state").orEmpty()),
+                    line(TerminalUiLocale.t("问题"), "problem", self?.optString("problem").orEmpty()),
+                    line(TerminalUiLocale.t("方法"), "method", self?.optString("method").orEmpty()),
+                    line(TerminalUiLocale.t("效率"), "efficiency", self?.optString("efficiency").orEmpty()),
                 ).joinToString("\n") +
-                    "\n自述、档案与系统证据分开显示；不作为诊断或自动掌握结论。" +
-                    self?.optString("updatedAt").orEmpty().takeIf(String::isNotBlank)?.let { "\n自述更新时间：$it" }.orEmpty()
+                    TerminalUiLocale.t("\n自述、档案与系统证据分开显示；不作为诊断或自动掌握结论。") +
+                    self?.optString("updatedAt").orEmpty().takeIf(String::isNotBlank)?.let { TerminalUiLocale.f("\n自述更新时间：{0}", it) }.orEmpty()
                 renderWorkbenchChart(chart, snapshot.stats, student.name)
             }.onFailure {
                 next.text = com.qxmatrix.terminallearning.TerminalUiLocale.t("当前行动暂不可用，请稍后重试。")
@@ -845,7 +847,7 @@ class MainActivity : ComponentActivity() {
 
     private fun renderWorkbenchChart(container: LinearLayout, stats: WorkbenchMaterialStats, studentName: String) {
         container.removeAllViews()
-        val dates = stats.days.let { if (it.isEmpty()) "" else "${it.first().date} 至 ${it.last().date}" }
+        val dates = stats.days.let { if (it.isEmpty()) "" else TerminalUiLocale.f("{0} 至 {1}", it.first().date, it.last().date) }
         container.addView(TextView(this).apply { text = com.qxmatrix.terminallearning.TerminalUiLocale.f("{0} · 最近 7 天资料上传\n{1} · 累计 {2} 项", studentName, dates, stats.total); textSize = 16f; setTextColor(palette.heading) }, matchWrap())
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.BOTTOM; setPadding(0, dp(12), 0, 0) }
         val maximum = (stats.days.maxOfOrNull { it.count } ?: 0).coerceAtLeast(1)
@@ -863,7 +865,7 @@ class MainActivity : ComponentActivity() {
 
     private fun shareWorkbenchChart(view: View) {
         runCatching {
-            require(view.width > 0 && view.height > 0) { "图表尚未显示完成" }
+            require(view.width > 0 && view.height > 0) { TerminalUiLocale.t("图表尚未显示完成") }
             val bitmap = android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
             android.graphics.Canvas(bitmap).apply { drawColor(Color.WHITE); view.draw(this) }
             val directory = File(cacheDir, "weekly-share").apply { mkdirs() }
@@ -872,8 +874,8 @@ class MainActivity : ComponentActivity() {
             bitmap.recycle()
             val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", image)
             startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, uri)
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "分享资料统计图"))
-        }.onFailure { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("分享未完成"), it.message ?: "无法生成统计图") }
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), TerminalUiLocale.t("分享资料统计图")))
+        }.onFailure { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("分享未完成"), it.message ?: TerminalUiLocale.t("无法生成统计图")) }
     }
 
     private fun renderArchives() {
@@ -908,7 +910,7 @@ class MainActivity : ComponentActivity() {
         offlineMigrationProgress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 1000 }
         offlineMigrationDetails = TextView(this).apply { textSize = 14f; setTextColor(palette.text); setPadding(0, dp(8), 0, 0) }
         offlineMigrationCurrent = TextView(this).apply { textSize = 13f; setTextColor(palette.muted); setPadding(0, dp(5), 0, 0) }
-        offlineMigrationContinueButton = themedButton("继续上次 U 盘迁移") {
+        offlineMigrationContinueButton = themedButton(TerminalUiLocale.t("继续上次 U 盘迁移")) {
             offlineMigrationLiveState?.let { startOfflineMigration(Uri.parse(it.sourceUri), Uri.parse(it.targetUri)) }
         }
         card.addView(offlineMigrationTitle, matchWrap())
@@ -1178,7 +1180,7 @@ class MainActivity : ComponentActivity() {
         val items = filteredMaterialQueue(queue)
         sectionHeading(com.qxmatrix.terminallearning.TerminalUiLocale.f("处理进度 · {0}（{1}）", activeMaterialQueueFilter.label, items.size))
         if (activeMaterialQueueFilter != MaterialQueueFilter.ALL) {
-            addAction("查看全部资料") { renderSection(AppSection.MATERIALS, MaterialQueueFilter.ALL) }
+            addAction(TerminalUiLocale.t("查看全部资料")) { renderSection(AppSection.MATERIALS, MaterialQueueFilter.ALL) }
         }
         if (items.isEmpty()) {
             sectionContent.addView(statusCard().apply { text = com.qxmatrix.terminallearning.TerminalUiLocale.t("当前筛选条件下没有资料。") }, matchWrap())
@@ -1214,7 +1216,7 @@ class MainActivity : ComponentActivity() {
         addFold(com.qxmatrix.terminallearning.TerminalUiLocale.t("学习卡片"), listOf("查看卡片与作答反馈" to { openLearningStudio("today") }))
         addFold(com.qxmatrix.terminallearning.TerminalUiLocale.t("学习状态"), listOf("填写学习状态" to ::showLearningSelfReport))
         addFold(com.qxmatrix.terminallearning.TerminalUiLocale.t("学习导师"), listOf("选择学习模式" to ::showLearningMentor))
-        addAction("同步云端课程与卡片") { refreshPublicCourses(showResult = true) }
+        addAction(TerminalUiLocale.t("同步云端课程与卡片")) { refreshPublicCourses(showResult = true) }
     }
 
     private fun openLearningStudio(initialMode: String) {
@@ -1281,11 +1283,11 @@ class MainActivity : ComponentActivity() {
         button.setOnClickListener {
             val open = body.visibility != View.VISIBLE
             if (open && body.childCount == 0) entries.forEach { (name, action) ->
-                body.addView(themedButton(name, YouthButtonRole.COMPACT, action), matchWrap())
+                body.addView(themedButton(TerminalUiLocale.t(name), YouthButtonRole.COMPACT, action), matchWrap())
             }
             body.visibility = if (open) View.VISIBLE else View.GONE
             button.text = "${if (open) "▾" else "▸"} $title"
-            button.contentDescription = "$title，${if (open) "已展开" else "已折叠"}"
+            button.contentDescription = TerminalUiLocale.f(if (open) "{0}，已展开" else "{0}，已折叠", title)
         }
         sectionContent.addView(button, matchWrap())
         sectionContent.addView(body, matchWrap())
@@ -1349,7 +1351,7 @@ class MainActivity : ComponentActivity() {
             0 -> showReportScheduleDialog(student)
             1 -> confirmReportGeneration(student)
             2 -> showCloudReportActions(student)
-        } }.setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("关闭"), null).show()
+        } }.setNegativeButton(TerminalUiLocale.dialogClose(), null).show()
     }
 
     private fun renderProjects() {
@@ -1420,7 +1422,7 @@ class MainActivity : ComponentActivity() {
             if (selectedStudent()?.id != studentId) return@launch
             result.onSuccess { (path, entries) ->
                 val dialog = AlertDialog.Builder(this@MainActivity).setTitle(path.substringAfterLast('/').ifBlank { "项目资料" })
-                    .setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("关闭"), null)
+                    .setNegativeButton(TerminalUiLocale.dialogClose(), null)
                     .setNeutralButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("资料中心")) { _, _ ->
                         startActivity(Intent(this@MainActivity, ProjectMaterialsActivity::class.java)
                             .putExtra(ProjectMaterialsActivity.EXTRA_PROJECT_ID, projectId))
@@ -1446,7 +1448,7 @@ class MainActivity : ComponentActivity() {
         }.toTypedArray()) { _, index ->
             rememberCurrentProject(projects[index].id)
             openProjectMaterials(projects[index])
-        }.setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("关闭"), null).show()
+        }.setNegativeButton(TerminalUiLocale.dialogClose(), null).show()
     }
 
     private fun renderSettings() {
@@ -1511,7 +1513,7 @@ class MainActivity : ComponentActivity() {
                 1 -> testAgentConfiguration()
                 2 -> showResearchServiceMenu()
                 3 -> confirmClearAgentConfiguration()
-            } }.setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("关闭"), null).show()
+            } }.setNegativeButton(TerminalUiLocale.dialogClose(), null).show()
     }
 
     private fun confirmLicenseReplacement() {
@@ -1533,7 +1535,7 @@ class MainActivity : ComponentActivity() {
                         "${category.label}：${formatBytes(category.bytes)} · ${category.files} 个文件${if (category.truncated) "（仅统计前50000项）" else ""}"
                     } + "\n\n合计：${formatBytes(snapshot.totalBytes)}\n统计时间：${snapshot.measuredAt}"
                     AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("本机存储空间")).setMessage(detail)
-                        .setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("关闭"), null)
+                        .setNegativeButton(TerminalUiLocale.dialogClose(), null)
                         .setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("清理可再生成缓存")) { _, _ -> confirmClearRebuildableCache() }
                         .show()
                 }.onFailure { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("存储统计未完成"), "${it.message ?: "读取失败"}\n\n学生原件没有被修改。") }
@@ -1632,7 +1634,10 @@ class MainActivity : ComponentActivity() {
             val span = if (columns >= 3) action.spanColumns.coerceIn(1, columns) else 1
             grid.addView(card, GridLayout.LayoutParams().apply {
                 width = 0
-                height = dp(if (wideLayout) 154 else 118)
+                // English titles and descriptions need room below the 52dp icon row.
+                height = dp(if (getSharedPreferences("edu-ui-language", 0).getString("locale", "zh-CN") == "en") {
+                    if (wideLayout) 196 else 210
+                } else if (wideLayout) 154 else 118)
                 columnSpec = GridLayout.spec(GridLayout.UNDEFINED, span, span.toFloat())
                 setMargins(dp(6), dp(6), dp(6), dp(6))
             })
@@ -1943,31 +1948,31 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun checkForAppUpdate() {
-        val progress = showProgress("正在检查更新", "正在读取 Android 单机版官方更新清单。")
+        val progress = showProgress(TerminalUiLocale.t("正在检查更新"), TerminalUiLocale.t("正在读取 Android 单机版官方更新清单。"))
         @Suppress("DEPRECATION")
         val packageInfo = packageManager.getPackageInfo(packageName, 0)
         Thread {
             runCatching { AppUpdateService(this).check(packageInfo.versionCode) }
                 .onSuccess { update -> runOnUiThread {
                     progress.dismiss()
-                    if (update == null) showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("已是最新版本"), "当前 Android 单机版为 v${packageInfo.versionName.orEmpty()}。")
+                    if (update == null) showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("已是最新版本"), TerminalUiLocale.f("当前 Android 单机版为 v{0}。", packageInfo.versionName.orEmpty()))
                     else AlertDialog.Builder(this)
                         .setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.f("发现新版 {0}", update.versionName))
-                        .setMessage(update.notes.ifBlank { "可以下载并安装最新版 Android 单机版。" })
+                        .setMessage(update.notes.ifBlank { TerminalUiLocale.t("可以下载并安装最新版 Android 单机版。") })
                         .setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("稍后"), null)
                         .setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("下载并安装")) { _, _ -> downloadAppUpdate(update) }
                         .show()
                 } }
-                .onFailure { error -> runOnUiThread { progress.dismiss(); showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("检查更新失败"), error.message ?: "未知错误") } }
+                .onFailure { error -> runOnUiThread { progress.dismiss(); showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("检查更新失败"), TerminalUiLocale.t(error.message ?: "未知错误")) } }
         }.start()
     }
 
     private fun downloadAppUpdate(update: StandaloneUpdateInfo) {
-        val progress = showProgress("正在下载 ${update.versionName}", "下载进度 0%")
+        val progress = showProgress(TerminalUiLocale.f("正在下载 {0}", update.versionName), TerminalUiLocale.f("下载进度 {0}%", 0))
         Thread {
             runCatching { AppUpdateService(this).download(update) { percent -> runOnUiThread { progress.setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.f("下载进度 {0}%", percent)) } } }
                 .onSuccess { apk -> runOnUiThread { progress.dismiss(); requestApkInstall(apk) } }
-                .onFailure { error -> runOnUiThread { progress.dismiss(); showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("下载更新失败"), error.message ?: "未知错误") } }
+                .onFailure { error -> runOnUiThread { progress.dismiss(); showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("下载更新失败"), TerminalUiLocale.t(error.message ?: "未知错误")) } }
         }.start()
     }
 
@@ -2253,8 +2258,8 @@ class MainActivity : ComponentActivity() {
                 textSize = 14f; setTextColor(palette.muted); setPadding(0, dp(7), 0, dp(10))
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
             val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-            actions.addView(themedButton("打开档案", YouthButtonRole.COMPACT) { openStudentArchive(student) }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            actions.addView(themedButton("更多管理", YouthButtonRole.COMPACT) { showStudentManagement(student) }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(6) })
+            actions.addView(themedButton(TerminalUiLocale.t("打开档案"), YouthButtonRole.COMPACT) { openStudentArchive(student) }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            actions.addView(themedButton(TerminalUiLocale.t("更多管理"), YouthButtonRole.COMPACT) { showStudentManagement(student) }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(6) })
             card.addView(actions, matchWrap())
             studentList.addView(card, GridLayout.LayoutParams().apply {
                 width = 0; height = dp(if (wideLayout) 228 else 210); columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f); setMargins(dp(6), dp(6), dp(6), dp(6))
@@ -2634,7 +2639,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }.setNeutralButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("状态")) { _, _ ->
                     showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("自动投递状态"), "$configured\n${if (rule.enabled) "已开启" else "已关闭"}\n${rule.status}")
-                }.setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("关闭"), null).show()
+                }.setNegativeButton(TerminalUiLocale.dialogClose(), null).show()
         }
     }
 
@@ -2655,8 +2660,8 @@ class MainActivity : ComponentActivity() {
                             else chooseCollectionTarget("分享资料") { deliverShares(listOf(item), it) }
                         }.setNeutralButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("移除本机副本")) { _, _ ->
                             lifecycleScope.launch { withContext(Dispatchers.IO) { intake.remove(item.hash) }; showShareInbox() }
-                        }.setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("关闭"), null).show()
-                }.setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("关闭"), null).show()
+                        }.setNegativeButton(TerminalUiLocale.dialogClose(), null).show()
+                }.setNegativeButton(TerminalUiLocale.dialogClose(), null).show()
         }
     }
 
@@ -2700,7 +2705,7 @@ class MainActivity : ComponentActivity() {
             val item = materials[which]
             val builder = AlertDialog.Builder(this).setTitle(item.optString("fileName"))
                 .setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.f("状态：{0}\n路径：{1}\nSHA-1：{2}\n来源：{3}", item.optString("status"), item.optString("absolutePath"), item.optString("sha1"), item.optString("sourceName")))
-                .setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("关闭"), null)
+                .setNegativeButton(TerminalUiLocale.dialogClose(), null)
             if (item.optString("ocrStatus") == "completed" && item.optString("ocrMarkdownPath").isNotBlank()) {
                 builder.setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("查看 OCR 结果")) { _, _ -> openOcrResult(student.id, item.optString("id")) }
             }
@@ -2813,8 +2818,8 @@ class MainActivity : ComponentActivity() {
                 text = com.qxmatrix.terminallearning.TerminalUiLocale.f("{0}\n参与学生：{1}\n状态：{2}", if (project.knowledgeMode == "adopted") "已接管原有知识库" else "本机项目知识库", project.studentNames.joinToString().ifBlank { "暂未绑定" }, project.status)
                 textSize = 14f; setTextColor(palette.muted); setPadding(0, dp(7), 0, dp(10))
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-            card.addView(themedButton("项目资料与知识", YouthButtonRole.COMPACT) { rememberCurrentProject(project.id); openProjectMaterials(project) }, matchWrap())
-            card.addView(themedButton("仅浏览知识库", YouthButtonRole.COMPACT) { rememberCurrentProject(project.id); openProjectKnowledge(project) }, matchWrap())
+            card.addView(themedButton(TerminalUiLocale.t("项目资料与知识"), YouthButtonRole.COMPACT) { rememberCurrentProject(project.id); openProjectMaterials(project) }, matchWrap())
+            card.addView(themedButton(TerminalUiLocale.t("仅浏览知识库"), YouthButtonRole.COMPACT) { rememberCurrentProject(project.id); openProjectKnowledge(project) }, matchWrap())
             projectList.addView(card, GridLayout.LayoutParams().apply {
                 width = 0; height = dp(if (wideLayout) 250 else 228); columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f); setMargins(dp(6), dp(6), dp(6), dp(6))
             })
@@ -3229,7 +3234,7 @@ class MainActivity : ComponentActivity() {
                     .setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.f("{0} 当前没有主动保存的 Agent 对话。你可以立即粘贴文字、导入文件，或从 PalmClaw / 豆包使用 Android“分享”发送到教育管家。", student.name))
                     .setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("立即导入")) { _, _ -> showConversationImportMenu() }
                     .setNeutralButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("切换当前学生")) { _, _ -> showCurrentStudentPicker() }
-                    .setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("关闭"), null)
+                    .setNegativeButton(TerminalUiLocale.dialogClose(), null)
                     .show()
                 return@withCurrentStudent
             }
@@ -3303,7 +3308,7 @@ class MainActivity : ComponentActivity() {
             setTextColor(palette.text)
             setPadding(0, 0, 0, dp(8))
         }, matchWrap())
-        val dialog = AlertDialog.Builder(this).setTitle(title).setView(body).setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("关闭"), null).create()
+        val dialog = AlertDialog.Builder(this).setTitle(title).setView(body).setNegativeButton(TerminalUiLocale.dialogClose(), null).create()
         actions.forEachIndexed { index, label ->
             body.addView(themedButton(label) {
                 dialog.dismiss()
@@ -3351,7 +3356,7 @@ class MainActivity : ComponentActivity() {
                 result.onSuccess {
                     AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("对话消化完成"))
                         .setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("结果已写入对应的学生档案或学习项目，原始对话继续作为不可变证据保留。"))
-                        .setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("关闭"), null)
+                        .setNegativeButton(TerminalUiLocale.dialogClose(), null)
                         .setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("查看消化结果")) { _, _ -> openConversationDocument(recordId, digest = true) }
                         .show()
                 }.onFailure { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("对话消化失败"), it.message ?: "未知错误") }
@@ -3408,7 +3413,7 @@ class MainActivity : ComponentActivity() {
                     .putExtra(MarkdownBrowserActivity.EXTRA_STUDENT_ID, student.id)
                     .putExtra(MarkdownBrowserActivity.EXTRA_MATERIAL_ID, record.getString("id"))
                     .putExtra(MarkdownBrowserActivity.EXTRA_TITLE, "${record.optString("fileName")} · 消化结果"))
-            }.setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("关闭"), null).show()
+            }.setNegativeButton(TerminalUiLocale.dialogClose(), null).show()
     }
 
     private fun chooseMaterialsForOcr() {
@@ -3723,7 +3728,7 @@ class MainActivity : ComponentActivity() {
                     "Windows主机下载许可" -> showCloudPairingApprovalDialog(student)
                     else -> showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("云端同步状态"), "服务：${sync.serviceAddress()}\n自动上传：${if (status.enabled) "开启" else "关闭"}\n云端开关待同步：${status.pendingServerState.ifBlank { "无" }}\n最近同步：${if (status.lastSyncAt > 0) java.text.DateFormat.getDateTimeInstance().format(java.util.Date(status.lastSyncAt)) else "尚未完成"}\n${status.lastError.ifBlank { "无失败记录" }}")
                 }
-            }.setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("关闭"), null).show()
+            }.setNegativeButton(TerminalUiLocale.dialogClose(), null).show()
     }
 
     private fun confirmOfficialCloudSwitch(sync: CloudReportSync) {
@@ -3801,7 +3806,7 @@ class MainActivity : ComponentActivity() {
             setTextColor(Color.rgb(55, 65, 81))
             if (compactLandscape) maxLines = 2
         }, matchWrap())
-        val action = themedButton("授权上传学情资料　→", YouthButtonRole.PRIMARY) {
+        val action = themedButton(TerminalUiLocale.t("授权上传学情资料　→"), YouthButtonRole.PRIMARY) {
             openExpertAuthorization(sourcePage, reportType, reportRevision)
         }.apply {
             if (compactLandscape) {
@@ -3923,7 +3928,7 @@ class MainActivity : ComponentActivity() {
                             showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("周期设置已更新"), "${ReportScheduleStore.label(schedule.cadence)}：${modes[index].second}")
                         }
                     }.setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("取消"), null).show()
-            }.setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("关闭"), null).show()
+            }.setNegativeButton(TerminalUiLocale.dialogClose(), null).show()
     }
 
     private fun chooseReportForPublication(student: StudentRecord) {
@@ -3939,7 +3944,7 @@ class MainActivity : ComponentActivity() {
             if (existing.isNotEmpty()) {
                 AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("找到已有报告，未自动覆盖"))
                     .setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.f("已找到 {0} 份包含正文的学情报告，但其发布状态或学生归属未通过输出校验。为保护原报告，本入口不会重新生成或覆盖。请先查看已有报告，确认状态后再处理。", existing.size))
-                    .setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("关闭"), null)
+                    .setNegativeButton(TerminalUiLocale.dialogClose(), null)
                     .setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("查看已有报告")) { _, _ -> showReports(student) }
                     .show()
                 return
@@ -4003,7 +4008,7 @@ class MainActivity : ComponentActivity() {
                                 .onFailure { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("未确认"), it.message ?: "原资料和证据保持不变") } }
                         }.start()
                     }.show()
-            }.setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("关闭"), null).show()
+            }.setNegativeButton(TerminalUiLocale.dialogClose(), null).show()
     }
 
     private fun showGrowthAttention(student: StudentRecord) {
@@ -4020,13 +4025,13 @@ class MainActivity : ComponentActivity() {
             val item = candidates[index]
             AlertDialog.Builder(this).setTitle(item.optString("title"))
                 .setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.f("归属问题：学生或项目归属冲突\n当前来源：{0}\n\n{1}", item.optString("sourceUri").ifBlank { "未关联资料" }, item.optString("content")))
-                .setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("关闭"), null)
+                .setNegativeButton(TerminalUiLocale.dialogClose(), null)
                 .setNeutralButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("排除候选")) { _, _ -> runCatching { service.excludeCandidate(student.id, item.getString("id")) }
                     .onSuccess { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("已排除"), "候选仍保留在历史记录中，不会进入有效成长模型。") }
                     .onFailure { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("未排除"), it.message ?: "原记录保持不变") } }
                 .setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("关联当前学生资料")) { _, _ -> chooseGrowthCandidateSource(student, item) }
                 .show()
-        }.setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("关闭"), null).show()
+        }.setNegativeButton(TerminalUiLocale.dialogClose(), null).show()
     }
 
     private fun chooseGrowthCandidateSource(student: StudentRecord, item: org.json.JSONObject) {
@@ -4106,7 +4111,7 @@ class MainActivity : ComponentActivity() {
                         }
                         AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("接管资料尚未形成报告依据"))
                             .setMessage(recoveryMessage + "正式学情报告只读取当前学生已确认、来源可核验的成长证据。接管目录中的文件数量不会自动作为学习结论；更换手机后，旧设备应用内的资料索引和证据审核台账也不会随普通文件夹接管。\n\n请在“收集整理”查看自动整理进度；未核验的旧档案不会被自动改写或发布。")
-                            .setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("关闭"), null)
+                            .setNegativeButton(TerminalUiLocale.dialogClose(), null)
                             .setNeutralButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("去资料整理")) { _, _ -> renderSection(AppSection.MATERIALS) }
                             .setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("核对观察证据")) { _, _ -> showObservationReview(student) }
                             .show()

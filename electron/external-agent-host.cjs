@@ -3,6 +3,26 @@ const crypto = require('node:crypto');
 const { fail } = require('./external-agent-connector.cjs');
 const { validateWriteInput } = require('./agent-write-intents.cjs');
 const { CAPABILITIES, validateCapabilityInput } = require('./agent-capability-contract.cjs');
+const DOUBAO_READS = ['knowledge.query', 'archive.list', 'task.status'];
+
+function doubaoResult(name, result) {
+  if (!result.ok) return { ok: false, code: result.code || 'QUERY_UNAVAILABLE' };
+  const value = result.result || {};
+  const rows = name === 'knowledge.query' ? value.resources : value.items;
+  const items = (rows || []).slice(0, 5).flatMap(row => {
+    const source = [row.citation, row.source, row.uri].find(uri => typeof uri === 'string' && uri.startsWith('edu://'));
+    if (!source) return [];
+    if (name === 'knowledge.query') return [{ source, excerpt: String(row.excerpt || '').slice(0, 480) }];
+    if (name === 'archive.list') return [{ source, name: String(row.name || '').slice(0, 160), modifiedAt: row.modifiedAt }];
+    return [{ source, title: String(row.title || '').slice(0, 160), status: row.status, updatedAt: row.updatedAt }];
+  });
+  return {
+    ok: true, items, evidence: items.map(item => item.source), freshness: result.freshness,
+    outcome: items.length ? 'found' : 'no_evidence',
+    ...(items.length ? {} : { message: '授权范围内未找到可引用的依据。' }),
+    ...(Number.isInteger(value.nextCursor) ? { nextCursor: value.nextCursor } : {}),
+  };
+}
 function readInput(name, input) {
   const spec = CAPABILITIES[name];
   if (!spec || spec.risk !== 'read') throw fail('READ_CAPABILITY_REQUIRED');
@@ -15,14 +35,19 @@ function readInput(name, input) {
   }
   return value;
 }
-function createExternalGateway({ connectors, writer, invoke, memory, projects }) {
+function createExternalGateway({ connectors, writer, invoke, memory, projects, audit = () => {} }) {
   return async function request(token, body) {
     if (!body || typeof body !== 'object' || Array.isArray(body)) throw fail('INVALID_INPUT');
+    const connection = connectors.auth(token);
+    const isDoubao = connection?.hostType === 'doubao';
+    if (isDoubao && (!['health', 'open', 'invoke'].includes(body.action)
+      || body.action === 'invoke' && !DOUBAO_READS.includes(body.name))) throw fail('CAPABILITY_DENIED');
     if (body.action === 'health') {
-      const auth = connectors.auth(token);
+      const auth = connection;
       if (!auth) throw fail('CONNECTION_INACTIVE');
       if (typeof body.nonce !== 'string' || !/^[a-zA-Z0-9-]{1,80}$/.test(body.nonce)) throw fail('INVALID_INPUT');
-      return { ok: true, nonce: body.nonce, connectionId: auth.connectionId, accessMode: connectors.read().policy.accessMode, capabilities: auth.capabilities };
+      if (isDoubao) audit({ operation: 'health', connectionId: auth.connectionId, count: 0 });
+      return { ok: true, nonce: body.nonce, connectionId: auth.connectionId, accessMode: isDoubao ? 'session_bound' : connectors.read().policy.accessMode, capabilities: auth.capabilities };
     }
     if (body.studentIds !== undefined && body.action !== 'queryMany') throw fail('AMBIGUOUS_STUDENT_SCOPE', '当前不支持批量写入；每项操作须明确唯一目标学生');
     if (body.action === 'describe') {
@@ -56,6 +81,18 @@ function createExternalGateway({ connectors, writer, invoke, memory, projects })
     if (body.action === 'submit') return writer.submit(token, body);
     const input = { ...(body.action === 'invoke' ? readInput(body.name, body.input) : body.input || {}), studentId: auth.studentId };
     if (body.input?.studentId && body.input.studentId !== auth.studentId) throw fail('STUDENT_SCOPE_DENIED');
+    if (isDoubao) {
+      if (!auth.capabilities.includes(CAPABILITIES[body.name].permission)) throw fail('CAPABILITY_DENIED');
+      if (input.projectId && !auth.allowedProjectIds.includes(input.projectId)) throw fail('PROJECT_SCOPE_DENIED');
+      if (body.name !== 'knowledge.query') input.limit = Math.min(input.limit || 5, 5);
+      const result = doubaoResult(body.name, await invoke({ authContext: auth }, body.name, input));
+      const current = connectors.resolve(token, body.sessionId, body.contextRevision, body.targetStudentId);
+      if (current.policyRevision !== auth.policyRevision
+        || !current.capabilities.includes(CAPABILITIES[body.name].permission)
+        || current.allowedProjectIds.join('\0') !== auth.allowedProjectIds.join('\0')) throw fail('CONTEXT_CHANGED');
+      audit({ operation: body.name, connectionId: auth.connectionId, studentId: auth.studentId, projectId: input.projectId, count: result.items?.length || 0, outcome: result.outcome || result.code });
+      return result;
+    }
     if (body.action === 'invoke') return invoke({ authContext: auth }, body.name, input);
     if (body.action !== 'memory') throw fail('UNKNOWN_ACTION');
     if (auth.accessMode === 'all_authorized_students') throw fail('MULTI_STUDENT_MEMORY_DISABLED', '多学生会话不自动写入单个学生的记忆；请保存明确归属的学生专属资料');

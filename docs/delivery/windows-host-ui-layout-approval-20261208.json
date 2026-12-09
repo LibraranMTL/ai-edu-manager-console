@@ -7,6 +7,12 @@
       "beforeBusinessSha256": "e23e495d4c8638847098610f5e196bb05c76e0d9362e41ae68aa3870582f8527",
       "businessSha256": "a946c3e4b3fc0a1e0471b2270b2aacb3c25859f6a0c7365404ccbb2527193307",
       "reason": "Move language selection to the topbar, move theme selection to Basic Settings, and expose the existing student binding editor in project editing. The student audit action opens that editor."
+    },
+    {
+      "file": "src/ExternalAgentConnector.tsx",
+      "beforeBusinessSha256": "cfbbf38fe2efafea84235c106355f2c559ad3d0d97f131597ad14f333c47eb38",
+      "businessSha256": "0236230c3a01bb74a34e29219181978ce936df3be2ebbb66ccfd33088bf8ae22",
+      "reason": "Add the authorized single-student Doubao pilot controls for pairing, checking the local bridge, and revocation."
     }
   ]
 }

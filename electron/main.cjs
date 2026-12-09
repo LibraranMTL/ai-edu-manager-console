@@ -16680,13 +16680,14 @@ async function queryAgentKnowledge(optionsJson, scopePlan = null) {
   try {
     const options = typeof optionsJson === 'string' ? parseJsonObject(optionsJson || '{}') : optionsJson || {};
     query = normalizeAgentKnowledgeQuestion(options);
-    const cacheKey = sha1Text(JSON.stringify({ scopeType: query.scopeType, scopeId: query.scopeId, queryScope: query.queryScope, student: query.student, question: query.question, targetNodeId: query.targetNodeId, forceRemote: query.forceRemote, limit: query.limit, authorizedScopes: scopePlan?.scopes || null, localOnly: Boolean(scopePlan?.limited) }));
+    const localOnly = Boolean(scopePlan?.limited || scopePlan?.localOnly);
+    const cacheKey = sha1Text(JSON.stringify({ scopeType: query.scopeType, scopeId: query.scopeId, queryScope: query.queryScope, student: query.student, question: query.question, targetNodeId: query.targetNodeId, forceRemote: query.forceRemote, limit: query.limit, authorizedScopes: scopePlan?.scopes || null, localOnly }));
     trimAgentKnowledgeQueryCache(startedAt);
     const cached = agentKnowledgeQueryCache.get(cacheKey);
     if (cached && startedAt - cached.createdAt <= 30_000 && !options.forceRefresh) {
       return JSON.stringify({ ...cached.result, cachedQuery: true });
     }
-    const payload = query.scopeType === 'team' ? null : parseJsonObject(await remoteArchiveAccessRpc(JSON.stringify({ jsonrpc: '2.0', id: query.queryId, method: 'tools/call', params: { name: 'archive.remote_context_bundle', arguments: { scopeType: query.scopeType, scopeId: query.scopeId, query: query.question, searchQueries: query.searchQueries, targetNodeId: query.targetNodeId, forceRemote: query.forceRemote && !scopePlan?.limited, forceRefresh: Boolean(options.forceRefresh), limit: query.limit, authorizedScopes: scopePlan?.scopes, localOnly: Boolean(scopePlan?.limited) } } })));
+    const payload = query.scopeType === 'team' ? null : parseJsonObject(await remoteArchiveAccessRpc(JSON.stringify({ jsonrpc: '2.0', id: query.queryId, method: 'tools/call', params: { name: 'archive.remote_context_bundle', arguments: { scopeType: query.scopeType, scopeId: query.scopeId, query: query.question, searchQueries: query.searchQueries, targetNodeId: query.targetNodeId, forceRemote: query.forceRemote && !localOnly, forceRefresh: Boolean(options.forceRefresh), limit: query.limit, authorizedScopes: scopePlan?.scopes, localOnly } } })));
     const route = query.scopeType === 'team' ? await queryTeamKnowledgeRoute(query, options) : payload.result || { ok: false, source: 'waiting', retryable: true, message: payload.error?.message || '知识查询暂时不可用。' };
     const result = normalizeKnowledgeResult(query, route, { durationMs: Date.now() - startedAt });
     if (scopePlan?.limited) {
@@ -16694,7 +16695,7 @@ async function queryAgentKnowledge(optionsJson, scopePlan = null) {
       result.warning = '部分关联项目未获授权或属于多人项目，已从本次本机查询中排除；无命中不代表这些项目没有资料。';
     }
     result.prompt = buildGroundedAgentPrompt(result);
-    const learningContext = scopePlan?.limited ? '' : learningConsultContextForQuery(query);
+    const learningContext = localOnly ? '' : learningConsultContextForQuery(query);
     if (learningContext) {
       result.learningContext = learningContext;
       result.prompt = `${result.prompt || `请回答当前学生的问题：${query.question}`}
@@ -29440,9 +29441,11 @@ async function invokeAgentCapability(request, name, input) {
   let result;
   let outcome = '';
   if (name === 'knowledge.query') {
-    const scopePlan = !input.projectId ? agentKnowledgeScopePlan(request.authContext, input.studentId, readProjectMetadata().map(normalizeProjectMetadata)) : null;
+    const doubao = request.authContext.hostType === 'doubao';
+    const scopePlan = !input.projectId ? agentKnowledgeScopePlan(request.authContext, input.studentId, readProjectMetadata().map(normalizeProjectMetadata)) : doubao ? { ok: true, scopes: [{ scopeType: 'project', scopeId: input.projectId }] } : null;
     if (scopePlan && !scopePlan.ok) return scopePlan;
-    const queryInput = { scopeType: input.projectId ? 'project' : 'student', scopeId: input.projectId || input.studentId, question: input.question, limit: 8 };
+    if (doubao) scopePlan.localOnly = true;
+    const queryInput = { scopeType: input.projectId ? 'project' : 'student', scopeId: input.projectId || input.studentId, question: input.question, limit: doubao ? 5 : 8 };
     result = parseJsonObject(await queryAgentKnowledge(JSON.stringify(queryInput), scopePlan));
     const decision = knowledgeCapabilityDecision(result);
     if (!decision.ok) return { ok: false, code: decision.code, scope: { studentId: input.studentId, projectId: input.projectId || '' }, freshness: knowledgeCapabilityFreshness(result), result };
@@ -29543,7 +29546,14 @@ function externalConnectorWriter() {
   } });
 }
 function externalConnectorGateway() {
-  return externalGatewayRuntime ||= require('./external-agent-host.cjs').createExternalGateway({ connectors: externalConnectorStore(), writer: externalConnectorWriter(), invoke: invokeAgentCapability, memory: agentMemoryStore, projects: () => readProjectMetadata().map(normalizeProjectMetadata) });
+  return externalGatewayRuntime ||= require('./external-agent-host.cjs').createExternalGateway({
+    connectors: externalConnectorStore(), writer: externalConnectorWriter(), invoke: invokeAgentCapability,
+    memory: agentMemoryStore, projects: () => readProjectMetadata().map(normalizeProjectMetadata),
+    audit: ({ operation, connectionId, studentId, projectId, count, outcome }) => appendHostTimeline({
+      type: 'doubao_connector_call', title: '豆包只读连接', detail: `${connectionId} / ${operation} / ${outcome || 'ok'} / ${count}`,
+      studentId, projectId,
+    }),
+  });
 }
 function externalConnectionDirectory(connectionId) {
   const id = String(connectionId || '');
@@ -29704,12 +29714,92 @@ function refreshExternalConnectionRuntimeConfigs() {
   let refreshed = 0;
   const failed = [];
   for (const connection of snapshot.connections.filter((item) => item.status !== 'revoked')) {
-    try { writeExternalConnectionRuntimeConfig(connection.connectionId); refreshed++; }
+    try {
+      if (connection.hostType === 'doubao') writeDoubaoPilotBridge(connection.connectionId);
+      else writeExternalConnectionRuntimeConfig(connection.connectionId);
+      refreshed++;
+    }
     catch (error) { failed.push({ connectionId: connection.connectionId, message: error.message }); }
   }
   return { refreshed, failed };
 }
+function doubaoPilotDirectory() {
+  if (process.platform !== 'win32' || !process.env.LOCALAPPDATA) throw Error('豆包本机连接需要 Windows。');
+  return path.join(process.env.LOCALAPPDATA, 'EduManagerDoubaoPilot', 'bridge');
+}
+function writeDoubaoPilotBridge(connectionId, token = '') {
+  const directory = doubaoPilotDirectory();
+  const privateDirectory = externalConnectionDirectory(connectionId);
+  const credentialFile = path.join(privateDirectory, 'credential');
+  const runtime = externalMcpRuntime();
+  const configPath = path.join(directory, 'connection.json');
+  if (fs.existsSync(configPath)) {
+    const current = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+    const currentProfile = path.dirname(path.dirname(String(current.credentialFile || '')));
+    if (currentProfile.toLowerCase() !== path.dirname(privateDirectory).toLowerCase() && fs.existsSync(current.credentialFile || '')) {
+      throw Error('本机豆包桥接已绑定另一个主机数据目录。请在该主机中撤销连接后再试。');
+    }
+  }
+  fs.mkdirSync(directory, { recursive: true });
+  fs.mkdirSync(privateDirectory, { recursive: true });
+  if (token) fs.writeFileSync(credentialFile, token, { flag: 'wx', mode: 0o600 });
+  if (!fs.existsSync(credentialFile)) throw Error('豆包本机凭据缺失，请撤销后重新连接。');
+  const cliPath = path.join(directory, 'doubao-pilot-cli.cjs');
+  fs.copyFileSync(path.join(__dirname, 'doubao-pilot-cli.cjs'), cliPath);
+  const batchPath = value => value.replace(/%/g, '%%');
+  fs.writeFileSync(path.join(directory, 'edu-doubao.cmd'), [
+    '@echo off', 'setlocal DisableDelayedExpansion',
+    `set "ELECTRON_RUN_AS_NODE=${runtime.useElectronNode ? '1' : ''}"`,
+    `"${batchPath(runtime.executable)}" "%~dp0doubao-pilot-cli.cjs" %*`,
+    'exit /b %errorlevel%', '',
+  ].join('\r\n'));
+  writeJsonAtomic(configPath, { connectionId, endpoint: `http://127.0.0.1:${getHostServicePort()}/api/agent/connector`, credentialFile });
+  return configPath;
+}
+async function doubaoPilotAction(action, input) {
+  const store = externalConnectorStore();
+  const active = store.snapshot().connections.find(c => c.hostType === 'doubao' && c.status !== 'revoked');
+  if (action === 'revokeDoubao') {
+    if (input.confirmed !== true || !active || input.connectionId !== active.connectionId) throw Error('请刷新并确认撤销豆包连接。');
+    await store.action('connection', { connectionId: active.connectionId, status: 'revoked' });
+    await fs.promises.unlink(path.join(externalConnectionDirectory(active.connectionId), 'credential')).catch(() => {});
+    return { message: '已撤销豆包连接。' };
+  }
+  if (action === 'verifyDoubao' && !active) throw Error('请先建立豆包只读连接。');
+  if (action === 'createDoubaoConnection' && (input.confirmed !== true || active && active.fixedStudentId !== input.studentId)) throw Error('请确认学生。更换学生前请撤销现有豆包连接。');
+  if (!hostServer) {
+    const status = JSON.parse(startHostService({ preserveUsageMode: true }));
+    if (!status.running) throw Error('主机服务未能启动，无法连接豆包。');
+  }
+  if (action === 'verifyDoubao') {
+    const configPath = path.join(doubaoPilotDirectory(), 'connection.json');
+    const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+    if (config.connectionId !== active.connectionId) throw Error('请修复当前主机的豆包桥接配置。');
+    const result = await require('./doubao-pilot-cli.cjs').run(configPath, 'health');
+    if (!result.ok) throw Error(`豆包连接检查失败（${result.code}）`);
+    return { message: '本机桥接已验证。请在豆包电脑版对话中验证插件调用。' };
+  }
+  if (active) {
+    writeDoubaoPilotBridge(active.connectionId);
+    return { message: '已修复豆包本机桥接。' };
+  }
+  const created = await store.action('createDoubaoConnection', { ...input, label: '豆包电脑版' });
+  try {
+    writeDoubaoPilotBridge(created.connectionId, created.token);
+    return { message: '已建立单学生只读连接。请在豆包电脑版启用试点插件。' };
+  } catch (error) {
+    await store.action('connection', { connectionId: created.connectionId, status: 'revoked' });
+    await fs.promises.unlink(path.join(externalConnectionDirectory(created.connectionId), 'credential')).catch(() => {});
+    throw error;
+  }
+}
 async function externalConnectorAction(action, input) {
+  if (['createDoubaoConnection', 'verifyDoubao', 'revokeDoubao'].includes(action)) {
+    if (doubaoPilotAction.busy) throw Error('豆包连接操作正在进行，请稍后重试。');
+    doubaoPilotAction.busy = true;
+    try { return await doubaoPilotAction(action, input); }
+    finally { doubaoPilotAction.busy = false; }
+  }
   if (action === 'deleteConnection' && externalHostActionBusy) throw Error('连接器正在处理安装或验证，请稍后再删除记录');
   if (['installHost', 'repairInstalled', 'upgradeInstalled', 'verifyInstalled', 'uninstallInstalled'].includes(action)) return externalHostLifecycleAction(action, input);
   if (['execute', 'retryProcessing', 'verifyIndex'].includes(action)) {

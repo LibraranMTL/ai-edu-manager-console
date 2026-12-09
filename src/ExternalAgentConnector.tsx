@@ -5,7 +5,7 @@ import './ExternalAgentConnector.css';
 
 type Restrictions = { excludedStudentIds: string[]; excludedProjectIds: string[]; disabledPermissions: string[]; expiresAt: string; requireWriteConfirmation: boolean };
 type Policy = { status: string; preset: string; accessMode?: 'session_bound' | 'all_authorized_students'; paused: boolean; revision: number; inheritForNewStudents: boolean; inheritForNewConnections: boolean; restrictions: Restrictions };
-type Connection = { connectionId: string; label: string; hostType: string; status: string; restrictions: Restrictions };
+type Connection = { connectionId: string; label: string; hostType: string; status: string; restrictions: Restrictions; fixedStudentId?: string };
 type Session = { connectionId: string; sessionId: string; accessMode?: string; studentId: string; defaultProjectId: string; contextRevision: number };
 type Operation = { id: string; name: string; status: string; studentId: string; projectId: string; inputDigest: string; processing?: { saved: boolean; digest: string; index: string; message?: string } };
 type Snapshot = { policy: Policy; installedHosts?: Record<string, { status: string; connectionId: string; message?: string; verifiedAt?: string; configurationStatus?: string }>; permissions: { id: string; label: string }[]; presets: Record<string, string[]>; connections: Connection[]; sessions: Session[]; students: { id: string; name: string }[]; projects: { id: string; name: string; studentIds: string[]; status: string }[]; operations: Operation[] };
@@ -79,6 +79,8 @@ export default function ExternalAgentConnector({ api }: { api: AgentControlApi }
   useHostUiLocale();
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null), [draft, setDraft] = useState<Policy | null>(null);
   const [busy, setBusy] = useState(false), [message, setMessage] = useState(''), [hostType, setHostType] = useState('workbuddy'), [label, setLabel] = useState(''), [configPath, setConfigPath] = useState('');
+  const [doubaoStudent, setDoubaoStudent] = useState('');
+  const doubao = snapshot?.connections.find(c => c.hostType === 'doubao' && c.status !== 'revoked');
   const active = useRef(false), generation = useRef(0);
   async function call(action: string, input: Record<string, unknown> = {}) {
     if (!api.agentControlAction) throw Error('请使用更新后的 Windows 主机');
@@ -113,9 +115,29 @@ export default function ExternalAgentConnector({ api }: { api: AgentControlApi }
       {JSON.stringify(draft) !== JSON.stringify(snapshot.policy) && <p role="status">{hs("授权选择尚未保存，请先点击“保存授权选择”。", false, false)}</p>}
       {(['codex', 'workbuddy'] as const).map(host => <HostConnectionRow key={host} host={host} snapshot={snapshot} busy={busy} dirty={JSON.stringify(draft) !== JSON.stringify(snapshot.policy)} run={run} />)}
       <p>{hs("安装后重启对应 Agent，在新对话输入：“请调用教育管家的 education_connector_health 验证连接，不读取学生资料。”本机验证不代表 Agent 已刷新工具，也不验证 Agent 的联网研究能力。", false, false)}</p>
+      <article className="agent-policy" aria-label={ht("豆包电脑版连接")}>
+        <strong>{ht("豆包电脑版连接")}</strong>
+        <p>{ht("本机试点 · 单学生只读。返回给豆包的查询片段将进入豆包对话。")}</p>
+        {doubao ? <p>{snapshot.students.find(s => s.id === doubao.fixedStudentId)?.name || doubao.fixedStudentId} · {ht(labels[doubao.status])}</p> :
+          <label>{ht("豆包授权学生")}<select value={doubaoStudent} onChange={e => setDoubaoStudent(e.target.value)} disabled={busy}>
+            <option value="">{ht("请选择学生")}</option>
+            {snapshot.students.filter(s => !snapshot.policy.restrictions.excludedStudentIds.includes(s.id)).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select></label>}
+        <div className="actions">
+          <button disabled={busy || snapshot.policy.status !== 'active' || snapshot.policy.paused || (!doubao && !doubaoStudent)} onClick={() => {
+            if (doubao || window.confirm(ht("授权豆包读取这名学生的知识、资料来源和任务状态？查询结果将进入豆包对话。"))) {
+              void run('createDoubaoConnection', { studentId: doubao?.fixedStudentId || doubaoStudent, confirmed: true });
+            }
+          }}>{ht(doubao ? "修复豆包桥接" : "建立豆包只读连接")}</button>
+          <button disabled={busy || doubao?.status !== 'active'} onClick={() => void run('verifyDoubao')}>{ht("检查本机桥接")}</button>
+          <button disabled={busy || !doubao} onClick={() => {
+            if (doubao && window.confirm(ht("撤销豆包连接？"))) void run('revokeDoubao', { connectionId: doubao.connectionId, confirmed: true });
+          }}>{ht("撤销豆包连接")}</button>
+        </div>
+      </article>
       <details><summary>{hs("连接管理（", false, true)}{snapshot.connections.length}）</summary><div className="form-grid"><label>{hs("连接类型", false, false)}<select value={hostType} onChange={e => setHostType(e.target.value)}><option value="workbuddy">WorkBuddy</option><option value="codex">Codex</option><option value="generic">{hs("通用 MCP 客户端", false, false)}</option></select></label><label>{hs("连接名称", false, false)}<input value={label} maxLength={240} onChange={e => setLabel(e.target.value)} placeholder={ht("例如：我的电脑 WorkBuddy")} /></label></div><button disabled={busy || draft.status !== 'active' || draft.paused || !label.trim()} onClick={() => void run('createConnection', { hostType, label: label.trim() })}>{hs("建立独立连接", false, false)}</button>
         {configPath && <p style={{ overflowWrap: 'anywhere' }}>{hs("本机 MCP 配置：", false, true)}{configPath}{hs("。配置生成、宿主安装和真实调用是不同状态，请勿重复添加连接器。", true, false)}</p>}
-        {snapshot.connections.map(c => <ConnectionRow key={`${c.connectionId}:${JSON.stringify(c)}`} connection={c} snapshot={snapshot} busy={busy} run={run} />)}</details>
+        {snapshot.connections.filter(c => c.hostType !== 'doubao' || c.status === 'revoked').map(c => <ConnectionRow key={`${c.connectionId}:${JSON.stringify(c)}`} connection={c} snapshot={snapshot} busy={busy} run={run} />)}</details>
       <details open={snapshot.sessions.some(s => !s.studentId && s.accessMode !== 'all_authorized_students')}><summary>{hs("会话归属（", false, true)}{snapshot.sessions.length}）</summary><p>{hs("单学生会话首次选择在此完成；切换教育管家页面不会改变外部会话。", false, false)}</p>{snapshot.sessions.map(s => <SessionRow key={`${s.connectionId}:${s.sessionId}:${s.contextRevision}`} session={s} snapshot={snapshot} busy={busy} run={run} />)}</details>
       <details><summary>{hs("写入记录与异常（", false, true)}{snapshot.operations.length}）</summary>{!snapshot.operations.length && <p>{hs("暂无外部连接写入。", false, false)}</p>}{snapshot.operations.map(o => <WriteRow key={`${o.id}:${o.status}`} operation={o} snapshot={snapshot} busy={busy} run={run} api={api} />)}</details>
     </>}

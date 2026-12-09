@@ -1,0 +1,39 @@
+{
+  "connectors": {
+    "edu-doubao": {
+      "install": {
+        "default": [
+          "echo Install the Windows Education Manager pilot"
+        ],
+        "win32": [
+          "& (Join-Path $env:LOCALAPPDATA 'EduManagerDoubaoPilot\\bridge\\edu-doubao.cmd') version"
+        ]
+      },
+      "versionCheck": {
+        "default": [
+          "echo Windows only"
+        ],
+        "win32": [
+          "& (Join-Path $env:LOCALAPPDATA 'EduManagerDoubaoPilot\\bridge\\edu-doubao.cmd') version"
+        ]
+      },
+      "auth": {
+        "default": [
+          "echo Pair in Education Manager"
+        ],
+        "win32": [
+          "& (Join-Path $env:LOCALAPPDATA 'EduManagerDoubaoPilot\\bridge\\edu-doubao.cmd') health"
+        ]
+      },
+      "status": {
+        "default": [
+          "echo Windows only"
+        ],
+        "win32": [
+          "& (Join-Path $env:LOCALAPPDATA 'EduManagerDoubaoPilot\\bridge\\edu-doubao.cmd') status"
+        ]
+      },
+      "statusMatchRegex": "\"status\":\"authorized\""
+    }
+  }
+}

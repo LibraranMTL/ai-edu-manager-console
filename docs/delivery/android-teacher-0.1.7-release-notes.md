@@ -8,9 +8,9 @@
 
 ## English
 
-Growth Planning replaces the former planning/topics/competitions button. Duplicate Preschool Growth and Career Navigation buttons are removed from the home page; both remain available inside Growth Planning. Build8 retains the original package and release certificate for in-place upgrades, preserving data, pairing and permissions.
+Growth Planning replaces the former planning/topics/competitions button. Duplicate Preschool Growth and Career Navigation buttons are removed from the home page; both remain available inside Growth Planning. Build 8 retains the original package and release certificate for in-place upgrades, preserving data, pairing and permissions.
 
-The paired Windows host must actually run0.24.10 or later. Version0.24.9 lacks the required client read endpoints; the local host was backed up and upgraded. If a student session expires after the restart, sign in to the student workspace again without clearing data or re-pairing the device.
+The paired Windows host must actually run 0.24.10 or later. Version 0.24.9 lacks the required client read endpoints; the local host was backed up and upgraded. If a student session expires after the restart, sign in to the student workspace again without clearing data or re-pairing the device.
 
 [下载 / Download APK](https://www.greatbg.com/download/AI-edu-manager-teacher-terminal-0.1.7.apk) · [中文说明](https://github.com/LibraranMTL/ai-edu-manager-console/blob/main/docs/delivery/学生教师端成长读取修复-20261209.md)
 
@@ -18,4 +18,4 @@ SHA-256: `E5027D41A0641EE4D0AD18C49B6E7E650BBFD30F66393C6A0182F3D2A4EACC73`
 
 当前主机真实学生授权读取通过；278项Android合同和30项相关检查通过。未连接ADB手机，本次手机点击和覆盖安装验收仍待用户验证。
 
-Live student-authorized reads on the installed host passed, along with278 Android contracts and30 targeted checks. No ADB device was connected; phone interaction and in-place installation acceptance remain unverified for this build.
+Live student-authorized reads on the installed host passed, along with 278 Android contracts and 30 targeted checks. No ADB device was connected; phone interaction and in-place installation acceptance remain unverified for this build.

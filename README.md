@@ -51,20 +51,38 @@ Windows Focus Mode supports application and website rules for a more focused lea
 
 | Edition | Current stable version | Purpose |
 | --- | --- | --- |
-| Windows host | **0.24.5** | Manage students, materials, projects, agents, reports and connected clients |
-| Windows student | **0.19.3** | Collect learning material and use the student workspace with a host |
-| Android student | **0.6.34** | Upload or share learning material and view content provided by the host |
-| Android teacher | **0.1.5** | Select a student and project, collect material and view host records |
-| Android standalone | **1.3.9** | Run a full student knowledge workspace directly on an Android device |
+| Windows host | **0.24.10** | Manage students, materials, projects, agents, reports and connected clients |
+| Windows student | **0.19.5** | Collect learning material and use the student workspace with a host |
+| Windows teacher | **0.1.3** | Browse authorized student workspaces, collect materials and view host-published reports |
+| Android student | **0.6.35** | Upload or share learning material and view content provided by the host |
+| Android teacher | **0.1.6** | Select a student and project, collect material and view host records |
+| Android standalone | **1.3.10** | Run a full student knowledge workspace directly on an Android device |
 
 The editions have independent version numbers. The download center provides current packages and previous versions where available. Windows packages are currently unsigned. Verify the source and published checksum before installing.
+
+## Academics and Growth — December 9, 2026
+
+The Windows host and Android Standalone provide preschool growth and career navigation. Windows and Android student and teacher clients display the corresponding host-published content within their existing permissions.
+
+| Area | Views |
+| --- | --- |
+| Learning Center | Learning Reports, Learning Archive, Knowledge Mastery, Learning Cards, Learning State, Learning Mentor |
+| Preschool Growth | Growth Overview, Growth Indicators, Archive Records, Stage Reports |
+| Career Navigation | Navigation Overview, Academic Navigation Table, Future Employment Table, Project Planning Table, Diagnostic Report |
+| Education & Career Choices | Planning Overview, Education Pathways, School Recommendations, Major Exploration, Career Roles |
+
+Preschool growth uses collected materials and repeated observations to track development over time. Objectives 24–36 are excluded from the current view; 25 objectives remain. Missing evidence stays unscored. The project section now uses **Ability Model**.
+
+Cloud upload permissions include **Planning Overview** and **Preschool Stage Reports**, alongside the six existing categories. Select the categories and purpose to authorize; existing grants are not expanded automatically. Interface, learning and report languages are independent: new reports follow the student's report language, while existing reports and quoted evidence retain their original text.
+
+Cloud service **2.3.1** is deployed. [English release notes](CHANGELOG.en.md) · [Module guide](docs/academics-growth.en.md) · [Release verification](docs/delivery/all-client-release-20261209.json).
 
 ## Product features
 
 ### Student-centered records and learning
 
 - Create or take over student records and keep materials organized within the intended student scope.
-- Connect learning events, resources, knowledge points, growth models, projects, and reports with supporting source evidence.
+- Connect learning events, resources, knowledge points, ability models, projects, and reports with supporting source evidence.
 - Use learning cards, learning actions, selected courses, and published educational records to support ongoing study.
 - Generate and export supported reports and education content for review and communication.
 - Configure Windows Focus Mode with application and website rules for a more structured study environment.
@@ -119,7 +137,7 @@ The editions have independent version numbers. The download center provides curr
 
 ### Student and teacher clients
 
-1. Install the relevant Windows student, Android student, or Android teacher package from the download center.
+1. Install the relevant Windows student, Windows teacher, Android student, or Android teacher package from the download center.
 2. Start the Windows host and its client service. Connect the device using the pairing instructions in the applicable manual.
 3. On a student client, establish the intended student session before uploading or viewing records. On the teacher client, select the student and permitted project before uploading.
 
@@ -132,6 +150,12 @@ The editions have independent version numbers. The download center provides curr
 3. Select and authorize a persistent local directory, then create or connect a student record. Configure a supported agent when needed.
 
 [Android standalone manual (Chinese)](https://www.greatbg.com/education/android-standalone-manual.html)
+
+## Upgrading while retaining data
+
+Close the previous version and install over the existing Windows installation under the same account. On Android, install the new APK signed with the original certificate. Retain the existing data directory; do not uninstall or clear app data first. Back up local data before upgrading. Candidate test profiles remain separate from stable profiles.
+
+The release passed file, permission and data-retention checks, including Windows launches with existing isolated test profiles. Android physical-device upgrade acceptance was not repeated for this release; Windows installer payloads were verified without running the installer wizard. Windows packages remain unsigned.
 
 ## Development
 

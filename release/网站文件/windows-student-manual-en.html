@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Windows Student Client User Guide | AI Education Manager</title>
+<meta content="AI Education Manager Windows Student App User Guide" name="description"/>
+<style>
+      :root {
+        --ink: #172033;
+        --muted: #66758a;
+        --line: #e3eaf2;
+        --accent: #6d28d9;
+        --soft: #f7f5ff;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        margin: 0;
+        overflow-x: hidden;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+          "Microsoft YaHei", "PingFang SC", sans-serif;
+        color: var(--ink);
+        background: #f7f9fc;
+        line-height: 1.8;
+      }
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        border-bottom: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.94);
+        backdrop-filter: blur(14px);
+      }
+      .topbar-inner {
+        width: min(1180px, calc(100% - 32px));
+        min-height: 66px;
+        margin: auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+      }
+      .brand {
+        color: var(--ink);
+        font-weight: 800;
+        text-decoration: none;
+        white-space: nowrap;
+      }
+      .menu {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+      }
+      .menu a {
+        padding: 8px 12px;
+        border-radius: 7px;
+        color: #4b5c70;
+        text-decoration: none;
+        font-size: 14px;
+      }
+      .menu a:hover,
+      .menu a[aria-current="page"] {
+        color: var(--accent);
+        background: var(--soft);
+      }
+      .layout {
+        width: min(1180px, calc(100% - 32px));
+        margin: 32px auto 64px;
+        display: grid;
+        grid-template-columns: 240px minmax(0, 1fr);
+        gap: 28px;
+        align-items: start;
+      }
+      .toc {
+        position: sticky;
+        top: 92px;
+        max-height: calc(100vh - 116px);
+        overflow: auto;
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #fff;
+      }
+      .toc strong {
+        display: block;
+        margin: 0 8px 10px;
+        font-size: 14px;
+      }
+      .toc a {
+        display: block;
+        padding: 6px 8px;
+        border-radius: 5px;
+        color: #66758a;
+        text-decoration: none;
+        font-size: 13px;
+        line-height: 1.45;
+      }
+      .toc a:hover {
+        color: var(--accent);
+        background: var(--soft);
+      }
+      article {
+        min-width: 0;
+        padding: 46px clamp(24px, 6vw, 72px);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #fff;
+        box-shadow: 0 18px 48px rgba(39, 52, 76, 0.08);
+      }
+      h1 {
+        margin: 0 0 22px;
+        font-size: clamp(28px, 4vw, 42px);
+        line-height: 1.2;
+        letter-spacing: 0;
+        overflow-wrap: anywhere;
+      }
+      h2 {
+        margin: 46px 0 18px;
+        padding-top: 8px;
+        color: var(--accent);
+        font-size: 24px;
+        line-height: 1.35;
+        letter-spacing: 0;
+        border-top: 1px solid var(--line);
+      }
+      h2[id] {
+        scroll-margin-top: 92px;
+      }
+      h2:first-of-type {
+        margin-top: 28px;
+        border-top: 0;
+      }
+      h3 {
+        margin: 28px 0 12px;
+        font-size: 18px;
+        letter-spacing: 0;
+      }
+      p {
+        margin: 12px 0;
+        color: #35455a;
+        overflow-wrap: anywhere;
+      }
+      ol,
+      ul {
+        margin: 12px 0;
+        padding-left: 26px;
+      }
+      li {
+        margin: 7px 0;
+        color: #35455a;
+        overflow-wrap: anywhere;
+      }
+      code {
+        padding: 2px 6px;
+        border-radius: 4px;
+        background: #f0edf9;
+        color: #5422aa;
+        font-family: Consolas, "Microsoft YaHei", monospace;
+      }
+      pre {
+        overflow: auto;
+        padding: 18px;
+        border: 1px solid #ddd4ff;
+        border-radius: 7px;
+        background: #f7f5ff;
+        line-height: 1.55;
+      }
+      pre code {
+        padding: 0;
+        background: transparent;
+        color: #273447;
+      }
+      blockquote {
+        margin: 18px 0;
+        padding: 14px 18px;
+        border-left: 4px solid var(--accent);
+        background: var(--soft);
+        color: #4b3b67;
+      }
+      footer {
+        padding: 30px 16px;
+        text-align: center;
+        color: #8b98a9;
+        font-size: 13px;
+      }
+      @media (max-width: 820px) {
+        .topbar-inner {
+          width: calc(100% - 24px);
+          min-width: 0;
+          align-items: flex-start;
+          flex-direction: column;
+          padding: 14px 0;
+        }
+        .menu {
+          width: 100%;
+          min-width: 0;
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          justify-content: stretch;
+        }
+        .menu a {
+          min-width: 0;
+          padding: 8px;
+          text-align: center;
+          overflow-wrap: anywhere;
+        }
+        .layout {
+          width: calc(100% - 24px);
+          min-width: 0;
+          grid-template-columns: minmax(0, 1fr);
+          margin-top: 20px;
+        }
+        .toc {
+          position: static;
+          min-width: 0;
+          max-height: 260px;
+        }
+        article {
+          min-width: 0;
+          padding: 30px 22px;
+        }
+        h1 {
+          font-size: 28px;
+        }
+        h2[id] {
+          scroll-margin-top: 190px;
+        }
+      }
+    </style>
+</head>
+<body>
+<header class="topbar">
+<div class="topbar-inner">
+<a class="brand" href="download-en.html">AI Education Manager</a>
+<nav aria-label="Website Menu" class="menu">
+<a href="download-en.html">Downloads</a>
+<a href="windows-host-manual-en.html">Windows Host App</a>
+<a aria-current="page" href="windows-student-manual-en.html">Windows Student App</a>
+<a href="android-student-manual-en.html">Android Student App</a>
+<a href="android-teacher-manual-en.html">Android Teacher App</a>
+<a href="android-standalone-manual-en.html">Android Standalone App</a>
+<a href="./privacy.html">Privacy Policy</a>
+<a href="./agreement.html">User Agreement</a>
+</nav>
+</div>
+</header>
+<main class="layout">
+<aside class="toc"><strong>Contents</strong><a href="#section-1">1. Product Overview</a><a href="#section-2">2. First Connection</a><a href="#section-3">3. Personal and Shared Devices</a><a href="#section-4">4. Choose Where Materials Are Saved</a><a href="#section-5">5. Upload Local Files</a><a href="#section-6">6. Auto-Import Folder</a><a href="#section-7">7. Screen Capture</a><a href="#section-8">8. Curated Courses and Course Material Capture</a><a href="#section-9">9. Growth Models, Learning Reports, Profiles, and Project Knowledge</a><a href="#section-10">10. Learning Cards, Planning, and Teacher Inbox</a><a href="#section-11">11. Upload Status and Sign Out</a><a href="#section-12">12. Troubleshooting</a><a href="#section-13">13. Windows Focus Mode</a></aside>
+<article><h1>AI Education Manager Windows Student Client User Guide</h1><p><a href="windows-student-manual.html" hreflang="zh-CN" lang="zh-CN">Read the Chinese guide</a></p><p><strong>Applies to Windows Student Client 0.19.5 (build 245)</strong></p><p><strong>Companion Windows host: 0.24.10</strong></p><p><strong>Guide updated November 23, 2026</strong></p><p>The Home Dashboard's Focus Mode card configures app restrictions, website access, and password protection for continuous capture on this student computer. See section 13 for first-time setup.</p><h2 id="section-1">1. Product Overview</h2><p>Install the Windows student client on the student's computer to sign in, collect and submit materials, and view the student's published growth model and learning records. Use the Windows host to create portfolios, manage projects and knowledge, and publish reports.</p><p>The first page uses a learning desk suitable for cross-screen use by primary and secondary school students: the HF entrance is presented in clear block card groups with buttons that maintain uniform touch area, round angles and state feedback; a narrower window automatically reduces the number of columns. Educational archives and project knowledge are presented in the corresponding structure using the full Markdown rendering, tables, lists, titles, references and code blocks.</p><h2 id="section-2">2. First Connection</h2><ol><li>Downloads and runs Windows Studen App; does not install Windows Host App for students.</li><li>The teacher or parent chooses the "host-end model" in the host "System Settings Usage Model" to initiate the student terminal collaboration service.</li><li>Select " Local Area Network Connect" or "Tailscale Remote Connecting" in student app.</li><li>When you select a local area network connection, student app displays a long-term fixed terminal code. Click on the " Scan LAN host " to enter a fixed host code filter or directly view all hosts in the same LAN.</li><li>Select the correct host and click " Request Connection " , and either the teacher or the parent click " Accept " after the host has confirmed the terminal code; it can also be searched by the host and invited, followed by " Accept " or " Reject " by the host app.</li><li>When the host accepts the connection, select " personal terminal " or " shared terminal " in the device card.</li></ol><p>The fixed host code and the fixed terminal code are used only to identify the device, not the password, and no further PIN input is required. Connects the application to use a random token inside the application and exceeds the time in two minutes. The use of pasting connection information, host address and six-digit pairs continues when the old version of the mainframe, visitor network, client isolation or firewall interrupts the broadcast.</p><h3>Optional: Connect Remotely with Tailscale</h3><p>Following the linkage page selection of "Tailscale remote connection " , student app will detect whether the machine is installed and show " installed " or " not detected " :</p><ol><li>When installed, click Open Tailscale to start the client and confirm login.</li><li>When not installed, click Download Tailscale to open the Windows official download page; return to the student terminal after installation to retest.</li><li>Add Windows hosts and student terminals to the same Tailscale network.</li><li>Paste student terminal connection information copied by the host; the system selects only the Tailscale address. You can also manually fill out the Tailscale address and six-digit pairs provided by the host.</li></ol><p>Two modes of connection are isolated: the local area network is selected without misusing the Tailscale address, and the Tailscale is selected without returning to the local area network address. The student terminal only detects the installation of the machine and does not read the Tailscale account, key or network member information. When the connection is successful, the rules for the identification of the educational housekeeper ' s equipment and the segregation of student data are followed.</p><h2 id="section-3">3. Personal and Shared Devices</h2><ul><li>Personal terminals: A student bound to the mainframe, automatically enters the student space after the terminal is activated, suitable for a person ' s long-term use; automatic delivery of folders is supported.</li><li>Shared terminal: The student ' s 2-dimensional code is generated every time a student enters a personal ID or scans the host using a scanner; enters, loads only his/her data and exits to the next student; no continuous automatic delivery folder is enabled.</li></ul><p>Student ID is automatically generated when the host creates or upgrades a student file. It is not an internal folder ID and does not change the existing student directory. Windows terminals can use a normal USB sweeper, and two-dimensional content enters the ID input box like keyboard input.</p><h3>3.1 Automatic Agent Conversation Capture</h3><p>The host must authorize this device as a personal client and permanently bind it to the current student. Then open Collect Materials → Capture Conversations in the student client. Select Authorize Capture after a supported local agent is detected. The host rechecks device, role, and student scope. The client writes capture settings for installed agents only. Shared clients cannot authorize capture.</p><p>Codex requires the lifecycle hook and one run of the app's allow command. Use Windows and Agent accounts dedicated to this student. Do not use shared accounts or move other students' archives into the capture location. Only newly opened Codex sessions in the authorized account with the app hook loaded are collected. Authorization can request one rescan to begin capture. Earlier history, prompts, secrets, and private data in other apps are outside capture scope. Offline events queue locally for delivery after reconnecting. Import regular ChatGPT web or desktop conversations by pasting text or providing a public link, then confirm before saving. Stop capture when finished. If unsupported, upgrade the host and client before retrying.</p><h2 id="section-4">4. Choose Where Materials Are Saved</h2><p>After entering student space, choose one of the following objectives:</p><ul><li>Students source library: information suitable for day-to-day work, learning records and not specific projects.</li><li>Subscribed project source library: suitable for project research, work, process cut-off and project reference.</li></ul><p>The terminal shows only items that are currently bound and unsealed by students. The host again verifies the student and project affiliation based on the current student session.</p><h2 id="section-5">5. Upload Local Files</h2><p>Click " Select and upload files " to select multiple pictures, PDF, Office, text, Markdown, CSV or ZIP files at a time. Displays the current file and progress during upload; after success, the host app corresponds to the database to be processed.</p><p>The first page shows four brief developments: submitted information, completed knowledge, nearly seven days of new and nearly 30 days of active frequency. “Divided knowledge” is measured by the number of information that has been digested and is not equal to the number of documents in the knowledge base. When information is not submitted on the same day, the first page displays the " Submission of learning material for this day " alarm; click " Upload Now " directly into the file selection and click " Say it later " to close the alarm only on the day.</p><h2 id="section-6">6. Auto-Import Folder</h2><p>Automatic delivery is available only at personal terminals:</p><ol><li>Could not close temporary folder: %s</li><li>Check to enable and save settings.</li><li>Terminals regularly check new files and avoid duplication with a stable upload number; local files are not deleted or moved.</li></ol><p>The shared terminal does not monitor automatic delivery folders to avoid the next student following the last student's delivery target.</p><h2 id="section-7">7. Screen Capture</h2><ol><li>Enter student space and select a screen or application window.</li><li>Select the student source library or bind the project to start collecting.</li><li>Upon completion, upload and collect information.</li></ol><p>The collection session starts with a freeze on current students and targets. The sharing terminal had to be closed before it could be withdrawn and the last student's cut-off could not be reinvested in the next student.</p><h2 id="section-8">8. Curated Courses and Course Material Capture</h2><p>After entering the student space, the “selection course” only shows that the host has been activated and assigned to the current student.</p><p>Windows Study App does not have a course management menu and cannot import or modify courses. The introduction of the curriculum, grade limits and the assignment of students to an activating professional, institutional or platform version of Windows hosts in the `Selected course → course management'; the draft platform course will not appear in the student app before it is published as a package.</p><ol><li>Click on the Open Course for the course card.</li><li>The course is open in an independent restricted browser, allowing only HTTP or HTTPS domain names that are clearly registered in the course catalogue; unknown domain names, new windows, downloads and hazard protocols are blocked. HTTP is used only for a course site that does not have HTTPS and does not bypass certificate error.</li><li>At the top of the page, the pick-up entrance will initially be " To start " and will not automatically record.</li><li>If you need to retain the learning process, select the student database or the project you are effectively associated with, then click to start and complete the Windows screen authorization.</li><li>Check the collection file and click " Confirm Repository " after completion. Repeated submission of the same document does not generate duplicate information records.</li></ol><p>The collection will record current students, courses, providers, page URLs, collection times and delivery targets. Opening a course or collecting a page is not the same as completing a course, answering a correct question or forming a conclusion. The course accounts, membership and fee rules are based on the third-party page.</p><p>If the curriculum is not available, please refresh the student space; still free, allow teachers or parents to check whether the curriculum is available, grade matching, current student distribution, and confirm that the click “Save and Release” has been made.</p><p>It's supposed to be used on Kim's top website. <code>http://www.jinbangxueba.com/</code>I don't know. If the course is still kept as HTTPS, ask the host administrator to edit the selected course of the institution and to re-establish the word "saved and distributed".</p><h2 id="section-9">9. Growth Models, Learning Reports, Profiles, and Project Knowledge</h2><ul><li>“Looking at the growth model” reads pictures of current students' abilities, project contributions and evidence of recent growth. Information is derived from the growth index that has been formed by the host, which is shown only for reading, and does not trigger assessment, review or re-analysing.</li><li>Viewing reports reads the overall picture, proposals for action, historical changes and phase summaries of current students already published by the host.</li><li>Access to Education Files reads the Markdown files that are accessible to current students.</li><li>“Looking at associated project knowledge” lists the public Markdown in the current student binding project. Projects can continue to be read-only even if they are sealed, but cannot be modified or published from the current app.</li><li>The main opportunity is to re-check the student and the project ' s attribution according to the current student session; the shared terminal exits by emptying the growth model, project, document list and text, and the terminal cannot read the contents of other students or unrelated items.</li></ul><h2 id="section-10">10. Learning Cards, Planning, and Teacher Inbox</h2><ul><li>Learning Cards loads exercises generated by the host for this student. Submit answers and review feedback. Answers stay hidden before submission, and one attempt does not establish mastery.</li><li>Planning and Discovery shows planning, topic suggestions, and recommended competitions for the current student in read-only mode. The student can save favorites. Favorites remain scoped to that student, and they do not create projects or competition entries.</li><li>The Teacher Inbox lets the student send text and attachments to the host. They are stored as feedback materials and do not automatically become confirmed growth evidence.</li><li>If the host has yet to confirm receipt, the client retries with the same submission ID to avoid duplicate instances or archive entries.</li></ul><p>If the host does not provide a feature or a response is stale or unavailable, the client shows that state without substituting sample data.</p><h2 id="section-11">11. Upload Status and Sign Out</h2><ul><li>Uploading shows file name, number and progress; failed files are left locally and can be retried.</li><li>Click " Exiting the current student " after the shared terminal is used; the page emptys the student, growth model, project, file, report and waiting queue.</li><li>The session does not expire for long periods and requires re-entry or scanning of the student ID.</li></ul><h2 id="section-12">12. Troubleshooting</h2><ul><li>Unable to access students: check with teachers or parents the ID of the host "Student Login ID and 2D Code"</li><li>Can't see the project: Confirm that the project has bound the current student and is unsealed.</li><li>There is no automatic delivery of the shared terminal: this is the data segregation rule; when automatic delivery is required, the host is changed to a personal terminal.</li><li>Could not close temporary folder: %s</li><li>Unscanable: Confirms that two computers are in the same local area network (LAN), that the host has entered the "host-end mode" and allows UDP 18778 for the Windows firewall network. Do not run both the mainframe and the student app on the same computer.</li><li>The host found that the terminal was not available: to leave Windows Studen App on the Connect Host page and then click " Find the student terminal " on the host; it can also enter its fixed terminal code directly at the host.</li><li>Tailscale displays not installed: click Download Tailscale to the official Windows download page; click Retest after installation.</li><li>Tailscale has been installed but cannot be opened: Tailscale is started from the Windows start-up menu, or the official installation program is restarted to fix the start-up entrance.</li><li>If Authorize Capture is disabled, check the reason on the card. If the host version lacks support, update both products to their current stable versions. A detected agent indicates an installation; connection is shown after authorization succeeds.</li></ul><h2 id="section-13">13. Windows Focus Mode</h2><p>After connecting and entering Student Space, select the Focus Mode card on Home. A shortcut is also available on the host connection page and capture toolbar.</p><h3>Start from Codex or WorkBuddy</h3><ol><li>Use the Windows installer edition. Open Focus Mode in the student client's Host Connection page. Under Start Local Focus Mode from an Agent, authorize the agent. The manager confirms the password in AI Education Manager.</li><li>Select Copy Codex Connector Settings or Copy WorkBuddy Connector Settings and add the <code>ai-education-student</code>entry to the agent's MCP settings in place. Codex uses TOML and WorkBuddy uses JSON. Keep other settings. Restart the agent, open a new conversation, and verify the connector and operation before approving a local tool call.</li><li>Ask the agent to start Focus Mode in the AI Education Manager Windows student client. If closed, the connector can attempt to launch it. Enter the password in the app and ask the agent for the result. Launch and query use the original authorized personal client binding.</li></ol><p>Use the installed Windows student client. Parents, teachers, or student computer administrators should set the password and rules on that computer. Host Focus Mode does not change student-client rules.</p><h3>Enable Focus Mode and Protect Screen Capture</h3><ol><li>In Local Focus Mode, select Enable. Enter and confirm a password of at least six characters. Store the one-time recovery code separately. Use Reset Password with the recovery code if needed.</li><li>For a learning session, start Screen Capture manually. Continuous capture saves screenshots according to the selected policy. While enabled, pausing or stopping capture requires the management password.</li><li>Select Pause for 10 Minutes or Turn Off and enter the password. Pausing suspends this client's rules and active capture. Rules resume at expiry or when you select Resume. A still-active capture session resumes with them. Turning off ends the session.</li></ol><h3>Connect the Edge or Chrome Profile You Use for Learning</h3><ol><li>Select Connect Edge or Connect Chrome and verify the password. Repeat for both if needed.</li><li>Switch to the browser profile you use for learning. Open the extensions page shown in the setup instructions in a new tab. You can also paste <code>edge://extensions/</code> or <code>chrome://extensions/</code> into the appropriate browser's address bar.</li><li>Enable Developer Mode and select Load Unpacked. Verify a prefilled folder or choose Copy Extension Folder in the guide or Focus Mode window, then paste it into the folder picker.</li><li>Open the browser and check for Connected in Focus Mode. With the mode enabled, test Bilibili or Douyin for the restriction message. Then verify a normal lesson or homework link still opens.</li></ol><p>If No Online Connection appears, open the connected browser and check that its learning profile enables the AI Education Manager Focus Mode extension. Connect each new profile separately. Website rules cover connected Edge and Chrome profiles.</p><h3>Changing Rules and Correcting False Blocks</h3><ul><li>In App and Website Rules, enable Restrict Recognized Games and Entertainment Apps. The client tries to close matching apps. Review suspected entertainment apps in App Recognition and choose Always Allow or Restrict in Future.</li><li>Enter one restricted domain per line, for example <code>bilibili.com</code> or <code>douyin.com</code>. Both examples are included by default. To unblock a teacher's lesson, enter its exact HTTPS URL under Allow Course Links. Select Save Rules and verify the password.</li><li>Describe an issue in Agent Setup and Troubleshooting, then select Generate Configuration or Diagnosis to authorize Codex. Review the suggestions, apply the preview, and verify the password. Edit rules directly if Codex CLI is missing. Follow the app's prompts to connect the browser.</li></ul><h3>Verify Status After Restart</h3><p>Focus Mode retains its status and local rules. With the installer edition, Windows attempts to launch the control component when the same account signs in again. Open the browser, check App Controls and Connected, then test a restricted site. Offline controls use saved rules. Use observed status after restart. Saved screenshots remain available. Restart capture from the Screen Capture page if needed.</p><section id="academics-growth-20261209"><h2>December 9, 2026 — Academics and Growth</h2><p>Current stable release: <strong>Windows Student Client 0.19.5, build 245</strong>. <a href="../download/AI-edu-manager-student-terminal-Windows-0.19.5-Setup.exe">Download the current package</a>.</p><p>Academics and Growth groups Learning Center, Preschool Growth, Career Navigation, and Education &amp; Career Choices. Projects and Outcomes uses Ability Model; existing file paths and record identities are retained.</p><p>Preschool Growth provides Growth Overview, Growth Indicators, Archive Records, and Stage Reports. Objectives 24–36 are excluded from the current view; 25 remain. Chinese and English rubric descriptions are selected separately. Ongoing materials support longitudinal inference; insufficient evidence remains unscored.</p><p>Career Navigation has Navigation Overview, Academic Navigation Table, Future Employment Table, Project Planning Table, and Diagnostic Report. Evidence and plans are distinguished. Student and teacher clients read host-provided views within their existing permissions; Windows Host and Android Standalone perform the corresponding analysis.</p><p>Upload permissions add Planning Overview and Preschool Stage Reports, bringing the shared contract to eight categories. Select new categories explicitly; existing grants are not broadened. Document synchronization and expert interpretation retain separate purposes.</p><p>Interface, learning and report languages are separate settings. New reports follow the student's report language, captured when generation starts. Selecting an English interface alone does not change that preference or rewrite existing reports, names or quotations.</p><p>Back up local data, close the old app, and install over the existing installation. Retain the original account and data directory; do not uninstall or clear app data first. Candidate profiles remain separate. Android physical-device upgrade acceptance was not repeated for this release; historical device results below apply only to the versions explicitly named. Windows packages remain unsigned.</p></section></article>
+</main>
+<footer>Video Co., Ltd.</footer>
+</body>
+</html>

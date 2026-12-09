@@ -1,5 +1,19 @@
 # AI教育管家独立安卓版
 
+[English](README.en.md) | **简体中文**
+
+## 当前正式版 · 2026-12-09
+
+**Android单机版 1.3.10 / 44** 已正式发布，包名 `com.qxmatrix.edumanager.standalone`，沿用原升级证书。
+
+[下载APK](https://www.greatbg.com/download/AI-Education-Manager-Android-Standalone-1.3.10.apk) · [版本与哈希](../docs/delivery/all-client-release-20261209.json) · [学业与成长说明](../docs/academics-growth.zh-CN.md)
+
+本版同步学前成长四标签、生涯导航五标签、八类授权材料及中英文显示。本机执行材料分析、评分、趋势及冻结报告。 界面语言、学习语言和报告语言分别设置，历史正文保持不变。
+
+覆盖升级保留原数据目录；不要先卸载或清空应用数据。原签名已核验，本版未重复Android真机覆盖升级验收。
+
+以下保留早期功能和开发记录；历史版本或试点状态不代表当前发布状态。
+
 本工程以 Windows 主机版教育管家的业务架构为权威基线，只增加 Android 平台适配层。
 
 ## W0-W10状态

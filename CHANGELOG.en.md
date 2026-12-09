@@ -1,0 +1,15 @@
+# Release notes
+
+**English** | [简体中文 and older history](CHANGELOG.md)
+
+## 0.24.10 — December 9, 2026
+
+- Academics and Growth groups Learning Center, Preschool Growth, Career Navigation and Education & Career Choices. Projects and Outcomes uses Ability Model.
+- Preschool Growth adds Growth Overview, Growth Indicators, Archive Records and Stage Reports. Objectives 24–36 are excluded from the current view; 25 remain. Collected evidence supports ongoing inference and trends, with missing values left unscored.
+- Career Navigation includes ANI, FEI, PMI and LSI, separate evidence and plans, frozen diagnostic reports and scoped expert sharing.
+- Companion stable versions: Windows student 0.19.5; Windows teacher 0.1.3; Android student 0.6.35; Android teacher 0.1.6; Android Standalone 1.3.10. Cloud service 2.3.1 adds Planning Overview and Preschool Stage Reports to upload permissions without expanding existing grants.
+- Program labels and rubric descriptions support separate Chinese and English text. New reports follow the student's report language; changing the interface does not rewrite existing reports or source quotations.
+- The host embeds build 291. The stable Windows student package retains the existing stable profile path; all Android editions retain their original signing certificates. Chinese and English downloads and both update manifests are synchronized.
+- Production data/configuration backups and retention checks passed, together with Windows launches using existing isolated profiles. Android physical-device upgrades were not repeated for this release. Windows packages remain unsigned and installer wizards were not run.
+
+[Downloads](https://www.greatbg.com/education/download-en.html) · [Module guide](docs/academics-growth.en.md) · [Verification and exact artifact hashes](docs/delivery/all-client-release-20261209.json).

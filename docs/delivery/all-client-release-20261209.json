@@ -127,5 +127,12 @@
     "Windows installer runtime payload was extracted and compared; installer wizard was not executed.",
     "Existing candidate profiles remain isolated; no automatic merging into formal profiles."
   ],
-  "cloudBundleSha256": "91F3C626DDEC1D42BDDCED689C9945F62C489049693A5ABF43E5EA0BA04F7E85"
+  "cloudBundleSha256": "91F3C626DDEC1D42BDDCED689C9945F62C489049693A5ABF43E5EA0BA04F7E85",
+  "documentationRevision": {
+    "date": "2026-12-09",
+    "manuals": 12,
+    "publicFilesVerified": 25,
+    "backup": "/var/backups/edu-docs-recheck-20261209-r1",
+    "recheck": "release-recheck-20261209.json"
+  }
 }

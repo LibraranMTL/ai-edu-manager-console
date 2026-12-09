@@ -13,12 +13,13 @@ const publicManifest = JSON.parse(read(path.join('release', '网站文件', 'edu
 const hostArtifact = new URL(publicManifest.windowsUrl).pathname.split('/').pop();
 const publishedHostVersion = hostArtifact.match(/Windows-(\d+\.\d+\.\d+)/)?.[1];
 
-test('download page presents four product families and five client builds', () => {
+test('download page presents four product families and six client builds', () => {
   const html = read(path.join('release', '网站文件', 'download.html'));
 
   for (const expected of [
     'Windows 主机端',
     'Windows 学生端',
+    'Windows 教师端',
     'Android 学生端',
     'Android 教师端',
     'Android 单机版',
@@ -149,8 +150,8 @@ test('manual sources describe target selection and terminal-specific workflows',
   assert.match(androidStudent, /上传失败，点击重试/u);
   assert.match(androidStudent, /学生原始资料库/u);
   assert.match(androidStudent, /绑定项目/u);
-  assert.match(windowsStudent, /查看成长模型/u);
-  assert.match(androidStudent, /查看成长模型/u);
+  assert.match(windowsStudent, /查看能力模型/u);
+  assert.match(androidStudent, /查看能力模型/u);
   assert.match(windowsStudent, /没有“课程管理”菜单/u);
   assert.match(androidStudent, /没有“课程管理”菜单/u);
   assert.match(androidTeacher, /全部学生列表/u);

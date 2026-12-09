@@ -1,12 +1,26 @@
 # AI教育管家教师端
 
+[English](README.en.md) | **简体中文**
+
+## 当前正式版 · 2026-12-09
+
+**Android教师端 0.1.6 / 7** 已正式发布，包名 `com.qxmatrix.eduteacher`，沿用原升级证书。
+
+[下载APK](https://www.greatbg.com/download/AI-edu-manager-teacher-terminal-0.1.6.apk) · [版本与哈希](../docs/delivery/all-client-release-20261209.json) · [学业与成长说明](../docs/academics-growth.zh-CN.md)
+
+本版同步学前成长四标签、生涯导航五标签、八类授权材料及中英文显示。按既有学生及项目权限只读查看主机发布的内容，不在此入口修改评分。 界面语言、学习语言和报告语言分别设置，历史正文保持不变。
+
+覆盖升级保留原数据目录；不要先卸载或清空应用数据。原签名已核验，本版未重复Android真机覆盖升级验收。
+
+以下保留早期功能和开发记录；历史版本或试点状态不代表当前发布状态。
+
 这是与学生端并存安装的独立 Android 教师终端。
 
 - 应用名称：AI教育管家教师端
 - 包名：com.qxmatrix.eduteacher
-- 当前源码候选版本：0.1.5（code 6）
-- 当前协同功能候选 APK：AI-edu-manager-teacher-terminal-0.1.5.apk
-- 候选 APK SHA-256：构建验收后记录
+- 当前正式版本：0.1.6（code 7）
+- 正式 APK：AI-edu-manager-teacher-terminal-0.1.6.apk
+- APK SHA-256：`2240F212369A7B70B7FAA004497E31BF23571FC2DDC9ECBAABF828006E0AC720`。
 
 ## 功能
 

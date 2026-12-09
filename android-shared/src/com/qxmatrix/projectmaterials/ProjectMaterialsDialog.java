@@ -137,7 +137,7 @@ public final class ProjectMaterialsDialog {
         root.setPadding(dp(18), dp(12), dp(18), dp(8));
 
         TextView scope = text(project.name
-            + "\n原件由Windows主机统一保管；本端只查看或请求，主机权威执行分类整理、知识和证据处理。",
+            + com.qxmatrix.terminallearning.TerminalUiLocale.t("\n原件由Windows主机统一保管；本端只查看或请求，主机权威执行分类整理、知识和证据处理。"),
             14, 0xff425466);
         scope.setPadding(0, 0, 0, dp(10));
         root.addView(scope, matchWrap());
@@ -315,7 +315,7 @@ public final class ProjectMaterialsDialog {
         updateTabAppearance();
         renderOrganization();
         render();
-        if (!fromCache) setMessage(currentItems.length() == 0 ? "当前筛选下没有可见内容。" : "");
+        if (!fromCache) setMessage(currentItems.length() == 0 ? com.qxmatrix.terminallearning.TerminalUiLocale.t("当前筛选下没有可见内容。") : "");
     }
 
     private void readCategories(JSONArray categories) {
@@ -370,20 +370,20 @@ public final class ProjectMaterialsDialog {
         organizationBar.setVisibility(View.VISIBLE);
         if (cached || !organizationStatusLoaded) {
             organizationBar.addView(text(cached
-                ? "自动整理状态需联网核对；离线缓存不能请求主机移动文件。"
-                : "未能读取主机自动整理状态；资料视图仍可使用，请稍后刷新。", 13, 0xff745100), matchWrap());
+                ? com.qxmatrix.terminallearning.TerminalUiLocale.t("自动整理状态需联网核对；离线缓存不能请求主机移动文件。")
+                : com.qxmatrix.terminallearning.TerminalUiLocale.t("未能读取主机自动整理状态；资料视图仍可使用，请稍后刷新。"), 13, 0xff745100), matchWrap());
             return;
         }
         final JSONObject configuration = organizationStatus.optJSONObject("configuration") == null
             ? new JSONObject() : organizationStatus.optJSONObject("configuration");
         boolean enabled = configuration.optBoolean("enabled", false);
         organizationBar.addView(text(enabled
-            ? "主机已授权自动整理收件箱"
-            : "主机当前仅提供分类建议", 15, 0xff16324f), matchWrap());
+            ? com.qxmatrix.terminallearning.TerminalUiLocale.t("主机已授权自动整理收件箱")
+            : com.qxmatrix.terminallearning.TerminalUiLocale.t("主机当前仅提供分类建议"), 15, 0xff16324f), matchWrap());
         organizationBar.addView(text(enabled
-            ? "安全类型每批最多 " + configuration.optInt("maxBatch", 20)
-                + " 份；本端不直接操作主机磁盘。"
-            : "需在Windows主机一次授权后，才会物理整理收件箱。", 12, 0xff55697d), matchWrap());
+            ? com.qxmatrix.terminallearning.TerminalUiLocale.t("安全类型每批最多 ") + configuration.optInt("maxBatch", 20)
+                + com.qxmatrix.terminallearning.TerminalUiLocale.t(" 份；本端不直接操作主机磁盘。")
+            : com.qxmatrix.terminallearning.TerminalUiLocale.t("需在Windows主机一次授权后，才会物理整理收件箱。"), 12, 0xff55697d), matchWrap());
         JSONObject capacity = organizationStatus.optJSONObject("capacity");
         if (capacity != null && !capacity.optBoolean("ok", true)) {
             organizationBar.addView(text(com.qxmatrix.terminallearning.TerminalUiLocale.t("主机容量状态异常，自动整理已暂停；原件保持不变。"),
@@ -410,9 +410,9 @@ public final class ProjectMaterialsDialog {
             LinearLayout receipt = vertical();
             receipt.setPadding(0, dp(8), 0, 0);
             receipt.addView(text(organizationStatusLabel(operation.optString("status", ""))
-                + " · 成功 " + succeeded + "/" + total
-                + (failed > 0 ? " · 异常 " + failed : "")
-                + (attention > 0 ? " · 待人工核对 " + attention : ""), 12, 0xff425466), matchWrap());
+                + com.qxmatrix.terminallearning.TerminalUiLocale.t(" · 成功 ") + succeeded + "/" + total
+                + (failed > 0 ? com.qxmatrix.terminallearning.TerminalUiLocale.t(" · 异常 ") + failed : "")
+                + (attention > 0 ? com.qxmatrix.terminallearning.TerminalUiLocale.t(" · 待人工核对 ") + attention : ""), 12, 0xff425466), matchWrap());
             if (retryable > 0 && project.can("organizationRetry") && writable()) {
                 Button retry = smallButton("重试异常项");
                 retry.setOnClickListener(new View.OnClickListener() {
@@ -443,7 +443,7 @@ public final class ProjectMaterialsDialog {
             body.put("idempotencyKey", key("android-organization"));
             body.put("trigger", "manual");
             organizationMutation("/materials/organization:run", body, "主机已处理本次自动整理请求。");
-        } catch (Exception error) { setMessage("自动整理请求无效：" + concise(error)); }
+        } catch (Exception error) { setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("自动整理请求无效：") + concise(error)); }
     }
 
     private void retryOrganization(JSONObject operation) {
@@ -467,7 +467,7 @@ public final class ProjectMaterialsDialog {
             organizationMutation("/materials/organization/"
                 + encode(operation.optString("operationId", "")) + "/retry", body,
                 "主机已重试可恢复的异常项。");
-        } catch (Exception error) { setMessage("重试请求无效：" + concise(error)); }
+        } catch (Exception error) { setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("重试请求无效：") + concise(error)); }
     }
 
     private void organizationMutation(final String endpoint, final JSONObject body, final String successMessage) {
@@ -487,7 +487,7 @@ public final class ProjectMaterialsDialog {
                     });
                 } catch (final Exception error) {
                     runUi(serial, new Runnable() {
-                        @Override public void run() { setMessage("自动整理请求失败：" + concise(error)); }
+                        @Override public void run() { setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("自动整理请求失败：") + concise(error)); }
                     });
                 }
             }
@@ -627,7 +627,7 @@ public final class ProjectMaterialsDialog {
             LinearLayout card = card();
             card.addView(text(item.optString("title", "项目知识"), 16, 0xff16324f), matchWrap());
             JSONArray sources = item.optJSONArray("sources");
-            card.addView(text((sources == null ? 0 : sources.length()) + " 个固定版本来源 · "
+            card.addView(text((sources == null ? 0 : sources.length()) + com.qxmatrix.terminallearning.TerminalUiLocale.t(" 个固定版本来源 · ")
                 + item.optString("status", ""), 13, 0xff55697d), matchWrap());
             Button open = smallButton(cached ? "离线仅显示索引" : "查看正文与来源");
             open.setEnabled(!cached && project.can("knowledgeRead"));
@@ -647,7 +647,7 @@ public final class ProjectMaterialsDialog {
             card.addView(text(item.optString("ability", "待确认贡献"), 16, 0xff16324f), matchWrap());
             card.addView(text(item.optString("observation", "") + "\n"
                 + evidenceLabel(item.optString("status", "draft")) + " · "
-                + ("fixed".equals(item.optString("sourceStatus")) ? "固定版本证据" : "部分来源受限"),
+                + ("fixed".equals(item.optString("sourceStatus")) ? com.qxmatrix.terminallearning.TerminalUiLocale.t("固定版本证据") : com.qxmatrix.terminallearning.TerminalUiLocale.t("部分来源受限")),
                 13, 0xff55697d), matchWrap());
             JSONArray sources = item.optJSONArray("sources");
             if (sources != null) for (int s = 0; s < sources.length(); s++) {
@@ -719,7 +719,7 @@ public final class ProjectMaterialsDialog {
             body.put("items", actions);
             String endpoint = formal ? "/materials/classifications:batch" : "/materials/classification-suggestions";
             mutate(endpoint, body, formal ? "分类已由主机确认；原件位置没有改变。" : "分类建议已提交，仍需项目管理员确认。");
-        } catch (Exception error) { setMessage("分类请求无效：" + concise(error)); }
+        } catch (Exception error) { setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("分类请求无效：") + concise(error)); }
     }
 
     private void adopt(List<JSONObject> materials, String state) {
@@ -746,7 +746,7 @@ public final class ProjectMaterialsDialog {
             body.put("reason", "由Android教师端执行项目采用审核。");
             body.put("items", actions);
             mutate("/materials/adoptions:batch", body, "采用审核已提交；原件位置没有改变。");
-        } catch (Exception error) { setMessage("采用审核请求无效：" + concise(error)); }
+        } catch (Exception error) { setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("采用审核请求无效：") + concise(error)); }
     }
 
     private void mutate(final String endpoint, final JSONObject body, final String successMessage) {
@@ -771,7 +771,7 @@ public final class ProjectMaterialsDialog {
                     });
                 } catch (final Exception error) {
                     runUi(serial, new Runnable() {
-                        @Override public void run() { setMessage("提交失败：" + concise(error)); }
+                        @Override public void run() { setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("提交失败：") + concise(error)); }
                     });
                 }
             }
@@ -793,7 +793,7 @@ public final class ProjectMaterialsDialog {
                     });
                 } catch (final Exception error) {
                     runUi(serial, new Runnable() {
-                        @Override public void run() { setMessage("知识读取失败：" + concise(error)); }
+                        @Override public void run() { setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("知识读取失败：") + concise(error)); }
                     });
                 }
             }
@@ -819,7 +819,7 @@ public final class ProjectMaterialsDialog {
                     });
                 } catch (final Exception error) {
                     runUi(serial, new Runnable() {
-                        @Override public void run() { setMessage("证据预览失败：" + concise(error)); }
+                        @Override public void run() { setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("证据预览失败：") + concise(error)); }
                     });
                 }
             }
@@ -871,7 +871,7 @@ public final class ProjectMaterialsDialog {
                     });
                 } catch (final Exception error) {
                     runUi(serial, new Runnable() {
-                        @Override public void run() { setMessage("证据确认失败：" + concise(error)); }
+                        @Override public void run() { setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("证据确认失败：") + concise(error)); }
                     });
                 }
             }
@@ -924,7 +924,7 @@ public final class ProjectMaterialsDialog {
                     });
                 } catch (final Exception error) {
                     activity.runOnUiThread(new Runnable() {
-                        @Override public void run() { setMessage("副本下载失败：" + concise(error)); }
+                        @Override public void run() { setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("副本下载失败：") + concise(error)); }
                     });
                 }
             }

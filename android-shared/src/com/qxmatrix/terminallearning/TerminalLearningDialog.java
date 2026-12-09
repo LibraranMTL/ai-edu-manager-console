@@ -134,7 +134,7 @@ public final class TerminalLearningDialog {
         }
         if (favorites) { labels.add("我的收藏"); actions.add("favorites"); }
         if (inbox) { labels.add("文字分享收件箱"); actions.add("inbox"); }
-        new AlertDialog.Builder(activity).setTitle(teacher ? "所选学生的建议" : "我的学习与规划")
+        new AlertDialog.Builder(activity).setTitle(teacher ? com.qxmatrix.terminallearning.TerminalUiLocale.t("所选学生的建议") : com.qxmatrix.terminallearning.TerminalUiLocale.t("我的学习与规划"))
                 .setItems(labels.toArray(new String[0]), new DialogInterface.OnClickListener() {
                 @Override public void onClick(DialogInterface dialog, int index) {
                     String action = actions.get(index);
@@ -286,7 +286,7 @@ public final class TerminalLearningDialog {
 
     private static void choosePracticeAttachment(Activity activity, AttachmentSelected callback) {
         new AlertDialog.Builder(activity).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("添加作答原件"))
-                .setItems(new String[] { "拍照作答", "选择图片", "选择文件" }, new DialogInterface.OnClickListener() {
+                .setItems(new String[] { com.qxmatrix.terminallearning.TerminalUiLocale.t("拍照作答"), com.qxmatrix.terminallearning.TerminalUiLocale.t("选择图片"), com.qxmatrix.terminallearning.TerminalUiLocale.t("选择文件") }, new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface dialog, int which) {
                         PendingAttachmentPicker pending = new PendingAttachmentPicker(callback);
                         ATTACHMENT_PICKERS.put(activity, pending);
@@ -435,7 +435,7 @@ public final class TerminalLearningDialog {
     private static void answer(Activity activity, Transport transport, String studentId, String key, String cardId, String hint) {
         LinearLayout form = new LinearLayout(activity); form.setOrientation(LinearLayout.VERTICAL); form.setPadding(24, 8, 24, 8);
         ScrollView formScroll = new ScrollView(activity); formScroll.setFillViewport(false); formScroll.addView(form);
-        TextView hintView = new TextView(activity); hintView.setText("提示：" + (hint.isEmpty() ? "暂无" : hint)); form.addView(hintView);
+        TextView hintView = new TextView(activity); hintView.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("提示：") + (hint.isEmpty() ? com.qxmatrix.terminallearning.TerminalUiLocale.t("暂无") : hint)); form.addView(hintView);
         EditText answer = new EditText(activity); answer.setHint(com.qxmatrix.terminallearning.TerminalUiLocale.t("填写我的作答（可与图片/文件一起提交）")); answer.setMinLines(4); form.addView(answer);
         final JSONObject[] selectedAttachment = new JSONObject[] { null };
         TextView attachmentStatus = new TextView(activity);
@@ -453,10 +453,10 @@ public final class TerminalLearningDialog {
                             try { practiceDraftFile(activity, selectedAttachment[0]).delete(); } catch (Exception ignored) {}
                         }
                         selectedAttachment[0] = attachment;
-                        attachmentStatus.setText("已选择：" + attachment.optString("name") + "（" + Math.max(1L, attachment.optLong("bytes") / 1024L) + " KiB）\n"
+                        attachmentStatus.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("已选择：") + attachment.optString("name") + "（" + Math.max(1L, attachment.optLong("bytes") / 1024L) + " KiB）\n"
                                 + (attachment.optBoolean("visualReview")
-                                ? "提交后先进行 OCR 与视觉理解，再进入评阅和反馈。"
-                                : "提交后先提取文件文字，再进入评阅和反馈。"));
+                                ? com.qxmatrix.terminallearning.TerminalUiLocale.t("提交后先进行 OCR 与视觉理解，再进入评阅和反馈。")
+                                : com.qxmatrix.terminallearning.TerminalUiLocale.t("提交后先提取文件文字，再进入评阅和反馈。")));
                         attachmentButton.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("更换作答原件"));
                     }
                     @Override public void failed(String message) { attachmentStatus.setText(message); }

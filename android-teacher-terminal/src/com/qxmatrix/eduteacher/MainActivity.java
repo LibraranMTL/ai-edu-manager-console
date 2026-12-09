@@ -1985,7 +1985,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         if (fallbackMarkdown.length() > 0) {
             String readable = readableGrowthMarkdown(fallbackMarkdown);
             growthSummaryText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("成长模型已同步 · 点击“查看成长模型”阅读详情"));
-            showCollaborationTextDialog("成长模型", "主机兼容模式", readable);
+            showCollaborationTextDialog(com.qxmatrix.terminallearning.TerminalUiLocale.t("能力模型"), "主机兼容模式", readable);
             status("成长模型已更新（兼容模式）。");
             return;
         }
@@ -2044,7 +2044,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             + " 条 · 能力维度 " + (summary == null ? 0 : summary.optInt("abilityCount", 0))
             + " 个 · 关联项目 " + (summary == null ? 0 : summary.optInt("projectCount", 0)) + " 个";
         growthSummaryText.setText(summaryLine + "\n点击“查看成长模型”阅读详情。");
-        showCollaborationTextDialog("成长模型", summaryLine, text.toString());
+        showCollaborationTextDialog(com.qxmatrix.terminallearning.TerminalUiLocale.t("能力模型"), summaryLine, text.toString());
         status("成长模型已更新。");
     }
 

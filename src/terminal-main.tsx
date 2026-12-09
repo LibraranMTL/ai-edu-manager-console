@@ -276,7 +276,7 @@ function formatGrowthSummary(payload: GrowthSummary) {
   const number = (value: unknown) => Number(value || 0);
   const tableCell = (value: unknown, fallback = '—') => growthLabel(value, fallback).replace(/\|/g, '／');
   const lines = [
-    ht("# 我的成长模型"),
+    ht("# 我的能力模型"),
     '',
     hf("> 更新于 {0}。此页呈现资料和项目的成长证据状态，**不等同于学习掌握度或能力结论**。", [payload.updatedAt ? payload.updatedAt.replace('T', ' ').slice(0, 16) : ht('等待主机更新')]),
     '',
@@ -433,7 +433,7 @@ function TerminalBrand() {
 function useGrowthReaderLocale(mode:string, payload:GrowthSummary|null, setContent:(value:string)=>void, setTitle:(value:string)=>void) {
   const locale=useHostUiLocale();
   useEffect(()=>{
-    if(mode==='growth' && payload){setContent(formatGrowthSummary(payload));setTitle(ht('我的成长模型'));}
+    if(mode==='growth' && payload){setContent(formatGrowthSummary(payload));setTitle(ht('我的能力模型'));}
   },[locale,mode,payload,setContent,setTitle]);
 }
 function TerminalLanguageControl() {
@@ -1485,7 +1485,7 @@ function TerminalApp() {
       setLearningReports([]);
       setArchiveFiles([]);
       setProjectKnowledgeFiles([]);
-      setDocumentTitle(ht('我的成长模型'));
+      setDocumentTitle(ht('我的能力模型'));
       setDocumentContent(formatGrowthSummary(payload));
       setDocumentMode('growth');
       setReaderDialogOpen(false);

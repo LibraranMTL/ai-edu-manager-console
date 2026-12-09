@@ -4,9 +4,9 @@
 
 ## Current stable release
 
-Version **0.1.6**, versionCode **7**, released December 9, 2026. Android package: `com.qxmatrix.eduteacher`. The APK retains the original release signing certificate.
+Version **0.1.7**, versionCode **8**, released December 9, 2026. Android package: `com.qxmatrix.eduteacher`. The APK retains the original release signing certificate.
 
-[Download APK](https://www.greatbg.com/download/AI-edu-manager-teacher-terminal-0.1.6.apk) · [Exact hash and certificate](../docs/delivery/all-client-release-20261209.json)
+[Download APK](https://www.greatbg.com/download/AI-edu-manager-teacher-terminal-0.1.7.apk) · [Exact hash and certificate](../docs/delivery/all-client-release-20261209.json)
 
 ## Academics and Growth
 
@@ -21,3 +21,7 @@ Interface, learning and report languages are independent. New reports use the se
 Back up local data, then install the new APK over the existing app. Do not uninstall or clear app data first. Package identity, version increment and original certificate continuity have been verified. Physical-device upgrade acceptance was not repeated for this release.
 
 The [Chinese project notes](README.md) retain earlier implementation and build history. The current release index above is authoritative for this version; historical device results apply only to the builds named in those records.
+
+## Growth Planning entry
+
+Open Growth Planning, then select Preschool Growth, Career Navigation or planning suggestions. The duplicate home buttons are removed. The paired host must actually run Windows host 0.24.10 or later.

@@ -1,0 +1,20 @@
+{
+  "schema": "edu-manager.android-teacher-release.v1",
+  "versionName": "0.1.7",
+  "versionCode": 8,
+  "status": "published",
+  "packageName": "com.qxmatrix.eduteacher",
+  "fileName": "AI-edu-manager-teacher-terminal-0.1.7.apk",
+  "bytes": 1963132,
+  "sha256": "E5027D41A0641EE4D0AD18C49B6E7E650BBFD30F66393C6A0182F3D2A4EACC73",
+  "certificateSha256": "1987F41D62C09282426FD92373633BEA4369D4ADAE697CD435D7CE982B581EC2",
+  "url": "https://www.greatbg.com/download/AI-edu-manager-teacher-terminal-0.1.7.apk",
+  "minimumHostVersion": "0.24.10",
+  "publishedAt": "2026-12-09T12:26:18.004291+00:00",
+  "androidContractTests": 278,
+  "targetedTests": 30,
+  "localInstalledHost": "0.24.10",
+  "liveStudentHttpReads": "passed-for-preschool-and-career",
+  "physicalAcceptance": "pending-user-retry-no-adb-device",
+  "backup": "/var/backups/edu-teacher-growth-planning-017-20261209-r1"
+}

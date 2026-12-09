@@ -2,7 +2,7 @@
 
 [简体中文](academics-growth.zh-CN.md) | **English**
 
-Released December 9, 2026: Windows host 0.24.10, Windows student 0.19.5, Windows teacher 0.1.3, Android student 0.6.35, Android teacher 0.1.6, Android Standalone 1.3.10, cloud service 2.3.1.
+Released December 9, 2026: Windows host 0.24.10, Windows student 0.19.5, Windows teacher 0.1.3, Android student 0.6.35, Android teacher 0.1.7, Android Standalone 1.3.10, cloud service 2.3.1.
 
 ## Navigation
 

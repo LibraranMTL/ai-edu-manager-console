@@ -4,9 +4,9 @@
 
 ## 当前正式版 · 2026-12-09
 
-**Android教师端 0.1.6 / 7** 已正式发布，包名 `com.qxmatrix.eduteacher`，沿用原升级证书。
+**Android教师端 0.1.7 / 8** 已正式发布，包名 `com.qxmatrix.eduteacher`，沿用原升级证书。
 
-[下载APK](https://www.greatbg.com/download/AI-edu-manager-teacher-terminal-0.1.6.apk) · [版本与哈希](../docs/delivery/all-client-release-20261209.json) · [学业与成长说明](../docs/academics-growth.zh-CN.md)
+[下载APK](https://www.greatbg.com/download/AI-edu-manager-teacher-terminal-0.1.7.apk) · [版本与哈希](../docs/delivery/all-client-release-20261209.json) · [学业与成长说明](../docs/academics-growth.zh-CN.md)
 
 本版同步学前成长四标签、生涯导航五标签、八类授权材料及中英文显示。按既有学生及项目权限只读查看主机发布的内容，不在此入口修改评分。 界面语言、学习语言和报告语言分别设置，历史正文保持不变。
 
@@ -18,9 +18,9 @@
 
 - 应用名称：AI教育管家教师端
 - 包名：com.qxmatrix.eduteacher
-- 当前正式版本：0.1.6（code 7）
-- 正式 APK：AI-edu-manager-teacher-terminal-0.1.6.apk
-- APK SHA-256：`2240F212369A7B70B7FAA004497E31BF23571FC2DDC9ECBAABF828006E0AC720`。
+- 当前正式版本：0.1.7（code 8）
+- 正式 APK：AI-edu-manager-teacher-terminal-0.1.7.apk
+- APK SHA-256：`E5027D41A0641EE4D0AD18C49B6E7E650BBFD30F66393C6A0182F3D2A4EACC73`。
 
 ## 功能
 
@@ -50,3 +50,7 @@
 ```powershell
 powershell -ExecutionPolicy Bypass -File android-teacher-terminal\build.ps1
 ```
+
+## 成长规划入口
+
+首页统一使用“成长规划”，点击后选择“学前成长”“生涯导航”或规划、选题与比赛；删除首页重复的两个按钮。配对主机必须实际运行0.24.10或更新版本。

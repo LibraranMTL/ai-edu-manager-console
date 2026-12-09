@@ -55,7 +55,7 @@ Windows Focus Mode supports application and website rules for a more focused lea
 | Windows student | **0.19.5** | Collect learning material and use the student workspace with a host |
 | Windows teacher | **0.1.3** | Browse authorized student workspaces, collect materials and view host-published reports |
 | Android student | **0.6.35** | Upload or share learning material and view content provided by the host |
-| Android teacher | **0.1.6** | Select a student and project, collect material and view host records |
+| Android teacher | **0.1.7** | Select a student and project, collect material and view host records |
 | Android standalone | **1.3.10** | Run a full student knowledge workspace directly on an Android device |
 
 The editions have independent version numbers. The download center provides current packages and previous versions where available. Windows packages are currently unsigned. Verify the source and published checksum before installing.

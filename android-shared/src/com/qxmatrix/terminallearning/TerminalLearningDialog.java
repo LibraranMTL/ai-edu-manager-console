@@ -134,7 +134,7 @@ public final class TerminalLearningDialog {
         }
         if (favorites) { labels.add("我的收藏"); actions.add("favorites"); }
         if (inbox) { labels.add("文字分享收件箱"); actions.add("inbox"); }
-        new AlertDialog.Builder(activity).setTitle(teacher ? com.qxmatrix.terminallearning.TerminalUiLocale.t("所选学生的建议") : com.qxmatrix.terminallearning.TerminalUiLocale.t("我的学习与规划"))
+        new AlertDialog.Builder(activity).setTitle(teacher ? com.qxmatrix.terminallearning.TerminalUiLocale.t("成长规划") : com.qxmatrix.terminallearning.TerminalUiLocale.t("我的学习与规划"))
                 .setItems(labels.toArray(new String[0]), new DialogInterface.OnClickListener() {
                 @Override public void onClick(DialogInterface dialog, int index) {
                     String action = actions.get(index);

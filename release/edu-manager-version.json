@@ -16,11 +16,11 @@
   "tabletTerminalApkUrl": "https://www.greatbg.com/download/AI-edu-manager-tablet-terminal-0.6.35.apk",
   "tabletTerminalSha256": "6D3CA47B48AC9FA97617B0352FA533C445B1A838CE221D316F2CB09A9CDC82F0",
   "tabletTerminalNotes": "学业与成长菜单、生涯导航与学前成长同步更新；授权上传新增规划总览、学前阶段报告；完善中英文显示及报告语言传递。覆盖升级保留现有资料、授权和连接设置。",
-  "teacherTerminalVersionCode": 7,
-  "teacherTerminalVersionName": "0.1.6",
-  "teacherTerminalUrl": "https://www.greatbg.com/download/AI-edu-manager-teacher-terminal-0.1.6.apk",
-  "teacherTerminalSha256": "2240F212369A7B70B7FAA004497E31BF23571FC2DDC9ECBAABF828006E0AC720",
-  "teacherTerminalNotes": "学业与成长菜单、生涯导航与学前成长同步更新；授权上传新增规划总览、学前阶段报告；完善中英文显示及报告语言传递。覆盖升级保留现有资料、授权和连接设置。",
+  "teacherTerminalVersionCode": 8,
+  "teacherTerminalVersionName": "0.1.7",
+  "teacherTerminalUrl": "https://www.greatbg.com/download/AI-edu-manager-teacher-terminal-0.1.7.apk",
+  "teacherTerminalSha256": "E5027D41A0641EE4D0AD18C49B6E7E650BBFD30F66393C6A0182F3D2A4EACC73",
+  "teacherTerminalNotes": "“成长规划”统一打开学前成长、生涯导航及规划选题与比赛；删除首页重复按钮。需使用Windows主机0.24.10或以上，保留原配对、授权与资料。",
   "standaloneVersionCode": 44,
   "standaloneVersionName": "1.3.10",
   "standaloneApkUrl": "https://www.greatbg.com/download/AI-Education-Manager-Android-Standalone-1.3.10.apk",
@@ -54,5 +54,7 @@
   "windowsTeacherInstallerSha256": "140CE148B0E219D7399A68555A3CF77205D1151603C8D0304FC46319EC327316",
   "windowsTerminalNotes": "学业与成长菜单、生涯导航与学前成长同步更新；授权上传新增规划总览、学前阶段报告；完善中英文显示及报告语言传递。覆盖升级保留现有资料、授权和连接设置。",
   "windowsTeacherNotes": "学业与成长菜单、生涯导航与学前成长同步更新；授权上传新增规划总览、学前阶段报告；完善中英文显示及报告语言传递。覆盖升级保留现有资料、授权和连接设置。",
-  "releasedAt": "2026-12-09T11:31:48.079385+00:00"
+  "releasedAt": "2026-12-09T11:31:48.079385+00:00",
+  "teacherTerminalNotesEn": "Growth Planning now groups preschool growth, career navigation, planning, topics and competitions. Duplicate home buttons are removed. Requires Windows host 0.24.10 or later; existing pairing, permissions and data are retained.",
+  "teacherTerminalReleasedAt": "2026-12-09T12:23:07.851030+00:00"
 }

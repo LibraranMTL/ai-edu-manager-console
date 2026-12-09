@@ -4,6 +4,8 @@
 
 ## 0.24.10 — December 9, 2026
 
+- Follow-up: Android Teacher0.1.7/build8 consolidates the home entry as Growth Planning, retaining Preschool Growth and Career Navigation inside it. The local host was still running0.24.9; it was backed up and upgraded to0.24.10, with live student-authorized reads verified.
+
 - Academics and Growth groups Learning Center, Preschool Growth, Career Navigation and Education & Career Choices. Projects and Outcomes uses Ability Model.
 - Preschool Growth adds Growth Overview, Growth Indicators, Archive Records and Stage Reports. Objectives 24–36 are excluded from the current view; 25 remain. Collected evidence supports ongoing inference and trends, with missing values left unscored.
 - Career Navigation includes ANI, FEI, PMI and LSI, separate evidence and plans, frozen diagnostic reports and scoped expert sharing.

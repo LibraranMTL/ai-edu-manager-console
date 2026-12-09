@@ -116,8 +116,8 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     static final int REQUEST_CAPTURE_STUDENT_QR = 8110;
     static final int REQUEST_AUTO_DELIVERY_FOLDER = 8111;
     static final int REQUEST_IMPORT_CONVERSATION_FILE = 8112;
-    static final String VERSION_NAME = "0.1.6";
-    static final int VERSION_CODE = 7;
+    static final String VERSION_NAME = "0.1.7";
+    static final int VERSION_CODE = 8;
     static final String CONNECTION_BACKUP_KIND = "ai-edu-manager-teacher-connection-backup";
     static final int CONNECTION_BACKUP_VERSION = 1;
     static final String UPDATE_MANIFEST_URL = "https://www.greatbg.com/download/edu-manager-version.json";
@@ -1010,15 +1010,11 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         educationContent.addView(collapsiblePanel(com.qxmatrix.terminallearning.TerminalUiLocale.t("能力模型"), com.qxmatrix.terminallearning.TerminalUiLocale.t("只读查看能力画像、项目贡献和近期成长证据。"), growthCard));
         educationContent.addView(collapsiblePanel(com.qxmatrix.terminallearning.TerminalUiLocale.t("学情档案"), com.qxmatrix.terminallearning.TerminalUiLocale.t("打开所选学生的教育档案。"), archiveEntryCard));
         educationContent.addView(collapsiblePanel(com.qxmatrix.terminallearning.TerminalUiLocale.t("项目知识库"), com.qxmatrix.terminallearning.TerminalUiLocale.t("打开所选学生已经关联的项目知识。"), projectKnowledgeEntryCard));
-        Button planningButton = button(com.qxmatrix.terminallearning.TerminalUiLocale.t("查看规划、选题与比赛"), true);
+        Button planningButton = button(com.qxmatrix.terminallearning.TerminalUiLocale.t("成长规划"), true);
         educationContent.addView(planningButton);
         planningButton.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View view) { openTerminalLearning(); }
         });
-        Button preschoolEntry=button(com.qxmatrix.terminallearning.TerminalUiLocale.t("学前成长"),true);
-        preschoolEntry.setOnClickListener(v -> openTerminalLearning("preschool"));educationContent.addView(preschoolEntry);
-        Button careerEntry=button(com.qxmatrix.terminallearning.TerminalUiLocale.t("生涯导航"),false);
-        careerEntry.setOnClickListener(v -> openTerminalLearning("career"));educationContent.addView(careerEntry);
         Button learningOverviewButton = button(com.qxmatrix.terminallearning.TerminalUiLocale.t("全部学生练习进展"), true);
         learningOverviewButton.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View view) { showTeacherLearningOverview(0); }
@@ -8395,7 +8391,8 @@ class TabletUpdateCheckTask implements Runnable {
             int versionCode = json.optInt("teacherTerminalVersionCode", 0);
             String versionName = json.optString("teacherTerminalVersionName", "");
             String url = json.optString("teacherTerminalUrl", "");
-            String notes = json.optString("teacherTerminalNotes", "");
+            boolean englishUi = "en".equals(activity.getSharedPreferences("edu-ui-language", 0).getString("locale", "zh-CN"));
+            String notes = englishUi ? json.optString("teacherTerminalNotesEn", json.optString("teacherTerminalNotes", "")) : json.optString("teacherTerminalNotes", "");
             String sha256 = json.optString("teacherTerminalSha256", "");
             if (versionCode > MainActivity.VERSION_CODE && url.length() > 0) {
                 final String displayVersion = versionName.length() > 0 ? versionName : String.valueOf(versionCode);

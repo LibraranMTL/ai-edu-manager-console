@@ -234,7 +234,7 @@ export function PublicContentPanel({ request, busy, execute, setMessage }: {
       <p>{ht("公共课程与学生私有文档分表、分目录、分接口。发布必须经过校验、候选哈希确认和二次确认。")}</p></div>
       <button className="outline" disabled={busy} onClick={() => void execute(refresh)}>{ht("刷新全部状态")}</button></div>
 
-    <section className="release-status"><div><span>{ht("当前生效修订")}</span><strong>{active?.manifestRevision || '尚无生效清单'}</strong></div>
+    <section className="release-status"><div><span>{ht("当前生效修订")}</span><strong>{active?.manifestRevision || ht('尚无生效清单')}</strong></div>
       <div><span>{ht("课程 / 卡片包")}</span><strong>{active?.courses?.length || 0} / {active?.cardPacks?.length || 0}</strong></div><div><span>{ht("历史发布单")}</span><strong>{releases.length}</strong></div></section>
 
     <section className="content-card published-library"><div className="published-library-heading"><div><div className="step-label">{ht("当前已发布课程")}</div>
@@ -245,7 +245,7 @@ export function PublicContentPanel({ request, busy, execute, setMessage }: {
         const coverUrl = publicAssetUrl(courseCoverAsset(item, active.assets));
         return <article key={item.courseId}><div className="published-course-state"><span>{ht("线上生效")}</span>{hasPendingDraft && <em>{ht("有待发布草稿")}</em>}</div>
           {coverUrl && <img className="published-course-cover" src={coverUrl} alt={hf("{0}课程封面",[item.title])} loading="lazy" referrerPolicy="no-referrer" />}
-          <h4>{item.title}</h4><p>{item.summary || '暂无课程简介'}</p><small>{item.courseId} · {item.locale} · {item.provider}</small>
+          <h4>{item.title}</h4><p>{item.summary || ht('暂无课程简介')}</p><small>{item.courseId} · {item.locale} · {item.provider}</small>
           <div className="published-course-actions"><button className="outline" onClick={() => setPreviewCourse({ course: item, sourceRevision: active.manifestRevision, releaseCourses: active.courses, releaseAssets: active.assets || [] })}>{ht("预览课程")}</button>
             <button onClick={() => editPublishedCourse(item, active.manifestRevision, active.courses)}>{ht("编辑并创建修订")}</button></div></article>;
       })}</div> : <p className="empty-compact">{ht("尚无已发布课程。")}</p>}
@@ -334,12 +334,12 @@ export function PublicContentPanel({ request, busy, execute, setMessage }: {
 
     {previewCourse && <div className="course-preview-backdrop" role="presentation" onMouseDown={event => { if (event.currentTarget === event.target) setPreviewCourse(null); }}>
       <section className="course-preview-dialog" role="dialog" aria-modal="true" aria-labelledby="course-preview-title"><button className="dialog-close" aria-label={ht("关闭课程预览")} onClick={() => setPreviewCourse(null)}>×</button>
-        <div className="step-label">{ht("已发布课程预览")}</div><h3 id="course-preview-title">{previewCourse.course.title}</h3><p className="preview-summary">{previewCourse.course.summary || '暂无课程简介'}</p>
+        <div className="step-label">{ht("已发布课程预览")}</div><h3 id="course-preview-title">{previewCourse.course.title}</h3><p className="preview-summary">{previewCourse.course.summary || ht('暂无课程简介')}</p>
         {previewCoverUrl && <img className="course-preview-cover" src={previewCoverUrl} alt={hf("{0}课程封面",[previewCourse.course.title])} referrerPolicy="no-referrer" />}
         <dl><div><dt>{ht("稳定课程ID")}</dt><dd>{previewCourse.course.courseId}</dd></div><div><dt>{ht("来源修订")}</dt><dd>{previewCourse.sourceRevision}</dd></div>
-          <div><dt>{ht("语言 / 提供方")}</dt><dd>{previewCourse.course.locale} / {previewCourse.course.provider}</dd></div><div><dt>{ht("年级 / 年龄")}</dt><dd>{stringList(previewCourse.course.gradeBands) || '未设置'} / {previewCourse.course.ageRange || '未设置'}</dd></div>
-          <div><dt>{ht("允许域名")}</dt><dd>{stringList(previewCourse.course.allowedHosts) || '未设置'}</dd></div><div><dt>{ht("离线租约")}</dt><dd>{previewCourse.course.offlineOpenTtlSeconds} {ht("秒")}</dd></div>
-          <div className="wide"><dt>{ht("账号要求")}</dt><dd>{previewCourse.course.accountRequirement || '无'}</dd></div><div className="wide"><dt>{ht("法律说明")}</dt><dd>{previewCourse.course.legalNotice || '未设置'}</dd></div></dl>
+          <div><dt>{ht("语言 / 提供方")}</dt><dd>{previewCourse.course.locale} / {previewCourse.course.provider}</dd></div><div><dt>{ht("年级 / 年龄")}</dt><dd>{stringList(previewCourse.course.gradeBands) || ht('未设置')} / {previewCourse.course.ageRange || ht('未设置')}</dd></div>
+          <div><dt>{ht("允许域名")}</dt><dd>{stringList(previewCourse.course.allowedHosts) || ht('未设置')}</dd></div><div><dt>{ht("离线租约")}</dt><dd>{previewCourse.course.offlineOpenTtlSeconds} {ht("秒")}</dd></div>
+          <div className="wide"><dt>{ht("账号要求")}</dt><dd>{previewCourse.course.accountRequirement || ht('无')}</dd></div><div className="wide"><dt>{ht("法律说明")}</dt><dd>{previewCourse.course.legalNotice || ht('未设置')}</dd></div></dl>
         <div className="dialog-actions"><a className="outline" href={previewCourse.course.launchUrl} target="_blank" rel="noreferrer noopener nofollow">{ht("打开课程入口")}</a>
           <button onClick={() => editPublishedCourse(previewCourse.course, previewCourse.sourceRevision, previewCourse.releaseCourses)}>{ht("载入编辑并创建修订")}</button></div>
       </section></div>}

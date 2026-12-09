@@ -283,7 +283,7 @@ function App() {
           <details className="permission-panel"><summary>{ht("云端成果收件箱与远程任务")}</summary>
             <p>{ht("这里显示云端的处理状态，不会把“结果未知”自动当作失败重跑。")}</p>
             <div className="grant-list"><strong>{ht("远程 Agent 任务")}</strong>{remoteOperations.sessions.map(item => <div key={item.sessionId}>
-              <span>{item.provider === 'codex' ? 'Codex' : 'WorkBuddy'} · {item.taskType || '任务'} · {item.status} · {new Date(item.updatedAt).toLocaleString('zh-CN')}</span>
+              <span>{item.provider === 'codex' ? 'Codex' : 'WorkBuddy'} · {item.taskType || ht('任务')} · {item.status} · {new Date(item.updatedAt).toLocaleString('zh-CN')}</span>
             </div>)}{remoteOperations.sessions.length === 0 && <p>{ht("当前学生没有远程 Agent 任务。")}</p>}</div>
             <div className="grant-list"><strong>{ht("成果收件箱")}</strong>{remoteOperations.inbox.map(item => <div key={item.submissionId}>
               <span>{item.provider === 'codex' ? 'Codex' : 'WorkBuddy'} · {item.status} · {new Date(item.updatedAt).toLocaleString('zh-CN')}{item.quarantinedReason ? ` · ${item.quarantinedReason}` : ''}</span>

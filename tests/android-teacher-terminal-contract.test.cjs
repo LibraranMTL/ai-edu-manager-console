@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
+const fs = require('./helpers/native-ui-source.cjs').fs;
 const path = require('node:path');
 
 const root = path.join(__dirname, '..');
@@ -17,13 +17,13 @@ const windowsManifest = fs.readFileSync(path.join(root, 'release', 'windows', 'e
 
 test('teacher terminal is an independently installable purple-red Android app', () => {
   assert.match(manifest, /package="com\.qxmatrix\.eduteacher"/);
-  assert.match(manifest, /android:versionCode="6"/);
-  assert.match(manifest, /android:versionName="0\.1\.5"/);
+  assert.match(manifest, /android:versionCode="7"/);
+  assert.match(manifest, /android:versionName="0\.1\.6"/);
   assert.match(manifest, /android:icon="@drawable\/brand_logo_teacher"/);
   assert.match(strings, /AI教育管家教师端/);
   assert.match(icon, /#9D174D/);
   assert.match(build, /release\\teacher-terminal/);
-  assert.match(build, /AI-edu-manager-teacher-terminal-0\.1\.5\.apk/);
+  assert.match(build, /artifactName = "AI-edu-manager-teacher-terminal-0\.1\.6/);
   assert.doesNotMatch(build, /src\\com\\qxmatrix\\eduterminal/);
 });
 

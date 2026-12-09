@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
+const fs = require('./helpers/native-ui-source.cjs').fs;
 const path = require('node:path');
 const test = require('node:test');
 

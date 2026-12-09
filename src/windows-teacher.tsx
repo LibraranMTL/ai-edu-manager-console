@@ -127,7 +127,7 @@ function TeacherApp() {
         <button className={connectionView ? 'active' : ''} onClick={() => setView('connection')}>{ht("主机连接")}</button>
         <button className={view === 'agents' ? 'active' : ''} onClick={() => setView('agents')}>{ht("外部 Agent")}</button>
       </nav>
-      <span className={'connection ' + (connected ? 'online' : '')} role="status">{connected ? status?.hostName + ' · 在线' : status?.status === 'pending' ? ht('待主机审批') : connectionId ? ht('已配对 · 主机不可达') : ht('尚未配对')}</span>
+      <span className={'connection ' + (connected ? 'online' : '')} role="status">{connected ? status?.hostName + ht(' · 在线') : status?.status === 'pending' ? ht('待主机审批') : connectionId ? ht('已配对 · 主机不可达') : ht('尚未配对')}</span>
     </header>
     {snapshot?.capture?.active && <div className="notice" role="status">{ht("正在连续截屏 ·")}{snapshot.capture.count} {ht("张")}<button onClick={() => void perform(async () => { await invoke('stop-capture', { studentId: '', projectId: '' }); await load(); })}>{ht("停止截屏")}</button>
     </div>}
@@ -156,7 +156,7 @@ function TeacherApp() {
             {connectionId && <button disabled={busy || !address.trim()} onClick={() => void perform(async () => { await invoke('relocate', { address }); await load(); return '已核验原主机并更新地址。'; })}>{ht("更新主机地址")}</button>}
             {connectionId && <button disabled={busy} onClick={() => void perform(load)}>{ht("检查连接")}</button>}
           </div>
-          {found.length > 1 && <ul className="plain">{found.map(host => <li key={host.hostId + host.address}><button onClick={() => setAddress(host.address)}>{host.name || '附近主机'} · {host.address}</button></li>)}</ul>}
+          {found.length > 1 && <ul className="plain">{found.map(host => <li key={host.hostId + host.address}><button onClick={() => setAddress(host.address)}>{host.name || ht('附近主机')} · {host.address}</button></li>)}</ul>}
         </details>
       </section>
     </main>}
@@ -190,7 +190,7 @@ function TeacherApp() {
         <div className="roster-header"><h2>{ht("学生")}</h2><span>{visible.length} {ht("人")}</span></div>
         <input aria-label={ht("搜索授权学生")} placeholder={ht("搜索姓名、年级或档案 ID")} value={filter} onChange={event => setFilter(event.target.value)} />
         <div className="roster-list">{visible.length ? visible.map(student => <button key={student.studentId} aria-pressed={selected === student.studentId} className={selected === student.studentId ? 'selected' : ''} onClick={() => setSelected(student.studentId)}>
-          <span className="avatar">{student.name[0] || '学'}</span><span><strong>{student.name}</strong><small>{student.grade || student.studentId}</small></span>
+          <span className="avatar">{student.name[0] || ht('学')}</span><span><strong>{student.name}</strong><small>{student.grade || student.studentId}</small></span>
         </button>) : <p className="meta">{query ? ht('没有匹配的学生。') : ht('没有可查看的学生。')}</p>}</div>
       </aside>
       <section className="detail">
@@ -296,7 +296,7 @@ function StudentPane({ student, tab, uploads, refresh }: { student: Student; tab
     {message && <div className="inline-message" role="status">{ht(message)}</div>}
     {tab === 'archives' && <ul className="documents">{files.map(item => <li key={item.path}><button onClick={() => showRead('archive-file', item.name, { file: item.path })}>{item.name}</button></li>)}
       {!files.length && !message && <li className="meta">{ht("暂无可查看的教育档案。")}</li>}</ul>}
-    {tab === 'reports' && <ul className="documents">{reports.map(report => <li key={report.id}><button disabled={!report.available} onClick={() => showRead('reports', report.title, { item: report.id })}>{report.title}{!report.available && ' · 暂未发布'}</button></li>)}</ul>}
+    {tab === 'reports' && <ul className="documents">{reports.map(report => <li key={report.id}><button disabled={!report.available} onClick={() => showRead('reports', report.title, { item: report.id })}>{report.title}{!report.available && ht(' · 暂未发布')}</button></li>)}</ul>}
     {tab === 'projects' && <>
       <ul className="documents">{projects.map(item => <li key={item.id}><button aria-pressed={project === item.id} onClick={() => {
         setProject(item.id); setFiles([]);
@@ -306,7 +306,7 @@ function StudentPane({ student, tab, uploads, refresh }: { student: Student; tab
         });
       }}>{item.name}</button></li>)}{!projects.length && !message && <li className="meta">{ht("暂无本设备可查看的项目。")}</li>}</ul>
       {project && <section className="pane-section">
-        <div className="pane-title"><h2>{ht("项目知识")}</h2><button onClick={() => showRead('project-report', '项目综合报告', { item: project })}>{ht("查看项目综合报告")}</button></div>
+        <div className="pane-title"><h2>{ht("项目知识")}</h2><button onClick={() => showRead('project-report', ht('项目综合报告'), { item: project })}>{ht("查看项目综合报告")}</button></div>
         <ul className="documents">{files.map(item => <li key={item.path}><button onClick={() => showRead('project-file', item.name, { item: project, file: item.path })}>{item.name}</button></li>)}
           {!files.length && !busy && <li className="meta">{ht("该项目暂无公开知识。")}</li>}</ul>
       </section>}
@@ -322,7 +322,7 @@ function StudentPane({ student, tab, uploads, refresh }: { student: Student; tab
     </li>)}</ul>}
     {tab === 'weekly' && <section className="pane-section"><h2>{ht("按周查看")}</h2>
       {!weeks.length && !message && <p className="meta">{ht("主机尚未生成可查看的周增长图。")}</p>}
-      <ul className="documents">{weeks.map(week => <li key={week}><button onClick={() => openDocument('每周知识增长图 · ' + week, async () => {
+      <ul className="documents">{weeks.map(week => <li key={week}><button onClick={() => openDocument(ht('每周知识增长图 · ') + week, async () => {
         const value = await invoke<{ imageBase64?: string; mimeType?: string; generatedAt?: string }>('read', { studentId, section: 'growth-image', item: week });
         if (!value.imageBase64 || value.mimeType !== 'image/png') throw Error('主机暂未返回可查看的图片。');
         return { imageBase64: value.imageBase64, meta: value.generatedAt ? '生成于 ' + value.generatedAt.slice(0, 10) : undefined };

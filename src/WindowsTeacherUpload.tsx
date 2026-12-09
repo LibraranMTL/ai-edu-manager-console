@@ -95,7 +95,7 @@ export function WindowsTeacherUpload({ student, projects, uploads, refresh, call
       <button disabled={busy} onClick={() => setPanel('auto')}>{ht("自动投递文件夹")}</button>
     </div>
     {state.capture.active && <p className="reader-notice" role="status">
-      {ht("正在截屏 ·")}{state.capture.count} {ht("张")}{!state.capture.matchesTarget && ' · 目标保持为开始采集时的学生和项目'}
+      {ht("正在截屏 ·")}{state.capture.count} {ht("张")}{!state.capture.matchesTarget && ht(' · 目标保持为开始采集时的学生和项目')}
       {' '}<button disabled={busy} onClick={() => void action('stop-capture')}>{ht("结束采集")}</button>
     </p>}
     {panel === 'capture' && <div className="collection-form">
@@ -121,7 +121,7 @@ export function WindowsTeacherUpload({ student, projects, uploads, refresh, call
     {panel === 'auto' && <div className="collection-form">
       <h3>{ht("自动投递文件夹")}</h3>
       {state.auto?.enabled && <div className="reader-notice">
-        <strong>{ht("正在投递到")}{state.auto.studentName} · {state.auto.projectName || '学生原始资料库'}</strong>
+        <strong>{ht("正在投递到")}{state.auto.studentName} · {state.auto.projectName || ht('学生原始资料库')}</strong>
         <p className="meta folder-path">{state.auto.folder}</p>
         {state.auto.message && <p>{state.auto.message}</p>}
         <button disabled={busy} onClick={() => void action('disable-auto')}>{ht("停止自动投递")}</button>
@@ -135,7 +135,7 @@ export function WindowsTeacherUpload({ student, projects, uploads, refresh, call
     {error && <p className="reader-notice" role="status">{ht(error)}</p>}
     {state.files.length > 0 && <section className="collection-drafts">
       <h3>{ht("待上传 ·")}{state.files.length} {ht("项")}</h3>
-      <ul className="upload-list">{state.files.map(item => <li key={item.id}><span>{item.name}</span><small>{sourceLabels[item.sourceType] || '资料'}</small>
+      <ul className="upload-list">{state.files.map(item => <li key={item.id}><span>{item.name}</span><small>{sourceLabels[item.sourceType] || ht('资料')}</small>
         <button disabled={busy} onClick={() => void action('discard-draft', { id: item.id })}>{ht("移除")}</button></li>)}</ul>
       <button className="primary" disabled={busy || state.capture.active && state.capture.matchesTarget} onClick={() => void submit()}>{ht("确认上传")}</button>
     </section>}

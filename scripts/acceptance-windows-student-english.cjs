@@ -29,7 +29,7 @@ async function fixture(){
    if(route==='/api/student-session/capabilities')return send({ok:true,capabilities:{publications:true,practice:true,planningRead:true,planningFavorites:true,remoteInbox:true,learningStatus:true,learningTrajectory:true,projectComprehensiveReport:true,conversationImport:true,preschoolGrowthRead:true,careerNavigationRead:true,academicReportRead:true}});
    if(route==='/api/student-session/academics-growth'){
      const module=url.searchParams.get('module')||'preschool';
-     const rubric=require('../shared/development-rubric.json');
+     const rubric=require('../android-standalone-manager/app/src/main/assets/academic-rubric.json');
      const ids=[...new Set(rubric.dimensions.filter(row=>row.status==='active').map(row=>row.objectiveId))];
      const objectives=ids.map(id=>({id,labels:rubric.dimensions.find(row=>row.objectiveId===id).labels.objective,total:null,band:null,classification:'unknown'}));
      const nav={...require('../electron/career-navigation.cjs').navigationMetrics([],null,'2026-12-09'),assessed:true,scope:{term:'QA',asOf:'2026-12-09'},projectName:project.name,

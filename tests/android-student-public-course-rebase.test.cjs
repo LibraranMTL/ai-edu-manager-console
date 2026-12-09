@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
+const fs = require('./helpers/native-ui-source.cjs').fs;
 const path = require('node:path');
 const test = require('node:test');
 
@@ -49,10 +49,10 @@ test('Android student dashboard candidate increments version and enforces the ex
   const release = JSON.parse(read('release/android-student-release.json'));
   assert.equal(release.versionName, '0.6.34');
   assert.equal(release.versionCode, 104);
-  assert.ok(manifest.includes('android:versionCode="104"'));
-  assert.ok(manifest.includes('android:versionName="0.6.34"'));
-  assert.ok(source.includes('VERSION_NAME = "0.6.34"'));
-  assert.ok(source.includes('VERSION_CODE = 104'));
+  assert.ok(manifest.includes('android:versionCode="105"'));
+  assert.ok(manifest.includes('android:versionName="0.6.35"'));
+  assert.ok(source.includes('VERSION_NAME = "0.6.35"'));
+  assert.ok(source.includes('VERSION_CODE = 105'));
   assert.match(build, /42FF27472C21FD214C17A9DFB153DA0454489D4E2AD70CE823F3369118A5F1CB/);
   assert.match(build, /EDU_ANDROID_STUDENT_KEYSTORE/);
   assert.match(build, /EDU_ANDROID_STUDENT_CANDIDATE_TAG/);

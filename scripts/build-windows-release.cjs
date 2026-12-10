@@ -412,6 +412,16 @@ function build() {
     for(const name of ['secondary-ui-en.json','host-ui-en-overrides.json','host-localization-policy.json']){
       const file=path.join(stageRoot,'shared',name);assertInside(file,path.join(stageRoot,'shared'),'authoring catalogue cleanup');fs.rmSync(file,{force:true});
     }
+    // Keep editable JSON catalogues readable in source control while shipping
+    // their equivalent compact representation in the size-bounded host runtime.
+    for (const name of ['host-ui-en.json', 'terminal-ui-en.json', 'development-rubric.json']) {
+      const file = path.join(stageRoot, 'shared', name);
+      assertInside(file, path.join(stageRoot, 'shared'), 'shared catalogue compaction');
+      const original = fs.readFileSync(file, 'utf8');
+      const compact = JSON.stringify(JSON.parse(original));
+      if (JSON.stringify(JSON.parse(compact)) !== compact) throw new Error(`Shared catalogue compaction failed: ${name}`);
+      fs.writeFileSync(file, compact, 'utf8');
+    }
     compileLifecycleHook(path.join(stageRoot, 'electron', 'agent-lifecycle-hook.cs'), path.join(stageRoot, 'electron', 'agent-lifecycle-hook.exe'));
     bundleCourseImportRuntime();
     bundleConnectorLifecycleRuntime();

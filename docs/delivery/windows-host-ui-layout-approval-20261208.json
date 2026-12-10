@@ -11,8 +11,8 @@
     {
       "file": "src/ExternalAgentConnector.tsx",
       "beforeBusinessSha256": "cfbbf38fe2efafea84235c106355f2c559ad3d0d97f131597ad14f333c47eb38",
-      "businessSha256": "0236230c3a01bb74a34e29219181978ce936df3be2ebbb66ccfd33088bf8ae22",
-      "reason": "Add the authorized single-student Doubao pilot controls for pairing, checking the local bridge, and revocation."
+      "businessSha256": "69c690bc9a112d44cd952b94cbdedc00fa2fd80fc31a6bf1eb271a0e98af2846",
+      "reason": "Add scoped desktop MCP connection controls and opt-in versioned archive rewrites alongside the Doubao CLI pilot."
     }
   ]
 }

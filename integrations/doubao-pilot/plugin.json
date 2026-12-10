@@ -1,9 +1,9 @@
 {
   "name": "edu-manager-local-read-pilot",
-  "description": "在 Windows 上查询经授权的学生知识、资料来源和任务状态。",
+  "description": "在 Windows 上查询经授权的学生知识、资料来源和任务状态；主机另行授权后可版本化改写已有档案。",
   "extensions": {
     "com.doubao": {
-      "displayName": { "zh": "AI 教育管家 · 本机只读试点", "en": "AI Education Manager · Local Read Pilot" },
+      "displayName": { "zh": "AI 教育管家 · 本机连接", "en": "AI Education Manager · Local Connector" },
       "pluginVisiblePlatforms": ["pc"]
     }
   }

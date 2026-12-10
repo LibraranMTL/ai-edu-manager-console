@@ -29473,6 +29473,10 @@ async function invokeAgentCapability(request, name, input) {
     const files = [];
     if (root && fs.existsSync(root)) collectMarkdownFiles(root, root, files, 8);
     result = page(files.filter((file) => isPublicArchiveFile(file.path)).map(({ name: fileName, path: relativePath, modified }) => ({ name: fileName, path: relativePath, modifiedAt: new Date(modified).toISOString(), uri: `edu://student/${encodeURIComponent(input.studentId)}${input.projectId ? `/project/${encodeURIComponent(input.projectId)}` : ''}/archive/${encodeURIComponent(relativePath)}` })), input);
+  } else if (name === 'archive.read') {
+    const root = input.projectId ? project.knowledgeRootPath : student.summaryPath || getSummaryDir(student.name);
+    const file = require('./external-archive-edit.cjs').readArchive(root, input.path);
+    result = { ...file, path: input.path, uri: `edu://student/${encodeURIComponent(input.studentId)}${input.projectId ? `/project/${encodeURIComponent(input.projectId)}` : ''}/archive/${encodeURIComponent(input.path)}` };
   } else if (name === 'task.status') {
     const allowedProjects = new Set(readProjectMetadata().map(normalizeProjectMetadata).filter((item) => projectAllowed(request, item) && item.studentIds.map(String).filter(Boolean).length === 1 && item.studentIds.map(String).includes(input.studentId)).map((item) => String(item.id)));
     const tasks = readTaskStore().tasks.filter((task) => task.sourceType === 'student' && String(task.sourceId) === input.studentId && !input.projectId || task.sourceType === 'project' && allowedProjects.has(String(task.sourceId)) && (!input.projectId || String(task.sourceId) === input.projectId));
@@ -29579,7 +29583,7 @@ function unifiedKnowledgeRegistrations() {
   const file = path.join(app.getPath('userData'), 'external-connectors', 'installed-hosts.json');
   if (!fs.existsSync(file)) return {};
   const result = JSON.parse(fs.readFileSync(file, 'utf8'));
-  if (!result || Array.isArray(result) || Object.keys(result).some((k) => !['codex', 'workbuddy'].includes(k))) throw Error('统一连接安装记录损坏，已停止自动改写');
+  if (!result || Array.isArray(result) || Object.keys(result).some((k) => !['codex', 'workbuddy', ...require('./external-agent-connector.cjs').PLATFORM_HOSTS].includes(k))) throw Error('统一连接安装记录损坏，已停止自动改写');
   return result;
 }
 function unifiedKnowledgeArgs(host, args) {
@@ -29600,6 +29604,12 @@ function externalHostStatuses() {
   const installed = unifiedKnowledgeRegistrations();
   for (const [host, record] of Object.entries(installed)) {
     if (!record.connectionId || record.status === 'uninstalled') continue;
+    if (require('./external-agent-connector.cjs').PLATFORM_HOSTS.includes(host)) {
+      const directory = externalConnectionDirectory(record.connectionId);
+      record.configurationStatus = fs.existsSync(path.join(directory, 'mcp-config.json')) && fs.existsSync(path.join(directory, 'credential')) ? 'import_required' : 'repair_required';
+      record.message = record.configurationStatus === 'import_required' ? '本机 MCP 桥接已准备；请在对应客户端导入配置并在真实对话验证。' : '本机桥接或凭据缺失，请撤销后重新准备。';
+      continue;
+    }
     if (record.status === 'uninstall_pending') {
       const check2 = require('./external-agent-install.cjs').inspectRemoval(externalHostInstallOptions(host, record.connectionId));
       record.configurationStatus = check2.status;
@@ -29720,7 +29730,16 @@ function writeExternalConnectionRuntimeConfig(connectionId, token = '') {
   const provider = externalConnectorStore().snapshot().connections.find((item) => item.connectionId === connectionId)?.hostType;
   writeJsonIfChanged(path.join(directory, 'connection.json'), { schema: 'edu-manager.external-connection.v1', connectionId, endpoint: `http://127.0.0.1:${getHostServicePort()}/api/agent/connector`, credentialFile, runtimeExecutable: runtime.executable, runtimeScript: path.join(directory, 'external-agent-mcp.cjs'), runtimeKind: runtime.useElectronNode ? 'electron-node' : 'node', focus: learningMode.focusConfig(provider) });
   const configPath = path.join(directory, 'mcp-config.json');
-  writeJsonIfChanged(configPath, { mcpServers: { 'edu-manager-knowledge': { command: runtime.executable, args: [path.join(directory, 'external-agent-mcp.cjs'), path.join(directory, 'connection.json')], ...runtime.useElectronNode ? { env: { ELECTRON_RUN_AS_NODE: '1' } } : {} } } });
+  writeJsonIfChanged(configPath, { mcpServers: { 'edu-manager-knowledge': { type: 'stdio', command: runtime.executable, args: [path.join(directory, 'external-agent-mcp.cjs'), path.join(directory, 'connection.json')], ...runtime.useElectronNode ? { env: { ELECTRON_RUN_AS_NODE: '1' } } : {} } } });
+  if (provider === 'kimiwork') {
+    const pluginDir = path.join(directory, 'kimi-work-plugin');
+    fs.mkdirSync(pluginDir, { recursive: true });
+    const batchPath = value => value.replace(/%/g, '%%');
+    const command = ['@echo off', 'setlocal DisableDelayedExpansion', `set "ELECTRON_RUN_AS_NODE=${runtime.useElectronNode ? '1' : ''}"`, `"${batchPath(runtime.executable)}" "${batchPath(path.join(directory, 'external-agent-mcp.cjs'))}" "${batchPath(path.join(directory, 'connection.json'))}"`, 'exit /b %errorlevel%', ''].join('\r\n');
+    const launcher = path.join(pluginDir, 'run-mcp.cmd');
+    if (!fs.existsSync(launcher) || fs.readFileSync(launcher, 'utf8') !== command) fs.writeFileSync(launcher, command);
+    writeJsonIfChanged(path.join(pluginDir, 'kimi.plugin.json'), { name: 'edu-manager-local', version: '0.1.0', description: 'Authorized local Education Manager MCP bridge', mcpServers: { 'edu-manager-knowledge': { command: './run-mcp.cmd', args: [] } } });
+  }
   return configPath;
 }
 function refreshExternalConnectionRuntimeConfigs() {
@@ -29781,7 +29800,7 @@ async function doubaoPilotAction(action, input) {
     return { message: '已撤销豆包连接。' };
   }
   if (action === 'verifyDoubao' && !active) throw Error('请先建立豆包只读连接。');
-  if (action === 'createDoubaoConnection' && (input.confirmed !== true || active && active.fixedStudentId !== input.studentId)) throw Error('请确认学生。更换学生前请撤销现有豆包连接。');
+  if (action === 'createDoubaoConnection' && (input.confirmed !== true || active && (active.fixedStudentId !== input.studentId || Boolean(active.allowedPermissions?.includes('archive:write')) !== Boolean(input.archiveOverwrite)))) throw Error('请确认学生与改写权限；变更前请撤销现有豆包连接。');
   if (!hostServer) {
     const status = JSON.parse(startHostService({ preserveUsageMode: true }));
     if (!status.running) throw Error('主机服务未能启动，无法连接豆包。');
@@ -29801,14 +29820,56 @@ async function doubaoPilotAction(action, input) {
   const created = await store.action('createDoubaoConnection', { ...input, label: '豆包电脑版' });
   try {
     writeDoubaoPilotBridge(created.connectionId, created.token);
-    return { message: '已建立单学生只读连接。请在豆包电脑版启用试点插件。' };
+    return { message: input.archiveOverwrite ? '已建立单学生查询与档案改写连接。请在豆包电脑版启用更新后的插件。' : '已建立单学生只读连接。请在豆包电脑版启用试点插件。' };
   } catch (error) {
     await store.action('connection', { connectionId: created.connectionId, status: 'revoked' });
     await fs.promises.unlink(path.join(externalConnectionDirectory(created.connectionId), 'credential')).catch(() => {});
     throw error;
   }
 }
+async function platformConnectorAction(action, input) {
+  const hosts = require('./external-agent-connector.cjs').PLATFORM_HOSTS;
+  const host = String(input.hostType || '');
+  if (!hosts.includes(host)) throw Error('不支持的桌面 AI');
+  if (externalHostActionBusy) throw Error('连接器正在处理，请稍后重试');
+  externalHostActionBusy = true;
+  try {
+    const store = externalConnectorStore(), snapshot = store.snapshot();
+    const existing = snapshot.connections.find(c => c.hostType === host && c.status !== 'revoked');
+    const file = path.join(app.getPath('userData'), 'external-connectors', 'installed-hosts.json');
+    const installed = unifiedKnowledgeRegistrations();
+    if (action === 'revokePlatform') {
+      if (input.confirmed !== true || !existing || input.connectionId !== existing.connectionId) throw Error('请确认当前连接');
+      await store.action('connection', { connectionId: existing.connectionId, status: 'revoked' });
+      await fs.promises.unlink(path.join(externalConnectionDirectory(existing.connectionId), 'credential')).catch(() => {});
+      installed[host] = { ...installed[host], connectionId: existing.connectionId, status: 'uninstalled', uninstalledAt: (new Date()).toISOString() };
+      writeJsonAtomic(file, installed);
+      return { message: '连接已撤销，旧凭据立即失效；请在客户端移除已导入的教育管家 MCP 配置。' };
+    }
+    if (snapshot.policy.status !== 'active' || snapshot.policy.paused) throw Error('请先启用并保存外部连接授权');
+    if (!hostServer) { const status = JSON.parse(startHostService({ preserveUsageMode: true })); if (!status.running) throw Error('主机服务未能启动'); }
+    let connection = existing, configPath;
+    if (action === 'preparePlatform') {
+      if (input.confirmed !== true) throw Error('请确认学生与授权范围');
+      if (existing && (existing.fixedStudentId !== input.studentId || Boolean(existing.allowedPermissions?.includes('material:upload')) !== Boolean(input.writeEnabled) || Boolean(existing.allowedPermissions?.includes('archive:write')) !== Boolean(input.archiveOverwrite))) throw Error('已存在不同授权的连接；请先撤销旧连接，再建立新连接');
+      if (!connection) {
+        const created = await store.action('createConnection', { hostType: host, label: `${host} · edu-manager-knowledge`, studentId: input.studentId, writeEnabled: input.writeEnabled === true, archiveOverwrite: input.archiveOverwrite === true, confirmed: true });
+        try { configPath = writeExternalConnectionRuntimeConfig(created.connectionId, created.token); }
+        catch (error) { await store.action('connection', { connectionId: created.connectionId, status: 'revoked' }); throw error; }
+        connection = store.snapshot().connections.find(c => c.connectionId === created.connectionId);
+      }
+    }
+    if (!connection || connection.status !== 'active') throw Error('连接尚未启用，请先建立或启用');
+    configPath ||= writeExternalConnectionRuntimeConfig(connection.connectionId);
+    const options = externalHostInstallOptions(host, connection.connectionId);
+    const verification = await require('./external-agent-install.cjs').verify(options, { skipConfigInspection: true });
+    installed[host] = { connectionId: connection.connectionId, status: 'bridge_verified', verifiedAt: verification.verifiedAt, configPath, toolCount: verification.toolCount };
+    writeJsonAtomic(file, installed);
+    return { connectionId: connection.connectionId, configPath, configText: fs.readFileSync(configPath, 'utf8'), ...host === 'kimiwork' ? { pluginPath: path.join(externalConnectionDirectory(connection.connectionId), 'kimi-work-plugin') } : {}, status: 'bridge_verified', message: '本机 MCP 与授权往返已验证。请在客户端导入配置；客户端真实调用状态仍需在新对话核验。' };
+  } finally { externalHostActionBusy = false; }
+}
 async function externalConnectorAction(action, input) {
+  if (['preparePlatform', 'verifyPlatform', 'revokePlatform'].includes(action)) return platformConnectorAction(action, input);
   if (['createDoubaoConnection', 'verifyDoubao', 'revokeDoubao'].includes(action)) {
     if (doubaoPilotAction.busy) throw Error('豆包连接操作正在进行，请稍后重试。');
     doubaoPilotAction.busy = true;
@@ -30017,6 +30078,12 @@ async function applyAgentWriteIntent(intent) {
   const storedProject = intent.projectId ? getProjectMetadata(intent.projectId) : null;
   const project = storedProject ? normalizeProjectMetadata(storedProject) : null;
   if (!student || intent.projectId && (!project || project.status === 'sealed')) throw new Error('目标不存在或项目已封存。');
+  if (intent.name === 'archive.replace') {
+    const root = project ? project.knowledgeRootPath : student.summaryPath || getSummaryDir(student.name);
+    const revisionRoot = path.join(app.getPath('userData'), 'external-connectors', 'archive-revisions');
+    const result = require('./external-archive-edit.cjs').replaceArchive({ root, relativePath: input.path, expectedSha256: input.expectedSha256, content: input.content, revisionRoot, intentId: intent.id });
+    return { ...result, revisionSource: result.source, source: `edu://student/${encodeURIComponent(student.id)}${project ? `/project/${encodeURIComponent(project.id)}` : ''}/archive/${encodeURIComponent(input.path)}` };
+  }
   if (intent.name === 'conversation.submit') {
     const submission = { scopeType: project ? 'project' : 'student', scopeId: project?.id || String(student.id), studentHint: String(student.id), sourceAgent: input.sourceAgent || 'native-agent', sessionId: input.sessionId || intent.id, title: input.title || 'Agent 对话', messages: input.messages, submissionId: intent.id, idempotencyKey: intent.id };
     const result = parseJsonObject(await submitAgentConversation(JSON.stringify(submission)));
@@ -30137,7 +30204,7 @@ async function handleAgentWriteExecute(request, response) {
       activeAgentWriteIntents.delete(id);
     }
   } catch (error) {
-    sendJson(response, 400, { ok: false, code: 'INVALID_INPUT', message: String(error.message || '').slice(0, 160) });
+    sendJson(response, 400, { ok: false, code: /^ARCHIVE_[A-Z_]+$/.test(error.code || '') ? error.code : 'INVALID_INPUT', message: String(error.message || '').slice(0, 160) });
   }
 }
 async function handleAgentCapabilityInvoke(request, response) {
@@ -30150,7 +30217,7 @@ async function handleAgentCapabilityInvoke(request, response) {
     appendHostTimeline({ type: receipt.ok ? 'agent_capability_invoked' : 'agent_capability_denied', title: receipt.ok ? 'Agent capability invoked' : 'Agent capability denied', detail: `${request.authContext.grantId}: ${name}; ${receipt.code || 'ok'}`, studentId: receipt.ok ? input.studentId : '', projectId: receipt.ok ? input.projectId || '' : '' });
     sendJson(response, receipt.ok ? 200 : receipt.code === 'KNOWLEDGE_UNAVAILABLE' ? 503 : 403, receipt);
   } catch (error) {
-    sendJson(response, 400, { ok: false, code: 'INVALID_INPUT', message: String(error.message || '').slice(0, 160) });
+    sendJson(response, 400, { ok: false, code: /^ARCHIVE_[A-Z_]+$/.test(error.code || '') ? error.code : 'INVALID_INPUT', message: String(error.message || '').slice(0, 160) });
   }
 }
 async function handleAgentGrantManage(request, response) {

@@ -39,6 +39,7 @@ test('Every capability requires exact student, project and operation scope', () 
     if (name === 'knowledge.query') input.question = 'What happened?';
     if (name === 'research.search') Object.assign(input, { query: 'official admissions requirements', region: 'Beijing' });
     if (name === 'project.overview') input.projectId = 'p1';
+    if (name === 'archive.read') input.path = 'synthetic.md';
     if (name === 'report.read') input.reportId = 'profile';
     assert.equal(authorizeCapability(auth, name, input, project).ok, true, name);
     assert.equal(authorizeCapability(auth, name, { ...input, studentId: 's2' }, project).code, 'STUDENT_SCOPE_DENIED', name);

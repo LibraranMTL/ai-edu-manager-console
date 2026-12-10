@@ -64,6 +64,55 @@ test('delete revoked connection requires consent and preserves data, receipts, o
   await rejects(f.connectors.action('deleteConnection', input), 'CONNECTION_NOT_FOUND');
 });
 
+test('desktop platform MCP has fixed student, least privilege, controlled write and immediate revoke', async t => {
+  const f = await fixture(t, true);
+  assert.equal(f.connectors.auth(f.connection.token).capabilities.includes('archive:write'), false, 'existing full connections must not gain overwrite authority');
+  const first = await f.connectors.action('createConnection', { label: 'Qwen synthetic', hostType: 'qwenwork', studentId: 's1', writeEnabled: false, confirmed: true });
+  const session = await f.connectors.open(first.token, 'qwen-chat');
+  assert.equal(session.studentId, 's1');
+  assert.equal(session.accessMode, 'session_bound');
+  assert.equal(session.capabilities.includes('material:upload'), false);
+  await rejects(f.gateway(first.token, { action: 'invoke', sessionId: session.sessionId, contextRevision: session.contextRevision, targetStudentId: 's2', name: 'student.overview' }), 'STUDENT_SCOPE_DENIED');
+  await rejects(f.gateway(first.token, { ...f.body('qwen-write'), sessionId: session.sessionId, contextRevision: session.contextRevision }), 'CAPABILITY_DENIED');
+  await rejects(f.connectors.action('createConnection', { label: 'duplicate', hostType: 'qwenwork', studentId: 's1', confirmed: true }), 'PLATFORM_CONNECTION_EXISTS');
+  await f.connectors.action('connection', { connectionId: first.connectionId, status: 'revoked' });
+  assert.throws(() => f.connectors.auth(first.token), { code: 'CONNECTION_INACTIVE' });
+  const second = await f.connectors.action('createConnection', { label: 'Qwen write synthetic', hostType: 'qwenwork', studentId: 's1', writeEnabled: true, confirmed: true });
+  const writeSession = await f.connectors.open(second.token, 'qwen-new-chat');
+  const write = await f.gateway(second.token, { ...f.body('qwen-add'), sessionId: writeSession.sessionId, contextRevision: writeSession.contextRevision });
+  assert.equal(write.intent.studentId, 's1');
+  assert.equal(write.intent.status, 'completed');
+  const repeated = await f.gateway(second.token, { ...f.body('qwen-add'), sessionId: writeSession.sessionId, contextRevision: writeSession.contextRevision });
+  assert.equal(repeated.intent.id, write.intent.id);
+  assert.equal(f.calls(), 1);
+  await f.savePolicy({ preset: 'read' });
+  await rejects(f.gateway(second.token, { ...f.body('later'), sessionId: writeSession.sessionId, contextRevision: writeSession.contextRevision }), 'CAPABILITY_DENIED');
+});
+
+test('platform archive rewrite uses a fixed student, old hash and durable idempotency receipt', async t => {
+  const f = await fixture(t, true);
+  const root = path.join(f.root, 'archive');
+  fs.mkdirSync(root);
+  fs.writeFileSync(path.join(root, 'record.md'), 'before');
+  const archive = require('../electron/external-archive-edit.cjs');
+  f.setApply(intent => archive.replaceArchive({ root, relativePath: intent.input.path, expectedSha256: intent.input.expectedSha256, content: intent.input.content, revisionRoot: path.join(f.root, 'revisions'), intentId: intent.id }));
+  const connection = await f.connectors.action('createConnection', { label: 'Kimi edit', hostType: 'kimiwork', studentId: 's1', archiveOverwrite: true, confirmed: true });
+  const session = await f.connectors.open(connection.token, 'kimi-edit');
+  assert.equal(session.capabilities.includes('archive:write'), true);
+  assert.equal(session.capabilities.includes('material:upload'), false);
+  const scope = { sessionId: session.sessionId, contextRevision: session.contextRevision, targetStudentId: 's1' };
+  const body = { ...scope, action: 'submit', name: 'archive.replace', idempotencyKey: 'edit-1', input: { path: 'record.md', expectedSha256: archive.readArchive(root, 'record.md').sha256, content: 'after' } };
+  const done = await f.gateway(connection.token, body);
+  assert.equal(done.intent.status, 'completed');
+  assert.equal(fs.readFileSync(path.join(root, 'record.md'), 'utf8'), 'after');
+  assert.equal((await f.gateway(connection.token, body)).intent.id, done.intent.id);
+  assert.equal(f.calls(), 1);
+  await rejects(f.gateway(connection.token, { ...body, idempotencyKey: 'edit-2', input: { ...body.input, content: 'stale' } }), 'ARCHIVE_VERSION_CONFLICT');
+  await rejects(f.gateway(connection.token, { ...body, targetStudentId: 's2', idempotencyKey: 'edit-3' }), 'STUDENT_SCOPE_DENIED');
+  await f.connectors.action('connection', { connectionId: connection.connectionId, status: 'revoked' });
+  await rejects(f.gateway(connection.token, { ...body, idempotencyKey: 'edit-4' }), 'CONNECTION_INACTIVE');
+});
+
 test('R21 read inputs: omission and empty objects work; malformed inputs and mismatched capability fields fail closed', async t => {
   const f = await fixture(t, true); await f.savePolicy({ accessMode: 'all_authorized_students' });
   const s = await f.connectors.open(f.connection.token, 'read-inputs');
@@ -152,8 +201,8 @@ test('R21 unified: new students, expiry, revoked connections and permissions gat
   await rejects(f.gateway(f.connection.token, base), 'CONNECTION_INACTIVE');
 });
 
-test('R21: exactly 6/9/13 permissions; tooling and advanced restrictions cannot expand authority', () => {
-  assert.deepEqual(Object.values(PRESETS).map(p => p.length), [6, 9, 13]); assert.equal(PERMISSIONS.length, 13);
+test('R21: exactly 6/9/14 permissions; tooling and advanced restrictions cannot expand authority', () => {
+  assert.deepEqual(Object.values(PRESETS).map(p => p.length), [6, 9, 14]); assert.equal(PERMISSIONS.length, 14);
   assert.throws(() => restrictions({ allow: ['research:search'] }), /高级设置/);
   assert.throws(() => restrictions({ disabledPermissions: ['research:search'] }));
   for (const preset of Object.keys(PRESETS)) {

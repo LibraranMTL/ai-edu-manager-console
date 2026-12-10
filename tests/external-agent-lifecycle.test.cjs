@@ -112,19 +112,19 @@ test('rollback never overwrites a concurrent external config edit', t => {
   assert.equal(fs.readFileSync(files[0], 'utf8'), '{"external":"concurrent edit"}');
   assert.equal(fs.readFileSync(files[1], 'utf8'), '{}');
 });
-async function mainFixture(t) {
+async function mainFixture(t, students = []) {
   const { root } = fixture(t), electron = path.resolve(__dirname, '../electron'); let server;
   const load = n => require(path.join(electron, n));
   const ctx = vm.createContext({ fs, path, os: { homedir: () => root }, app: { getPath: () => root }, process: { execPath: process.execPath, env: {} }, __dirname: electron,
     learningMode: { focusConfig: provider => ({ role: 'host', provider, root }), revokeFocusAccess: () => {} },
-    readStudentsIndex: () => [], readProjects: () => [], readProjectMetadata: () => [],
+    readStudentsIndex: () => students, readProjects: () => [], readProjectMetadata: () => [],
     getProjectMetadata: () => null, normalizeProject: p => p, normalizeProjectMetadata: p => p,
     agentAccessGrantStorePath: () => path.join(root, 'grants.json'), agentWriteIntentPath: () => path.join(root, 'writes.json'), readAgentWriteIntents: () => ({ intents: [] }),
     activeAgentKnowledgeDescriptorPath: () => path.join(root, 'active/descriptor.json'), activeAgentKnowledgeMcpBridgePath: () => path.join(root, 'active/agent-knowledge-mcp.ps1'),
     writeJsonAtomic: load('digest-batch.cjs').writeJsonAtomic, require: load, getHostServicePort: () => server.address().port });
   vm.runInContext('let externalConnectorRuntime; let hostServer = true; let externalHostActionBusy = false;', ctx);
   const source = fs.readFileSync(path.join(electron, 'main.cjs'), 'utf8');
-  for (const name of ['externalConnectorStore', 'externalConnectionDirectory', 'unifiedKnowledgeRegistrations', 'externalMcpRuntime', 'externalHostInstallOptions', 'externalHostStatuses', 'externalHostLifecycleAction', 'writeExternalConnectionRuntimeConfig', 'externalConnectorAction']) {
+  for (const name of ['externalConnectorStore', 'externalConnectionDirectory', 'unifiedKnowledgeRegistrations', 'externalMcpRuntime', 'externalHostInstallOptions', 'externalHostStatuses', 'externalHostLifecycleAction', 'writeExternalConnectionRuntimeConfig', 'platformConnectorAction', 'externalConnectorAction']) {
     const start = source.search(new RegExp(`(?:async )?function ${name}\\(`));
     assert.ok(start >= 0, name); vm.runInContext(source.slice(start, source.indexOf('\n}', start) + 2), ctx);
   }
@@ -135,6 +135,27 @@ async function mainFixture(t) {
   await store.action('savePolicy', { preset: 'full', accessMode: 'all_authorized_students', revision: 0, confirmed: true });
   return { ctx, store, root };
 }
+
+test('desktop platform preparation verifies local MCP, reuses identity and revokes independent credential', { skip: process.platform !== 'win32' }, async t => {
+  const { ctx, store } = await mainFixture(t, [{ id: 'synthetic-s1', name: '合成学生甲' }]);
+  for (const hostType of ['qwenwork', 'dumate', 'kimiwork']) {
+    const input = { hostType, studentId: 'synthetic-s1', writeEnabled: false, confirmed: true };
+    const first = await ctx.externalConnectorAction('preparePlatform', input);
+    assert.equal(first.status, 'bridge_verified');
+    assert.equal(JSON.parse(first.configText).mcpServers['edu-manager-knowledge'].command.length > 0, true);
+    if (hostType === 'kimiwork') {
+      const plugin = JSON.parse(fs.readFileSync(path.join(first.pluginPath, 'kimi.plugin.json'), 'utf8'));
+      assert.equal(plugin.mcpServers['edu-manager-knowledge'].command, './run-mcp.cmd');
+      assert.ok(fs.existsSync(path.join(first.pluginPath, 'run-mcp.cmd')));
+    }
+    const again = await ctx.externalConnectorAction('preparePlatform', input);
+    assert.equal(again.connectionId, first.connectionId);
+    assert.equal(store.snapshot().connections.filter(c => c.hostType === hostType).length, 1);
+    const token = fs.readFileSync(path.join(ctx.externalConnectionDirectory(first.connectionId), 'credential'), 'utf8');
+    await ctx.externalConnectorAction('revokePlatform', { hostType, connectionId: first.connectionId, confirmed: true });
+    assert.throws(() => store.auth(token));
+  }
+});
 test('real main actions: first install verifies without students; repeated install reuses credential; uninstall revokes without affecting other host', { skip: process.platform !== 'win32' }, async t => {
   const { ctx, store } = await mainFixture(t);
   for (const hostType of ['codex', 'workbuddy']) {

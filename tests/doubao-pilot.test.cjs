@@ -82,3 +82,38 @@ test('Doubao reads one fixed student over loopback and exposes only projected re
   await new Promise(resolve => server.close(resolve));
   assert.equal((await cli('health')).code, 'HOST_OFFLINE');
 });
+
+test('Doubao archive rewrite is separately authorized, scoped and denied after revoke', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'edu-doubao-edit-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const connectors = createConnectorStore(join(root, 'policy.json'), { students: () => [{ id: 's1' }, { id: 's2' }], projects: () => [] });
+  await connectors.action('savePolicy', { preset: 'full', revision: 0, confirmed: true });
+  const { token, connectionId } = await connectors.action('createDoubaoConnection', { label: 'Doubao edit', studentId: 's1', archiveOverwrite: true, confirmed: true });
+  assert.ok(connectors.auth(token).capabilities.includes('archive:write'));
+  assert.equal(connectors.auth(token).capabilities.includes('material:upload'), false);
+  let writes = 0;
+  const gateway = createExternalGateway({ connectors,
+    invoke: async (_, name) => ({ ok: true, result: name === 'archive.read' ? { uri: 'edu://student/s1/archive/record.md', content: 'before', sha256: 'a'.repeat(64), bytes: 6 } : {} }),
+    writer: { submit: async (_, body) => { writes++; assert.equal(body.name, 'archive.replace'); return { ok: true, intent: { status: 'completed' } }; }, status: async () => ({ ok: true, intent: { status: 'completed' } }) },
+  });
+  const server = createServer(async (request, response) => {
+    let payload = '';
+    for await (const part of request) payload += part;
+    try { response.end(JSON.stringify(await gateway(request.headers.authorization.slice(7), JSON.parse(payload)))); }
+    catch (error) { response.writeHead(403).end(JSON.stringify({ ok: false, code: error.code })); }
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const credentialFile = join(root, 'credential'), configPath = join(root, 'connection.json');
+  await writeFile(credentialFile, token);
+  await writeFile(configPath, JSON.stringify({ endpoint: `http://127.0.0.1:${server.address().port}/api/agent/connector`, credentialFile }));
+  const cli = (command, body) => run(configPath, command, body === undefined ? undefined : encode(body));
+  const opened = await cli('open', { sessionId: 'edit' });
+  const scope = { sessionId: 'edit', contextRevision: opened.contextRevision, targetStudentId: 's1' };
+  assert.equal((await cli('read', { ...scope, path: 'record.md' })).content, 'before');
+  assert.equal((await cli('replace', { ...scope, path: 'record.md', expectedSha256: 'a'.repeat(64), content: 'after', idempotencyKey: 'one' })).intent.status, 'completed');
+  assert.equal(writes, 1);
+  assert.equal((await cli('replace', { ...scope, targetStudentId: 's2', path: 'record.md', expectedSha256: 'a'.repeat(64), content: 'bad', idempotencyKey: 'two' })).code, 'STUDENT_SCOPE_DENIED');
+  await connectors.action('connection', { connectionId, status: 'revoked' });
+  assert.equal((await cli('read', { ...scope, path: 'record.md' })).code, 'CONNECTION_INACTIVE');
+});

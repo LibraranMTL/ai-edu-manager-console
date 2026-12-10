@@ -1,7 +1,7 @@
 const crypto = require('crypto');
 
 const WRITE_INTENT_SCHEMA = 'edu-manager.agent-write-intents.v1';
-const WRITE_NAMES = new Set(['conversation.submit', 'material.upload', 'task.create', 'report.draft']);
+const WRITE_NAMES = new Set(['conversation.submit', 'material.upload', 'task.create', 'report.draft', 'archive.replace']);
 
 function digest(value) { return crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex'); }
 function normalizeStore(value = {}) { return { schema: WRITE_INTENT_SCHEMA, intents: Array.isArray(value.intents) ? value.intents : [] }; }
@@ -15,6 +15,7 @@ function validateWriteInput(name, input) {
     'material.upload': ['studentId', 'projectId', 'filename', 'contentBase64'],
     'task.create': ['studentId', 'projectId', 'title', 'detail'],
     'report.draft': ['studentId', 'reportId', 'content'],
+    'archive.replace': ['studentId', 'projectId', 'path', 'expectedSha256', 'content'],
   };
   if (Object.keys(input).some((key) => !allowed[name].includes(key))) return 'INVALID_INPUT';
   if (name === 'conversation.submit') {
@@ -29,6 +30,7 @@ function validateWriteInput(name, input) {
   }
   if (name === 'task.create' && (typeof input.title !== 'string' || !input.title.trim() || input.title.length > 240 || typeof input.detail !== 'string' || input.detail.length > 2000)) return 'INVALID_INPUT';
   if (name === 'report.draft' && (typeof input.reportId !== 'string' || !input.reportId.trim() || typeof input.content !== 'string' || !input.content.trim() || input.content.length > 64 * 1024)) return 'INVALID_INPUT';
+  if (name === 'archive.replace' && (typeof input.path !== 'string' || !input.path.trim() || input.path.length > 1024 || !/^[a-f0-9]{64}$/i.test(input.expectedSha256) || typeof input.content !== 'string' || input.content.length > 262144)) return 'INVALID_INPUT';
   return '';
 }
 
@@ -118,7 +120,7 @@ function expireIntents(storeValue, now = new Date().toISOString()) {
 function publicIntent(intent) {
   if (!intent) return null;
   const { input, ...safe } = intent;
-  return { ...safe, preview: { name: intent.name, studentId: intent.studentId, projectId: intent.projectId, ...(intent.name === 'conversation.submit' ? { messageCount: input?.messages?.length || 0 } : {}), ...(intent.name === 'material.upload' ? { filename: input?.filename || '', bytes: input?.contentBase64 ? Buffer.from(input.contentBase64, 'base64').length : 0 } : {}), ...(intent.name === 'task.create' ? { title: input?.title || '' } : {}), ...(intent.name === 'report.draft' ? { reportId: input?.reportId || '' } : {}) } };
+  return { ...safe, preview: { name: intent.name, studentId: intent.studentId, projectId: intent.projectId, ...(intent.name === 'conversation.submit' ? { messageCount: input?.messages?.length || 0 } : {}), ...(intent.name === 'material.upload' ? { filename: input?.filename || '', bytes: input?.contentBase64 ? Buffer.from(input.contentBase64, 'base64').length : 0 } : {}), ...(intent.name === 'task.create' ? { title: input?.title || '' } : {}), ...(intent.name === 'report.draft' ? { reportId: input?.reportId || '' } : {}), ...(intent.name === 'archive.replace' ? { path: input?.path || '', expectedSha256: input?.expectedSha256 || '', newBytes: Buffer.byteLength(input?.content || '', 'utf8') } : {}) } };
 }
 
 module.exports = { WRITE_INTENT_SCHEMA, WRITE_NAMES, normalizeStore, validateWriteInput, previewIntent, approveIntent, rejectIntent, beginExecution, finishExecution, recoverExecution, expireIntents, publicIntent };

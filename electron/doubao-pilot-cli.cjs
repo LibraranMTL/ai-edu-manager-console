@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 
-const commands = { query: 'knowledge.query', archive: 'archive.list', tasks: 'task.status' };
+const commands = { query: 'knowledge.query', archive: 'archive.list', read: 'archive.read', tasks: 'task.status', replace: 'archive.replace' };
 const messages = {
   HOST_OFFLINE: '教育管家主机服务未响应。请启动教育管家并检查豆包连接。',
   HOST_TIMEOUT: '教育管家查询超时，请稍后重试。',
@@ -16,6 +16,8 @@ const messages = {
   PROJECT_SCOPE_DENIED: '此连接无权查看该项目。',
   CAPABILITY_DENIED: '此连接未开放该能力。',
   INVALID_INPUT: '调用参数无效。',
+  ARCHIVE_VERSION_CONFLICT: '档案已被修改，请重新读取后再提交。',
+  ARCHIVE_TOO_LARGE_FOR_DOUBAO: '该档案超过豆包本机插件的安全改写大小限制，请在主机内处理。',
 };
 
 function decode(value) {
@@ -31,9 +33,13 @@ async function run(configPath, command, encoded) {
   try {
     if (command === 'health' || command === 'status') body = { action: 'health', nonce: randomUUID() };
     else if (command === 'open') body = { action: 'open', sessionId: decode(encoded).sessionId };
+    else if (command === 'writeStatus') {
+      const { sessionId, contextRevision, intentId } = decode(encoded);
+      body = { action: 'status', sessionId, contextRevision, intentId };
+    }
     else if (Object.hasOwn(commands, command)) {
-      const { sessionId, contextRevision, targetStudentId, ...input } = decode(encoded);
-      body = { action: 'invoke', name: commands[command], sessionId, contextRevision, targetStudentId, input };
+      const { sessionId, contextRevision, targetStudentId, idempotencyKey, ...input } = decode(encoded);
+      body = { action: command === 'replace' ? 'submit' : 'invoke', name: commands[command], sessionId, contextRevision, targetStudentId, input, ...command === 'replace' ? { idempotencyKey } : {} };
     } else throw Error();
   } catch { return { ok: false, code: 'INVALID_INPUT' }; }
 

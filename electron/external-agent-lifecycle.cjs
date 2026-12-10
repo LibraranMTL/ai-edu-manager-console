@@ -853,9 +853,11 @@ function inspectRemoval(options) {
     return { status: 'configuration_conflict', message: error.message };
   }
 }
-async function verify(options, { timeoutMs = 20000 } = {}) {
-  const check = inspect(options);
-  if (check.status !== 'configured') throw Error(check.message || '连接配置缺失或已变化，请先安装或修复');
+async function verify(options, { timeoutMs = 20000, skipConfigInspection = false } = {}) {
+  if (!skipConfigInspection) {
+    const check = inspect(options);
+    if (check.status !== 'configured') throw Error(check.message || '连接配置缺失或已变化，请先安装或修复');
+  }
   const { spawn } = require('node:child_process'), readline = require('node:readline');
   const directNode = Boolean(options.runtimeExecutable && options.runtimeScript && !options.useElectronNode);
   const child = spawn(directNode ? options.runtimeExecutable : 'powershell.exe', directNode ? [options.runtimeScript, options.connectionConfig] : launchArgs(options), { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });

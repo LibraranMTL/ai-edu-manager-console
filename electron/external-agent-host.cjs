@@ -3,11 +3,15 @@ const crypto = require('node:crypto');
 const { fail } = require('./external-agent-connector.cjs');
 const { validateWriteInput } = require('./agent-write-intents.cjs');
 const { CAPABILITIES, validateCapabilityInput } = require('./agent-capability-contract.cjs');
-const DOUBAO_READS = ['knowledge.query', 'archive.list', 'task.status'];
+const DOUBAO_READS = ['knowledge.query', 'archive.list', 'archive.read', 'task.status'];
 
 function doubaoResult(name, result) {
   if (!result.ok) return { ok: false, code: result.code || 'QUERY_UNAVAILABLE' };
   const value = result.result || {};
+  if (name === 'archive.read') {
+    if (Buffer.byteLength(value.content || '', 'utf8') > 8192) return { ok: false, code: 'ARCHIVE_TOO_LARGE_FOR_DOUBAO' };
+    return { ok: true, source: value.uri, content: value.content, sha256: value.sha256, bytes: value.bytes, freshness: result.freshness };
+  }
   const rows = name === 'knowledge.query' ? value.resources : value.items;
   const items = (rows || []).slice(0, 5).flatMap(row => {
     const source = [row.citation, row.source, row.uri].find(uri => typeof uri === 'string' && uri.startsWith('edu://'));
@@ -40,8 +44,9 @@ function createExternalGateway({ connectors, writer, invoke, memory, projects, a
     if (!body || typeof body !== 'object' || Array.isArray(body)) throw fail('INVALID_INPUT');
     const connection = connectors.auth(token);
     const isDoubao = connection?.hostType === 'doubao';
-    if (isDoubao && (!['health', 'open', 'invoke'].includes(body.action)
-      || body.action === 'invoke' && !DOUBAO_READS.includes(body.name))) throw fail('CAPABILITY_DENIED');
+    if (isDoubao && (!['health', 'open', 'invoke', 'submit', 'status'].includes(body.action)
+      || body.action === 'invoke' && !DOUBAO_READS.includes(body.name)
+      || body.action === 'submit' && body.name !== 'archive.replace')) throw fail('CAPABILITY_DENIED');
     if (body.action === 'health') {
       const auth = connection;
       if (!auth) throw fail('CONNECTION_INACTIVE');
@@ -78,13 +83,17 @@ function createExternalGateway({ connectors, writer, invoke, memory, projects, a
       return { ok: true, results };
     }
     const auth = connectors.resolve(token, body.sessionId, body.contextRevision, body.targetStudentId);
-    if (body.action === 'submit') return writer.submit(token, body);
+    if (body.action === 'submit') {
+      if (isDoubao && (!auth.capabilities.includes('archive:write') || Buffer.byteLength(body.input?.content || '', 'utf8') > 8192)) throw fail('CAPABILITY_DENIED');
+      return writer.submit(token, body);
+    }
     const input = { ...(body.action === 'invoke' ? readInput(body.name, body.input) : body.input || {}), studentId: auth.studentId };
     if (body.input?.studentId && body.input.studentId !== auth.studentId) throw fail('STUDENT_SCOPE_DENIED');
     if (isDoubao) {
+      if (body.name === 'archive.read' && !auth.doubaoArchiveContent) throw fail('CAPABILITY_DENIED');
       if (!auth.capabilities.includes(CAPABILITIES[body.name].permission)) throw fail('CAPABILITY_DENIED');
       if (input.projectId && !auth.allowedProjectIds.includes(input.projectId)) throw fail('PROJECT_SCOPE_DENIED');
-      if (body.name !== 'knowledge.query') input.limit = Math.min(input.limit || 5, 5);
+      if (!['knowledge.query', 'archive.read'].includes(body.name)) input.limit = Math.min(input.limit || 5, 5);
       const result = doubaoResult(body.name, await invoke({ authContext: auth }, body.name, input));
       const current = connectors.resolve(token, body.sessionId, body.contextRevision, body.targetStudentId);
       if (current.policyRevision !== auth.policyRevision

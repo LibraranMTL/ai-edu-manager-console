@@ -13,9 +13,12 @@ const PERMISSIONS = Object.freeze([
   ['memory:read', '会话记忆读取', 'memory'], ['memory:write', '当前会话记忆保存', 'memory'],
   ['handoff:manage', '会话交接', 'memory'], ['conversation:submit', '对话归档', 'write'],
   ['material:upload', '资料保存', 'write'], ['task:create', '任务草稿', 'write'], ['report:draft', '报告草稿', 'write'],
+  ['archive:write', '改写已有档案', 'write'],
 ].map(([id, label, group]) => ({ id, label, group, exposedOperations: Object.entries(CAPABILITIES).filter(([, s]) => s.permission === id).map(([name]) => name).concat({ 'memory:read': ['memory.recent'], 'memory:write': ['memory.start', 'memory.append'], 'handoff:manage': ['memory.finalize', 'memory.accept', 'memory.cancel'] }[id] || []) })));
 const PRESETS = Object.freeze(Object.fromEntries(['read', 'read_memory', 'full'].map(p => [p, PERMISSIONS.filter(x => p === 'full' || x.group === 'read' || p === 'read_memory' && x.group === 'memory').map(x => x.id)])));
 const DOUBAO_PERMISSIONS = ['knowledge:query', 'archive:read', 'task:read'];
+const PLATFORM_HOSTS = Object.freeze(['qwenwork', 'dumate', 'kimiwork']);
+const PLATFORM_WRITE_PERMISSIONS = Object.freeze(['conversation:submit', 'material:upload', 'task:create', 'report:draft', 'archive:write']);
 const fail = (code, message = code) => Object.assign(new Error(message), { code });
 const hash = value => crypto.createHash('sha256').update(String(value)).digest('hex');
 const id = value => typeof value === 'string' && value.trim().length > 0 && value.length <= 240;
@@ -37,7 +40,7 @@ function initialStore() {
 function eligibleStudents(store, students, connection) {
   const excluded = [...store.policy.restrictions.excludedStudentIds, ...(connection?.restrictions.excludedStudentIds || [])];
   return students.filter(s => !s.archived && s.status !== 'archived' && !excluded.includes(String(s.id))
-    && (connection?.hostType !== 'doubao' || String(s.id) === connection.fixedStudentId)
+    && (!connection?.fixedStudentId || String(s.id) === connection.fixedStudentId)
     && (store.policy.inheritForNewStudents || store.policy.studentIds?.includes(String(s.id))));
 }
 function effective(store, connection, students, projects, session, now = Date.now()) {
@@ -47,14 +50,15 @@ function effective(store, connection, students, projects, session, now = Date.no
   const limits = [policy.restrictions, connection.restrictions];
   if (limits.some(r => r.expiresAt && Date.parse(r.expiresAt) <= now)) throw fail('EXTERNAL_AUTH_EXPIRED');
   const doubao = connection.hostType === 'doubao';
-  const capabilities = PRESETS[policy.preset].filter(p => (!doubao || DOUBAO_PERMISSIONS.includes(p)) && !limits.some(r => r.disabledPermissions.includes(p)));
+  const capabilities = PRESETS[policy.preset].filter(p => (p !== 'archive:write' || connection.allowedPermissions?.includes(p)) && (!doubao || DOUBAO_PERMISSIONS.includes(p) || p === 'archive:write') && (!connection.allowedPermissions || connection.allowedPermissions.includes(p)) && !limits.some(r => r.disabledPermissions.includes(p)));
   const studentId = session?.studentId || '';
-  if (doubao && (!id(connection.fixedStudentId) || session && (studentId !== connection.fixedStudentId || session.accessMode !== 'session_bound'))) throw fail('STUDENT_SCOPE_DENIED');
-  if (doubao && !eligibleStudents(store, students, connection).length) throw fail('STUDENT_SCOPE_DENIED');
+  if (connection.fixedStudentId && (!id(connection.fixedStudentId) || session && (studentId !== connection.fixedStudentId || session.accessMode !== 'session_bound'))) throw fail('STUDENT_SCOPE_DENIED');
+  if (connection.fixedStudentId && !eligibleStudents(store, students, connection).length) throw fail('STUDENT_SCOPE_DENIED');
   if (studentId && !eligibleStudents(store, students, connection).some(s => String(s.id) === studentId)) throw fail('STUDENT_SCOPE_DENIED');
   const allowedProjectIds = projects.filter(p => p.status !== 'archived' && (p.studentIds || []).length === 1 && String(p.studentIds[0]) === studentId && !limits.some(r => r.excludedProjectIds.includes(String(p.id)))).map(p => String(p.id));
   return { type: 'agent_grant', grantId: connection.connectionId, connectionId: connection.connectionId, hostType: connection.hostType,
     studentId, allowedStudentIds: studentId ? [studentId] : [], allowedProjectIds, capabilities, allowedAllStudents: false,
+    doubaoArchiveContent: !doubao || Boolean(connection.allowedPermissions?.includes('archive:read')),
     sessionId: session?.sessionId || '', contextRevision: session?.contextRevision || 0, defaultProjectId: session?.defaultProjectId || '',
     policyRevision: policy.revision, authorizationEpoch: policy.authorizationEpoch,
     accessMode: session?.accessMode || 'session_bound',
@@ -69,7 +73,10 @@ function createConnectorStore(file, { students = () => [], projects = () => [], 
       s.policy.restrictions = restrictions(s.policy.restrictions);
       s.policy.accessMode ||= 'session_bound';
       if (!['session_bound', 'all_authorized_students'].includes(s.policy.accessMode)) throw Error('scope');
-      for (const c of s.connections) c.restrictions = restrictions(c.restrictions);
+      for (const c of s.connections) {
+        c.restrictions = restrictions(c.restrictions);
+        if (PLATFORM_HOSTS.includes(c.hostType) && (!id(c.fixedStudentId) || !Array.isArray(c.allowedPermissions) || c.allowedPermissions.some(p => ![...PRESETS.read, ...PLATFORM_WRITE_PERMISSIONS].includes(p)))) throw Error('platform_scope');
+      }
       return s;
     } catch (e) { if (e.code === 'ENOENT') return initialStore(); throw fail('CONNECTOR_STORE_INVALID', '外部连接授权文件损坏，已阻止访问；请修复而非恢复旧授权备份'); }
   }
@@ -112,7 +119,7 @@ function createConnectorStore(file, { students = () => [], projects = () => [], 
         const accessMode = input.accessMode || s.policy.accessMode || 'session_bound';
         if (!['session_bound', 'all_authorized_students'].includes(accessMode)) throw fail('INVALID_ACCESS_MODE');
         if (accessMode !== (s.policy.accessMode || 'session_bound')) {
-          const fixedConnections = new Set(s.connections.filter(c => c.hostType === 'doubao').map(c => c.connectionId));
+          const fixedConnections = new Set(s.connections.filter(c => c.fixedStudentId).map(c => c.connectionId));
           for (const session of s.sessions) {
             if (!fixedConnections.has(session.connectionId)) Object.assign(session, { accessMode, studentId: '', defaultProjectId: '', contextRevision: session.contextRevision + 1 });
           }
@@ -128,10 +135,20 @@ function createConnectorStore(file, { students = () => [], projects = () => [], 
         if (action === 'revoke') { s.policy.status = 'revoked'; s.legacyDenied = true; s.policy.authorizationEpoch = crypto.randomUUID(); for (const c of s.connections) { c.status = 'revoked'; c.revokedAt = at; } }
       } else if (action === 'createConnection' || action === 'createDoubaoConnection') {
         const doubao = action === 'createDoubaoConnection';
-        if (!id(input.label) || (!doubao && !['workbuddy', 'codex', 'generic'].includes(input.hostType))) throw fail('INVALID_CONNECTION');
+        const platform = !doubao && PLATFORM_HOSTS.includes(input.hostType);
+        if (!id(input.label) || (!doubao && !['workbuddy', 'codex', 'generic', ...PLATFORM_HOSTS].includes(input.hostType))) throw fail('INVALID_CONNECTION');
         if (s.policy.status !== 'active' || s.policy.paused) throw fail('EXTERNAL_AUTH_INACTIVE');
+        if (platform) {
+          if (input.writeEnabled !== undefined && typeof input.writeEnabled !== 'boolean') throw fail('INVALID_CONNECTION');
+          if (input.archiveOverwrite !== undefined && typeof input.archiveOverwrite !== 'boolean') throw fail('INVALID_CONNECTION');
+          if (input.confirmed !== true || !eligibleStudents(s, students()).some(student => String(student.id) === input.studentId)) throw fail('STUDENT_SCOPE_DENIED');
+          if ((input.writeEnabled === true || input.archiveOverwrite === true) && s.policy.preset !== 'full') throw fail('CAPABILITY_DENIED', '先将外部授权档位设为完整受控读写');
+          if (s.connections.some(c => c.hostType === input.hostType && c.status !== 'revoked')) throw fail('PLATFORM_CONNECTION_EXISTS', '该客户端已有连接；请修复或先撤销旧连接');
+        }
         if (doubao) {
           if (input.confirmed !== true) throw fail('CONSENT_REQUIRED');
+          if (input.archiveOverwrite !== undefined && typeof input.archiveOverwrite !== 'boolean') throw fail('INVALID_CONNECTION');
+          if (input.archiveOverwrite === true && s.policy.preset !== 'full') throw fail('CAPABILITY_DENIED');
           if (!eligibleStudents(s, students()).some(student => String(student.id) === input.studentId)) throw fail('STUDENT_SCOPE_DENIED');
           if (s.connections.some(c => c.hostType === 'doubao' && c.status !== 'revoked')) throw fail('DOUBAO_CONNECTION_EXISTS');
         }
@@ -139,7 +156,8 @@ function createConnectorStore(file, { students = () => [], projects = () => [], 
         const token = `eak_r21_${crypto.randomBytes(32).toString('hex')}`;
         const connection = { connectionId: `external-${crypto.randomUUID()}`, label: input.label, hostType: input.hostType, tokenHash: hash(token), credentialVersion: 1,
           status: s.policy.inheritForNewConnections ? 'active' : 'disabled', authorizationEpoch: s.policy.authorizationEpoch, acceptedPolicyRevision: s.policy.revision, restrictions: restrictions(), createdAt: at };
-        if (doubao) Object.assign(connection, { hostType: 'doubao', fixedStudentId: input.studentId, status: 'active' });
+        if (doubao) Object.assign(connection, { hostType: 'doubao', fixedStudentId: input.studentId, allowedPermissions: [...DOUBAO_PERMISSIONS, ...input.archiveOverwrite === true ? ['archive:write'] : []], status: 'active' });
+        if (platform) Object.assign(connection, { fixedStudentId: String(input.studentId), allowedPermissions: [...PRESETS.read, ...input.writeEnabled === true ? PLATFORM_WRITE_PERMISSIONS.filter(p => p !== 'archive:write') : [], ...input.archiveOverwrite === true ? ['archive:write'] : []], status: 'active' });
         s.connections.push(connection);
         s.history = [...s.history, { action, connectionId: connection.connectionId, revision: s.policy.revision, at }].slice(-200);
         return { connectionId: connection.connectionId, token };
@@ -162,7 +180,7 @@ function createConnectorStore(file, { students = () => [], projects = () => [], 
         const c = s.connections.find(c => c.connectionId === input.connectionId);
         const session = s.sessions.find(x => x.connectionId === input.connectionId && x.sessionId === input.sessionId);
         if (!session || input.confirmed !== true) throw fail('SESSION_SELECTION_REQUIRED');
-        if (c?.hostType === 'doubao') throw fail('STUDENT_SCOPE_DENIED');
+        if (c?.fixedStudentId) throw fail('STUDENT_SCOPE_DENIED');
         if (session.accessMode === 'all_authorized_students') throw fail('ALL_STUDENT_SESSION', '此会话按每次请求的目标学生执行，不设置共享当前学生');
         if (session.contextRevision !== Number(input.contextRevision)) throw fail('CONTEXT_CHANGED');
         const probe = { ...session, studentId: String(input.studentId || '') };
@@ -185,7 +203,7 @@ function createConnectorStore(file, { students = () => [], projects = () => [], 
       if (!session) {
         if (s.sessions.length >= 10000) throw fail('SESSION_LIMIT');
         const eligible = eligibleStudents(s, students(), c);
-        const accessMode = c.hostType === 'doubao' ? 'session_bound' : s.policy.accessMode || 'session_bound';
+        const accessMode = c.fixedStudentId ? 'session_bound' : s.policy.accessMode || 'session_bound';
         session = { connectionId: c.connectionId, sessionId, accessMode, studentId: accessMode === 'session_bound' && eligible.length === 1 ? String(eligible[0].id) : '', defaultProjectId: '', contextRevision: 1, boundAt: new Date().toISOString() };
         s.sessions.push(session);
       }
@@ -222,10 +240,10 @@ function createConnectorStore(file, { students = () => [], projects = () => [], 
     if (!c || c.connectionId !== intent.connectionId || body.sessionId !== intent.sessionId || intent.authorizationEpoch !== s.policy.authorizationEpoch) throw fail('INTENT_SCOPE_DENIED');
     // Only previously started recovery and receipt reads can use the frozen scope.
     if (!readOnly && !['executing', 'recoverable'].includes(intent.status)) resolve(token, body.sessionId, intent.contextRevision, intent.studentId);
-    const a = effective(s, c, students(), projects(), { sessionId: intent.sessionId, studentId: intent.studentId, contextRevision: intent.contextRevision });
+    const a = effective(s, c, students(), projects(), { sessionId: intent.sessionId, studentId: intent.studentId, contextRevision: intent.contextRevision, accessMode: c.fixedStudentId ? 'session_bound' : s.policy.accessMode });
     if (!a.capabilities.includes(CAPABILITIES[intent.name]?.permission) || intent.projectId && !a.allowedProjectIds.includes(intent.projectId)) throw fail('CAPABILITY_DENIED');
     return a;
   }
   return { read, snapshot, action, auth, open, resolve, resolveOperation, sessionAuth, directory };
 }
-module.exports = { SCHEMA, PERMISSIONS, PRESETS, restrictions, effective, initialStore, createConnectorStore, hash, fail };
+module.exports = { SCHEMA, PERMISSIONS, PRESETS, PLATFORM_HOSTS, PLATFORM_WRITE_PERMISSIONS, restrictions, effective, initialStore, createConnectorStore, hash, fail };

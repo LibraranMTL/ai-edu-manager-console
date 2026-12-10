@@ -5,6 +5,7 @@
 ## 0.25.1 — December 10, 2026 (local candidate)
 
 - Adds separate local MCP connections for QwenWork, Baidu DuMate and Kimi Work, each bound to one authorized student. Doubao Desktop continues to use its separate CLI plugin.
+- Baidu DuMate uses a local Streamable HTTP transport; QwenWork and Kimi Work use STDIO. The host checks credentials, student scope and revocation for each call.
 - A connection may be granted permission to replace an existing Markdown archive. Replacements check the prior SHA-256, preserve a revision copy and return an idempotent receipt. Existing WorkBuddy and Codex grants do not inherit this permission.
 - Synthetic bridge tests have passed. Real client calls and an isolated Windows upgrade remain release gates; public download manifests still point to 0.24.10.
 

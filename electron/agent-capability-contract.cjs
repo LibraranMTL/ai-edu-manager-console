@@ -19,6 +19,8 @@ const CAPABILITIES = Object.freeze({
 
 const LEGACY_AGENT_ROUTES = Object.freeze({
   'POST /api/agent/connector': 'contract:invoke',
+  'POST /api/agent/mcp': 'contract:invoke',
+  'GET /api/agent/mcp': 'contract:read',
   'POST /api/agent/knowledge/query': 'knowledge:query',
   'POST /api/agent/conversation/submit': 'conversation:submit',
   'POST /api/agent/memory/session/start': 'memory:write',

@@ -142,7 +142,12 @@ test('desktop platform preparation verifies local MCP, reuses identity and revok
     const input = { hostType, studentId: 'synthetic-s1', writeEnabled: false, confirmed: true };
     const first = await ctx.externalConnectorAction('preparePlatform', input);
     assert.equal(first.status, 'bridge_verified');
-    assert.equal(JSON.parse(first.configText).mcpServers['edu-manager-knowledge'].command.length > 0, true);
+    const imported = JSON.parse(first.configText).mcpServers['edu-manager-knowledge'];
+    if (hostType === 'dumate') {
+      assert.equal(imported.type, 'streamableHttp');
+      assert.match(imported.url, /^http:\/\/127\.0\.0\.1:\d+\/api\/agent\/mcp$/);
+      assert.match(imported.headers.Authorization, /^Bearer eak_r21_/);
+    } else assert.equal(imported.command.length > 0, true);
     if (hostType === 'kimiwork') {
       const plugin = JSON.parse(fs.readFileSync(path.join(first.pluginPath, 'kimi.plugin.json'), 'utf8'));
       assert.equal(plugin.mcpServers['edu-manager-knowledge'].command, './run-mcp.cmd');

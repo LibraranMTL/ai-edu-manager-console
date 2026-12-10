@@ -28,8 +28,10 @@ test('Agent token has a closed route allowlist, including migration and upload d
     ['POST', '/api/agent/unknown'],
   ]) assert.deepEqual(agentRouteDecision(auth, method, path), { allowed: false, code: 'AGENT_ROUTE_DENIED' });
   assert.equal(agentRouteDecision(auth, 'POST', '/api/agent/invoke').allowed, true);
-  assert.equal(Object.keys(LEGACY_AGENT_ROUTES).length, 16);
+  assert.equal(Object.keys(LEGACY_AGENT_ROUTES).length, 18);
   assert.equal(agentRouteDecision(auth, 'POST', '/api/agent/connector').allowed, true);
+  assert.equal(agentRouteDecision(auth, 'POST', '/api/agent/mcp').allowed, true);
+  assert.equal(agentRouteDecision(auth, 'GET', '/api/agent/mcp').allowed, true);
   assert.deepEqual(agentRouteDecision({ ...auth, capabilities: [] }, 'POST', '/api/agent/knowledge/query'), { allowed: false, code: 'CAPABILITY_DENIED' });
 });
 

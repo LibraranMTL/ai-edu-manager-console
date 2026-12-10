@@ -29757,7 +29757,9 @@ function writeExternalConnectionRuntimeConfig(connectionId, token = '') {
   const provider = externalConnectorStore().snapshot().connections.find((item) => item.connectionId === connectionId)?.hostType;
   writeJsonIfChanged(path.join(directory, 'connection.json'), { schema: 'edu-manager.external-connection.v1', connectionId, endpoint: `http://127.0.0.1:${getHostServicePort()}/api/agent/connector`, credentialFile, runtimeExecutable: runtime.executable, runtimeScript: path.join(directory, 'external-agent-mcp.cjs'), runtimeKind: runtime.useElectronNode ? 'electron-node' : 'node', focus: learningMode.focusConfig(provider) });
   const configPath = path.join(directory, 'mcp-config.json');
-  writeJsonIfChanged(configPath, { mcpServers: { 'edu-manager-knowledge': { type: 'stdio', command: runtime.executable, args: [path.join(directory, 'external-agent-mcp.cjs'), path.join(directory, 'connection.json')], ...runtime.useElectronNode ? { env: { ELECTRON_RUN_AS_NODE: '1' } } : {} } } });
+  writeJsonIfChanged(configPath, { mcpServers: { 'edu-manager-knowledge': provider === 'dumate'
+    ? { type: 'streamableHttp', url: `http://127.0.0.1:${getHostServicePort()}/api/agent/mcp`, headers: { Authorization: `Bearer ${fs.readFileSync(credentialFile, 'utf8').trim()}` } }
+    : { type: 'stdio', command: runtime.executable, args: [path.join(directory, 'external-agent-mcp.cjs'), path.join(directory, 'connection.json')], ...runtime.useElectronNode ? { env: { ELECTRON_RUN_AS_NODE: '1' } } : {} } } });
   if (provider === 'kimiwork') {
     const pluginDir = path.join(directory, 'kimi-work-plugin');
     fs.mkdirSync(pluginDir, { recursive: true });
@@ -30316,7 +30318,7 @@ function handleHostRequest(request, response) {
     if (!grant) { sendJson(response, 401, { ok: false, code: 'AGENT_GRANT_REVOKED' }); return; }
     const decision = agentRouteDecision(grant, request.method, pathname);
     const rateAllowed = agentRequestRateAllowed(grant.grantId);
-    if (agentToken.startsWith('eak_r21_') && pathname !== '/api/agent/connector') { sendJson(response, 403, { ok: false, code: 'CONNECTOR_SESSION_REQUIRED' }); return; }
+    if (agentToken.startsWith('eak_r21_') && !['/api/agent/connector', '/api/agent/mcp'].includes(pathname)) { sendJson(response, 403, { ok: false, code: 'CONNECTOR_SESSION_REQUIRED' }); return; }
     if (!rateAllowed || !decision.allowed || !localHostCaller) {
       const code = !rateAllowed ? 'RATE_LIMITED' : !decision.allowed ? decision.code : 'LOCAL_ONLY';
       appendHostTimeline({ type: 'agent_access_denied', title: 'Agent access denied', detail: `${grant.grantId}: ${request.method} ${pathname.slice(0, 120)}; ${code}` });
@@ -30329,6 +30331,27 @@ function handleHostRequest(request, response) {
     return parseJsonBody(request).then((body) => externalConnectorGateway()(agentToken, body)).then((result) => {
       sendJson(response, result.ok === false ? 403 : 200, result);
     }).catch((error) => sendJson(response, 400, { ok: false, code: error.code || 'CONNECTOR_ERROR', message: String(error.message || '').slice(0, 180) }));
+  }
+  if (request.method === 'POST' && pathname === '/api/agent/mcp') {
+    const grant = agentToken ? effectiveAgentGrant(agentToken) : null;
+    if (!localHostCaller || !grant || grant.hostType !== 'dumate') { sendJson(response, 403, { ok: false, code: 'DUMATE_CONNECTION_REQUIRED' }); return; }
+    return parseJsonBody(request, 4 * 1024 * 1024).then(async message => {
+      const directory = externalConnectionDirectory(grant.connectionId);
+      const runtime = externalMcpRuntime();
+      const result = await require('./external-agent-http.cjs').forwardMcpMessage(message, {
+        executable: runtime.executable,
+        useElectronNode: runtime.useElectronNode,
+        script: path.join(directory, 'external-agent-mcp.cjs'),
+        config: path.join(directory, 'connection.json'),
+      });
+      if (message.id === undefined) { response.writeHead(202).end(); return; }
+      if (message.method === 'initialize' && result?.result) result.result.protocolVersion = '2025-03-26';
+      sendJson(response, 200, result, { 'MCP-Protocol-Version': '2025-03-26' });
+    }).catch(error => sendJson(response, 400, { jsonrpc: '2.0', id: null, error: { code: -32603, message: String(error.message || 'MCP_BRIDGE_ERROR').slice(0, 120) } }));
+  }
+  if (request.method === 'GET' && pathname === '/api/agent/mcp') {
+    if (!localHostCaller) { sendJson(response, 403, { ok: false, code: 'LOCAL_ONLY' }); return; }
+    response.writeHead(405, { Allow: 'POST' }).end(); return;
   }
   if (request.method === 'POST' && pathname === '/api/agent/grants/manage') {
     if (!localHostCaller) { sendJson(response, 403, { ok: false, code: 'LOCAL_ONLY' }); return; }

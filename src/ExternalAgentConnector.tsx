@@ -12,7 +12,7 @@ type Snapshot = { policy: Policy; installedHosts?: Record<string, { status: stri
 type Run = (action: string, input?: Record<string, unknown>) => Promise<void>;
 const desktopPlatforms = [
   { id: 'qwenwork', name: '千问办公', instruction: '在“扩展 → 连接器 → 添加 → 粘贴 JSON 配置”导入。' },
-  { id: 'dumate', name: '百度搭子', instruction: '在“连接应用 → 添加应用”导入自定义 MCP；客户端格式须现场核对。' },
+  { id: 'dumate', name: '百度搭子', instruction: '在“插件·技能”中添加自定义 MCP，导入 Streamable HTTP 配置；须在客户端验证本机地址可达。' },
   { id: 'kimiwork', name: 'Kimi Work', instruction: '在“插件 → 个人”通过 Plugin Builder 创建或导入个人插件，加入本机 MCP 配置。' },
 ] as const;
 const labels: Record<string, string> = { unconfigured: '尚未授权', active: '已启用', revoked: '已撤销', disabled: '已停用', completed: '已完成', pending_approval: '待确认', approved: '已批准，等待恢复执行', executing: '正在保存', recoverable: '可恢复', pending: '待消化', processing: '处理中', not_started: '尚未开始', unverified: '待检索验证', registered: '知识已登记，待检索验证', query_verified: '已验证检索命中', no_evidence: '本次未命中新知识', unavailable: '查询暂不可用', not_applicable: '不适用', processed: '已消化' };
@@ -146,7 +146,7 @@ export default function ExternalAgentConnector({ api }: { api: AgentControlApi }
           </div>
         </article>;
       })}
-      {configText && <div className="agent-policy"><strong>{ht('本机 MCP 导入配置')}</strong><textarea readOnly value={configText} rows={7} aria-label={ht('本机 MCP 导入配置')} /><button onClick={() => void navigator.clipboard.writeText(configText)}>{ht('复制配置')}</button><p>{configPath}</p>{pluginPath && <p>{hs('Kimi 个人插件目录：', false, true)}{pluginPath}</p>}</div>}
+      {configText && <div className="agent-policy"><strong>{ht('本机 MCP 导入配置')}</strong><textarea readOnly value={configText} rows={7} aria-label={ht('本机 MCP 导入配置')} /><button onClick={() => void navigator.clipboard.writeText(configText)}>{ht('复制配置')}</button><p>{configPath}</p><p>{ht('导入配置可能包含本机授权凭据，请勿发送到对话或公开分享。')}</p>{pluginPath && <p>{hs('Kimi 个人插件目录：', false, true)}{pluginPath}</p>}</div>}
       <article className="agent-policy" aria-label={ht("豆包工作 / 电脑版连接")}>
         <strong>{ht("豆包工作 / 电脑版连接")}</strong>
         <p>{ht("本机单学生试点。默认只读，可单独授权改写不超过 8 KiB 的已有档案；豆包插件需在同一账号的客户端中手动安装或启用。检测到程序不代表插件已安装。")}</p>

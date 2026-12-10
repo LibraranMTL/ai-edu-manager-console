@@ -1,0 +1,41 @@
+{
+  "schema": "edu-manager.android-release.v1",
+  "packageName": "com.qxmatrix.edumanager.standalone",
+  "versionName": "1.3.12",
+  "versionCode": 46,
+  "bytes": 69491918,
+  "sha256": "7094561245B6B4BBEBC3233B41828D176C5BD3CD9A5339187B4334526B3F585D",
+  "certificateSha256": "647087C196380BED06FF285A95B29617DC5A31C4977A0C04DDBA895ADC67164F",
+  "signatureSchemes": [
+    "v1",
+    "v2"
+  ],
+  "releaseStatus": "release",
+  "published": true,
+  "fileName": "AI-Education-Manager-Android-Standalone-1.3.12.apk",
+  "publicFileName": "AI-Education-Manager-Android-Standalone-1.3.12.apk",
+  "apkUrl": "https://www.greatbg.com/download/AI-Education-Manager-Android-Standalone-1.3.12.apk",
+  "sourceCommit": "8d0dde1b7aad260e24c036541943cbe91e541781",
+  "fromVersion": "1.3.11/45",
+  "testedUpgradeChain": [
+    "1.3.11/45",
+    "unpublished R1 1.3.12/46",
+    "R2 1.3.12/46"
+  ],
+  "physicalAcceptance": "passed-HUAWEI-TAS-AL00-Android12-in-place-deep-English",
+  "performanceStatus": "pending_verification",
+  "originalLicensePreserved": true,
+  "contractsPassed": 405,
+  "jvmTestExecutions": 642,
+  "backup": "/var/backups/edu-standalone1312-20261210-r2",
+  "readyAt": "2026-12-10T01:17:40.127442+00:00",
+  "publishedAt": "2026-12-10T01:22:27.517284+00:00",
+  "publicVerification": {
+    "files": 7,
+    "canonicalHttpsFullHashes": "passed",
+    "serverLiveHashesAndMetadata": "passed",
+    "stagingRemoved": true
+  },
+  "ecsInstance": "i-m5e6r68cl11nbh2y0o6z",
+  "deviceAcceptanceFile": "D:\\AI-Education-Manager\\acceptance\\android-standalone1312-TAS_AL00-20261210-r2\\device-acceptance.json"
+}

@@ -1,6 +1,6 @@
 # Android standalone 1.3.12 / 46 — deep English localization
 
-Status: candidate; public 1.3.11 / 45 is unchanged. Physical acceptance and publication are pending.
+Status: published 1.3.12 / 46. R2 passed physical acceptance on Huawei TAS-AL00 / Android 12. Seven canonical public HTTPS bodies matched their complete SHA-256 hashes; the exact staging directory was removed and the rollback backup retained.
 
 ## Scope
 
@@ -43,3 +43,13 @@ Final-round evidence: `D:\AI-Education-Manager\acceptance\android-standalone1312
 Required route checks: project create/adopt forms; project mentor stages/action previews; all learning tutor groups; English prompt preview/copy; Learning Studio category menus and diagnostic display; skin/layout/automation/service menus; report reader controls; return to Chinese and original home state.
 
 The nine-metric performance gate remains `pending_verification`. No comprehensive performance claim is made.
+
+## Final release evidence
+
+- APK: `AI-Education-Manager-Android-Standalone-1.3.12.apk`, 69491918 bytes, SHA-256 `7094561245B6B4BBEBC3233B41828D176C5BD3CD9A5339187B4334526B3F585D`.
+- Original certificate SHA-256: `647087C196380BED06FF285A95B29617DC5A31C4977A0C04DDBA895ADC67164F`; v1/v2 signatures verified.
+- In-place device identity, original activation, 7 student profiles, 8 current-student materials and 3 projects verified. Chinese interface, Green skin, Adaptive layout and current student teststudent restored. Project selection during testing was TestProjectTwo.
+- Learning tutor: 5 groups / 18 captions; project mentor: 6 stages / 24 captions. First full prompt in each group/stage opened; all 42 full prompts checked by JVM. Actual clipboard bodies were pasted into unsaved local forms and verified before cancelling.
+- R2 historical project completion, automatic-processing counters, card-review/model diagnostics and all four report-reader controls passed. Existing content titles and report bodies remain original.
+- ECS `i-m5e6r68cl11nbh2y0o6z`; rollback backup `/var/backups/edu-standalone1312-20261210-r2`; bounded staging removed. Other client release fields preserved.
+- Comprehensive nine-metric performance acceptance remains `pending_verification`.

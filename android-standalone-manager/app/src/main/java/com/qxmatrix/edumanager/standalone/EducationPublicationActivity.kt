@@ -1,5 +1,7 @@
 package com.qxmatrix.edumanager.standalone
 
+import com.qxmatrix.terminallearning.TerminalUiLocale
+
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
@@ -78,11 +80,11 @@ class EducationPublicationActivity : Activity() {
         fun addAction(button: Button) = actions.addView(button, GridLayout.LayoutParams().apply {
             width = 0; height = ViewGroup.LayoutParams.WRAP_CONTENT; columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f); setMargins(dp(3), dp(2), dp(3), dp(2))
         })
-        val edit = action("编辑副本") { editDraft() }; addAction(edit)
-        val agent = action("高级：Agent 精选") { enhanceWithAgent() }; addAction(agent)
-        generateButton = action("生成文件", YouthButtonRole.PRIMARY) { generateOutput() }; addAction(generateButton)
-        val print = action("打印/另存 PDF") { printDocument() }; addAction(print)
-        val history = action("最近输出") { showRecentOutputs() }; addAction(history)
+        val edit = action(TerminalUiLocale.t("编辑副本")) { editDraft() }; addAction(edit)
+        val agent = action(TerminalUiLocale.t("高级：Agent 精选")) { enhanceWithAgent() }; addAction(agent)
+        generateButton = action(TerminalUiLocale.t("生成文件"), YouthButtonRole.PRIMARY) { generateOutput() }; addAction(generateButton)
+        val print = action(TerminalUiLocale.t("打印/另存 PDF")) { printDocument() }; addAction(print)
+        val history = action(TerminalUiLocale.t("最近输出")) { showRecentOutputs() }; addAction(history)
         root.addView(actions, matchWrap())
 
         webView = WebView(this).apply {
@@ -105,7 +107,7 @@ class EducationPublicationActivity : Activity() {
             }
             runOnUiThread {
                 result.onSuccess {
-                    templateSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, EducationPublicationPolicy.TEMPLATES.map { "${it.name} · ${it.description}" })
+                    templateSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, EducationPublicationPolicy.TEMPLATES.map { "${TerminalUiLocale.t(it.name)} · ${TerminalUiLocale.t(it.description)}" })
                     templateSpinner.setSelection(0)
                     templateSpinner.onItemSelectedListener = SimpleItemSelectedListener { index ->
                         val selectedTemplate = EducationPublicationPolicy.TEMPLATES[index]
@@ -113,8 +115,8 @@ class EducationPublicationActivity : Activity() {
                             .onSuccess { selectedDraft ->
                                 template = selectedTemplate; draft = selectedDraft; overrideMarkdown = null; updateFormatOptions(); refreshPreview()
                             }.onFailure { error ->
-                                status.text = com.qxmatrix.terminallearning.TerminalUiLocale.f("{0}不适用于当前报告，请选择正式报告。", selectedTemplate.name)
-                                showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("无法使用该版式"), error.message ?: "当前报告缺少可提取的正文要点")
+                                status.text = com.qxmatrix.terminallearning.TerminalUiLocale.f("{0}不适用于当前报告，请选择正式报告。", TerminalUiLocale.t(selectedTemplate.name))
+                                showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("无法使用该版式"), com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(error.message) ?: TerminalUiLocale.t("当前报告缺少可提取的正文要点"))
                                 templateSpinner.setSelection(EducationPublicationPolicy.TEMPLATES.indexOf(template))
                             }
                     }
@@ -122,7 +124,7 @@ class EducationPublicationActivity : Activity() {
                     updateFormatOptions(); refreshPreview()
                     status.text = com.qxmatrix.terminallearning.TerminalUiLocale.f("{0} · {1} · 已核验正式报告；可选择版式和格式后生成、保存、分享或打印。", student.name, definition.title)
                 }.onFailure { error ->
-                    status.text = error.message ?: "报告核验失败"; showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("无法输出"), error.message ?: "报告核验失败")
+                    status.text = com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(error.message) ?: TerminalUiLocale.t("报告核验失败"); showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("无法输出"), com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(error.message) ?: TerminalUiLocale.t("报告核验失败"))
                 }
             }
         }.start()
@@ -163,14 +165,14 @@ class EducationPublicationActivity : Activity() {
         AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("编辑输出副本（不修改正式报告）")).setView(scroller).setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("取消"), null)
             .setNeutralButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("恢复自动内容")) { _, _ -> overrideMarkdown = null; draft = EducationPublicationPolicy.buildDraft(validated, template.id); refreshPreview() }
             .setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("应用到预览")) { _, _ ->
-                val value = editor.text.toString().trim(); if (value.isBlank()) showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("未应用"), "输出副本不能为空。")
+                val value = editor.text.toString().trim(); if (value.isBlank()) showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("未应用"), TerminalUiLocale.t("输出副本不能为空。"))
                 else { overrideMarkdown = value + "\n"; draft = draft.copy(edited = true, generationMethod = "user_edited"); refreshPreview() }
             }.show()
     }
 
     private fun enhanceWithAgent() {
         val configuration = runCatching { AgentConfigurationStore(this).load() }.getOrNull()
-        if (configuration == null) { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("未配置任务 Agent"), "普通导出、卡片和打印不依赖 Agent。若要使用高级精选，请先在系统设置配置任务 Agent。") ; return }
+        if (configuration == null) { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("未配置任务 Agent"), TerminalUiLocale.t("普通导出、卡片和打印不依赖 Agent。若要使用高级精选，请先在系统设置配置任务 Agent。")) ; return }
         val dialog = AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("Agent 正在精选原文")).setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("仅允许选择原文句子；校验失败会保留当前自动草稿。请稍候…")).setCancelable(false).create().apply { show() }
         Thread {
             val result = runCatching {
@@ -186,14 +188,14 @@ class EducationPublicationActivity : Activity() {
             }
             runOnUiThread {
                 dialog.dismiss()
-                result.onSuccess { draft = it; overrideMarkdown = null; refreshPreview(); showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("Agent 精选已应用"), "所有要点均通过逐字原文校验。") }
-                    .onFailure { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("已保留自动草稿"), "Agent 超时、格式异常或原文校验未通过：${it.message ?: "未知错误"}\n\n普通输出仍可继续。") }
+                result.onSuccess { draft = it; overrideMarkdown = null; refreshPreview(); showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("Agent 精选已应用"), TerminalUiLocale.t("所有要点均通过逐字原文校验。")) }
+                    .onFailure { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("已保留自动草稿"), TerminalUiLocale.f("Agent 超时、格式异常或原文校验未通过：{0}\n\n普通输出仍可继续。" , com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(it.message) ?: TerminalUiLocale.t("未知错误"))) }
             }
         }.start()
     }
 
     private fun generateOutput() {
-        if (!pageReady && format != "markdown") { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("预览尚未完成"), "请稍候片刻后再生成。") ; return }
+        if (!pageReady && format != "markdown") { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("预览尚未完成"), TerminalUiLocale.t("请稍候片刻后再生成。")) ; return }
         generateButton.isEnabled = false
         status.text = com.qxmatrix.terminallearning.TerminalUiLocale.f("正在生成{0}…", formatLabel(format))
         val output = repository.cacheFile("${student.name}-${definition.title}-${template.name}", if (format == "markdown") "md" else format)
@@ -255,12 +257,12 @@ class EducationPublicationActivity : Activity() {
     private fun finishGeneratedOutput(output: File) {
         val record = repository.add(student, definition.id, validated.title, validated.sourceHash, template, format, colorMode(), output, draft.edited || overrideMarkdown != null, draft.generationMethod)
         generateButton.isEnabled = true; status.text = com.qxmatrix.terminallearning.TerminalUiLocale.f("已生成 {0} · {1}", output.name, humanSize(output.length()))
-        AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.f("{0}已生成", template.name)).setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("文件保存在应用输出区，可保存到 U 盘/本机、分享或稍后从“最近输出”再次打开。"))
-            .setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("关闭"), null).setNeutralButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("分享")) { _, _ -> share(record) }.setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("保存到…")) { _, _ -> chooseSaveDestination(record) }.show()
+        AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.f("{0}已生成", TerminalUiLocale.t(template.name))).setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("文件保存在应用输出区，可保存到 U 盘/本机、分享或稍后从“最近输出”再次打开。"))
+            .setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.dialogClose(), null).setNeutralButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("分享")) { _, _ -> share(record) }.setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("保存到…")) { _, _ -> chooseSaveDestination(record) }.show()
         refreshPreview()
     }
 
-    private fun outputFailed(error: Throwable) { generateButton.isEnabled = true; status.text = com.qxmatrix.terminallearning.TerminalUiLocale.f("生成失败：{0}", error.message ?: "未知错误"); showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("生成失败"), error.message ?: "未知错误") }
+    private fun outputFailed(error: Throwable) { generateButton.isEnabled = true; status.text = com.qxmatrix.terminallearning.TerminalUiLocale.f("生成失败：{0}", com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(error.message) ?: com.qxmatrix.terminallearning.TerminalUiLocale.t("未知错误")); showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("生成失败"), com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(error.message) ?: TerminalUiLocale.t("未知错误")) }
 
     private fun printDocument() {
         if (!::draft.isInitialized) return
@@ -275,7 +277,7 @@ class EducationPublicationActivity : Activity() {
                 status.text = com.qxmatrix.terminallearning.TerminalUiLocale.f("已打开系统打印服务 · {0}", definition.title)
             }.onFailure { error ->
                 status.text = com.qxmatrix.terminallearning.TerminalUiLocale.t("打印服务不可用")
-                showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("无法打开打印服务"), error.message ?: "请检查系统是否已启用打印服务，或先生成 PDF 文件。")
+                showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("无法打开打印服务"), com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(error.message) ?: TerminalUiLocale.t("请检查系统是否已启用打印服务，或先生成 PDF 文件。"))
                 refreshPreview()
             }
         }
@@ -303,30 +305,30 @@ class EducationPublicationActivity : Activity() {
         val source = pendingSave; val destination = data?.data
         if (source == null || destination == null) return
         runCatching { contentResolver.openOutputStream(destination, "w")!!.use { output -> source.inputStream().use { it.copyTo(output) } } }
-            .onSuccess { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("保存完成"), "文件已写入你选择的位置。") }.onFailure { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("保存失败"), it.message ?: "无法写入目标位置") }
+            .onSuccess { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("保存完成"), TerminalUiLocale.t("文件已写入你选择的位置。")) }.onFailure { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("保存失败"), com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(it.message) ?: TerminalUiLocale.t("无法写入目标位置")) }
         pendingSave = null
     }
 
     private fun showRecentOutputs() {
         val records = repository.list(student.id)
-        if (records.isEmpty()) { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("暂无输出记录"), "生成报告或卡片后，可从这里再次打开、保存、分享或删除。") ; return }
+        if (records.isEmpty()) { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("暂无输出记录"), TerminalUiLocale.t("生成报告或卡片后，可从这里再次打开、保存、分享或删除。")) ; return }
         val labels = records.map { record ->
-            val changed = if (recordSourceChanged(record)) " · 原报告已变化" else ""
-            "${record.sourceTitle.ifBlank { "学情报告" }} · ${record.templateName} · ${formatLabel(record.format)} · ${record.generatedAt.take(16).replace('T', ' ')}$changed"
+            val changed = if (recordSourceChanged(record)) TerminalUiLocale.t(" · 原报告已变化") else ""
+            TerminalUiLocale.f("{0} · {1} · {2} · {3}{4}" , record.sourceTitle.ifBlank { TerminalUiLocale.t("学情报告") }, TerminalUiLocale.t(record.templateName), formatLabel(record.format), record.generatedAt.take(16).replace('T', ' '), changed)
         }.toTypedArray()
-        AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.f("{0} · 最近输出", student.name)).setItems(labels) { _, index -> showRecordActions(records[index]) }.setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("关闭"), null).show()
+        AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.f("{0} · 最近输出", student.name)).setItems(labels) { _, index -> showRecordActions(records[index]) }.setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.dialogClose(), null).show()
     }
 
     private fun showRecordActions(record: EducationPublicationRecord) {
-        val sourceState = if (recordSourceChanged(record)) "原报告已变化或不可用，建议重新生成" else "与当前原报告一致"
-        AlertDialog.Builder(this).setTitle("${record.sourceTitle.ifBlank { "学情报告" }} · ${record.templateName}").setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.f("格式：{0}\n来源状态：{1}\n生成方式：{2}\n时间：{3}", formatLabel(record.format), sourceState, generationMethodLabel(record.generationMethod), record.generatedAt.take(16).replace('T', ' ')))
+        val sourceState = if (recordSourceChanged(record)) TerminalUiLocale.t("原报告已变化或不可用，建议重新生成") else TerminalUiLocale.t("与当前原报告一致")
+        AlertDialog.Builder(this).setTitle(TerminalUiLocale.f("{0} · {1}" , record.sourceTitle.ifBlank { TerminalUiLocale.t("学情报告") }, TerminalUiLocale.t(record.templateName))).setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.f("格式：{0}\n来源状态：{1}\n生成方式：{2}\n时间：{3}", formatLabel(record.format), sourceState, generationMethodLabel(record.generationMethod), record.generatedAt.take(16).replace('T', ' ')))
             .setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("删除")) { _, _ -> confirmDelete(record) }.setNeutralButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("分享")) { _, _ -> share(record) }
             .setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("打开/保存")) { _, _ -> openOrSave(record) }.show()
     }
 
     private fun openOrSave(record: EducationPublicationRecord) {
         val file = File(record.outputPath)
-        if (!file.exists()) { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("文件不存在"), "缓存可能已被系统清理，请重新生成。") ; return }
+        if (!file.exists()) { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("文件不存在"), TerminalUiLocale.t("缓存可能已被系统清理，请重新生成。")) ; return }
         val uri = outputUri(file)
         runCatching { startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime(record.format)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }
             .onFailure { chooseSaveDestination(record) }
@@ -334,16 +336,16 @@ class EducationPublicationActivity : Activity() {
 
     private fun share(record: EducationPublicationRecord) {
         val file = File(record.outputPath)
-        if (!file.exists()) { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("文件不存在"), "缓存可能已被系统清理，请重新生成。") ; return }
+        if (!file.exists()) { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("文件不存在"), TerminalUiLocale.t("缓存可能已被系统清理，请重新生成。")) ; return }
         val uri = outputUri(file)
-        runCatching { startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = mime(record.format); putExtra(Intent.EXTRA_STREAM, uri); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION) }, "分享学情报告")) }
-            .onFailure { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("无法分享"), it.message ?: "当前设备没有可接收该文件的应用。") }
+        runCatching { startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = mime(record.format); putExtra(Intent.EXTRA_STREAM, uri); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION) }, TerminalUiLocale.t("分享学情报告"))) }
+            .onFailure { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("无法分享"), com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(it.message) ?: TerminalUiLocale.t("当前设备没有可接收该文件的应用。")) }
     }
 
     private fun confirmDelete(record: EducationPublicationRecord) {
         AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("删除这份输出？")).setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("只删除生成的报告/卡片文件和输出记录，不会删除正式学情报告。"))
             .setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("取消"), null).setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("删除")) { _, _ -> runCatching { repository.delete(student.id, record.id) }
-                .onSuccess { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("已删除"), "正式学情报告未受影响。") }.onFailure { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("删除失败"), it.message ?: "未知错误") } }.show()
+                .onSuccess { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("已删除"), TerminalUiLocale.t("正式学情报告未受影响。")) }.onFailure { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("删除失败"), com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(it.message) ?: TerminalUiLocale.t("未知错误")) } }.show()
     }
 
     private fun outputUri(file: File): Uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
@@ -353,8 +355,8 @@ class EducationPublicationActivity : Activity() {
         EducationPublicationPolicy.validatePublishedReport(student.id, report.title, content).sourceHash != record.sourceHash
     }.getOrDefault(true)
     private fun colorMode() = if (monochromeSwitch.isChecked) "monochrome" else "color"
-    private fun formatLabel(value: String) = when (value) { "pdf" -> "PDF"; "png" -> "PNG 卡片"; "markdown" -> "Markdown"; else -> value }
-    private fun generationMethodLabel(value: String) = when (value) { "agent" -> "Agent 精选原文"; "user_edited" -> "用户编辑副本"; else -> "系统按原报告生成" }
+    private fun formatLabel(value: String) = when (value) { "pdf" -> "PDF"; "png" -> TerminalUiLocale.t("PNG 卡片"); "markdown" -> "Markdown"; else -> value }
+    private fun generationMethodLabel(value: String) = when (value) { "agent" -> TerminalUiLocale.t("Agent 精选原文"); "user_edited" -> TerminalUiLocale.t("用户编辑副本"); else -> TerminalUiLocale.t("系统按原报告生成") }
     private fun mime(value: String) = when (value) { "pdf" -> "application/pdf"; "png" -> "image/png"; else -> "text/markdown" }
     private fun humanSize(bytes: Long) = if (bytes >= 1024 * 1024) "%.1f MB".format(bytes / 1024.0 / 1024.0) else "${(bytes / 1024).coerceAtLeast(1)} KB"
     private fun showMessage(title: String, message: String) = AlertDialog.Builder(this).setTitle(title).setMessage(message).setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("知道了"), null).show()

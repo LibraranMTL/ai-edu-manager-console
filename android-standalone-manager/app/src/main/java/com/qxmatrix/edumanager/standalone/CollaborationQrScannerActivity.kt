@@ -67,7 +67,7 @@ class CollaborationQrScannerActivity : ComponentActivity() {
     private fun startCamera() {
         val future = ProcessCameraProvider.getInstance(this)
         future.addListener({
-            val provider = runCatching { future.get() }.getOrElse { statusText.text = com.qxmatrix.terminallearning.TerminalUiLocale.f("无法启动摄像头：{0}", it.message ?: "未知错误"); return@addListener }
+            val provider = runCatching { future.get() }.getOrElse { statusText.text = com.qxmatrix.terminallearning.TerminalUiLocale.f("无法启动摄像头：{0}", com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(it.message) ?: com.qxmatrix.terminallearning.TerminalUiLocale.t("未知错误")); return@addListener }
             val preview = Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
             val analysis = ImageAnalysis.Builder().setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
             analysis.setAnalyzer(cameraExecutor) { proxy ->
@@ -85,7 +85,7 @@ class CollaborationQrScannerActivity : ComponentActivity() {
                     .addOnCompleteListener { frameInFlight.set(false); proxy.close() }
             }
             runCatching { provider.unbindAll(); provider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis) }
-                .onFailure { statusText.text = com.qxmatrix.terminallearning.TerminalUiLocale.f("摄像头不可用：{0}", it.message ?: "未知错误") }
+                .onFailure { statusText.text = com.qxmatrix.terminallearning.TerminalUiLocale.f("摄像头不可用：{0}", com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(it.message) ?: com.qxmatrix.terminallearning.TerminalUiLocale.t("未知错误")) }
         }, ContextCompat.getMainExecutor(this))
     }
 

@@ -87,9 +87,9 @@ test('report scheduling and project closure remain constrained and reviewable', 
   assert.match(policy, /NetworkType\.UNMETERED/);
   assert.match(policy, /setRequiresCharging\(true\)/);
   for (const item of ['待处理资料', '未确认知识', '成果未确认', '同步状态待核对', '备份未确认']) assert.match(project, new RegExp(item));
-  assert.match(center, /"active" to "处理中"/);
-  assert.match(center, /"help" to "需要处理"/);
-  assert.match(center, /"history" to "历史记录"/);
+  assert.match(center, /"active" to TerminalUiLocale\.t\("处理中"\)/);
+  assert.match(center, /"help" to TerminalUiLocale\.t\("需要处理"\)/);
+  assert.match(center, /"history" to TerminalUiLocale\.t\("历史记录"\)/);
   assert.match(center, /高级详情（技术回执与安全上限）/);
 });
 

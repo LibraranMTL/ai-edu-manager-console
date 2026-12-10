@@ -43,8 +43,8 @@ android {
         applicationId = "com.qxmatrix.edumanager.standalone"
         minSdk = 23
         targetSdk = 34
-        versionCode = 45
-        versionName = "1.3.11"
+        versionCode = 46
+        versionName = "1.3.12"
 
         // Candidate/device builds must bind to their explicit public-content environment.
         // Production remains the default; secrets and runtime student data are never embedded here.
@@ -101,6 +101,7 @@ android {
     sourceSets.getByName("main").java.srcDir("../../android-shared/src")
     sourceSets.getByName("main").assets.srcDir("../../android-shared/assets")
     sourceSets.getByName("test").resources.srcDir("schemas")
+    sourceSets.getByName("test").resources.srcDir("../../android-shared/assets")
 }
 
 dependencies {

@@ -1,5 +1,7 @@
 package com.qxmatrix.edumanager.standalone
 
+import com.qxmatrix.terminallearning.TerminalUiLocale
+
 import android.app.Activity
 import android.app.AlertDialog
 import android.os.Bundle
@@ -29,7 +31,7 @@ class AcademicsGrowthActivity:Activity() {
         val body=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL;setPadding(22,22,22,22) }
         fun button(title:String,work:()->Unit){body.addView(Button(this).apply { text=title;setOnClickListener { work() } })}
         button(t("学业与成长","Academics and growth")+" · "+StudentIndexRepository(this).requireExact(studentId).name){ }
-        button(if(en)"中文" else "English"){com.qxmatrix.terminallearning.TerminalUiLocale.choose(this)}
+        button(if(en)TerminalUiLocale.t("中文") else "English"){com.qxmatrix.terminallearning.TerminalUiLocale.choose(this)}
         button(t("查看总览、指标和报告","View overview, indicators and reports")){openReader()}
         button(t("更新材料分析","Analyze new materials")){runWork { AcademicsGrowthService(this).analyze(studentId) }}
         button(t("生成并保存报告版本","Generate and save report version")){runWork { AcademicsGrowthService(this).saveReport(studentId,module) }}
@@ -59,7 +61,7 @@ class AcademicsGrowthActivity:Activity() {
         val waiting=AlertDialog.Builder(this).setMessage(t("正在处理，已保存的版本会保留…","Working; saved versions are preserved…")).setCancelable(false).show()
         Thread { val result=runCatching { LicenseManager(this).requireActive();work() };runOnUiThread {busy=false;if(isFinishing||isDestroyed)return@runOnUiThread;waiting.dismiss()
             result.onSuccess { AlertDialog.Builder(this).setMessage(t("处理完成。","Completed.")+if(it.optJSONArray("errors")?.length()?.let { count->count>0 }==true)"\n"+t("部分材料未采用，请查看原始记录。","Some materials were not adopted. Review the source records.")else "").setPositiveButton(t("查看","View")){_,_->openReader()}.show() }
-                .onFailure { AlertDialog.Builder(this).setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t(it.message?:t("未完成","Not completed"))).setPositiveButton(t("知道了","OK"),null).show() }
+                .onFailure { AlertDialog.Builder(this).setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t(com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(it.message)?:t("未完成","Not completed"))).setPositiveButton(t("知道了","OK"),null).show() }
         }}.start()
     }
     private fun form():LinearLayout=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL;setPadding(22,0,22,0) }

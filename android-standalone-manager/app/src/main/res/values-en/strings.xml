@@ -1,5 +1,9 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
+  <string name="nav_materials_short">Collect</string>
+  <string name="nav_reports_short">Academics</string>
+  <string name="nav_learning_short">Learn</string>
+  <string name="nav_projects_short">Projects</string>
   <string name="app_name">AI Education Manager</string>
   <string name="section_home">Learning dashboard</string>
   <string name="section_archives">Student records</string>

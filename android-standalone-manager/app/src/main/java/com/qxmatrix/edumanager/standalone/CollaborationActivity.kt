@@ -1,5 +1,7 @@
 package com.qxmatrix.edumanager.standalone
 
+import com.qxmatrix.terminallearning.TerminalUiLocale
+
 import android.app.Activity
 import android.app.AlertDialog
 import android.Manifest
@@ -55,32 +57,32 @@ class CollaborationActivity : Activity() {
                 text = com.qxmatrix.terminallearning.TerminalUiLocale.t("先建立设备信任，再按学生精确共享。支持 Windows 主机和附近 Android 单机版；不会同步原始资料、License、API Token、SAF 地址或本机密钥。")
                 textSize = 15f; setTextColor(palette.muted); setPadding(0, dp(6), 0, dp(12))
             }, matchWrap())
-            summaryText = statusText("正在读取本机协作状态…"); addView(summaryText, matchWrap())
+            summaryText = statusText(TerminalUiLocale.t("正在读取本机协作状态…")); addView(summaryText, matchWrap())
 
-            addView(sectionTitle("协作设备"), matchWrap())
-            nearbyStatusText = statusText("附近接收：正在读取状态…"); addView(nearbyStatusText, matchWrap())
-            nearbyToggleButton = actionButton("开启附近接收") { toggleNearbyReceiver() }; addView(nearbyToggleButton, matchWrap())
-            addView(actionButton("添加协作设备") { showAddDeviceDialog() }, matchWrap())
+            addView(sectionTitle(TerminalUiLocale.t("协作设备")), matchWrap())
+            nearbyStatusText = statusText(TerminalUiLocale.t("附近接收：正在读取状态…")); addView(nearbyStatusText, matchWrap())
+            nearbyToggleButton = actionButton(TerminalUiLocale.t("开启附近接收")) { toggleNearbyReceiver() }; addView(nearbyToggleButton, matchWrap())
+            addView(actionButton(TerminalUiLocale.t("添加协作设备")) { showAddDeviceDialog() }, matchWrap())
             deviceList = LinearLayout(this@CollaborationActivity).apply { orientation = LinearLayout.VERTICAL }; addView(deviceList, matchWrap())
 
-            addView(sectionTitle("共享学生"), matchWrap())
+            addView(sectionTitle(TerminalUiLocale.t("共享学生")), matchWrap())
             addView(TextView(this@CollaborationActivity).apply {
                 text = com.qxmatrix.terminallearning.TerminalUiLocale.t("由任一可信设备创建学生共享邀请，另一端人工选择对应学生；不会按姓名自动匹配。")
                 textSize = 14f; setTextColor(palette.muted)
             }, matchWrap())
-            addView(actionButton("创建学生共享邀请") { chooseDeviceAndStudentForOffer() }, matchWrap())
-            addView(actionButton("粘贴并接受学生共享邀请") { chooseStudentForClipboardOffer() }, matchWrap())
+            addView(actionButton(TerminalUiLocale.t("创建学生共享邀请")) { chooseDeviceAndStudentForOffer() }, matchWrap())
+            addView(actionButton(TerminalUiLocale.t("粘贴并接受学生共享邀请")) { chooseStudentForClipboardOffer() }, matchWrap())
             studentMapList = LinearLayout(this@CollaborationActivity).apply { orientation = LinearLayout.VERTICAL }; addView(studentMapList, matchWrap())
 
-            addView(sectionTitle("同步异常"), matchWrap())
+            addView(sectionTitle(TerminalUiLocale.t("同步异常")), matchWrap())
             exceptionList = LinearLayout(this@CollaborationActivity).apply { orientation = LinearLayout.VERTICAL }; addView(exceptionList, matchWrap())
-            addView(actionButton("刷新状态") { loadSnapshot() }, matchWrap())
-            addView(actionButton("返回系统设置") { finish() }, matchWrap())
+            addView(actionButton(TerminalUiLocale.t("刷新状态")) { loadSnapshot() }, matchWrap())
+            addView(actionButton(TerminalUiLocale.t("返回系统设置")) { finish() }, matchWrap())
         })
     }
 
     private fun showAddDeviceDialog() {
-        val choices = arrayOf("扫描协作二维码", "输入六位临时码或连接信息", "生成本机邀请二维码和六位码")
+        val choices = arrayOf(TerminalUiLocale.t("扫描协作二维码"), TerminalUiLocale.t("输入六位临时码或连接信息"), TerminalUiLocale.t("生成本机邀请二维码和六位码"))
         AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("添加协作设备")).setItems(choices) { _, index ->
             when (index) {
                 0 -> startActivityForResult(Intent(this, CollaborationQrScannerActivity::class.java), REQUEST_QR)
@@ -92,13 +94,13 @@ class CollaborationActivity : Activity() {
 
     private fun toggleNearbyReceiver() {
         if (nearbyRunning) {
-            showBusy("正在停止附近协作接收…")
+            showBusy(TerminalUiLocale.t("正在停止附近协作接收…"))
             Thread {
                 val result = runCatching { repository.stopNearbyReceiver() }
                 Thread.sleep(250)
                 runOnUiThread {
                     hideBusy()
-                    result.onFailure { showMessage(it.message ?: "无法停止附近协作接收") }
+                    result.onFailure { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(it.message) ?: TerminalUiLocale.t("无法停止附近协作接收")) }
                     loadSnapshot()
                 }
             }.start()
@@ -117,13 +119,13 @@ class CollaborationActivity : Activity() {
     }
 
     private fun startNearbyReceiverFromUi() {
-        showBusy("正在启动并确认附近协作接收…")
+        showBusy(TerminalUiLocale.t("正在启动并确认附近协作接收…"))
         Thread {
             val result = runCatching { repository.startNearbyReceiver() }
             runOnUiThread {
                 hideBusy()
                 result.onSuccess { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("附近协作接收已开启；系统通知存在期间，可信设备可以连接和同步。")) }
-                    .onFailure { showMessage(it.message ?: "无法启动附近协作接收") }
+                    .onFailure { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(it.message) ?: TerminalUiLocale.t("无法启动附近协作接收")) }
                 loadSnapshot()
             }
         }.start()
@@ -151,13 +153,13 @@ class CollaborationActivity : Activity() {
                 .show()
             return
         }
-        showBusy("正在验证设备身份并建立信任…")
+        showBusy(TerminalUiLocale.t("正在验证设备身份并建立信任…"))
         Thread {
             val result = runCatching { repository.joinDevice(value) }
             runOnUiThread {
                 hideBusy()
                 result.onSuccess { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.f("已与“{0}”建立设备信任。设备只需配对一次。", it.peerDisplayName)) ; loadSnapshot() }
-                    .onFailure { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.f("连接失败：{0}", it.message ?: "未知错误")) }
+                    .onFailure { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.f("连接失败：{0}", com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(it.message) ?: com.qxmatrix.terminallearning.TerminalUiLocale.t("未知错误"))) }
             }
         }.start()
     }
@@ -172,20 +174,20 @@ class CollaborationActivity : Activity() {
                 .show()
             return
         }
-        showBusy("正在开启附近协作并生成一次性连接信息…")
+        showBusy(TerminalUiLocale.t("正在开启附近协作并生成一次性连接信息…"))
         Thread {
             val result = runCatching { repository.createNearbyInvitation() }
             runOnUiThread {
                 hideBusy()
                 result.onSuccess { invitation ->
                     showPayloadDialog(
-                        title = "连接附近 Android 单机版",
-                        message = "六位临时码：${invitation.pairingCode}\n有效期至：${invitation.expiresAt}\n\n让另一台单机版扫描二维码，或输入六位码。",
+                        title = TerminalUiLocale.t("连接附近 Android 单机版"),
+                        message = TerminalUiLocale.f("六位临时码：{0}\n有效期至：{1}\n\n让另一台单机版扫描二维码，或输入六位码。" , invitation.pairingCode, invitation.expiresAt),
                         payload = invitation.publicConnectionJson(),
-                        copyLabel = "复制完整连接信息",
+                        copyLabel = TerminalUiLocale.t("复制完整连接信息"),
                     )
                     loadSnapshot()
-                }.onFailure { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.f("生成连接信息失败：{0}", it.message ?: "未知错误")) }
+                }.onFailure { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.f("生成连接信息失败：{0}", com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(it.message) ?: com.qxmatrix.terminallearning.TerminalUiLocale.t("未知错误"))) }
             }
         }.start()
     }
@@ -201,7 +203,7 @@ class CollaborationActivity : Activity() {
                         .setItems(devices.map { it.peerDisplayName }.toTypedArray()) { _, deviceIndex ->
                             chooseLocalStudentForNewOffer(devices[deviceIndex])
                         }.show()
-                }.onFailure { showMessage(it.message ?: "无法读取协作设备") }
+                }.onFailure { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(it.message) ?: TerminalUiLocale.t("无法读取协作设备")) }
             }
         }.start()
     }
@@ -213,17 +215,17 @@ class CollaborationActivity : Activity() {
             .setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("邀请只绑定所选学生 ID，不会按姓名推断对方学生。"))
             .setItems(students.map { "${it.name}\n${it.id}" }.toTypedArray()) { _, index ->
                 val student = students[index]
-                showBusy("正在创建受设备信任保护的学生共享邀请…")
+                showBusy(TerminalUiLocale.t("正在创建受设备信任保护的学生共享邀请…"))
                 Thread {
                     val result = runCatching { repository.createStudentMappingOffer(device.deviceBindingId, student.id) }
                     runOnUiThread {
                         hideBusy()
                         result.onSuccess { offer -> showPayloadDialog(
-                            title = "学生共享邀请",
-                            message = "本机学生：${student.name}\n目标设备：${device.peerDisplayName}\n\n请让目标设备扫描二维码，或复制并粘贴此邀请。",
+                            title = TerminalUiLocale.t("学生共享邀请"),
+                            message = TerminalUiLocale.f("本机学生：{0}\n目标设备：{1}\n\n请让目标设备扫描二维码，或复制并粘贴此邀请。" , student.name, device.peerDisplayName),
                             payload = offer,
-                            copyLabel = "复制学生共享邀请",
-                        ) }.onFailure { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.f("创建学生共享邀请失败：{0}", it.message ?: "未知错误")) }
+                            copyLabel = TerminalUiLocale.t("复制学生共享邀请"),
+                        ) }.onFailure { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.f("创建学生共享邀请失败：{0}", com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(it.message) ?: com.qxmatrix.terminallearning.TerminalUiLocale.t("未知错误"))) }
                     }
                 }.start()
             }.show()
@@ -249,7 +251,7 @@ class CollaborationActivity : Activity() {
     }
 
     private fun acceptStudentOffer(raw: String, student: StudentRecord) {
-        showBusy("正在校验设备信任和学生目录授权…")
+        showBusy(TerminalUiLocale.t("正在校验设备信任和学生目录授权…"))
         Thread {
             val result = runCatching { repository.acceptStudentMapping(raw, student.id) }
             runOnUiThread {
@@ -257,7 +259,7 @@ class CollaborationActivity : Activity() {
                 result.onSuccess {
                     showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.f("已绑定本机学生“{0}”，对方设备也已自动确认。学生共享关系现已在双方生效。", student.name))
                     loadSnapshot()
-                }.onFailure { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.f("接受学生共享失败：{0}", it.message ?: "未知错误")) }
+                }.onFailure { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.f("接受学生共享失败：{0}", com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(it.message) ?: com.qxmatrix.terminallearning.TerminalUiLocale.t("未知错误"))) }
             }
         }.start()
     }
@@ -265,37 +267,37 @@ class CollaborationActivity : Activity() {
     private fun loadSnapshot() {
         Thread {
             val result = runCatching { repository.initialize(); repository.snapshot() }
-            runOnUiThread { result.onSuccess(::renderSnapshot).onFailure { summaryText.text = com.qxmatrix.terminallearning.TerminalUiLocale.f("协作状态读取失败：{0}", it.message ?: "未知错误") } }
+            runOnUiThread { result.onSuccess(::renderSnapshot).onFailure { summaryText.text = com.qxmatrix.terminallearning.TerminalUiLocale.f("协作状态读取失败：{0}", com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(it.message) ?: com.qxmatrix.terminallearning.TerminalUiLocale.t("未知错误")) } }
         }.start()
     }
 
     private fun renderSnapshot(snapshot: CollaborationSnapshot) {
         summaryText.text = com.qxmatrix.terminallearning.TerminalUiLocale.f("可信设备 {0} 台 · 共享学生 {1} 个 · 等待任务 {2} 个", snapshot.devices.count { it.status == "active" }, snapshot.studentMaps.count { it.status == "active" }, snapshot.pendingQueueCount)
         nearbyRunning = snapshot.nearby.running
-        nearbyToggleButton.text = if (snapshot.nearby.running) "停止附近接收" else "开启附近接收"
+        nearbyToggleButton.text = if (snapshot.nearby.running) TerminalUiLocale.t("停止附近接收") else TerminalUiLocale.t("开启附近接收")
         nearbyToggleButton.isEnabled = !snapshot.nearby.starting
         nearbyStatusText.text = buildString {
-            append("附近接收：")
-            append(when { snapshot.nearby.running -> "运行中"; snapshot.nearby.starting -> "正在启动"; else -> "未开启" })
-            if (snapshot.nearby.invitationCode.isNotBlank()) append(" · 当前邀请 ${snapshot.nearby.invitationCode}")
-            if (snapshot.nearby.lastError.isNotBlank()) append("\n需要处理：${snapshot.nearby.lastError}")
+            append(TerminalUiLocale.t("附近接收："))
+            append(when { snapshot.nearby.running -> TerminalUiLocale.t("运行中"); snapshot.nearby.starting -> TerminalUiLocale.t("正在启动"); else -> TerminalUiLocale.t("未开启") })
+            if (snapshot.nearby.invitationCode.isNotBlank()) append(TerminalUiLocale.f(" · 当前邀请 {0}" , snapshot.nearby.invitationCode))
+            if (snapshot.nearby.lastError.isNotBlank()) append(TerminalUiLocale.f("\n需要处理：{0}" , snapshot.nearby.lastError))
             else if (snapshot.nearby.lastEvent.isNotBlank()) append("\n${snapshot.nearby.lastEvent}")
         }
         deviceList.removeAllViews()
-        if (snapshot.devices.isEmpty()) deviceList.addView(emptyText("尚未连接协作设备。"), matchWrap())
+        if (snapshot.devices.isEmpty()) deviceList.addView(emptyText(TerminalUiLocale.t("尚未连接协作设备。")), matchWrap())
         snapshot.devices.forEach { device ->
             val card = card()
             card.addView(TextView(this).apply {
-                val peerType = if (device.capabilitiesJson.contains("android-nearby-v1")) "Android 单机版" else "Windows 主机"
+                val peerType = if (device.capabilitiesJson.contains("android-nearby-v1")) TerminalUiLocale.t("Android 单机版") else TerminalUiLocale.t("Windows 主机")
                 val sharedCount = snapshot.studentMaps.count { it.deviceBindingId == device.deviceBindingId && it.status != "revoked" }
-                text = com.qxmatrix.terminallearning.TerminalUiLocale.f("{0}\n{1} · {2} · 共享学生 {3} 个\n最近连接 {4}", device.peerDisplayName, peerType, statusLabel(device.status), sharedCount, device.lastSeenAt.ifBlank { "尚无" })
+                text = com.qxmatrix.terminallearning.TerminalUiLocale.f("{0}\n{1} · {2} · 共享学生 {3} 个\n最近连接 {4}", device.peerDisplayName, peerType, statusLabel(device.status), sharedCount, device.lastSeenAt.ifBlank { com.qxmatrix.terminallearning.TerminalUiLocale.t("尚无") })
                 textSize = 15f; setTextColor(palette.text)
             }, matchWrap())
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            if (device.status != "revoked") row.addView(actionButton(if (device.status == "active") "本机暂停" else "恢复") {
+            if (device.status != "revoked") row.addView(actionButton(if (device.status == "active") TerminalUiLocale.t("本机暂停") else TerminalUiLocale.t("恢复")) {
                 changeDeviceStatus(device, if (device.status == "active") "paused" else "active")
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            if (device.status != "revoked") row.addView(actionButton("撤销") {
+            if (device.status != "revoked") row.addView(actionButton(TerminalUiLocale.t("撤销")) {
                 AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("撤销设备信任"))
                     .setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("撤销后本机会删除该设备的协作凭据；如需恢复，必须重新配对。确认继续吗？"))
                     .setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("取消"), null).setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("撤销")) { _, _ -> changeDeviceStatus(device, "revoked") }.show()
@@ -304,28 +306,28 @@ class CollaborationActivity : Activity() {
         }
 
         studentMapList.removeAllViews()
-        if (snapshot.studentMaps.isEmpty()) studentMapList.addView(emptyText("尚未添加共享学生。"), matchWrap())
+        if (snapshot.studentMaps.isEmpty()) studentMapList.addView(emptyText(TerminalUiLocale.t("尚未添加共享学生。")), matchWrap())
         val localStudents = StudentIndexRepository(this).list().associateBy { it.id }
         snapshot.studentMaps.forEach { map ->
             val card = card()
             card.addView(statusText(
-                "${localStudents[map.localStudentId]?.name ?: map.localStudentId} ↔ ${map.peerStudentName.ifBlank { map.peerStudentId }}\n${statusLabel(map.status)} · 精确学生 ID 映射",
+                TerminalUiLocale.f("{0} ↔ {1}\n{2} · 精确学生 ID 映射" , localStudents[map.localStudentId]?.name ?: map.localStudentId, map.peerStudentName.ifBlank { map.peerStudentId }, statusLabel(map.status)),
             ), matchWrap())
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            if (map.status == "active") row.addView(actionButton("立即同步") {
+            if (map.status == "active") row.addView(actionButton(TerminalUiLocale.t("立即同步")) {
                 Thread {
                     val result = runCatching { repository.syncNow(map.studentMapId) }
                     runOnUiThread {
                         result.onSuccess { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("同步已排队，将优先尝试局域网或热点，失败后尝试已有 Tailscale 地址。")) }
-                            .onFailure { showMessage(it.message ?: "同步排队失败") }
+                            .onFailure { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(it.message) ?: TerminalUiLocale.t("同步排队失败")) }
                         loadSnapshot()
                     }
                 }.start()
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            if (map.status != "revoked") row.addView(actionButton(if (map.status == "active") "暂停" else "恢复") {
+            if (map.status != "revoked") row.addView(actionButton(if (map.status == "active") TerminalUiLocale.t("暂停") else TerminalUiLocale.t("恢复")) {
                 changeStudentMapStatus(map, if (map.status == "active") "paused" else "active")
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            if (map.status != "revoked") row.addView(actionButton("解除") {
+            if (map.status != "revoked") row.addView(actionButton(TerminalUiLocale.t("解除")) {
                 AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("解除学生共享"))
                     .setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("本机将停止与该对端学生同步，已保存的本地档案不会删除。确认继续吗？"))
                     .setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("取消"), null)
@@ -337,19 +339,19 @@ class CollaborationActivity : Activity() {
         }
 
         exceptionList.removeAllViews()
-        if (snapshot.exceptions.isEmpty()) exceptionList.addView(emptyText("当前没有同步异常或未处理冲突。"), matchWrap())
+        if (snapshot.exceptions.isEmpty()) exceptionList.addView(emptyText(TerminalUiLocale.t("当前没有同步异常或未处理冲突。")), matchWrap())
         snapshot.exceptions.forEach { exception ->
-            exceptionList.addView(statusText("学生 ${exception.localStudentId}\n${exception.message}\n${exception.createdAt}"), matchWrap())
+            exceptionList.addView(statusText(TerminalUiLocale.f("学生 {0}\n{1}\n{2}" , exception.localStudentId, TerminalUiLocale.systemMessage(exception.message), exception.createdAt)), matchWrap())
         }
-        exceptionList.addView(actionButton("查看高级连接信息") {
-            showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.f("本机节点：{0}\n设备绑定：{1}\n协议与密钥默认隐藏；此页不会显示共享密钥或 SAF 地址。", snapshot.node.nodeId, snapshot.devices.joinToString { it.deviceBindingId }.ifBlank { "无" }))
+        exceptionList.addView(actionButton(TerminalUiLocale.t("查看高级连接信息")) {
+            showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.f("本机节点：{0}\n设备绑定：{1}\n协议与密钥默认隐藏；此页不会显示共享密钥或 SAF 地址。", snapshot.node.nodeId, snapshot.devices.joinToString { it.deviceBindingId }.ifBlank { com.qxmatrix.terminallearning.TerminalUiLocale.t("无") }))
         }, matchWrap())
     }
 
     private fun changeDeviceStatus(device: CollaborationDeviceEntity, status: String) {
         Thread {
             val result = runCatching { repository.updateDeviceStatus(device.deviceBindingId, status) }
-            runOnUiThread { result.onSuccess { loadSnapshot() }.onFailure { showMessage(it.message ?: "状态更新失败") } }
+            runOnUiThread { result.onSuccess { loadSnapshot() }.onFailure { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(it.message) ?: TerminalUiLocale.t("状态更新失败")) } }
         }.start()
     }
 
@@ -358,7 +360,7 @@ class CollaborationActivity : Activity() {
             val result = runCatching { repository.updateStudentMapStatus(map.studentMapId, status) }
             runOnUiThread {
                 result.onSuccess { loadSnapshot() }
-                    .onFailure { showMessage(it.message ?: "学生共享状态更新失败") }
+                    .onFailure { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(it.message) ?: TerminalUiLocale.t("学生共享状态更新失败")) }
             }
         }.start()
     }
@@ -411,7 +413,7 @@ class CollaborationActivity : Activity() {
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(360)))
         }
         AlertDialog.Builder(this).setTitle(title).setView(content)
-            .setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("关闭"), null)
+            .setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.dialogClose(), null)
             .setPositiveButton(copyLabel) { _, _ ->
                 (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText(title, payload))
                 showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("已复制；连接信息仅用于当前邀请，请勿公开转发。"))
@@ -424,10 +426,10 @@ class CollaborationActivity : Activity() {
     private fun card() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(14), dp(16), dp(14)); YouthUi.applySurface(this, palette) }
     private fun actionButton(value: String, action: () -> Unit) = Button(this).apply {
         text = value
-        YouthUi.applyButton(this, palette, if (value in setOf("撤销", "解除")) YouthButtonRole.DANGER else YouthButtonRole.SECONDARY)
+        YouthUi.applyButton(this, palette, if (value in setOf(TerminalUiLocale.t("撤销"), TerminalUiLocale.t("解除"))) YouthButtonRole.DANGER else YouthButtonRole.SECONDARY)
         setOnClickListener { action() }
     }
-    private fun statusLabel(value: String) = when (value) { "active" -> "已启用"; "paused" -> "已暂停"; "revoked" -> "已撤销"; else -> value }
+    private fun statusLabel(value: String) = when (value) { "active" -> TerminalUiLocale.t("已启用"); "paused" -> TerminalUiLocale.t("已暂停"); "revoked" -> TerminalUiLocale.t("已撤销"); else -> value }
     private fun showBusy(message: String) { hideBusy(); busyDialog = AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("知识协作")).setMessage(message).setCancelable(false).show() }
     private fun hideBusy() { busyDialog?.dismiss(); busyDialog = null }
     private fun showMessage(message: String) { AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("知识协作")).setMessage(message).setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("知道了"), null).show() }

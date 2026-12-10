@@ -1,5 +1,7 @@
 package com.qxmatrix.edumanager.standalone
 
+import com.qxmatrix.terminallearning.TerminalUiLocale
+
 import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
@@ -125,7 +127,7 @@ class CourseLearningActivity : Activity() {
                 }.show()
             return
         }
-        val labels = arrayOf("智能混合（推荐）", "画面变化时采集", "固定间隔（每 30 秒）")
+        val labels = arrayOf(TerminalUiLocale.t("智能混合（推荐）"), TerminalUiLocale.t("画面变化时采集"), TerminalUiLocale.t("固定间隔（每 30 秒）"))
         val modes = arrayOf("smart", "change", "interval")
         AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("选择课程采集模式")).setSingleChoiceItems(labels, modes.indexOf(selectedCaptureMode)) { dialog, which ->
             selectedCaptureMode = modes[which]; dialog.dismiss()
@@ -173,7 +175,7 @@ class CourseLearningActivity : Activity() {
         val prefs = getSharedPreferences(CourseCaptureService.PREFS, MODE_PRIVATE); val state = prefs.getString(CourseCaptureService.KEY_STATUS, "idle")
         val active = state in setOf("capturing", "paused"); val activeStudentId = prefs.getString(CourseCaptureService.KEY_STUDENT_ID, "").orEmpty()
         val saved = prefs.getInt(CourseCaptureService.KEY_SAVED, 0)
-        captureButton.text = if (active && activeStudentId.isNotBlank() && activeStudentId != student.id) "其他学生正在采集" else if (active) "结束采集（已保存 $saved 张）" else "选择模式并开始采集"
+        captureButton.text = if (active && activeStudentId.isNotBlank() && activeStudentId != student.id) TerminalUiLocale.t("其他学生正在采集") else if (active) TerminalUiLocale.f("结束采集（已保存 {0} 张）" , saved) else TerminalUiLocale.t("选择模式并开始采集")
         if (active && activeStudentId == student.id) status.text = com.qxmatrix.terminallearning.TerminalUiLocale.f("{0} · 正在采集 · 已保存 {1} 张\n可从持续通知暂停或结束。", course.name, saved)
     }
 
@@ -195,9 +197,9 @@ class CourseLearningActivity : Activity() {
     }
 
     private fun captureModeLabel(mode: String): String = when (mode) {
-        "change" -> "画面变化时采集"
-        "interval" -> "固定间隔（每 30 秒）"
-        else -> "智能混合"
+        "change" -> TerminalUiLocale.t("画面变化时采集")
+        "interval" -> TerminalUiLocale.t("固定间隔（每 30 秒）")
+        else -> TerminalUiLocale.t("智能混合")
     }
 
     override fun onResume() { super.onResume(); if (::captureButton.isInitialized) refreshCaptureState() }

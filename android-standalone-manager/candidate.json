@@ -1,15 +1,12 @@
 {
   "schema": "edu-manager.android-candidate.v1",
-  "versionName": "1.3.11",
-  "versionCode": 45,
-  "releaseStatus": "release",
-  "previousFormalVersion": "1.3.10",
-  "formalReleaseRecord": "delivery/AI-Education-Manager-Android-Standalone-1.3.11-release.json",
-  "purpose": "Original-certificate release accepted on Huawei TAS-AL00/Android12 for in-place upgrade and English home, preschool growth and career navigation.",
-  "sha256": "C264F55747AB78286CD4AE310E3DC8F3395838A9C0A64F17386F664AAAE1D262",
-  "physicalAcceptance": "passed-HUAWEI-TAS-AL00-Android12-in-place-English-home-preschool-career",
-  "publishedAt": "2026-12-09T16:16:22.987949+00:00",
-  "published": true,
-  "originalLicensePreserved": true,
-  "acceptanceReport": "../docs/delivery/android-standalone-1.3.11-release.md"
+  "versionName": "1.3.12",
+  "versionCode": 46,
+  "releaseStatus": "candidate",
+  "previousFormalVersion": "1.3.11",
+  "purpose": "Complete standalone English deep menus, asynchronous system feedback, and all 42 scoped mentor prompts and clipboard bodies.",
+  "published": false,
+  "physicalAcceptance": "pending",
+  "performanceAcceptance": "pending_verification",
+  "acceptanceReport": "../docs/delivery/android-standalone-1.3.12-deep-english.md"
 }

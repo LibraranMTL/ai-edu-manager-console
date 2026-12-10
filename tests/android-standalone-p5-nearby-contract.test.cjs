@@ -99,7 +99,7 @@ test('P5-R keeps the user interface in exactly three collaboration sections', ()
   const activity = read(path.join(java, 'CollaborationActivity.kt'));
   const repository = read(path.join(java, 'CollaborationRepository.kt'));
   const database = read(path.join(java, 'CollaborationDatabase.kt'));
-  const sections = [...activity.matchAll(/sectionTitle\("([^"]+)"\)/g)].map((match) => match[1]);
+  const sections = [...activity.matchAll(/sectionTitle\(TerminalUiLocale\.t\("([^"]+)"\)\)/g)].map((match) => match[1]);
   assert.deepEqual(sections, ['协作设备', '共享学生', '同步异常']);
   assert.match(activity, /添加协作设备/);
   assert.match(activity, /开启附近接收/);

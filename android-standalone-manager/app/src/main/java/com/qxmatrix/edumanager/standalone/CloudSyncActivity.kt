@@ -1,5 +1,7 @@
 package com.qxmatrix.edumanager.standalone
 
+import com.qxmatrix.terminallearning.TerminalUiLocale
+
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
@@ -44,9 +46,9 @@ class CloudSyncActivity : Activity() {
                 setPadding(dp(18), dp(14), dp(18), dp(14))
                 YouthUi.applyExpertCard(this, palette)
                 addView(text(com.qxmatrix.terminallearning.TerminalUiLocale.t("请求真人专家解读咨询"), 20f).apply { setTextColor(android.graphics.Color.rgb(25, 50, 74)) })
-                val reportContext = if (reportType.isBlank()) "" else "\n报告：$reportType · 修订：${reportRevision.ifBlank { "尚未生成" }}"
-                val suggested = if (suggestedCategories.isEmpty()) "" else "\n建议资料范围：${suggestedCategories.joinToString("、", transform = ::categoryLabel)}"
-                val origin = when (sourcePage) { "android_report" -> "教育档案"; "android_project" -> "项目成果"; else -> "学情工作台首页" }
+                val reportContext = if (reportType.isBlank()) "" else TerminalUiLocale.f("\n报告：{1} · 修订：{0}" , reportRevision.ifBlank { TerminalUiLocale.t("尚未生成") }, reportType)
+                val suggested = if (suggestedCategories.isEmpty()) "" else TerminalUiLocale.f("\n建议资料范围：{0}" , suggestedCategories.joinToString("、", transform = ::categoryLabel))
+                val origin = when (sourcePage) { "android_report" -> TerminalUiLocale.t("教育档案"); "android_project" -> TerminalUiLocale.t("项目成果"); else -> TerminalUiLocale.t("学情工作台首页") }
                 addView(text(com.qxmatrix.terminallearning.TerminalUiLocale.f("来自{0}。请核对当前学生和各类资料范围；平台会在用户授权后派遣专家一对一解读咨询。本页不会自动创建咨询单。{1}{2}", origin, reportContext, suggested), 14f).apply { setTextColor(android.graphics.Color.rgb(55, 65, 81)) })
             })
         }
@@ -60,7 +62,7 @@ class CloudSyncActivity : Activity() {
                 .setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("本机立即停止后续上传，并在联网后同步关闭云端上传开关。已上传或已下载的资料不会自动删除。"))
                 .setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("取消"), null).setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("确认关闭")) { _, _ -> worker.execute {
                     val result = runCatching { CloudReportSync(this).setUpload(studentId, false) }
-                    runOnUiThread { result.onSuccess { refresh() }.onFailure { message("关闭未完成", it.message ?: "请重试") } }
+                    runOnUiThread { result.onSuccess { refresh() }.onFailure { message(TerminalUiLocale.t("关闭未完成"), com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(it.message) ?: TerminalUiLocale.t("请重试")) } }
                 } }.show()
         })
         root.addView(button(com.qxmatrix.terminallearning.TerminalUiLocale.t("云端成果收件箱")) { showInbox() })
@@ -88,12 +90,12 @@ class CloudSyncActivity : Activity() {
                 list.removeAllViews()
                 result.onSuccess { (student, cloud, receipts) ->
                     status.text = com.qxmatrix.terminallearning.TerminalUiLocale.f("{0} · 云同步", student.name)
-                    val expiry = if (cloud.authorizationExpiresAt == CloudUploadAuthorizationPolicy.UNTIL_REVOKED) "直到关闭授权" else if (cloud.authorizationExpiresAt > 0) java.text.DateFormat.getDateTimeInstance().format(java.util.Date(cloud.authorizationExpiresAt)) else "尚未确认"
-                    list.addView(text(com.qxmatrix.terminallearning.TerminalUiLocale.f("自动同步：{0}\n基础字段：{1}\n资料类别：{2}\n用途：{3}\n有效至：{4}\n最近送达：{5}{6}", if (cloud.enabled) "已开启" else "已关闭", cloud.profileFields.map(::profileFieldLabel).joinToString("、").ifBlank { "未选择" }, cloud.materialCategories.map(::categoryLabel).joinToString("、").ifBlank { "未选择" }, if (cloud.authorizationPurpose == "expert_interpretation") "真人专家解读咨询" else "云端文档同步", expiry, if (cloud.lastSyncAt > 0) java.text.DateFormat.getDateTimeInstance().format(java.util.Date(cloud.lastSyncAt)) else "尚无", if (cloud.lastError.isBlank()) "" else "\n最近同步未完成：${cloud.lastError}"), 15f))
+                    val expiry = if (cloud.authorizationExpiresAt == CloudUploadAuthorizationPolicy.UNTIL_REVOKED) TerminalUiLocale.t("直到关闭授权") else if (cloud.authorizationExpiresAt > 0) java.text.DateFormat.getDateTimeInstance().format(java.util.Date(cloud.authorizationExpiresAt)) else TerminalUiLocale.t("尚未确认")
+                    list.addView(text(com.qxmatrix.terminallearning.TerminalUiLocale.f("自动同步：{0}\n基础字段：{1}\n资料类别：{2}\n用途：{3}\n有效至：{4}\n最近送达：{5}{6}", if (cloud.enabled) com.qxmatrix.terminallearning.TerminalUiLocale.t("已开启") else com.qxmatrix.terminallearning.TerminalUiLocale.t("已关闭"), cloud.profileFields.map(::profileFieldLabel).joinToString("、").ifBlank { com.qxmatrix.terminallearning.TerminalUiLocale.t("未选择") }, cloud.materialCategories.map(::categoryLabel).joinToString("、").ifBlank { com.qxmatrix.terminallearning.TerminalUiLocale.t("未选择") }, if (cloud.authorizationPurpose == "expert_interpretation") com.qxmatrix.terminallearning.TerminalUiLocale.t("真人专家解读咨询") else com.qxmatrix.terminallearning.TerminalUiLocale.t("云端文档同步"), expiry, if (cloud.lastSyncAt > 0) java.text.DateFormat.getDateTimeInstance().format(java.util.Date(cloud.lastSyncAt)) else com.qxmatrix.terminallearning.TerminalUiLocale.t("尚无"), if (cloud.lastError.isBlank()) "" else TerminalUiLocale.f("\n最近同步未完成：{0}" , cloud.lastError)), 15f))
                     list.addView(text(com.qxmatrix.terminallearning.TerminalUiLocale.t("同步结果"), 18f))
                     if (receipts.isEmpty()) list.addView(text(com.qxmatrix.terminallearning.TerminalUiLocale.t("暂无回执。"), 14f))
                     receipts.forEach { row -> list.addView(text("${receiptLabel(row.optString("status"))} · ${row.optString("time")}\n${row.optString("detail")}", 14f)) }
-                }.onFailure { status.text = com.qxmatrix.terminallearning.TerminalUiLocale.t("云同步状态读取失败"); list.addView(text(it.message ?: "原记录保留", 14f)) }
+                }.onFailure { status.text = com.qxmatrix.terminallearning.TerminalUiLocale.t("云同步状态读取失败"); list.addView(text(com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(it.message) ?: TerminalUiLocale.t("原记录保留"), 14f)) }
             }
         }
     }
@@ -109,14 +111,14 @@ class CloudSyncActivity : Activity() {
                     .filter { it.second.isNotBlank() }.joinToString("\n") { "${profileFieldLabel(it.first)}：${it.second}" }
             }
             runOnUiThread { AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("开启云同步后发送的基础字段"))
-                .setMessage(result.getOrElse { "读取失败：${it.message}" }.ifBlank { "当前没有可发送的非空基础字段。健康资料不在此范围，仍需独立许可。" } + "\n\n健康资料默认关闭，不随这些字段发送。")
+                .setMessage(result.getOrElse { TerminalUiLocale.f("读取失败：{0}" , com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(it.message)) }.ifBlank { TerminalUiLocale.t("当前没有可发送的非空基础字段。健康资料不在此范围，仍需独立许可。") } + TerminalUiLocale.t("\n\n健康资料默认关闭，不随这些字段发送。"))
                 .setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("知道了"), null).show() }
         }
     }
 
     private fun showScopeDialog() {
         val sync = CloudReportSync(this); val cloud = sync.status(studentId)
-        if (!cloud.configured) { message("尚未开通", "请先从学情报告的云端菜单开通当前学生。") ; return }
+        if (!cloud.configured) { message(TerminalUiLocale.t("尚未开通"), TerminalUiLocale.t("请先从学情报告的云端菜单开通当前学生。")) ; return }
         val fieldIds = CloudUploadAuthorizationPolicy.PROFILE_FIELDS
         val ids = fieldIds.map { "profile:$it" } + CATEGORY_ORDER.map { "category:$it" }
         val checked = BooleanArray(ids.size) { ids[it] in cloud.materialCategories }
@@ -125,7 +127,7 @@ class CloudSyncActivity : Activity() {
             else -> id.removePrefix("category:") in cloud.materialCategories
         } }
         AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("选择本次授权范围（学习资料原件须另行逐项选择）"))
-            .setMultiChoiceItems(ids.map { id -> if (id.startsWith("profile:")) "基础信息 · ${profileFieldLabel(id.removePrefix("profile:"))}" else "资料 · ${categoryLabel(id.removePrefix("category:"))}" }.toTypedArray(), checked) { _, which, value -> checked[which] = value }
+            .setMultiChoiceItems(ids.map { id -> if (id.startsWith("profile:")) TerminalUiLocale.f("基础信息 · {0}" , profileFieldLabel(id.removePrefix("profile:"))) else TerminalUiLocale.f("资料 · {0}" , categoryLabel(id.removePrefix("category:"))) }.toTypedArray(), checked) { _, which, value -> checked[which] = value }
             .setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("取消"), null).setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("确认许可")) { _, _ ->
                 val selectedFields = ids.filterIndexed { index, id -> checked[index] && id.startsWith("profile:") }
                     .map { it.removePrefix("profile:") }.toMutableSet().apply { if (isNotEmpty()) add("displayName") }
@@ -143,7 +145,7 @@ class CloudSyncActivity : Activity() {
                 val purpose = if (expertIntent) "expert_interpretation" else "document_sync"
                 worker.execute {
                     val result = runCatching { sync.setUploadScope(studentId, fields, categories, purpose, expiresAt) }
-                    runOnUiThread { result.onSuccess { refresh() }.onFailure { message("许可未更新", it.message ?: "原许可保持不变") } }
+                    runOnUiThread { result.onSuccess { refresh() }.onFailure { message(TerminalUiLocale.t("许可未更新"), com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(it.message) ?: TerminalUiLocale.t("原许可保持不变")) } }
                 }
             }.show()
     }
@@ -159,26 +161,26 @@ class CloudSyncActivity : Activity() {
                         AlertDialog.Builder(this).setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("确认上传选定版本？")+"\n"+selected.optString("title"))
                             .setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("取消"),null).setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("确认")){_,_->worker.execute {
                                 val uploaded=runCatching { CloudReportSync(this).uploadReportVersion(studentId,selected.getString("id")) }
-                                runOnUiThread { uploaded.onSuccess { refresh() }.onFailure { message(com.qxmatrix.terminallearning.TerminalUiLocale.t("上传未完成"),it.message.orEmpty()) } }
+                                runOnUiThread { uploaded.onSuccess { refresh() }.onFailure { message(com.qxmatrix.terminallearning.TerminalUiLocale.t("上传未完成"),com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(it.message).orEmpty()) } }
                             }}.show()
                     }.show()
-            }.onFailure { message(com.qxmatrix.terminallearning.TerminalUiLocale.t("读取失败"),it.message.orEmpty()) } }
+            }.onFailure { message(com.qxmatrix.terminallearning.TerminalUiLocale.t("读取失败"),com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(it.message).orEmpty()) } }
         }
     }
     private fun showMaterialDialog() {
         val sync = CloudReportSync(this); val cloud = sync.status(studentId)
-        if ("learning_material" !in cloud.materialCategories) { message("尚未授权学习资料", "请先在资料同步范围中开启“学习资料”。") ; return }
+        if ("learning_material" !in cloud.materialCategories) { message(TerminalUiLocale.t("尚未授权学习资料"), TerminalUiLocale.t("请先在资料同步范围中开启“学习资料”。")) ; return }
         worker.execute {
             val result = runCatching { FileAssetService(this).materials(studentId).take(200) to sync.selectedRawMaterials(studentId) }
             runOnUiThread {
-                result.onFailure { message("资料读取失败", it.message ?: "原选择保持不变") }.onSuccess { (materials, selected) ->
-                    if (materials.isEmpty()) { message("没有学习资料", "请先导入资料。") ; return@onSuccess }
+                result.onFailure { message(TerminalUiLocale.t("资料读取失败"), com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(it.message) ?: TerminalUiLocale.t("原选择保持不变")) }.onSuccess { (materials, selected) ->
+                    if (materials.isEmpty()) { message(TerminalUiLocale.t("没有学习资料"), TerminalUiLocale.t("请先导入资料。")) ; return@onSuccess }
                     val checked = BooleanArray(materials.size) { materials[it].optString("id") in selected }
                     AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("逐项选择原件（最大 20 MB/份）"))
                         .setMultiChoiceItems(materials.map { "${it.optString("fileName")} · ${it.optLong("size") / 1024} KB" }.toTypedArray(), checked) { _, which, value -> checked[which] = value }
                         .setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("取消"), null).setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("保存选择")) { _, _ -> worker.execute {
                             val saved = runCatching { materials.forEachIndexed { index, item -> sync.selectRawMaterial(studentId, item.getString("id"), checked[index]) } }
-                            runOnUiThread { saved.onSuccess { refresh() }.onFailure { message("选择未完整保存", it.message ?: "请重试") } }
+                            runOnUiThread { saved.onSuccess { refresh() }.onFailure { message(TerminalUiLocale.t("选择未完整保存"), com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(it.message) ?: TerminalUiLocale.t("请重试")) } }
                         } }.show()
                 }
             }
@@ -192,15 +194,15 @@ class CloudSyncActivity : Activity() {
                 .setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("这会为本机另建只读许可。上传许可不会自动产生读取许可；远程 Agent 结果仍只作为候选，必须再次确认学生、来源和内容。"))
                 .setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("取消"), null).setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("开通")) { _, _ -> worker.execute {
                     val result = runCatching { sync.enableCloudInbox(studentId) }
-                    runOnUiThread { result.onSuccess { message("已开通", "现在可以查看发给本机的候选成果。") }.onFailure { message("开通失败", it.message ?: "上传许可未改变") } }
+                    runOnUiThread { result.onSuccess { message(TerminalUiLocale.t("已开通"), TerminalUiLocale.t("现在可以查看发给本机的候选成果。")) }.onFailure { message(TerminalUiLocale.t("开通失败"), com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(it.message) ?: TerminalUiLocale.t("上传许可未改变")) } }
                 } }.show()
             return
         }
         worker.execute {
             val result = runCatching { sync.listCloudInbox(studentId) }
             runOnUiThread {
-                result.onFailure { message("收件箱读取失败", it.message ?: "本地知识未改变") }.onSuccess { rows ->
-                    if (rows.isEmpty()) { message("成果收件箱", "当前没有待确认成果。") ; return@onSuccess }
+                result.onFailure { message(TerminalUiLocale.t("收件箱读取失败"), com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(it.message) ?: TerminalUiLocale.t("本地知识未改变")) }.onSuccess { rows ->
+                    if (rows.isEmpty()) { message(TerminalUiLocale.t("成果收件箱"), TerminalUiLocale.t("当前没有待确认成果。")) ; return@onSuccess }
                     AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("选择候选成果"))
                         .setItems(rows.map { "${it.optString("provider")} · ${it.optString("taskType")} · ${it.optString("status")}" }.toTypedArray()) { _, which -> leaseAndReview(rows[which]) }.show()
                 }
@@ -213,24 +215,24 @@ class CloudSyncActivity : Activity() {
         worker.execute {
             val result = runCatching { sync.leaseCloudInbox(studentId, submissionId) }
             runOnUiThread {
-                result.onFailure { message("候选读取失败", it.message ?: "本地知识未改变") }.onSuccess { leased ->
+                result.onFailure { message(TerminalUiLocale.t("候选读取失败"), com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(it.message) ?: TerminalUiLocale.t("本地知识未改变")) }.onSuccess { leased ->
                     val payload = leased.optJSONObject("payload") ?: JSONObject()
                     val projectId = leased.optString("projectId")
                     val projectValid = projectId.isBlank() || ProjectRepository(this).list().any { it.id == projectId && studentId in it.studentIds }
                     if (!projectValid) {
                         worker.execute { runCatching { sync.settleCloudInbox(studentId, submissionId, leased.getString("leaseId"), false, "项目范围不属于当前学生") } }
-                        message("成果已隔离", "项目范围与当前学生不一致，未写入候选知识。")
+                        message(TerminalUiLocale.t("成果已隔离"), TerminalUiLocale.t("项目范围与当前学生不一致，未写入候选知识。"))
                         return@onSuccess
                     }
                     AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("确认学生、来源和候选内容"))
-                        .setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.f("学生：{0}\n来源：{1}\n项目：{2}\n指纹：{3}\n\n{4}", StudentIndexRepository(this).requireExact(studentId).name, leased.optString("provider"), projectId.ifBlank { "无" }, leased.optString("contentSha256"), payload.toString(2).take(3000)))
+                        .setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.f("学生：{0}\n来源：{1}\n项目：{2}\n指纹：{3}\n\n{4}", StudentIndexRepository(this).requireExact(studentId).name, leased.optString("provider"), projectId.ifBlank { com.qxmatrix.terminallearning.TerminalUiLocale.t("无") }, leased.optString("contentSha256"), payload.toString(2).take(3000)))
                         .setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("暂不接收"), null).setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("保存为候选")) { _, _ -> worker.execute {
                             val saved = runCatching {
                                 val row = ScopedContentRepository(this).insertInboxCandidate(studentId, submissionId, leased.optString("provider"), payload, leased.getString("contentSha256"), projectId)
                                 sync.settleCloudInbox(studentId, submissionId, leased.getString("leaseId"), true)
                                 row
                             }
-                            runOnUiThread { saved.onSuccess { message("已保存为候选", "未直接修改成长模型、报告或已确认知识。") }.onFailure { message("保存未完成", it.message ?: "原知识保持不变") } }
+                            runOnUiThread { saved.onSuccess { message(TerminalUiLocale.t("已保存为候选"), TerminalUiLocale.t("未直接修改成长模型、报告或已确认知识。")) }.onFailure { message(TerminalUiLocale.t("保存未完成"), com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(it.message) ?: TerminalUiLocale.t("原知识保持不变")) } }
                         } }.show()
                 }
             }
@@ -239,34 +241,34 @@ class CloudSyncActivity : Activity() {
 
     private fun showRemoteAgentActions() {
         val sync = CloudReportSync(this)
-        if (!sync.cloudInboxEnabled(studentId)) { message("尚未开通成果收件箱", "远程 Agent 必须使用独立只读许可并把结果送入候选收件箱。请先开通成果收件箱。") ; return }
+        if (!sync.cloudInboxEnabled(studentId)) { message(TerminalUiLocale.t("尚未开通成果收件箱"), TerminalUiLocale.t("远程 Agent 必须使用独立只读许可并把结果送入候选收件箱。请先开通成果收件箱。")) ; return }
         AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("受限远程 Agent"))
-            .setItems(arrayOf("发起 15 分钟只读任务", "查看任务状态")) { _, which -> if (which == 0) issueRemoteAgent() else showRemoteAgentStatuses() }
-            .setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("关闭"), null).show()
+            .setItems(arrayOf(TerminalUiLocale.t("发起 15 分钟只读任务"), TerminalUiLocale.t("查看任务状态"))) { _, which -> if (which == 0) issueRemoteAgent() else showRemoteAgentStatuses() }
+            .setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.dialogClose(), null).show()
     }
 
     private fun issueRemoteAgent() {
         val sync = CloudReportSync(this); val cloud = sync.status(studentId)
-        val choices = listOf("资料整理建议" to "material_digest_candidate", "规划候选核验" to "planning_candidate_review", "学习卡片草案" to "learning_card_candidate")
+        val choices = listOf(TerminalUiLocale.t("资料整理建议") to "material_digest_candidate", TerminalUiLocale.t("规划候选核验") to "planning_candidate_review", TerminalUiLocale.t("学习卡片草案") to "learning_card_candidate")
         AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("选择任务（只读）"))
             .setItems(choices.map { it.first }.toTypedArray()) { _, which ->
                 val taskType = choices[which].second
                 val providers = listOf("codex" to "Codex", "workbuddy" to "WorkBuddy")
                 AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("选择远程执行器")).setItems(providers.map { it.second }.toTypedArray()) providerChoice@{ _, providerIndex ->
                     val categories = cloud.materialCategories
-                    if (categories.isEmpty()) { message("没有可读资料范围", "请先选择至少一类云同步资料并等待送达。") ; return@providerChoice }
+                    if (categories.isEmpty()) { message(TerminalUiLocale.t("没有可读资料范围"), TerminalUiLocale.t("请先选择至少一类云同步资料并等待送达。")) ; return@providerChoice }
                     worker.execute {
                         val result = runCatching { sync.issueRemoteAgentSession(studentId, providers[providerIndex].first, taskType, categories) }
                         runOnUiThread {
-                            result.onFailure { message("任务未发起", it.message ?: "许可未扩大") }.onSuccess { session ->
+                            result.onFailure { message(TerminalUiLocale.t("任务未发起"), com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(it.message) ?: TerminalUiLocale.t("许可未扩大")) }.onSuccess { session ->
                                 val handoff = JSONObject().put("service", sync.serviceAddress()).put("sessionId", session.getString("sessionId"))
                                     .put("sessionToken", session.getString("sessionToken")).put("provider", session.getString("provider"))
                                     .put("taskId", session.getString("taskId")).put("executionId", session.getString("executionId"))
                                     .put("taskType", session.getString("taskType")).put("expiresAt", session.getLong("expiresAt"))
                                 AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("任务会话已创建"))
                                     .setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("会话 15 分钟后失效，只能读取所选学生与资料类别；结果只能提交到候选收件箱。将下面的临时任务交给受信任的 Windows 或云端执行器。"))
-                                    .setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("关闭"), null).setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("分享临时任务")) { _, _ ->
-                                        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/json").putExtra(Intent.EXTRA_TEXT, handoff.toString()), "发送给远程执行器"))
+                                    .setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.dialogClose(), null).setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("分享临时任务")) { _, _ ->
+                                        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/json").putExtra(Intent.EXTRA_TEXT, handoff.toString()), TerminalUiLocale.t("发送给远程执行器")))
                                     }.show()
                             }
                         }
@@ -280,15 +282,15 @@ class CloudSyncActivity : Activity() {
         worker.execute {
             val result = runCatching { sync.remoteAgentStatuses(studentId) }
             runOnUiThread {
-                result.onFailure { message("状态读取失败", it.message ?: "不会重新发起任务") }.onSuccess { rows ->
-                    if (rows.isEmpty()) { message("远程任务", "本机还没有发起过远程任务。") ; return@onSuccess }
+                result.onFailure { message(TerminalUiLocale.t("状态读取失败"), com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(it.message) ?: TerminalUiLocale.t("不会重新发起任务")) }.onSuccess { rows ->
+                    if (rows.isEmpty()) { message(TerminalUiLocale.t("远程任务"), TerminalUiLocale.t("本机还没有发起过远程任务。")) ; return@onSuccess }
                     AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("远程任务状态"))
                         .setItems(rows.map { "${it.optString("taskType")} · ${it.optString("status")}\n${it.optString("sessionId").takeLast(12)}" }.toTypedArray()) { _, which ->
                             val row = rows[which]; AlertDialog.Builder(this).setTitle(row.optString("taskType"))
-                                .setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.f("状态：{0}\n创建：{1}\n到期：{2}\n成果：{3}", row.optString("status"), java.util.Date(row.optLong("createdAt")), java.util.Date(row.optLong("expiresAt")), row.optString("resultSubmissionId").ifBlank { "尚未提交" }))
-                                .setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("关闭"), null).setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("撤销未完成会话")) { _, _ -> worker.execute {
+                                .setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.f("状态：{0}\n创建：{1}\n到期：{2}\n成果：{3}", row.optString("status"), java.util.Date(row.optLong("createdAt")), java.util.Date(row.optLong("expiresAt")), row.optString("resultSubmissionId").ifBlank { com.qxmatrix.terminallearning.TerminalUiLocale.t("尚未提交") }))
+                                .setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.dialogClose(), null).setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("撤销未完成会话")) { _, _ -> worker.execute {
                                     val revoked = runCatching { sync.revokeRemoteAgentSession(studentId, row.getString("sessionId")) }
-                                    runOnUiThread { revoked.onSuccess { message("撤销请求已记录", "已完成或已入收件箱的成果不会被删除。") }.onFailure { message("撤销失败", it.message ?: "请刷新状态") } }
+                                    runOnUiThread { revoked.onSuccess { message(TerminalUiLocale.t("撤销请求已记录"), TerminalUiLocale.t("已完成或已入收件箱的成果不会被删除。")) }.onFailure { message(TerminalUiLocale.t("撤销失败"), com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(it.message) ?: TerminalUiLocale.t("请刷新状态")) } }
                                 } }.show()
                         }.show()
                 }

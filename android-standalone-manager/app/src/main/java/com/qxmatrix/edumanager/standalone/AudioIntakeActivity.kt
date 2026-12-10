@@ -1,5 +1,7 @@
 package com.qxmatrix.edumanager.standalone
 
+import com.qxmatrix.terminallearning.TerminalUiLocale
+
 import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
@@ -64,7 +66,7 @@ class AudioIntakeActivity : Activity() {
         val shell = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val identity = TextView(this).apply { text = com.qxmatrix.terminallearning.TerminalUiLocale.f("当前学生：{0}", studentId); textSize = 18f; setPadding(16, 12, 16, 12) }; shell.addView(identity)
         shell.addView(ScrollView(this).apply { addView(root) }, LinearLayout.LayoutParams(-1, 0, 1f)); setContentView(shell)
-        worker.execute { val name = runCatching { StudentIndexRepository(this).requireExact(studentId).name }; runOnUiThread { if (current()) identity.text = name.fold({ "当前学生：$it" }, { "学生档案读取失败，停止处理" }) } }
+        worker.execute { val name = runCatching { StudentIndexRepository(this).requireExact(studentId).name }; runOnUiThread { if (current()) identity.text = name.fold({ TerminalUiLocale.f("当前学生：{0}" , it) }, { TerminalUiLocale.t("学生档案读取失败，停止处理") }) } }
     }
     private fun current() = !isFinishing && !isDestroyed && getSharedPreferences(MainActivity.UI_CONTEXT_PREFS, MODE_PRIVATE)
         .getString(MainActivity.KEY_CURRENT_STUDENT_ID, "") == studentId
@@ -87,7 +89,7 @@ class AudioIntakeActivity : Activity() {
                 capture.start(); localFile = file; recorder = capture
                 status.text = com.qxmatrix.terminallearning.TerminalUiLocale.t("正在录音，仅限当前界面。离开界面会停止，尚未上传。")
             } catch (error: Throwable) { capture.release(); file.delete(); throw error }
-        }.onFailure { status.text = com.qxmatrix.terminallearning.TerminalUiLocale.f("录音未开始：{0}", it.message) }
+        }.onFailure { status.text = com.qxmatrix.terminallearning.TerminalUiLocale.f("录音未开始：{0}", com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(it.message)) }
     }
     private fun stopRecording() {
         val capture = recorder ?: return; recorder = null
@@ -96,19 +98,19 @@ class AudioIntakeActivity : Activity() {
     }
     private fun saveRecording() {
         val file = localFile ?: return
-        background("归档录音原件…") {
+        background(TerminalUiLocale.t("归档录音原件…")) {
             val bytes = file.inputStream().use { it.readBytesBounded(AudioSourcePolicy.MAX_BYTES) }
             AudioSourcePolicy.validate(file.name, bytes)
             val result = FileAssetService(this).importValidatedBytes(studentId, "录音-${Timestamp.now().replace(':', '-')}.m4a", bytes, "audio/mp4", "Android 用户录音")
             materialId = result.getJSONObject("material").getString("id")
             file.delete(); localFile = null
             PrivateStateStore(this).writeBytes("audio-capture/$studentId.json", "{}".toByteArray())
-            "录音原件已归档，尚未转写或上传"
+            TerminalUiLocale.t("录音原件已归档，尚未转写或上传")
         }
     }
     private fun background(message: String, action: () -> String) {
         if (busy) { status.text = com.qxmatrix.terminallearning.TerminalUiLocale.t("已有操作进行中"); return }; busy = true; status.text = message
-        worker.execute { val result = runCatching(action); runOnUiThread { busy = false; if (current()) status.text = result.getOrElse { "未完成，原件保留：${it.message}" } } }
+        worker.execute { val result = runCatching(action); runOnUiThread { busy = false; if (current()) status.text = result.getOrElse { TerminalUiLocale.f("未完成，原件保留：{0}" , com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(it.message)) } } }
     }
     private fun chooseMaterial() {
         worker.execute {
@@ -116,7 +118,7 @@ class AudioIntakeActivity : Activity() {
             runOnUiThread {
                 if (!current()) return@runOnUiThread
                 result.onSuccess { rows -> AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("选择当前学生音频（最近100项）")).setItems(rows.map { it.optString("fileName") }.toTypedArray()) { _, index -> materialId = rows[index].getString("id"); status.text = com.qxmatrix.terminallearning.TerminalUiLocale.f("已选 {0}", rows[index].getString("fileName")) }.setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("取消"), null).show() }
-                    .onFailure { status.text = it.message }
+                    .onFailure { status.text = com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(it.message) }
             }
         }
     }
@@ -128,7 +130,7 @@ class AudioIntakeActivity : Activity() {
         val key = EditText(this).apply { hint = com.qxmatrix.terminallearning.TerminalUiLocale.t("独立 API Key；同地址可留空保留"); inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD }; form.addView(key)
         AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("ASR 独立设置")).setView(form).setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("取消"), null).setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("保存")) { _, _ ->
             runCatching { store.saveOrUpdate(endpoint.text.toString(), model.text.toString(), key.text.toString().takeIf(String::isNotBlank)) }
-                .onSuccess { status.text = com.qxmatrix.terminallearning.TerminalUiLocale.t("独立设置已保存；尚未确认真实转写能力，不复用聊天凭据") }.onFailure { status.text = it.message }
+                .onSuccess { status.text = com.qxmatrix.terminallearning.TerminalUiLocale.t("独立设置已保存；尚未确认真实转写能力，不复用聊天凭据") }.onFailure { status.text = com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(it.message) }
         }.show()
     }
     private fun confirmTranscribe() {
@@ -137,7 +139,7 @@ class AudioIntakeActivity : Activity() {
             .setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("会把所选音频发送到单独配置的 ASR 地址。音频可能包含姓名、声音等个人信息，请确认已获得录音和发送授权。转写仅为 machine_observed／待审核，不推断能力。"))
             .setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("取消"), null).setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("授权本次发送")) { _, _ ->
                 cancellation = ModelCancellation(); val token = cancellation
-                background("正在转写，未知结果不自动重试…") { AudioTranscriptionService(this).transcribe(studentId, id, true, token); "转写候选已归档，可继续消化；尚未审核" }
+                background(TerminalUiLocale.t("正在转写，未知结果不自动重试…")) { AudioTranscriptionService(this).transcribe(studentId, id, true, token); TerminalUiLocale.t("转写候选已归档，可继续消化；尚未审核") }
             }.show()
     }
     @Deprecated("Legacy permission API")
@@ -150,12 +152,12 @@ class AudioIntakeActivity : Activity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode != PICK_AUDIO || resultCode != RESULT_OK || !current()) return
         val uri = data?.data ?: return
-        background("校验并归档音频，不上传…") {
+        background(TerminalUiLocale.t("校验并归档音频，不上传…")) {
             val name = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } ?: error("无法读取名称")
             val bytes = requireNotNull(contentResolver.openInputStream(uri)).use { it.readBytesBounded(AudioSourcePolicy.MAX_BYTES) }
             AudioSourcePolicy.validate(name, bytes)
             materialId = FileAssetService(this).importValidatedBytes(studentId, name, bytes, "audio/*", "Android 音频导入", uri.toString()).getJSONObject("material").getString("id")
-            "音频原件已归档，未上传"
+            TerminalUiLocale.t("音频原件已归档，未上传")
         }
     }
     companion object { private const val PICK_AUDIO = 805; private const val MIC_PERMISSION = 806 }

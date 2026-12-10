@@ -1,6 +1,7 @@
 package com.qxmatrix.edumanager.standalone
 
 import android.content.Context
+import com.qxmatrix.terminallearning.TerminalUiLocale
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.security.keystore.KeyGenParameterSpec
@@ -109,6 +110,16 @@ class AgentConfigurationStore(context: Context, namespace: String = "local_agent
     } ?: publicProfile()?.let {
         "已迁移 ${URI(it.endpoint).host} · 文本 ${it.model} · 需要重新填写 API Key"
     } ?: "尚未配置 Agent 模型"
+
+    /** UI summary keeps the persisted configuration and protocol messages unchanged. */
+    fun displaySummary(): String {
+        return load()?.let {
+            TerminalUiLocale.f("已配置 {0} · 文本 {1}", URI(it.endpoint).host, it.model) +
+                if (it.visionModel.isBlank()) TerminalUiLocale.t(" · 视觉未单独配置") else TerminalUiLocale.f(" · 视觉 {0}", it.visionModel)
+        } ?: publicProfile()?.let {
+            TerminalUiLocale.f("已迁移 {0} · 文本 {1} · 需要重新填写 API Key", URI(it.endpoint).host, it.model)
+        } ?: TerminalUiLocale.t("尚未配置 Agent 模型")
+    }
 
     fun clear() {
         check(preferences.edit().clear().commit())

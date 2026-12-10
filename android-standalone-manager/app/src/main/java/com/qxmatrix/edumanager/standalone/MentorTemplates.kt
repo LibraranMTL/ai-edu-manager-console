@@ -20,27 +20,33 @@ object MentorTemplates {
         listOf("受众与核心主张｜明确向特定受众表达一个能被现有证据支持的主张。", "证据链与展品选择｜让每个展示主张追溯到合适证据并删去无效材料。", "叙事、演示与讲稿｜把问题、选择、验证、结果、限制和下一步组织成证据驱动表达。", "质询与答辩演练｜用分层追问训练诚实、简洁、可追溯的回答。")
     )
 
-    fun label(action: String) = action.substringBefore('｜')
-    private fun hostInstructions(action: HostMentorAction): String =
-        "## 角色与任务\n你是${action.role}。${action.task}\n\n## 执行协议\n" +
-            action.workflow.mapIndexed { index, item -> "${index + 1}. $item" }.joinToString("\n") +
-            "\n\n## 输出要求\n${action.output}\n\n## 质量与成功标准\n${action.success}\n" +
-            if (action.boundary.isNotBlank()) "\n## 动作边界\n${action.boundary}\n" else ""
-    fun learning(studentName: String, studentId: String, group: Int, action: Int): String {
-        require(studentName.isNotBlank() && studentId.isNotBlank())
-        val text = learningActions[group][action]
-        return "# 学习导师 · ${label(text)}\n\n## 当前范围\n- 学生：$studentName（$studentId）\n- 学习模式：${learningGroups[group]}\n\n" +
-            "## 本次任务\n${text.substringAfter('｜')}\n\n" + hostInstructions(HostMentorActions.learning[group][action]) + "\n## 使用边界\n- 只使用当前对话中用户主动提供的内容；如需读取本机资料，先确认当前学生授权。\n" +
-            "- 资料数量、单次答题或一次项目经历都不直接等同于掌握、能力或成长结论。\n- 不自动发送、归档或改写本机资料。\n\n" +
-            "## 开始方式\n先用不超过 5 行确认本次目标、难度、时长和资料范围；若信息不足，只问一个最影响学习效果的问题。"
+    private fun formatted(translate: (String) -> String, source: String, vararg values: Any): String {
+        return Regex("\\{(\\d+)\\}").replace(translate(source)) { match ->
+            values.getOrNull(match.groupValues[1].toInt())?.toString() ?: match.value
+        }
     }
-    fun project(studentName: String, studentId: String, projectName: String, projectId: String, stage: Int, action: Int): String {
+
+    fun label(action: String) = action.substringBefore('｜')
+    private fun hostInstructions(action: HostMentorAction, translate: (String) -> String): String =
+        formatted(translate, "## 角色与任务\n你是{0}。{1}\n\n## 执行协议\n" , translate(action.role), translate(action.task)) +
+            action.workflow.mapIndexed { index, item -> "${index + 1}. ${translate(item)}" }.joinToString("\n") +
+            formatted(translate, "\n\n## 输出要求\n{0}\n\n## 质量与成功标准\n{1}\n" , translate(action.output), translate(action.success)) +
+            if (action.boundary.isNotBlank()) formatted(translate, "\n## 动作边界\n{0}\n" , translate(action.boundary)) else ""
+    fun learning(studentName: String, studentId: String, group: Int, action: Int, translate: (String) -> String = { it }): String {
+        require(studentName.isNotBlank() && studentId.isNotBlank())
+        val text = translate(learningActions[group][action])
+        return formatted(translate, "# 学习导师 · {0}\n\n## 当前范围\n- 学生：{2}（{3}）\n- 学习模式：{1}\n\n" , label(text), translate(learningGroups[group]), studentName, studentId) +
+            formatted(translate, "## 本次任务\n{0}\n\n" , text.substringAfter('｜')) + hostInstructions(HostMentorActions.learning[group][action], translate) + translate("\n## 使用边界\n- 只使用当前对话中用户主动提供的内容；如需读取本机资料，先确认当前学生授权。\n") +
+            translate("- 资料数量、单次答题或一次项目经历都不直接等同于掌握、能力或成长结论。\n- 不自动发送、归档或改写本机资料。\n\n") +
+            translate("## 开始方式\n先用不超过 5 行确认本次目标、难度、时长和资料范围；若信息不足，只问一个最影响学习效果的问题。")
+    }
+    fun project(studentName: String, studentId: String, projectName: String, projectId: String, stage: Int, action: Int, translate: (String) -> String = { it }): String {
         require(studentName.isNotBlank() && studentId.isNotBlank() && projectName.isNotBlank() && projectId.isNotBlank())
-        val text = projectActions[stage][action]
-        return "# 项目导师 · ${label(text)}\n\n## 当前范围\n- 学生：$studentName（$studentId）\n- 项目：$projectName（$projectId）\n- 阶段：${projectStages[stage]}\n\n" +
-            "## 本次任务\n${text.substringAfter('｜')}\n\n" + hostInstructions(HostMentorActions.project[stage][action]) + "\n## 使用边界\n- 仅使用用户在当前对话主动提供的项目资料，或先在受控工具中确认同一学生和项目的授权。\n" +
-            "- 明确区分资料事实、合理推断、假设与缺失信息。\n- 不自动发送、查询或写回项目资料；任何归档均须另行确认并取得真实回执。\n" +
-            "- 不把一次尝试、项目经历或 Agent 文本表述为学生已掌握的能力。\n\n" +
-            "## 开始方式\n先用不超过 5 行复述任务、当前资料范围和成功标准；如缺少关键信息，只问一个最影响结果的问题，然后给出可核验的下一步。"
+        val text = translate(projectActions[stage][action])
+        return formatted(translate, "# 项目导师 · {0}\n\n## 当前范围\n- 学生：{2}（{3}）\n- 项目：{4}（{5}）\n- 阶段：{1}\n\n" , label(text), translate(projectStages[stage]), studentName, studentId, projectName, projectId) +
+            formatted(translate, "## 本次任务\n{0}\n\n" , text.substringAfter('｜')) + hostInstructions(HostMentorActions.project[stage][action], translate) + translate("\n## 使用边界\n- 仅使用用户在当前对话主动提供的项目资料，或先在受控工具中确认同一学生和项目的授权。\n") +
+            translate("- 明确区分资料事实、合理推断、假设与缺失信息。\n- 不自动发送、查询或写回项目资料；任何归档均须另行确认并取得真实回执。\n") +
+            translate("- 不把一次尝试、项目经历或 Agent 文本表述为学生已掌握的能力。\n\n") +
+            translate("## 开始方式\n先用不超过 5 行复述任务、当前资料范围和成功标准；如缺少关键信息，只问一个最影响结果的问题，然后给出可核验的下一步。")
     }
 }

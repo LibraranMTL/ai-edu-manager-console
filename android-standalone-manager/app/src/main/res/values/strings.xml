@@ -1,5 +1,9 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
+  <string name="nav_materials_short">收集整理</string>
+  <string name="nav_reports_short">教育档案</string>
+  <string name="nav_learning_short">学习行动</string>
+  <string name="nav_projects_short">项目成果</string>
   <string name="app_name">AI教育管家</string>
   <string name="section_home">学情工作台</string>
   <string name="section_archives">管理学生档案</string>

@@ -11,8 +11,8 @@ const journal = fs.readFileSync(path.join(root, 'StudentOfflineMigrationJournal.
 test('Windows U disk migration exposes a persistent in-app progress card', () => {
   assert.match(main, /ProgressBar\(this, null, android\.R\.attr\.progressBarStyleHorizontal\)/);
   assert.match(main, /U盘迁移 ·/);
-  assert.match(main, /文件 \$\{state\.completedFiles\}\/\$\{state\.totalFiles\}/);
-  assert.match(main, /当前文件 \$\{formatBytes\(state\.currentFileBytes\)\}/);
+  assert.match(main, /文件 \{1\}\/\{2\}[\s\S]*state\.completedFiles, state\.totalFiles/);
+  assert.match(main, /当前文件 \{1\}\/\{2\}[\s\S]*formatBytes\(state\.currentFileBytes\)/);
   assert.match(main, /formatElapsed/);
   assert.match(main, /offlineMigrationPhaseLabel/);
 });

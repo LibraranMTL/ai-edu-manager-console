@@ -1,5 +1,7 @@
 package com.qxmatrix.edumanager.standalone
 
+import com.qxmatrix.terminallearning.TerminalUiLocale
+
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.ClipData
@@ -62,7 +64,7 @@ class MarkdownBrowserActivity : Activity() {
         pickerButton = Button(this).apply { text = com.qxmatrix.terminallearning.TerminalUiLocale.t("选择文档"); YouthUi.applyButton(this, palette, YouthButtonRole.COMPACT); isEnabled = false; setOnClickListener { showPicker() } }; toolbar.addView(pickerButton, weighted())
         modeButton = Button(this).apply { text = com.qxmatrix.terminallearning.TerminalUiLocale.t("查看原文"); YouthUi.applyButton(this, palette, YouthButtonRole.COMPACT); isEnabled = false; setOnClickListener { rendered = !rendered; updateDisplay() } }; toolbar.addView(modeButton, weighted())
         root.addView(toolbar, matchWrap())
-        titleView = TextView(this).apply { text = intent.getStringExtra(EXTRA_TITLE).orEmpty().ifBlank { "Markdown 阅读器" }; textSize = 24f; setTextColor(palette.heading); setPadding(4, 14, 4, 4) }; root.addView(titleView, matchWrap())
+        titleView = TextView(this).apply { text = intent.getStringExtra(EXTRA_TITLE).orEmpty().ifBlank { TerminalUiLocale.t("Markdown 阅读器") }; textSize = 24f; setTextColor(palette.heading); setPadding(4, 14, 4, 4) }; root.addView(titleView, matchWrap())
         statusView = TextView(this).apply { text = com.qxmatrix.terminallearning.TerminalUiLocale.t("正在读取文档…"); textSize = 14f; setTextColor(palette.muted); setPadding(4, 4, 4, 10) }; root.addView(statusView, matchWrap())
         val content = FrameLayout(this)
         webView = WebView(this).apply {
@@ -101,7 +103,7 @@ class MarkdownBrowserActivity : Activity() {
         postSlowLoadNotice(documentRequest)
         Thread {
             val result = runCatching { loadDocuments() }
-            runOnUiThread { if (!isFinishing && !isDestroyed) result.onSuccess(::applyDocuments).onFailure { showFailure(it.message ?: "读取失败") } }
+            runOnUiThread { if (!isFinishing && !isDestroyed) result.onSuccess(::applyDocuments).onFailure { showFailure(com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(it.message) ?: TerminalUiLocale.t("读取失败")) } }
         }.start()
     }
 
@@ -135,7 +137,7 @@ class MarkdownBrowserActivity : Activity() {
                     else -> true
                 } }
             }.firstOrNull { it.isNotEmpty() }.orEmpty()
-            val discovered = if (exact.isNotEmpty() || category !in setOf("成长模型", "学情报告")) emptyList() else {
+            val discovered = if (exact.isNotEmpty() || category !in setOf(TerminalUiLocale.t("成长模型"), TerminalUiLocale.t("学情报告"))) emptyList() else {
                 store.findArchiveMarkdownFiles(
                     relativeRoots = StudentArchiveCompatibility.fallbackSearchRoots(student),
                     expectedFileNames = StudentArchiveCompatibility.archiveDocumentNames(category),
@@ -195,7 +197,7 @@ class MarkdownBrowserActivity : Activity() {
         MODE_REPORT -> {
             val studentId = requireNotNull(intent.getStringExtra(EXTRA_STUDENT_ID)); val reportId = requireNotNull(intent.getStringExtra(EXTRA_REPORT_ID))
             val definition = GrowthModelService.REPORTS.singleOrNull { it.id == reportId } ?: error("未知学情报告")
-            listOf(Document(definition.title, definition.fileName, "", GrowthModelService(this).readPublishedReport(studentId, reportId)))
+            listOf(Document(TerminalUiLocale.t(definition.title), definition.fileName, "", GrowthModelService(this).readPublishedReport(studentId, reportId)))
         }
         MODE_OCR -> {
             val studentId = requireNotNull(intent.getStringExtra(EXTRA_STUDENT_ID)); val materialId = requireNotNull(intent.getStringExtra(EXTRA_MATERIAL_ID))
@@ -204,7 +206,7 @@ class MarkdownBrowserActivity : Activity() {
             val path = material.optString("ocrMarkdownPath"); require(material.optString("ocrStatus") == "completed" && path.isNotBlank()) { "该资料还没有可查看的 OCR 结果" }
             val allowedRoot = if (student.paths.rootPath.isBlank()) ".edu-manager/ocr" else "${student.paths.rootPath}/.edu-manager/ocr"
             require(path.startsWith("${allowedRoot.trimEnd('/')}/")) { "OCR 结果路径超出当前学生范围" }
-            listOf(Document("${material.optString("fileName")} · OCR 结果", path, student.storageRootUri))
+            listOf(Document(TerminalUiLocale.f("{0} · OCR 结果" , material.optString("fileName")), path, student.storageRootUri))
         }
         MODE_MATERIAL_DIGEST -> {
             val studentId = requireNotNull(intent.getStringExtra(EXTRA_STUDENT_ID)); val materialId = requireNotNull(intent.getStringExtra(EXTRA_MATERIAL_ID))
@@ -212,14 +214,14 @@ class MarkdownBrowserActivity : Activity() {
             val material = FileAssetService(this).materials(studentId).singleOrNull { it.optString("id") == materialId } ?: error("未找到指定资料")
             val path = material.optString("digestArtifactPath"); require(path.isNotBlank()) { "该记录没有可查看的消化产物" }
             require(path == student.paths.summaryPath || path.startsWith("${student.paths.summaryPath.trimEnd('/')}/")) { "消化产物路径超出当前学生范围" }
-            listOf(Document("${material.optString("fileName")} · 消化结果", path, student.storageRootUri))
+            listOf(Document(TerminalUiLocale.f("{0} · 消化结果" , material.optString("fileName")), path, student.storageRootUri))
         }
         MODE_CONVERSATION -> {
             val recordId = requireNotNull(intent.getStringExtra(EXTRA_CONVERSATION_ID))
             val service = ConversationImportService(this)
             val record = service.requireExact(recordId)
             listOf(Document(
-                "${record.optString("sourceAgent")} · 对话原文",
+                TerminalUiLocale.f("{0} · 对话原文" , record.optString("sourceAgent")),
                 record.optString("contentPath"),
                 "",
                 service.readContent(recordId),
@@ -230,7 +232,7 @@ class MarkdownBrowserActivity : Activity() {
             val service = ConversationImportService(this)
             val record = service.requireExact(recordId)
             listOf(Document(
-                "${record.optString("sourceAgent")} · 对话消化结果",
+                TerminalUiLocale.f("{0} · 对话消化结果" , record.optString("sourceAgent")),
                 record.optString("digestArtifactPath"),
                 "",
                 service.readDigestArtifact(recordId),
@@ -241,16 +243,16 @@ class MarkdownBrowserActivity : Activity() {
 
     private fun applyDocuments(value: List<Document>) {
         documents = value
-        if (value.isEmpty()) { showFailure("当前目录没有可浏览的 Markdown 文档。") ; return }
+        if (value.isEmpty()) { showFailure(TerminalUiLocale.t("当前目录没有可浏览的 Markdown 文档。")) ; return }
         pickerButton.isEnabled = value.size > 1; modeButton.isEnabled = true
-        val archiveHint = if (intent.getStringExtra(EXTRA_MODE) == MODE_ARCHIVE) "，已按日期从新到旧排列" else ""
-        statusView.text = if (value.size == 1) "已打开 1 份文档$archiveHint" else "共 ${value.size} 份文档$archiveHint，可点击“选择文档”切换"
+        val archiveHint = if (intent.getStringExtra(EXTRA_MODE) == MODE_ARCHIVE) TerminalUiLocale.t("，已按日期从新到旧排列") else ""
+        statusView.text = if (value.size == 1) TerminalUiLocale.f("已打开 1 份文档{0}" , archiveHint) else TerminalUiLocale.f("共 {0} 份文档{1}，可点击“选择文档”切换" , value.size, archiveHint)
         if (intent.getStringExtra(EXTRA_MODE) == MODE_ARCHIVE) showPicker() else openDocument(value.first())
     }
 
     private fun showPicker() {
         AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("选择 Markdown 文档")).setItems(documents.map {
-            val date = if (it.lastModified > 0L) archiveDateFormat.format(Date(it.lastModified)) else "日期未知"
+            val date = if (it.lastModified > 0L) archiveDateFormat.format(Date(it.lastModified)) else TerminalUiLocale.t("日期未知")
             "${it.title} · $date\n${it.path}"
         }.toTypedArray()) { _, which -> openDocument(documents[which]) }.show()
     }
@@ -281,12 +283,12 @@ class MarkdownBrowserActivity : Activity() {
                   currentText = it
                   titleView.text = document.title
                   statusView.text = if (intent.getStringExtra(EXTRA_MODE) == MODE_REPORT) when {
-                      isUnavailableReport(it) -> "观察草稿已失效；正式报告尚未生成"
-                      Regex("(?mi)^status:\\s*draft\\s*$").containsMatchIn(it) -> "观察草稿，仅供参考"
-                      else -> "报告只读查看"
-                  } else "只读查看"
+                      isUnavailableReport(it) -> TerminalUiLocale.t("观察草稿已失效；正式报告尚未生成")
+                      Regex("(?mi)^status:\\s*draft\\s*$").containsMatchIn(it) -> TerminalUiLocale.t("观察草稿，仅供参考")
+                      else -> TerminalUiLocale.t("报告只读查看")
+                  } else TerminalUiLocale.t("只读查看")
                   updateDisplay()
-              }.onFailure { showFailure(it.message ?: "读取文档失败") }
+              }.onFailure { showFailure(com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(it.message) ?: TerminalUiLocale.t("读取文档失败")) }
           }
         }.start()
     }
@@ -304,7 +306,7 @@ class MarkdownBrowserActivity : Activity() {
     private fun updateDisplay() {
         rawView.text = currentText; rawView.visibility = if (rendered) View.GONE else View.VISIBLE; webView.visibility = if (rendered) View.VISIBLE else View.GONE
         (rawView.parent as View).visibility = rawView.visibility
-        modeButton.text = if (rendered) "查看原文" else "阅读模式"
+        modeButton.text = if (rendered) TerminalUiLocale.t("查看原文") else TerminalUiLocale.t("阅读模式")
         if (rendered) {
             val displayText = currentText.removePrefix(GrowthProjectionDocuments.MARKER).trimStart('\r', '\n')
             val body = if (intent.getStringExtra(EXTRA_MODE) == MODE_REPORT) MarkdownRenderer.reportBody(displayText) else displayText
@@ -312,7 +314,7 @@ class MarkdownBrowserActivity : Activity() {
         }
     }
 
-    private fun showFailure(message: String) { statusView.text = message; currentText = "# 无法显示\n\n$message"; modeButton.isEnabled = false; updateDisplay() }
+    private fun showFailure(message: String) { statusView.text = TerminalUiLocale.systemMessage(message); currentText = "# ${TerminalUiLocale.t("无法显示")}\n\n${TerminalUiLocale.systemMessage(message)}"; modeButton.isEnabled = false; updateDisplay() }
     private fun isUnavailableReport(text: String) = Regex("(?mi)^status:\\s*unavailable\\s*$").containsMatchIn(text)
     private fun openExternal(uri: Uri?): Boolean { if (uri?.scheme !in setOf("https", "http")) return true; runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }; return true }
     private fun weighted() = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)

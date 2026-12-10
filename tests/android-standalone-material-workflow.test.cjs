@@ -86,7 +86,7 @@ test('unknown digest batches stay technical and do not request billing reconcili
   assert.doesNotMatch(activity, /unknownDigestBatches/)
   assert.doesNotMatch(activity, /EXTRA_OPEN_RECOVERY/)
   assert.match(activity, /processing > 0 -> TerminalUiLocale\.f\("\{0\} 份资料正在自动整理", processing\)/)
-  assert.match(activity, /正在自动整理 \$processing 份资料，可以继续使用其他功能/)
+  assert.match(activity, /TerminalUiLocale\.f\("正在自动整理 \{0\} 份资料，可以继续使用其他功能。"\s*, processing\)/)
   assert.match(recovery, /fun pendingSummaries/)
   assert.match(recovery, /timeout_unknown.*模型响应超时/s)
   assert.doesNotMatch(taskCenter, /整批一次授权恢复/)

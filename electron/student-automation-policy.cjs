@@ -1,4 +1,18 @@
 'use strict';
+const PERIODIC_TASK_GROUPS = Object.freeze(['learning_reports', 'learning_cards', 'preschool_growth', 'career_navigation', 'admissions_career', 'competition_recommendations']);
+const TASK_GROUP = Object.freeze({
+  weekly_action: 'learning_reports', learning_profile: 'learning_reports', learning_changes: 'learning_reports', learning_stage: 'learning_reports',
+  guidance_research_check: 'career_navigation', guidance_plan_refresh: 'admissions_career', competition_research_check: 'competition_recommendations',
+});
+function disabledPeriodicTaskGroups(student = {}) {
+  return Array.isArray(student.disabledPeriodicTaskGroups)
+    ? [...new Set(student.disabledPeriodicTaskGroups.filter((value) => PERIODIC_TASK_GROUPS.includes(value)))] : [];
+}
+function studentPeriodicTaskDisabled(student, kindOrGroup) {
+  if (!student) return false;
+  const group = TASK_GROUP[kindOrGroup] || kindOrGroup;
+  return PERIODIC_TASK_GROUPS.includes(group) && disabledPeriodicTaskGroups(student).includes(group);
+}
 function studentActivity(student = {}) {
   if (['active','paused','inactive'].includes(student.activityStatus)) return student.activityStatus;
   if (['paused','inactive'].includes(student.status)) return student.status;
@@ -25,7 +39,7 @@ function inactiveStudentTaskCardRetirable(task) {
 function automaticStudentTaskBlocked(task, student) {
   // User-submitted homework is not a periodic job; never strand a saved answer.
   if (task?.sourceType !== 'student' || task.kind === 'practice_attempt_review') return false;
-  if (String(task.trigger || '') === 'manual') return false;
-  return studentAutomaticTasksPaused(student);
+  if (String(task.trigger || '') === 'manual' || task.requestOrigin === 'user_manual_once') return false;
+  return studentAutomaticTasksPaused(student) || studentPeriodicTaskDisabled(student, task.kind);
 }
-module.exports = {studentActivity, studentAutomaticTasksPaused, studentTaskCardsSuppressed, inactiveStudentTaskCardRetirable, automaticStudentTaskBlocked};
+module.exports = { PERIODIC_TASK_GROUPS, disabledPeriodicTaskGroups, studentPeriodicTaskDisabled, studentActivity, studentAutomaticTasksPaused, studentTaskCardsSuppressed, inactiveStudentTaskCardRetirable, automaticStudentTaskBlocked };

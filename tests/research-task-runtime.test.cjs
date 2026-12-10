@@ -205,7 +205,7 @@ test('wrong execution and missing receipt cannot produce successful research', a
 
 test('actual scheduler runs due planning and competitions serially, skips paused and duplicate work', async () => {
   const submitted = [], tasks = new Map(), runs = new Map();
-  for (const [student, kind] of [['active','guidance_research_check'], ['paused','guidance_research_check'], ['active','competition_research_check'], ['done','guidance_research_check']]) {
+  for (const [student, kind] of [['active','guidance_research_check'], ['paused','guidance_research_check'], ['active','competition_research_check'], ['disabled','competition_research_check'], ['done','guidance_research_check']]) {
     const id = `${kind}:${student}`; tasks.set(id, { id, sourceId: student, kind, status: student === 'done' ? 'succeeded' : 'pending', attempt: 0 });
   }
   const candidates = [...tasks.values()].map(t => ({ taskType: t.kind, studentId: t.sourceId, scheduledAt: '08:00' }));
@@ -214,8 +214,8 @@ test('actual scheduler runs due planning and competitions serially, skips paused
       competitionTaskCandidates: () => candidates.filter(c => c.taskType === 'competition_research_check'), taskCandidates: () => [...candidates, ...candidates],
       getCompetitionRecommendations: () => ({ preferences: {} }), getGuidancePlan: () => ({ preferences: {} }) }),
     reconcileTaskSourceVersions: async()=>{}, buildTaskCenterCandidates: () => [], upsertTaskCandidates: () => ({ tasks: [...tasks.values()] }),
-    readTaskStore: () => ({ tasks: [...tasks.values()] }), findStudentByKey: id => ({ id, digestTime: '08:00' }),
-    studentAutomaticTasksPaused: s => s.id === 'paused', scheduledTimeReached: () => true,
+    readTaskStore: () => ({ tasks: [...tasks.values()] }), findStudentByKey: id => ({ id, digestTime: '08:00', disabledPeriodicTaskGroups: id === 'disabled' ? ['competition_recommendations'] : [] }),
+    studentAutomaticTasksPaused: s => s.id === 'paused', studentPeriodicTaskDisabled: require('../electron/student-automation-policy.cjs').studentPeriodicTaskDisabled, scheduledTimeReached: () => true,
     taskStableId: (kind, type, student) => `${kind}:${student}`, taskChildProcesses: runs, taskDispatchPending: new Map(),
     executeTaskByAdapter(id) { submitted.push(id); runs.set(id, { completion: Promise.resolve().then(() => { tasks.get(id).status = 'succeeded'; }) }); },
     notify() {}, taskNow: () => '', appendHostTimeline: error => { throw Error(JSON.stringify(error)); } };

@@ -41,7 +41,7 @@ const practicePrintHelperJobPath = app.commandLine.getSwitchValue('practice-prin
 const practicePrintHelperMode = Boolean(practicePrintHelperJobPath);
 const { isDeepStrictEqual } = require('node:util');
 const { detectedWindowsPaths, logicalPathReplacement, replaceDetectedPathSpans } = require('./rule-path-health.cjs');
-const { studentActivity, studentAutomaticTasksPaused, studentTaskCardsSuppressed, inactiveStudentTaskCardRetirable, automaticStudentTaskBlocked } = require('./student-automation-policy.cjs');
+const { studentActivity, studentAutomaticTasksPaused, studentTaskCardsSuppressed, inactiveStudentTaskCardRetirable, automaticStudentTaskBlocked, disabledPeriodicTaskGroups, studentPeriodicTaskDisabled } = require('./student-automation-policy.cjs');
 const { deletedTaskCandidateSuppressed, removeHistoricalTaskRecord } = require('./task-history-policy.cjs');
 const { archiveTaskRecord, batchGovernancePreview, governanceEligibility,
   isLegacySmartInboxOrphan, restoreArchivedTask, queueGovernanceCandidates } = require('./task-governance-policy.cjs');
@@ -9043,7 +9043,7 @@ async function learningActionGateState(studentId, actionType) {
     const active = readTaskStore().tasks.filter((task) => String(task.sourceId) === String(studentId) && task.kind === 'student_learning_action' && !TASK_TERMINAL_STATUSES.has(String(task.status))).length;
     capacityAvailable = active < 5;
   }
-  return { automationEnabled: taskAutomationEnabled(), studentPaused: !student || studentAutomaticTasksPaused(student), capacityAvailable, executorAvailable: actionType !== 'targeted_practice' || publicLicenseStatus().active && projectArchiveRuntime.status().ready && taskPowerRecovery.canDispatch() && !taskStoreGuard.status() };
+  return { automationEnabled: taskAutomationEnabled(), studentPaused: !student || studentAutomaticTasksPaused(student) || actionType === 'targeted_practice' && studentPeriodicTaskDisabled(student, 'learning_cards'), capacityAvailable, executorAvailable: actionType !== 'targeted_practice' || publicLicenseStatus().active && projectArchiveRuntime.status().ready && taskPowerRecovery.canDispatch() && !taskStoreGuard.status() };
 }
 async function dispatchLearningTaskEntity(input) {
   const taskId = learningActionTaskId(input.actionKey);
@@ -15002,10 +15002,12 @@ function upsertTaskCandidates(candidates, options = {}) {
       }
     }
   }
+  const currentStudents = options.reconcileWeeklyActions || options.reconcileInactiveStudents ? readStudentsIndex() : [];
+  const studentsById = new Map(currentStudents.map((student) => [String(student.id), student]));
   if (options.reconcileWeeklyActions) {
     const periodicKinds = new Set(['weekly_action', ...Object.keys(PERIODIC_REPORT_TASKS)]);
     const activeWeeklyIds = new Set(candidates.filter((task) => periodicKinds.has(task.kind)).map((task) => String(task.id)));
-    const retired = store.tasks.filter((task) => (!options.sourceId || task.sourceType === options.sourceType && String(task.sourceId) === String(options.sourceId)) && !['running', 'waiting_result', 'reviewing'].includes(normalizeTaskStatus(task.status)) && (task.kind === 'daily_action' || periodicKinds.has(task.kind) && !activeWeeklyIds.has(String(task.id))));
+    const retired = store.tasks.filter((task) => (!options.sourceId || task.sourceType === options.sourceType && String(task.sourceId) === String(options.sourceId)) && !studentPeriodicTaskDisabled(studentsById.get(String(task.sourceId)), task.kind) && !['running', 'waiting_result', 'reviewing'].includes(normalizeTaskStatus(task.status)) && (task.kind === 'daily_action' || periodicKinds.has(task.kind) && !activeWeeklyIds.has(String(task.id))));
     if (retired.length) {
       const retiredAt = taskNow();
       for (const task of retired) {
@@ -15017,7 +15019,7 @@ function upsertTaskCandidates(candidates, options = {}) {
     }
   }
   if (options.reconcileInactiveStudents) {
-    const inactiveStudentIds = new Set(readStudentsIndex().filter(studentTaskCardsSuppressed).map((student) => String(student.id)));
+    const inactiveStudentIds = new Set(currentStudents.filter(studentTaskCardsSuppressed).map((student) => String(student.id)));
     const retired = store.tasks.filter((task) => (!options.sourceId || task.sourceType === options.sourceType && String(task.sourceId) === String(options.sourceId)) && inactiveStudentIds.has(String(task.sourceId)) && inactiveStudentTaskCardRetirable(task));
     if (retired.length) {
       const retiredAt = taskNow();
@@ -15027,6 +15029,18 @@ function upsertTaskCandidates(candidates, options = {}) {
       }
       const retiredIds = new Set(retired.map((task) => String(task.id)));
       store.tasks = store.tasks.filter((task) => !retiredIds.has(String(task.id)));
+      changed = true;
+    }
+    const currentIds = new Set(candidates.map((task) => String(task.id)));
+    const disabled = store.tasks.filter((task) => task.sourceType === 'student' && (!options.sourceId || String(task.sourceId) === String(options.sourceId)) && !currentIds.has(String(task.id)) && studentPeriodicTaskDisabled(studentsById.get(String(task.sourceId)), task.kind) && task.trigger !== 'manual' && task.requestOrigin !== 'user_manual_once' && Number(task.attempt || 0) === 0 && !task.executionId && ['pending', 'queued', 'approved', 'blocked'].includes(normalizeTaskStatus(task.status)));
+    if (disabled.length) {
+      const retiredAt = taskNow();
+      for (const task of disabled) {
+        store.history.unshift({ id: `history-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`, taskId: task.id, kind: task.kind, title: task.title, sourceType: task.sourceType, sourceId: task.sourceId, sourceName: task.sourceName, executor: task.executor, status: 'archived', at: retiredAt, detail: '学生档案已关闭此类周期任务；未派发候选已归档。' });
+        appendTaskEvent(task.id, 'student_periodic_task_disabled', { previousStatus: task.status, sourceId: task.sourceId }, task.executionId);
+      }
+      const disabledIds = new Set(disabled.map((task) => String(task.id)));
+      store.tasks = store.tasks.filter((task) => !disabledIds.has(String(task.id)));
       changed = true;
     }
   }
@@ -21177,7 +21191,8 @@ async function runCompetitionResearchSchedule() {
       if (seen.has(key)) continue;
       seen.add(key);
       if (!taskAutomationEnabled() || !publicLicenseStatus().active) break;
-      if (studentAutomaticTasksPaused(findStudentByKey(candidate.studentId))) continue;
+      const sourceStudent = findStudentByKey(candidate.studentId);
+      if (studentAutomaticTasksPaused(sourceStudent) || studentPeriodicTaskDisabled(sourceStudent, candidate.taskType)) continue;
       if (candidate.taskType === 'competition_research_check' && service.getCompetitionRecommendations(candidate.studentId).preferences.automaticMonthlyCheck === false) continue;
       if (candidate.taskType === 'guidance_research_check' && service.getGuidancePlan(candidate.studentId).preferences.automaticMonthlyCheck === false) continue;
       if (!scheduledTimeReached(candidate.scheduledAt || findStudentByKey(candidate.studentId)?.digestTime || '21:30')) continue;
@@ -21290,7 +21305,7 @@ async function refreshTaskSource(entry) {
   if(entry.sourceType==='student')queueCompletedLearningReceiptCheck(normalized);
 }
 function taskSourceVersion(source, signature) {
-  return signature + '|' + JSON.stringify([source.updatedAt, source.revision, source.status, source.activity, source.automation, source.materialAutomation, source.digestTime, source.agentTool, source.studentIds, source.automaticTasksPaused, source.activityStatus, source.pauseAutomaticTasksWhenInactive, source.archived, source.active, (new Date()).toLocaleDateString('en-CA')]);
+  return signature + '|' + JSON.stringify([source.updatedAt, source.revision, source.status, source.activity, source.automation, source.materialAutomation, source.digestTime, source.agentTool, source.studentIds, source.automaticTasksPaused, source.activityStatus, source.pauseAutomaticTasksWhenInactive, source.disabledPeriodicTaskGroups, source.archived, source.active, (new Date()).toLocaleDateString('en-CA')]);
 }
 async function reconcileTaskSourceVersions(force = false) {
   if(!taskStoreGuard.ready() || !projectArchiveRuntime.status().ready)return;
@@ -21333,7 +21348,7 @@ function* taskCenterCandidateBatches(scope = {}) {
       tasks.push(normalizeTaskEnvelope({ id: taskStableId('knowledge_quality', 'student', student.id), title: `${student.name}知识处理需要检查`, kind: 'knowledge_quality', sourceType: 'student', sourceId: String(student.id), sourceName: student.name, status: 'pending', trigger: 'event', executor: 'human-review', requestedExecutor: 'manual', executionMode: 'review', count: Number(governance.attentionCount || 0), idempotencyKey: String(governance.runId || `knowledge_quality:${student.id}`), expectedOutput: { type: 'knowledge_governance_report', path: governance.reportPath || '' }, permissions: { read: [governance.reportPath].filter(Boolean), write: [], operations: ['review_knowledge'] }, detail: `自动治理发现 ${governance.attentionCount} 个会影响资料闭环的异常；低风险项已自动收起。`, action: 'knowledge_quality', riskLevel: 'medium' }));
     }
     const periodicPaused = studentAutomaticTasksPaused(student);
-    tasks.push(...currentLearningReportTaskCandidates(student).map((task) => normalizeTaskEnvelope({ ...task, automaticExecution: true, automationSuspended: periodicPaused, automationSuspendedAt: periodicPaused ? 'student_paused' : '' })));
+    if (!studentPeriodicTaskDisabled(student, 'learning_reports')) tasks.push(...currentLearningReportTaskCandidates(student).map((task) => normalizeTaskEnvelope({ ...task, automaticExecution: true, automationSuspended: periodicPaused, automationSuspendedAt: periodicPaused ? 'student_paused' : '' })));
     const maintenanceWeek = weekRange(new Date());
     tasks.push(normalizeTaskEnvelope({ id: taskStableId('maintenance_lint', 'student', student.id), title: `${student.name}知识库维护检查`, kind: 'maintenance_lint', sourceType: 'student', sourceId: String(student.id), sourceName: student.name, status: 'queued', trigger: 'schedule', executor: String(student.agentTool || 'workbuddy'), requestedExecutor: String(student.agentTool || 'workbuddy'), executionMode: 'adapter', scheduledAt: staggeredScheduleTime(student.id, 'maintenance_lint', maintenanceWeek.key, student.digestTime || '21:30'), automaticExecution: true, automationSuspended: periodicPaused, automationSuspendedAt: periodicPaused ? 'student_paused' : '', idempotencyKey: `maintenance_lint:${student.id}:${maintenanceWeek.key}`, input: { studentId: String(student.id), knowledgeRoot: student.rootPath || getStudentRootDir(student.name) }, expectedOutput: { type: 'markdown', path: studentMaintenanceReportPath(student) }, permissions: { read: [student.rootPath || getStudentRootDir(student.name)], write: [studentMaintenanceReportPath(student), student.outputPath || path.join(student.rootPath || getStudentRootDir(student.name), '输出结果')], operations: ['read', 'create_report'] }, detail: '检查路径、规则、索引、断链和成长模型健康度。', action: 'student_maintenance' }));
     yield;
@@ -21362,7 +21377,7 @@ function* taskCenterCandidateBatches(scope = {}) {
   for (const candidate of taskCardStudents.length ? planningGuidanceService().taskCandidates(scope.sourceId) : []) {
     const sourceStudent = taskCardStudents.find((item) => String(item.id) === String(candidate.studentId));
     if (!sourceStudent) continue;
-    if (studentAutomaticTasksPaused(sourceStudent) && candidate.taskType !== 'topic_suggestion_refresh') continue;
+    if (studentPeriodicTaskDisabled(sourceStudent, candidate.taskType) || studentAutomaticTasksPaused(sourceStudent) && candidate.taskType !== 'topic_suggestion_refresh') continue;
     const isTopic = candidate.taskType === 'topic_suggestion_refresh';
     const isResearch = candidate.taskType === 'guidance_research_check';
     const isCompetition = candidate.taskType === 'competition_research_check';
@@ -24692,7 +24707,7 @@ function toHostStudent(student) {
   const memoryConfig = student.memoryConfig && typeof student.memoryConfig === 'object' ? student.memoryConfig : {};
   const soulConfig = student.soulConfig && typeof student.soulConfig === 'object' ? student.soulConfig : {};
   const templateProfile = student.templateProfile && typeof student.templateProfile === 'object' ? student.templateProfile : {};
-  return { ...student, id: String(student.id || `${cleanName}-${Date.now()}`), loginId: String(student.loginId || ''), loginIdVersion: Number(student.loginIdVersion || 1), loginIdIssuedAt: String(student.loginIdIssuedAt || ''), name: cleanName, grade: String(student.grade || ''), school: String(student.school || ''), phone: String(student.phone || ''), email: String(student.email || ''), goal: String(student.goal || ''), ...student.languageProfile == null ? {} : { languageProfile: checkedLanguageProfile(student.languageProfile) }, birthDate: /^\d{4}-\d{2}-\d{2}$/.test(String(student.birthDate || '')) ? String(student.birthDate) : '', manualAgeBand: String(student.manualAgeBand || ''), currentRegion: String(student.currentRegion || ''), targetRegions: Array.isArray(student.targetRegions) ? [...new Set(student.targetRegions.map((item) => String(item || '').trim()).filter(Boolean))].slice(0, 12) : [], planningRoutes: Array.isArray(student.planningRoutes) ? [...new Set(student.planningRoutes.map(String).filter((item) => ['domestic', 'hongkong_macau', 'international'].includes(item)))].slice(0, 3) : [], targetStage: String(student.targetStage || ''), planningPreferences: Array.isArray(student.planningPreferences) ? [...new Set(student.planningPreferences.map((item) => String(item || '').trim()).filter(Boolean))].slice(0, 20) : [], interests: Array.isArray(student.interests) ? [...new Set(student.interests.map((item) => String(item || '').trim()).filter(Boolean))].slice(0, 20) : [], subjectStrengths: Array.isArray(student.subjectStrengths) ? [...new Set(student.subjectStrengths.map((item) => String(item || '').trim()).filter(Boolean))].slice(0, 20) : [], careerDirections: Array.isArray(student.careerDirections) ? [...new Set(student.careerDirections.map((item) => String(item || '').trim()).filter(Boolean))].slice(0, 20) : [], digestTime: String(student.digestTime || '21:30'), activityStatus: studentActivity(student), pauseAutomaticTasksWhenInactive: student.pauseAutomaticTasksWhenInactive !== false, agentTool, agentToolLegacy: !isActiveAgentTool(agentTool), classificationFallback: student.classificationFallback || { enabled: false, version: 0 }, agentBindingMode: ['subAgent', 'mainChat'].includes(bindingMode) ? bindingMode : 'subAgent', agentName: String(student.agentName || ''), agentNote: String(student.agentNote || ''), knowledgeBaseMode: mode, rootPath, rawPath, summaryPath, agentPath, outputPath, memoryConfig: { unifiedMemoryPath: memoryConfig.unifiedMemoryPath || path.join(memoryDir, 'UnifiedMemory.md'), lastMergedAt: memoryConfig.lastMergedAt || '', sources: Array.isArray(memoryConfig.sources) ? memoryConfig.sources : [] }, soulConfig: { unifiedSoulPath: soulConfig.unifiedSoulPath || path.join(soulDir, 'UnifiedSoul.md'), lastDistributedAt: soulConfig.lastDistributedAt || '', sources: Array.isArray(soulConfig.sources) ? soulConfig.sources : [] }, templateProfile: { activeTemplate: templateProfile.activeTemplate === 'custom' ? 'custom' : 'system', customTemplatePath: templateProfile.customTemplatePath || '' }, materialSources: normalizeMaterialSources(student.materialSources), adoptedAt: String(student.adoptedAt || ''), remoteChannel, remoteContact: String(student.remoteContact || ''), remoteNote: String(student.remoteNote || ''), remoteBindingStatus, remoteBoundAt: String(student.remoteBoundAt || ''), createdAt };
+  return { ...student, id: String(student.id || `${cleanName}-${Date.now()}`), loginId: String(student.loginId || ''), loginIdVersion: Number(student.loginIdVersion || 1), loginIdIssuedAt: String(student.loginIdIssuedAt || ''), name: cleanName, grade: String(student.grade || ''), school: String(student.school || ''), phone: String(student.phone || ''), email: String(student.email || ''), goal: String(student.goal || ''), ...student.languageProfile == null ? {} : { languageProfile: checkedLanguageProfile(student.languageProfile) }, birthDate: /^\d{4}-\d{2}-\d{2}$/.test(String(student.birthDate || '')) ? String(student.birthDate) : '', manualAgeBand: String(student.manualAgeBand || ''), currentRegion: String(student.currentRegion || ''), targetRegions: Array.isArray(student.targetRegions) ? [...new Set(student.targetRegions.map((item) => String(item || '').trim()).filter(Boolean))].slice(0, 12) : [], planningRoutes: Array.isArray(student.planningRoutes) ? [...new Set(student.planningRoutes.map(String).filter((item) => ['domestic', 'hongkong_macau', 'international'].includes(item)))].slice(0, 3) : [], targetStage: String(student.targetStage || ''), planningPreferences: Array.isArray(student.planningPreferences) ? [...new Set(student.planningPreferences.map((item) => String(item || '').trim()).filter(Boolean))].slice(0, 20) : [], interests: Array.isArray(student.interests) ? [...new Set(student.interests.map((item) => String(item || '').trim()).filter(Boolean))].slice(0, 20) : [], subjectStrengths: Array.isArray(student.subjectStrengths) ? [...new Set(student.subjectStrengths.map((item) => String(item || '').trim()).filter(Boolean))].slice(0, 20) : [], careerDirections: Array.isArray(student.careerDirections) ? [...new Set(student.careerDirections.map((item) => String(item || '').trim()).filter(Boolean))].slice(0, 20) : [], digestTime: String(student.digestTime || '21:30'), activityStatus: studentActivity(student), disabledPeriodicTaskGroups: disabledPeriodicTaskGroups(student), pauseAutomaticTasksWhenInactive: student.pauseAutomaticTasksWhenInactive !== false, agentTool, agentToolLegacy: !isActiveAgentTool(agentTool), classificationFallback: student.classificationFallback || { enabled: false, version: 0 }, agentBindingMode: ['subAgent', 'mainChat'].includes(bindingMode) ? bindingMode : 'subAgent', agentName: String(student.agentName || ''), agentNote: String(student.agentNote || ''), knowledgeBaseMode: mode, rootPath, rawPath, summaryPath, agentPath, outputPath, memoryConfig: { unifiedMemoryPath: memoryConfig.unifiedMemoryPath || path.join(memoryDir, 'UnifiedMemory.md'), lastMergedAt: memoryConfig.lastMergedAt || '', sources: Array.isArray(memoryConfig.sources) ? memoryConfig.sources : [] }, soulConfig: { unifiedSoulPath: soulConfig.unifiedSoulPath || path.join(soulDir, 'UnifiedSoul.md'), lastDistributedAt: soulConfig.lastDistributedAt || '', sources: Array.isArray(soulConfig.sources) ? soulConfig.sources : [] }, templateProfile: { activeTemplate: templateProfile.activeTemplate === 'custom' ? 'custom' : 'system', customTemplatePath: templateProfile.customTemplatePath || '' }, materialSources: normalizeMaterialSources(student.materialSources), adoptedAt: String(student.adoptedAt || ''), remoteChannel, remoteContact: String(student.remoteContact || ''), remoteNote: String(student.remoteNote || ''), remoteBindingStatus, remoteBoundAt: String(student.remoteBoundAt || ''), createdAt };
 }
 function ensureLocalStudentFromCloudProfile(envelope) {
   const students = readStudentsIndex();
@@ -24734,7 +24749,7 @@ function syncStudentsIndex(studentsJson) {
     const existingById = new Map(currentStudents.map((student) => [String(student.id), student]));
     const merged = parsed.map((student) => {
       const existing = existingById.get(String(student.id));
-      return toHostStudent({ ...student, classificationFallback: existing?.classificationFallback || { enabled: false, version: 0 }, reportLocale: Object.hasOwn(student, "reportLocale") ? hostLanguage.reportLocale(student.reportLocale) : existing?.reportLocale, languageProfile: Object.hasOwn(student, 'languageProfile') ? student.languageProfile : existing?.languageProfile, activityStatus: Object.hasOwn(student, 'activityStatus') ? student.activityStatus : studentActivity(existing || student), pauseAutomaticTasksWhenInactive: Object.hasOwn(student, 'pauseAutomaticTasksWhenInactive') ? student.pauseAutomaticTasksWhenInactive : existing?.pauseAutomaticTasksWhenInactive, createdAt: student.createdAt || existing?.createdAt || '', loginId: student.loginId || existing?.loginId || '', loginIdVersion: student.loginIdVersion || existing?.loginIdVersion || 1, loginIdIssuedAt: student.loginIdIssuedAt || existing?.loginIdIssuedAt || '' });
+      return toHostStudent({ ...student, classificationFallback: existing?.classificationFallback || { enabled: false, version: 0 }, reportLocale: Object.hasOwn(student, "reportLocale") ? hostLanguage.reportLocale(student.reportLocale) : existing?.reportLocale, languageProfile: Object.hasOwn(student, 'languageProfile') ? student.languageProfile : existing?.languageProfile, activityStatus: Object.hasOwn(student, 'activityStatus') ? student.activityStatus : studentActivity(existing || student), disabledPeriodicTaskGroups: Object.hasOwn(student, 'disabledPeriodicTaskGroups') ? student.disabledPeriodicTaskGroups : existing?.disabledPeriodicTaskGroups, pauseAutomaticTasksWhenInactive: Object.hasOwn(student, 'pauseAutomaticTasksWhenInactive') ? student.pauseAutomaticTasksWhenInactive : existing?.pauseAutomaticTasksWhenInactive, createdAt: student.createdAt || existing?.createdAt || '', loginId: student.loginId || existing?.loginId || '', loginIdVersion: student.loginIdVersion || existing?.loginIdVersion || 1, loginIdIssuedAt: student.loginIdIssuedAt || existing?.loginIdIssuedAt || '' });
     });
     const ensured = ensureStudentLoginIds(merged);
     const students = ensured.students;

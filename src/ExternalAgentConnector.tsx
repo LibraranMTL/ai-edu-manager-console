@@ -115,9 +115,10 @@ export default function ExternalAgentConnector({ api }: { api: AgentControlApi }
       {JSON.stringify(draft) !== JSON.stringify(snapshot.policy) && <p role="status">{hs("授权选择尚未保存，请先点击“保存授权选择”。", false, false)}</p>}
       {(['codex', 'workbuddy'] as const).map(host => <HostConnectionRow key={host} host={host} snapshot={snapshot} busy={busy} dirty={JSON.stringify(draft) !== JSON.stringify(snapshot.policy)} run={run} />)}
       <p>{hs("安装后重启对应 Agent，在新对话输入：“请调用教育管家的 education_connector_health 验证连接，不读取学生资料。”本机验证不代表 Agent 已刷新工具，也不验证 Agent 的联网研究能力。", false, false)}</p>
-      <article className="agent-policy" aria-label={ht("豆包电脑版连接")}>
-        <strong>{ht("豆包电脑版连接")}</strong>
-        <p>{ht("本机试点 · 单学生只读。返回给豆包的查询片段将进入豆包对话。")}</p>
+      <article className="agent-policy" aria-label={ht("豆包工作 / 电脑版连接")}>
+        <strong>{ht("豆包工作 / 电脑版连接")}</strong>
+        <p>{ht("本机试点 · 单学生只读。这里建立本机授权与桥接；豆包插件需在同一账号的客户端中手动安装或启用。检测到豆包程序不代表插件已安装。查询片段将进入豆包对话。")}</p>
+        <p>{ht("豆包电脑版普通对话已用合成资料验证；豆包工作模式尚未单独验证。")}</p>
         {doubao ? <p>{snapshot.students.find(s => s.id === doubao.fixedStudentId)?.name || doubao.fixedStudentId} · {ht(labels[doubao.status])}</p> :
           <label>{ht("豆包授权学生")}<select value={doubaoStudent} onChange={e => setDoubaoStudent(e.target.value)} disabled={busy}>
             <option value="">{ht("请选择学生")}</option>
@@ -133,6 +134,7 @@ export default function ExternalAgentConnector({ api }: { api: AgentControlApi }
           <button disabled={busy || !doubao} onClick={() => {
             if (doubao && window.confirm(ht("撤销豆包连接？"))) void run('revokeDoubao', { connectionId: doubao.connectionId, confirmed: true });
           }}>{ht("撤销豆包连接")}</button>
+          <button onClick={async () => { const url = 'https://www.doubao.com/work'; const opened = await api.openExternalUrl?.(url); if (!opened) window.open(url, '_blank'); }}>{ht("打开豆包工作")}</button>
         </div>
       </article>
       <details><summary>{hs("连接管理（", false, true)}{snapshot.connections.length}）</summary><div className="form-grid"><label>{hs("连接类型", false, false)}<select value={hostType} onChange={e => setHostType(e.target.value)}><option value="workbuddy">WorkBuddy</option><option value="codex">Codex</option><option value="generic">{hs("通用 MCP 客户端", false, false)}</option></select></label><label>{hs("连接名称", false, false)}<input value={label} maxLength={240} onChange={e => setLabel(e.target.value)} placeholder={ht("例如：我的电脑 WorkBuddy")} /></label></div><button disabled={busy || draft.status !== 'active' || draft.paused || !label.trim()} onClick={() => void run('createConnection', { hostType, label: label.trim() })}>{hs("建立独立连接", false, false)}</button>

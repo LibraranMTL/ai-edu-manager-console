@@ -13,7 +13,7 @@ type Snapshot = { global: Global; pendingCount: number; profiles: { id: string; 
   tasks: { id: string; title: string; status: string; error: string; route?: { reason: string; selectedAdapter: string; stage: string; attempts?: { providerId: string; code: string }[] } }[];
   history: { at: string; policy: { enabled: boolean; version: number } }[];
   authorizationRestore?: { phase: string; message: string } };
-export type AgentControlApi = { agentControlAction?: (action: string, input: unknown) => Promise<string> };
+export type AgentControlApi = { agentControlAction?: (action: string, input: unknown) => Promise<string>; openExternalUrl?: (url: string) => Promise<boolean> };
 type Run = (action: string, extra?: Record<string, unknown>) => Promise<void>;
 type ProviderOperation = { providerId: string; action: string; state: 'running' | 'pending' | 'success' | 'error'; message: string };
 const states: Record<string, string> = { ready: '已连接', checking: '正在检查', channel_ready: '自动通道已连接', login_required: '需要重新授权', qualification_required: '等待自动复核', unavailable: '未连接', cooldown: '暂时冷却', manual: '手工交接' };

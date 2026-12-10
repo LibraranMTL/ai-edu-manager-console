@@ -134,6 +134,20 @@ type AgentToolId =
   | 'doubao'
   | 'coze'
   | 'fastgpt';
+type PeriodicTaskGroup = 'learning_reports' | 'learning_cards' | 'preschool_growth' | 'career_navigation' | 'admissions_career' | 'competition_recommendations';
+const periodicTaskGroupOptions: Array<{ id: PeriodicTaskGroup; label: string; hint: string }> = [
+  { id: 'learning_reports', label: '学情报告', hint: '整体画像、历史变化、每周行动建议、阶段总结' },
+  { id: 'learning_cards', label: '学习卡片', hint: '自动生成的针对性练习卡；手工生成仍可使用' },
+  { id: 'preschool_growth', label: '学前成长', hint: '学前教育阶段内容；当前版本尚无周期生成器' },
+  { id: 'career_navigation', label: '生涯导航', hint: '自动规划来源检查' },
+  { id: 'admissions_career', label: '升学择业', hint: '自动规划版本更新' },
+  { id: 'competition_recommendations', label: '比赛推荐', hint: '自动比赛推荐来源检查' },
+];
+const additionalAgentToolEntrypoints = [
+  { name: '千问办公', url: 'https://qwenwork.cn/', detail: '支持手动配置本机 MCP；教育管家连接尚未安装' },
+  { name: '百度搭子', url: 'https://dumate.baidu.com/app', detail: '支持连接应用；教育管家连接尚未安装' },
+  { name: 'Kimi Work', url: 'https://www.kimi.com/products/kimi-work', detail: '支持个人插件和 MCP；教育管家连接尚未安装' },
+] as const;
 type AgentKnowledgeKind = 'memory' | 'soul' | 'rule' | 'conversation';
 type StorageMode = 'app_private' | 'downloads_export' | 'obsidian_vault';
 type KnowledgeBaseMode = 'standard' | 'adopted';
@@ -212,6 +226,7 @@ type AgentToolAdapter = {
 
 type Student = {
   activityStatus?: 'active' | 'paused' | 'inactive';
+  disabledPeriodicTaskGroups?: PeriodicTaskGroup[];
   pauseAutomaticTasksWhenInactive?: boolean;
   languageProfile?: PracticeLanguageProfile;
   id: string;
@@ -4786,6 +4801,7 @@ function directCourseUrlIssue(value: string) {
 function normalizeStudents(parsed: Student[]) {
   return parsed.map((student) => ({
       ...student,
+      disabledPeriodicTaskGroups: Array.isArray(student.disabledPeriodicTaskGroups) ? periodicTaskGroupOptions.map((option) => option.id).filter((id) => student.disabledPeriodicTaskGroups?.includes(id)) : [],
       schemaVersion: student.schemaVersion ?? initSchemaVersion,
       agentTool: agentToolProfiles[student.agentTool] ? student.agentTool : 'workbuddy',
       storageMode: student.storageMode ?? 'app_private',
@@ -10305,6 +10321,7 @@ ${sourceText}`;
       careerDirections: student.careerDirections,
       digestTime: student.digestTime,
       activityStatus: student.activityStatus || 'active',
+      disabledPeriodicTaskGroups: student.disabledPeriodicTaskGroups || [],
       pauseAutomaticTasksWhenInactive: student.pauseAutomaticTasksWhenInactive !== false,
       agentTool: student.agentTool,
       storageMode: student.storageMode,
@@ -20708,6 +20725,13 @@ ${JSON.stringify(items, null, 2)}
                   </label>
                   <label>{hs("学生参与状态", false, false)}<select value={studentEditDraft.activityStatus || 'active'} onChange={event=>setStudentEditDraft({...studentEditDraft,activityStatus:event.target.value as 'active'|'paused'|'inactive'})}><option value="active">{hs("活跃", false, false)}</option><option value="paused">{hs("暂停", false, false)}</option><option value="inactive">{hs("不活跃", false, false)}</option></select></label>
                   <label className="wide"><span>{hs("自动任务暂停规则", false, false)}</span><small className="inline-hint">{hs("“不活跃”始终不生成新的任务卡；学生为“暂停”时也固定停止生成新的周期任务和后台个人任务。正在执行或等待回执的批次安全完成，手工上传和用户主动任务仍可处理；恢复后只生成当前周期，不补建过期任务。", false, false)}</small></label>
+                  <fieldset className="wide planning-route-fieldset"><legend>{hs("停止自动生成的周期内容", false, false)}</legend>
+                    {periodicTaskGroupOptions.map((option) => <label className="checkbox-line" key={option.id}>
+                      <input type="checkbox" checked={(studentEditDraft.disabledPeriodicTaskGroups || []).includes(option.id)} onChange={(event) => setStudentEditDraft({ ...studentEditDraft, disabledPeriodicTaskGroups: event.target.checked ? [...new Set([...(studentEditDraft.disabledPeriodicTaskGroups || []), option.id])] : (studentEditDraft.disabledPeriodicTaskGroups || []).filter((item) => item !== option.id) })} />
+                      <span>{ht(option.label)} <small className="inline-hint">{ht(option.hint)}</small></span>
+                    </label>)}
+                    <small className="inline-hint">{hs("仅停止此学生今后的自动生成；正在执行、待核对的任务继续核验，已发布内容保留。手动发起仍可使用。", false, false)}</small>
+                  </fieldset>
                   <label className="wide">
                     {hs("当前目标", false, false)}<textarea value={studentEditDraft.goal} onChange={(event) => setStudentEditDraft({ ...studentEditDraft, goal: event.target.value })} />
                   </label>
@@ -20968,6 +20992,11 @@ ${JSON.stringify(items, null, 2)}
                       </article>
                     );
                   })}
+                  {additionalAgentToolEntrypoints.map((tool) => <article className="agent-status-line" key={tool.name}>
+                    <div className="agent-status-main"><strong>{ht(tool.name)}</strong><span>{ht(tool.detail)}</span></div>
+                    <span className="status warn">{hs("等待连接验收", false, false)}</span>
+                    <div className="agent-status-actions"><button className="secondary compact" onClick={async () => { const opened = await bridge()?.openExternalUrl?.(tool.url); if (!opened) window.open(tool.url, '_blank'); }}><ExternalLink size={16} />{hs("打开官网", false, false)}</button></div>
+                  </article>)}
                 </div>
                 <div className="actions">
                   <button className="secondary" onClick={refreshInstallStatus}>

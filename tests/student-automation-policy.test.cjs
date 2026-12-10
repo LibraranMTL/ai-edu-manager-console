@@ -20,6 +20,19 @@ test('student activity policy defaults compatible, explicit pause is opt-out and
  assert.equal(policy.automaticStudentTaskBlocked({sourceType:'student',kind:'weekly_action',trigger:'manual'},{activityStatus:'paused'}),false);
  assert.equal(policy.automaticStudentTaskBlocked({sourceType:'project'},null),false);
 });
+test('per-student recurring categories block future automatic work without blocking manual work',()=>{
+ const student={disabledPeriodicTaskGroups:['learning_reports','learning_cards','career_navigation','admissions_career','competition_recommendations','unknown','learning_reports']};
+ assert.deepEqual(policy.disabledPeriodicTaskGroups(student),['learning_reports','learning_cards','career_navigation','admissions_career','competition_recommendations']);
+ for(const kind of ['weekly_action','learning_profile','learning_changes','learning_stage','guidance_research_check','guidance_plan_refresh','competition_research_check']){
+  assert.equal(policy.studentPeriodicTaskDisabled(student,kind),true,kind);
+  assert.equal(policy.automaticStudentTaskBlocked({sourceType:'student',kind,trigger:'schedule'},student),true,kind);
+  assert.equal(policy.automaticStudentTaskBlocked({sourceType:'student',kind,trigger:'manual'},student),false,kind);
+  assert.equal(policy.automaticStudentTaskBlocked({sourceType:'student',kind,requestOrigin:'user_manual_once'},student),false,kind);
+ }
+ assert.equal(policy.studentPeriodicTaskDisabled(student,'preschool_growth'),false);
+ assert.equal(policy.studentPeriodicTaskDisabled(student,'student_digest'),false);
+ assert.equal(policy.automaticStudentTaskBlocked({sourceType:'student',kind:'practice_attempt_review',trigger:'event'},student),false);
+});
 test('actual scheduler only starts active students and propagates automatic origin',async()=>{
  const people=[{id:'a'},{id:'b',activityStatus:'paused'},{id:'c',activityStatus:'inactive'},{id:'d',activityStatus:'inactive',pauseAutomaticTasksWhenInactive:false}];
  const tasks=people.map(p=>({id:p.id,sourceId:p.id,sourceType:'student',kind:'weekly_action',status:'pending',attempt:0}));const calls=[];

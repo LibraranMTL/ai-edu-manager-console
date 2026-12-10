@@ -11,6 +11,64 @@ const { run } = require('../electron/doubao-pilot-cli.cjs');
 
 const encode = value => Buffer.from(JSON.stringify(value)).toString('base64url');
 
+test('existing Doubao fixed connection can adopt policy scope without changing its credential', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'edu-doubao-upgrade-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const connectors = createConnectorStore(join(root, 'policy.json'), { students: () => [{ id: 's1' }, { id: 's2' }], projects: () => [] });
+  await connectors.action('savePolicy', { preset: 'full', accessMode: 'all_authorized_students', revision: 0, confirmed: true });
+  const { token, connectionId } = await connectors.action('createDoubaoConnection', { label: 'old Doubao', studentId: 's1', archiveOverwrite: true, confirmed: true });
+  const old = await connectors.open(token, 'old-chat');
+  assert.equal(old.studentId, 's1');
+  assert.equal(old.capabilities.includes('archive:write'), true);
+  await assert.rejects(connectors.action('adoptPolicyScope', { connectionId, expectedFixedStudentId: 's1' }), { code: 'CONSENT_REQUIRED' });
+  await connectors.action('adoptPolicyScope', { connectionId, expectedFixedStudentId: 's1', confirmed: true });
+  assert.throws(() => connectors.sessionAuth(token, 'old-chat', old.contextRevision), { code: 'CONTEXT_CHANGED' });
+  const fresh = await connectors.open(token, 'old-chat');
+  assert.equal(fresh.accessMode, 'all_authorized_students');
+  assert.equal(fresh.capabilities.includes('archive:write'), false);
+  assert.deepEqual(connectors.directory(token, fresh.sessionId, fresh.contextRevision).map(s => s.studentId), ['s1', 's2']);
+  assert.equal(connectors.snapshot().connections.find(c => c.connectionId === connectionId).scopeMode, 'policy');
+});
+
+test('new Doubao read connection uses authorized student directory and rejects unscoped or revoked queries', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'edu-doubao-policy-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const students = [{ id: 's1', name: '合成甲' }, { id: 's2', name: '合成乙' }];
+  const connectors = createConnectorStore(join(root, 'policy.json'), { students: () => students, projects: () => [] });
+  await connectors.action('savePolicy', { preset: 'read', accessMode: 'all_authorized_students', revision: 0, confirmed: true });
+  const connection = await connectors.action('createDoubaoConnection', { label: 'Doubao policy scope', scopeMode: 'policy', confirmed: true });
+  assert.equal(connectors.snapshot().connections.find(c => c.connectionId === connection.connectionId).fixedStudentId, undefined);
+  const gateway = createExternalGateway({ connectors, invoke: async ({ authContext }, _name, input) => {
+    assert.equal(authContext.studentId, input.studentId);
+    const row = { uri: `edu://student/${input.studentId}/knowledge/synthetic.md`, excerpt: '合成编号 HB-42' };
+    return { ok: true, result: { resources: [row], items: [row] }, freshness: 'local' };
+  } });
+  const server = createServer(async (request, response) => {
+    let raw = '';
+    for await (const chunk of request) raw += chunk;
+    try { response.end(JSON.stringify(await gateway(request.headers.authorization.slice(7), JSON.parse(raw)))); }
+    catch (error) { response.writeHead(403).end(JSON.stringify({ ok: false, code: error.code })); }
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const credentialFile = join(root, 'credential'), configPath = join(root, 'connection.json');
+  await writeFile(credentialFile, connection.token);
+  await writeFile(configPath, JSON.stringify({ endpoint: `http://127.0.0.1:${server.address().port}/api/agent/connector`, credentialFile }));
+  const cli = (command, value) => run(configPath, command, value === undefined ? undefined : encode(value));
+  const opened = await cli('open', { sessionId: 'policy-chat' });
+  assert.equal(opened.accessMode, 'all_authorized_students');
+  assert.equal(opened.bindingRequired, false);
+  const scope = { sessionId: opened.sessionId, contextRevision: opened.contextRevision };
+  const directory = await cli('students', scope);
+  assert.equal(directory.ok, true, JSON.stringify(directory));
+  assert.deepEqual(directory.students.map(s => s.studentId), ['s1', 's2']);
+  assert.equal((await cli('query', { ...scope, targetStudentId: 's2', question: '合成编号' })).items[0].source, 'edu://student/s2/knowledge/synthetic.md');
+  assert.equal((await cli('query', { ...scope, question: '合成编号' })).code, 'TARGET_STUDENT_REQUIRED');
+  assert.equal((await cli('query', { ...scope, targetStudentId: 's3', question: '合成编号' })).code, 'STUDENT_SCOPE_DENIED');
+  await connectors.action('connection', { connectionId: connection.connectionId, status: 'revoked' });
+  assert.equal((await cli('query', { ...scope, targetStudentId: 's2', question: '合成编号' })).code, 'CONNECTION_INACTIVE');
+});
+
 test('Doubao reads one fixed student over loopback and exposes only projected results', async t => {
   const root = await mkdtemp(join(tmpdir(), 'edu-doubao-'));
   t.after(() => rm(root, { recursive: true, force: true }));

@@ -44,7 +44,7 @@ function createExternalGateway({ connectors, writer, invoke, memory, projects, a
     if (!body || typeof body !== 'object' || Array.isArray(body)) throw fail('INVALID_INPUT');
     const connection = connectors.auth(token);
     const isDoubao = connection?.hostType === 'doubao';
-    if (isDoubao && (!['health', 'open', 'invoke', 'submit', 'status'].includes(body.action)
+    if (isDoubao && (!['health', 'open', 'students', 'invoke', 'submit', 'status'].includes(body.action)
       || body.action === 'invoke' && !DOUBAO_READS.includes(body.name)
       || body.action === 'submit' && body.name !== 'archive.replace')) throw fail('CAPABILITY_DENIED');
     if (body.action === 'health') {

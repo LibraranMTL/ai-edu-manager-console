@@ -89,6 +89,62 @@ test('desktop platform MCP has fixed student, least privilege, controlled write 
   await rejects(f.gateway(second.token, { ...f.body('later'), sessionId: writeSession.sessionId, contextRevision: writeSession.contextRevision }), 'CAPABILITY_DENIED');
 });
 
+test('new Qwen and Kimi connections follow saved session scope while old fixed grants stay narrow', async t => {
+  const f = await fixture(t, true);
+  const old = await f.connectors.action('createConnection', { label: 'old Qwen', hostType: 'qwenwork', studentId: 's1', confirmed: true });
+  const kimi = await f.connectors.action('createConnection', { label: 'new Kimi', hostType: 'kimiwork', scopeMode: 'policy', confirmed: true });
+  await rejects(f.connectors.action('createConnection', { label: 'accidental broadening', hostType: 'dumate', scopeMode: 'policy', confirmed: true }), 'INVALID_ACCESS_MODE');
+  await rejects(f.connectors.action('createConnection', { label: 'missing explicit mode', hostType: 'dumate', confirmed: true }), 'STUDENT_SCOPE_DENIED');
+  const first = await f.connectors.open(kimi.token, 'kimi-chat');
+  assert.equal(first.bindingRequired, true);
+  await rejects(f.gateway(kimi.token, { action: 'invoke', sessionId: first.sessionId, contextRevision: first.contextRevision, targetStudentId: 's2', name: 'student.overview' }), 'SESSION_SELECTION_REQUIRED');
+  await f.connectors.action('bindSession', { connectionId: kimi.connectionId, sessionId: first.sessionId, contextRevision: first.contextRevision, studentId: 's2', confirmed: true });
+  assert.equal(f.connectors.resolve(kimi.token, first.sessionId, first.contextRevision + 1).studentId, 's2');
+  await f.savePolicy({ accessMode: 'all_authorized_students' });
+  const all = await f.connectors.open(kimi.token, first.sessionId);
+  assert.equal(all.accessMode, 'all_authorized_students');
+  assert.equal(all.studentId, '');
+  assert.deepEqual(f.connectors.directory(kimi.token, all.sessionId, all.contextRevision).map(s => s.studentId), ['s1', 's2']);
+  await rejects(f.gateway(kimi.token, { action: 'invoke', sessionId: all.sessionId, contextRevision: all.contextRevision, name: 'student.overview' }), 'TARGET_STUDENT_REQUIRED');
+  assert.equal((await f.gateway(kimi.token, { action: 'invoke', sessionId: all.sessionId, contextRevision: all.contextRevision, targetStudentId: 's2', name: 'student.overview' })).ok, true);
+  await rejects(f.gateway(kimi.token, { ...f.body('kimi-write'), sessionId: all.sessionId, contextRevision: all.contextRevision, targetStudentId: 's2' }), 'CAPABILITY_DENIED');
+  const oldSession = await f.connectors.open(old.token, 'old-qwen-chat');
+  assert.equal(oldSession.studentId, 's1');
+  await rejects(f.gateway(old.token, { action: 'invoke', sessionId: oldSession.sessionId, contextRevision: oldSession.contextRevision, targetStudentId: 's2', name: 'student.overview' }), 'STUDENT_SCOPE_DENIED');
+  await f.connectors.action('connection', { connectionId: old.connectionId, status: 'revoked' });
+  await rejects(f.connectors.action('createConnection', { label: 'broad write', hostType: 'qwenwork', scopeMode: 'policy', writeEnabled: true, confirmed: true }), 'CAPABILITY_DENIED');
+  const qwen = await f.connectors.action('createConnection', { label: 'new Qwen', hostType: 'qwenwork', scopeMode: 'policy', confirmed: true });
+  const writeSession = await f.connectors.open(qwen.token, 'new-qwen-chat');
+  await rejects(f.gateway(qwen.token, { ...f.body('qwen-write'), sessionId: writeSession.sessionId, contextRevision: writeSession.contextRevision }), 'TARGET_STUDENT_REQUIRED');
+  await rejects(f.gateway(qwen.token, { ...f.body('qwen-write'), sessionId: writeSession.sessionId, contextRevision: writeSession.contextRevision, targetStudentId: 's2' }), 'CAPABILITY_DENIED');
+  assert.equal(f.calls(), 0);
+  await f.connectors.action('connection', { connectionId: qwen.connectionId, status: 'revoked' });
+  await rejects(f.gateway(qwen.token, { action: 'invoke', sessionId: writeSession.sessionId, contextRevision: writeSession.contextRevision, targetStudentId: 's2', name: 'student.overview' }), 'CONNECTION_INACTIVE');
+});
+
+test('old Qwen fixed grant adopts the saved policy only after explicit upgrade and invalidates old sessions', async t => {
+  const f = await fixture(t, true);
+  const qwen = await f.connectors.action('createConnection', { label: 'old Qwen', hostType: 'qwenwork', studentId: 's1', writeEnabled: true, confirmed: true });
+  const old = await f.connectors.open(qwen.token, 'legacy-chat');
+  assert.equal(old.capabilities.includes('material:upload'), true);
+  await f.savePolicy({ accessMode: 'all_authorized_students' });
+  assert.equal((await f.connectors.open(qwen.token, 'legacy-chat')).studentId, 's1');
+  await rejects(f.connectors.action('adoptPolicyScope', { connectionId: qwen.connectionId, expectedFixedStudentId: 's2', confirmed: true }), 'CONTEXT_CHANGED');
+  assert.equal(f.connectors.snapshot().connections.find(c => c.connectionId === qwen.connectionId).fixedStudentId, 's1');
+  const result = await f.connectors.action('adoptPolicyScope', { connectionId: qwen.connectionId, expectedFixedStudentId: 's1', confirmed: true });
+  assert.match(result.message, /旧会话需重新打开/);
+  await rejects(f.gateway(qwen.token, { action: 'invoke', sessionId: old.sessionId, contextRevision: old.contextRevision, targetStudentId: 's1', name: 'student.overview' }), 'CONTEXT_CHANGED');
+  const fresh = await f.connectors.open(qwen.token, old.sessionId);
+  assert.equal(fresh.accessMode, 'all_authorized_students');
+  assert.equal(fresh.studentId, '');
+  assert.equal(fresh.capabilities.includes('material:upload'), false);
+  assert.deepEqual(f.connectors.directory(qwen.token, fresh.sessionId, fresh.contextRevision).map(s => s.studentId), ['s1', 's2']);
+  assert.equal((await f.gateway(qwen.token, { action: 'invoke', sessionId: fresh.sessionId, contextRevision: fresh.contextRevision, targetStudentId: 's2', name: 'student.overview' })).ok, true);
+  await rejects(f.gateway(qwen.token, { ...f.body('old-write'), sessionId: fresh.sessionId, contextRevision: fresh.contextRevision, targetStudentId: 's2' }), 'CAPABILITY_DENIED');
+  assert.equal(f.connectors.read().history.filter(h => h.action === 'adoptPolicyScope').length, 1);
+  await rejects(f.connectors.action('adoptPolicyScope', { connectionId: qwen.connectionId, expectedFixedStudentId: 's1', confirmed: true }), 'CONTEXT_CHANGED');
+});
+
 test('platform archive rewrite uses a fixed student, old hash and durable idempotency receipt', async t => {
   const f = await fixture(t, true);
   const root = path.join(f.root, 'archive');

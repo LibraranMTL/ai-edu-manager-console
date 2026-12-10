@@ -2,7 +2,13 @@
 
 **English** | [简体中文 and older history](CHANGELOG.md)
 
-## 0.25.1 — December 10, 2026 (local candidate)
+## 0.25.2 — December 10, 2026 (local candidate)
+
+- New read-only connections for Doubao Desktop, Qwen Work, and Kimi Work follow the saved global student access mode. Session-bound connections select one student per conversation; all-authorized mode requires an explicit target for each query. Baidu DuMate remains fixed to one student.
+- Existing fixed-student connections can adopt the global range in place. Their credential and client configuration remain valid, while prior sessions must be reopened and prior write grants are removed. The change is recorded in the local authorization history.
+- The Doubao pilot CLI now supports an authorized-student directory. The Doubao client plugin must be updated to use the new query flow. Public download manifests remain at 0.25.1.
+
+## 0.25.1 — December 10, 2026 (released)
 
 - Adds separate local MCP connections for QwenWork, Baidu DuMate and Kimi Work, each bound to one authorized student. Doubao Desktop continues to use its separate CLI plugin.
 - Baidu DuMate uses a local Streamable HTTP transport; QwenWork and Kimi Work use STDIO. The host checks credentials, student scope and revocation for each call.

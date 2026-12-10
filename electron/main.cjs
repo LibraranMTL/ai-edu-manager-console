@@ -29859,7 +29859,7 @@ async function doubaoPilotAction(action, input) {
     return { message: '已撤销豆包连接。' };
   }
   if (action === 'verifyDoubao' && !active) throw Error('请先建立豆包只读连接。');
-  if (action === 'createDoubaoConnection' && (input.confirmed !== true || active && (active.fixedStudentId !== input.studentId || Boolean(active.allowedPermissions?.includes('archive:write')) !== Boolean(input.archiveOverwrite)))) throw Error('请确认学生与改写权限；变更前请撤销现有豆包连接。');
+  if (action === 'createDoubaoConnection' && (input.confirmed !== true || active && ((active.fixedStudentId ? active.fixedStudentId !== input.studentId : input.scopeMode !== 'policy' || input.studentId !== undefined) || Boolean(active.allowedPermissions?.includes('archive:write')) !== Boolean(input.archiveOverwrite)))) throw Error('请确认授权范围与改写权限；变更前请撤销现有豆包连接。');
   if (!hostServer) {
     const status = JSON.parse(startHostService({ preserveUsageMode: true }));
     if (!status.running) throw Error('主机服务未能启动，无法连接豆包。');
@@ -29879,7 +29879,7 @@ async function doubaoPilotAction(action, input) {
   const created = await store.action('createDoubaoConnection', { ...input, label: '豆包电脑版' });
   try {
     writeDoubaoPilotBridge(created.connectionId, created.token);
-    return { message: input.archiveOverwrite ? '已建立单学生查询与档案改写连接。请在豆包电脑版启用更新后的插件。' : '已建立单学生只读连接。请在豆包电脑版启用试点插件。' };
+    return { message: input.scopeMode === 'policy' ? '已按外部连接授权范围建立豆包连接。请在豆包电脑版更新插件并打开新会话。' : input.archiveOverwrite ? '已建立单学生查询与档案改写连接。请在豆包电脑版启用更新后的插件。' : '已建立单学生只读连接。请在豆包电脑版启用试点插件。' };
   } catch (error) {
     await store.action('connection', { connectionId: created.connectionId, status: 'revoked' });
     await fs.promises.unlink(path.join(externalConnectionDirectory(created.connectionId), 'credential')).catch(() => {});
@@ -29909,10 +29909,10 @@ async function platformConnectorAction(action, input) {
     if (!hostServer) { const status = JSON.parse(startHostService({ preserveUsageMode: true })); if (!status.running) throw Error('主机服务未能启动'); }
     let connection = existing, configPath;
     if (action === 'preparePlatform') {
-      if (input.confirmed !== true) throw Error('请确认学生与授权范围');
-      if (existing && (existing.fixedStudentId !== input.studentId || Boolean(existing.allowedPermissions?.includes('material:upload')) !== Boolean(input.writeEnabled) || Boolean(existing.allowedPermissions?.includes('archive:write')) !== Boolean(input.archiveOverwrite))) throw Error('已存在不同授权的连接；请先撤销旧连接，再建立新连接');
+      if (input.confirmed !== true) throw Error('请确认授权范围');
+      if (existing && ((existing.fixedStudentId ? existing.fixedStudentId !== input.studentId : input.scopeMode !== 'policy' || input.studentId !== undefined) || Boolean(existing.allowedPermissions?.includes('material:upload')) !== Boolean(input.writeEnabled) || Boolean(existing.allowedPermissions?.includes('archive:write')) !== Boolean(input.archiveOverwrite))) throw Error('已存在不同授权的连接；请先撤销旧连接，再建立新连接');
       if (!connection) {
-        const created = await store.action('createConnection', { hostType: host, label: `${host} · edu-manager-knowledge`, studentId: input.studentId, writeEnabled: input.writeEnabled === true, archiveOverwrite: input.archiveOverwrite === true, confirmed: true });
+        const created = await store.action('createConnection', { hostType: host, label: `${host} · edu-manager-knowledge`, scopeMode: input.scopeMode, studentId: input.studentId, writeEnabled: input.writeEnabled === true, archiveOverwrite: input.archiveOverwrite === true, confirmed: true });
         try { configPath = writeExternalConnectionRuntimeConfig(created.connectionId, created.token); }
         catch (error) { await store.action('connection', { connectionId: created.connectionId, status: 'revoked' }); throw error; }
         connection = store.snapshot().connections.find(c => c.connectionId === created.connectionId);

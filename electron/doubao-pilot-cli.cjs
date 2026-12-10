@@ -12,6 +12,8 @@ const messages = {
   AGENT_GRANT_REVOKED: '豆包连接未启用、已撤销或已失效，请在教育管家中检查。',
   CONNECTION_INACTIVE: '豆包连接未启用或已撤销。',
   CONTEXT_CHANGED: '授权或会话范围已变化，请重新打开会话。',
+  SESSION_SELECTION_REQUIRED: '当前会话尚未绑定学生。请在教育管家外部连接设置中选择，再重新打开会话。',
+  TARGET_STUDENT_REQUIRED: '请从授权学生目录选择唯一学生，不要按姓名猜测。',
   STUDENT_SCOPE_DENIED: '此连接无权查看该学生。',
   PROJECT_SCOPE_DENIED: '此连接无权查看该项目。',
   CAPABILITY_DENIED: '此连接未开放该能力。',
@@ -33,6 +35,10 @@ async function run(configPath, command, encoded) {
   try {
     if (command === 'health' || command === 'status') body = { action: 'health', nonce: randomUUID() };
     else if (command === 'open') body = { action: 'open', sessionId: decode(encoded).sessionId };
+    else if (command === 'students') {
+      const { sessionId, contextRevision } = decode(encoded);
+      body = { action: 'students', sessionId, contextRevision };
+    }
     else if (command === 'writeStatus') {
       const { sessionId, contextRevision, intentId } = decode(encoded);
       body = { action: 'status', sessionId, contextRevision, intentId };

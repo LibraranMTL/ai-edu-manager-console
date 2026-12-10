@@ -5,7 +5,7 @@ import './ExternalAgentConnector.css';
 
 type Restrictions = { excludedStudentIds: string[]; excludedProjectIds: string[]; disabledPermissions: string[]; expiresAt: string; requireWriteConfirmation: boolean };
 type Policy = { status: string; preset: string; accessMode?: 'session_bound' | 'all_authorized_students'; paused: boolean; revision: number; inheritForNewStudents: boolean; inheritForNewConnections: boolean; restrictions: Restrictions };
-type Connection = { connectionId: string; label: string; hostType: string; status: string; restrictions: Restrictions; fixedStudentId?: string; allowedPermissions?: string[] };
+type Connection = { connectionId: string; label: string; hostType: string; status: string; restrictions: Restrictions; scopeMode?: 'fixed' | 'policy'; fixedStudentId?: string; allowedPermissions?: string[] };
 type Session = { connectionId: string; sessionId: string; accessMode?: string; studentId: string; defaultProjectId: string; contextRevision: number };
 type Operation = { id: string; name: string; status: string; studentId: string; projectId: string; inputDigest: string; processing?: { saved: boolean; digest: string; index: string; message?: string } };
 type Snapshot = { policy: Policy; installedHosts?: Record<string, { status: string; connectionId: string; message?: string; verifiedAt?: string; configurationStatus?: string }>; permissions: { id: string; label: string }[]; presets: Record<string, string[]>; connections: Connection[]; sessions: Session[]; students: { id: string; name: string }[]; projects: { id: string; name: string; studentIds: string[]; status: string }[]; operations: Operation[] };
@@ -85,7 +85,6 @@ export default function ExternalAgentConnector({ api }: { api: AgentControlApi }
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null), [draft, setDraft] = useState<Policy | null>(null);
   const [busy, setBusy] = useState(false), [message, setMessage] = useState(''), [hostType, setHostType] = useState('workbuddy'), [label, setLabel] = useState(''), [configPath, setConfigPath] = useState(''), [configText, setConfigText] = useState(''), [pluginPath, setPluginPath] = useState('');
   const [platformStudents, setPlatformStudents] = useState<Record<string, string>>({}), [platformWrite, setPlatformWrite] = useState<Record<string, boolean>>({}), [platformOverwrite, setPlatformOverwrite] = useState<Record<string, boolean>>({});
-  const [doubaoStudent, setDoubaoStudent] = useState(''), [doubaoOverwrite, setDoubaoOverwrite] = useState(false);
   const doubao = snapshot?.connections.find(c => c.hostType === 'doubao' && c.status !== 'revoked');
   const active = useRef(false), generation = useRef(0);
   async function call(action: string, input: Record<string, unknown> = {}) {
@@ -122,9 +121,10 @@ export default function ExternalAgentConnector({ api }: { api: AgentControlApi }
       {(['codex', 'workbuddy'] as const).map(host => <HostConnectionRow key={host} host={host} snapshot={snapshot} busy={busy} dirty={JSON.stringify(draft) !== JSON.stringify(snapshot.policy)} run={run} />)}
       <p>{hs("安装后重启对应 Agent，在新对话输入：“请调用教育管家的 education_connector_health 验证连接，不读取学生资料。”本机验证不代表 Agent 已刷新工具，也不验证 Agent 的联网研究能力。", false, false)}</p>
       <h4>{ht('其他桌面 AI 的本机 MCP 连接')}</h4>
-      <p>{ht('选择每个连接唯一授权的学生。先准备并验证本机桥接，再在对应客户端导入配置；客户端安装和真实对话验证仍需在该客户端完成。只读为默认，可单独授权新增内容和改写已有档案。')}</p>
+      <p>{ht('千问办公与 Kimi Work 新连接沿用上方已保存的学生访问范围，且仅开放只读查询；百度搭子仍固定一名学生。先验证本机桥接，再到客户端导入配置。旧固定学生连接可原位改用全局只读范围。')}</p>
       {desktopPlatforms.map(platform => {
         const connection = snapshot.connections.find(c => c.hostType === platform.id && c.status !== 'revoked');
+        const policyScoped = platform.id !== 'dumate';
         const studentId = connection?.fixedStudentId || platformStudents[platform.id] || '';
         const writeEnabled = connection ? Boolean(connection.allowedPermissions?.includes('material:upload')) : Boolean(platformWrite[platform.id]);
         const archiveOverwrite = connection ? Boolean(connection.allowedPermissions?.includes('archive:write')) : Boolean(platformOverwrite[platform.id]);
@@ -132,16 +132,21 @@ export default function ExternalAgentConnector({ api }: { api: AgentControlApi }
         return <article className="agent-policy" key={platform.id} aria-label={hf('{0} 连接管理', [platform.name])}>
           <strong>{ht(platform.name)}</strong><p>{ht(platform.instruction)}</p>
           <p>{ht(connection?.status === 'active' && installed?.status === 'bridge_verified' ? '本机桥接已验证；客户端真实调用待验收' : connection ? '已建立授权；本机桥接待验证' : '尚未建立连接')}</p>
-          <label>{ht('授权学生')}<select value={studentId} disabled={busy || Boolean(connection)} onChange={e => setPlatformStudents({ ...platformStudents, [platform.id]: e.target.value })}>
+          <p>{connection?.fixedStudentId ? <>{hs('固定学生：', false, true)}{snapshot.students.find(s => s.id === connection.fixedStudentId)?.name || connection.fixedStudentId}</> : policyScoped ? ht(snapshot.policy.accessMode === 'all_authorized_students' ? '按全局授权：查询所有已授权学生，每项操作明确目标学生' : '按全局授权：每个会话绑定一名学生') : ht('此客户端固定一名授权学生')}</p>
+          {!policyScoped && <label>{ht('授权学生')}<select value={studentId} disabled={busy || Boolean(connection)} onChange={e => setPlatformStudents({ ...platformStudents, [platform.id]: e.target.value })}>
             <option value="">{ht('请选择学生')}</option>{snapshot.students.filter(s => !snapshot.policy.restrictions.excludedStudentIds.includes(s.id)).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </select></label>
-          <label><input type="checkbox" checked={writeEnabled} disabled={busy || Boolean(connection) || draft.preset !== 'full'} onChange={e => setPlatformWrite({ ...platformWrite, [platform.id]: e.target.checked })} />{ht('允许受控新增资料与草稿写入')}</label>
-          <label><input type="checkbox" checked={archiveOverwrite} disabled={busy || Boolean(connection) || draft.preset !== 'full'} onChange={e => setPlatformOverwrite({ ...platformOverwrite, [platform.id]: e.target.checked })} />{ht('允许直接改写已有档案（校验版本并保留修订副本）')}</label>
+          </select></label>}
+          <label><input type="checkbox" checked={writeEnabled} disabled={busy || Boolean(connection) || policyScoped || draft.preset !== 'full'} onChange={e => setPlatformWrite({ ...platformWrite, [platform.id]: e.target.checked })} />{ht('允许受控新增资料与草稿写入')}</label>
+          <label><input type="checkbox" checked={archiveOverwrite} disabled={busy || Boolean(connection) || policyScoped || draft.preset !== 'full'} onChange={e => setPlatformOverwrite({ ...platformOverwrite, [platform.id]: e.target.checked })} />{ht('允许直接改写已有档案（校验版本并保留修订副本）')}</label>
           <div className="actions">
-            <button disabled={busy || JSON.stringify(draft) !== JSON.stringify(snapshot.policy) || draft.status !== 'active' || draft.paused || !studentId || connection?.status === 'disabled'} onClick={() => {
-              if (connection || window.confirm(ht('为该客户端建立仅限所选学生的独立本机凭据？授权范围将按当前选择保存。'))) void run('preparePlatform', { hostType: platform.id, studentId, writeEnabled, archiveOverwrite, confirmed: true });
+            <button disabled={busy || JSON.stringify(draft) !== JSON.stringify(snapshot.policy) || draft.status !== 'active' || draft.paused || (!policyScoped && !studentId) || connection?.status === 'disabled'} onClick={() => {
+              const fixed = Boolean(connection?.fixedStudentId || !policyScoped);
+              if (connection || window.confirm(ht(policyScoped ? '为该客户端建立按全局学生范围授权的只读本机凭据？查询时仍须明确目标学生。' : '为该客户端建立仅限所选学生的独立本机凭据？授权范围将按当前选择保存。'))) void run('preparePlatform', { hostType: platform.id, scopeMode: fixed ? 'fixed' : 'policy', ...(fixed ? { studentId } : {}), writeEnabled, archiveOverwrite, confirmed: true });
             }}>{ht(connection ? '修复并获取配置' : '准备本机 MCP')}</button>
             <button disabled={busy || connection?.status !== 'active'} onClick={() => void run('verifyPlatform', { hostType: platform.id })}>{ht('验证本机桥接')}</button>
+            {policyScoped && connection?.fixedStudentId && <button disabled={busy || JSON.stringify(draft) !== JSON.stringify(snapshot.policy) || connection.status !== 'active' || snapshot.policy.paused} onClick={() => {
+              if (window.confirm(ht('移除旧连接的固定学生范围并改用上方全局只读授权？原有写入权限将关闭，旧会话失效；须在客户端开启新对话。'))) void run('adoptPolicyScope', { connectionId: connection.connectionId, expectedFixedStudentId: connection.fixedStudentId, confirmed: true });
+            }}>{ht('改用全局学生范围')}</button>}
             <button disabled={busy || !connection} onClick={() => { if (connection && window.confirm(ht('撤销此客户端连接？旧凭据立即失效；客户端已导入的配置仍需移除。'))) void run('revokePlatform', { hostType: platform.id, connectionId: connection.connectionId, confirmed: true }); }}>{ht('撤销连接')}</button>
           </div>
         </article>;
@@ -149,21 +154,20 @@ export default function ExternalAgentConnector({ api }: { api: AgentControlApi }
       {configText && <div className="agent-policy"><strong>{ht('本机 MCP 导入配置')}</strong><textarea readOnly value={configText} rows={7} aria-label={ht('本机 MCP 导入配置')} /><button onClick={() => void navigator.clipboard.writeText(configText)}>{ht('复制配置')}</button><p>{configPath}</p><p>{ht('导入配置可能包含本机授权凭据，请勿发送到对话或公开分享。')}</p>{pluginPath && <p>{hs('Kimi 个人插件目录：', false, true)}{pluginPath}</p>}</div>}
       <article className="agent-policy" aria-label={ht("豆包工作 / 电脑版连接")}>
         <strong>{ht("豆包工作 / 电脑版连接")}</strong>
-        <p>{ht("本机单学生试点。默认只读，可单独授权改写不超过 8 KiB 的已有档案；豆包插件需在同一账号的客户端中手动安装或启用。检测到程序不代表插件已安装。")}</p>
+        <p>{ht("新连接沿用上方学生访问范围且仅开放只读查询；旧固定学生连接可原位改用全局只读范围，原有写入权限会关闭。豆包插件需在同一账号的客户端中更新并启用。")}</p>
         <p>{ht("豆包电脑版普通对话已用合成资料验证；豆包工作模式尚未单独验证。")}</p>
-        {doubao ? <p>{snapshot.students.find(s => s.id === doubao.fixedStudentId)?.name || doubao.fixedStudentId} · {ht(labels[doubao.status])}</p> :
-          <label>{ht("豆包授权学生")}<select value={doubaoStudent} onChange={e => setDoubaoStudent(e.target.value)} disabled={busy}>
-            <option value="">{ht("请选择学生")}</option>
-            {snapshot.students.filter(s => !snapshot.policy.restrictions.excludedStudentIds.includes(s.id)).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </select></label>}
-        <label><input type="checkbox" checked={doubao ? Boolean(doubao.allowedPermissions?.includes('archive:write')) : doubaoOverwrite} disabled={busy || Boolean(doubao) || draft.preset !== 'full'} onChange={e => setDoubaoOverwrite(e.target.checked)} />{ht('允许豆包直接改写已有档案（最多 8 KiB，保留修订副本）')}</label>
+        <p>{doubao?.fixedStudentId ? <>{hs('固定学生：', false, true)}{snapshot.students.find(s => s.id === doubao.fixedStudentId)?.name || doubao.fixedStudentId}</> : ht(snapshot.policy.accessMode === 'all_authorized_students' ? '按全局授权：查询所有已授权学生，每项操作明确目标学生' : '按全局授权：每个会话绑定一名学生')} {doubao && ht(labels[doubao.status])}</p>
+        {doubao?.fixedStudentId && <p>{doubao.allowedPermissions?.includes('archive:write') ? ht('旧连接目前允许改写档案；切换为全局范围时此权限将关闭。') : ht('旧连接目前只读。')}</p>}
         <div className="actions">
-          <button disabled={busy || snapshot.policy.status !== 'active' || snapshot.policy.paused || (!doubao && !doubaoStudent)} onClick={() => {
-            if (doubao || window.confirm(ht("授权豆包访问这名学生的资料？所选改写权限将单独保存。"))) {
-              void run('createDoubaoConnection', { studentId: doubao?.fixedStudentId || doubaoStudent, archiveOverwrite: doubao ? Boolean(doubao.allowedPermissions?.includes('archive:write')) : doubaoOverwrite, confirmed: true });
+          <button disabled={busy || JSON.stringify(draft) !== JSON.stringify(snapshot.policy) || snapshot.policy.status !== 'active' || snapshot.policy.paused} onClick={() => {
+            if (doubao || window.confirm(ht("授权豆包按已保存的全局学生范围只读查询？每次查询须明确目标学生。"))) {
+              void run('createDoubaoConnection', { scopeMode: doubao?.fixedStudentId ? 'fixed' : 'policy', ...(doubao?.fixedStudentId ? { studentId: doubao.fixedStudentId } : {}), archiveOverwrite: Boolean(doubao?.allowedPermissions?.includes('archive:write')), confirmed: true });
             }
           }}>{ht(doubao ? "修复豆包桥接" : "建立豆包连接")}</button>
           <button disabled={busy || doubao?.status !== 'active'} onClick={() => void run('verifyDoubao')}>{ht("检查本机桥接")}</button>
+          {doubao?.fixedStudentId && <button disabled={busy || JSON.stringify(draft) !== JSON.stringify(snapshot.policy) || doubao.status !== 'active' || snapshot.policy.paused} onClick={() => {
+            if (window.confirm(ht('移除旧豆包连接的固定学生范围并改用上方全局只读授权？原有改写权限将关闭，旧会话失效；须更新插件并开启新对话。'))) void run('adoptPolicyScope', { connectionId: doubao.connectionId, expectedFixedStudentId: doubao.fixedStudentId, confirmed: true });
+          }}>{ht('改用全局学生范围')}</button>}
           <button disabled={busy || !doubao} onClick={() => {
             if (doubao && window.confirm(ht("撤销豆包连接？"))) void run('revokeDoubao', { connectionId: doubao.connectionId, confirmed: true });
           }}>{ht("撤销豆包连接")}</button>

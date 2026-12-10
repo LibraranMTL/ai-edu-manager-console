@@ -280,7 +280,7 @@ class CollaborationActivity : Activity() {
             append(TerminalUiLocale.t("附近接收："))
             append(when { snapshot.nearby.running -> TerminalUiLocale.t("运行中"); snapshot.nearby.starting -> TerminalUiLocale.t("正在启动"); else -> TerminalUiLocale.t("未开启") })
             if (snapshot.nearby.invitationCode.isNotBlank()) append(TerminalUiLocale.f(" · 当前邀请 {0}" , snapshot.nearby.invitationCode))
-            if (snapshot.nearby.lastError.isNotBlank()) append(TerminalUiLocale.f("\n需要处理：{0}" , snapshot.nearby.lastError))
+            if (snapshot.nearby.lastError.isNotBlank()) append(TerminalUiLocale.f("\n需要处理：{0}" , TerminalUiLocale.systemMessage(snapshot.nearby.lastError)))
             else if (snapshot.nearby.lastEvent.isNotBlank()) append("\n${snapshot.nearby.lastEvent}")
         }
         deviceList.removeAllViews()

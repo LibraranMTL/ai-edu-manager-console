@@ -157,13 +157,13 @@ class LearningInsightsActivity : Activity() {
     private fun openReportRevision(row: JSONObject) {
         val reports = row.optJSONArray("reports") ?: return
         val items = (0 until reports.length()).map { reports.getJSONObject(it) }
-        AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("选择报告")).setItems(items.map { it.optString("title", "学情报告") }.toTypedArray()) { _, index ->
+        AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("选择报告")).setItems(items.map { it.optString("title", TerminalUiLocale.t("学情报告")) }.toTypedArray()) { _, index ->
             val report = items[index]
             startActivity(Intent(this, MarkdownBrowserActivity::class.java)
                 .putExtra(MarkdownBrowserActivity.EXTRA_MODE, MarkdownBrowserActivity.MODE_REPORT)
                 .putExtra(MarkdownBrowserActivity.EXTRA_STUDENT_ID, studentId)
                 .putExtra(MarkdownBrowserActivity.EXTRA_REPORT_ID, report.optString("reportId"))
-                .putExtra(MarkdownBrowserActivity.EXTRA_TITLE, report.optString("title", "学情报告")))
+                .putExtra(MarkdownBrowserActivity.EXTRA_TITLE, report.optString("title", TerminalUiLocale.t("学情报告"))))
         }.setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.dialogClose(), null).show()
     }
 

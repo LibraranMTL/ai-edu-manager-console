@@ -212,7 +212,7 @@ class ProjectMaterialsActivity : Activity() {
         val digestJob = runCatching { ProjectDigestQueue(this).latest(project.id) }.getOrNull()
         status.text = if (summary.has("error")) TerminalUiLocale.f("读取失败：{0}" , summary.optString("error")) else
             TerminalUiLocale.f("统一原件 {0} · 需整理 {1} · 待消化 {2} · 来源异常 {3}\n迁移状态：{4} · 自动整理：{5}" , summary.optInt("materials"), summary.optInt("pending"), summary.optInt("digestPending"), summary.optInt("unavailable"), migrationLabel(summary.optString("migrationState")), if (summary.optBoolean("organizationEnabled")) TerminalUiLocale.t("已授权") else TerminalUiLocale.t("未授权")) +
-                if (digestJob == null) "" else TerminalUiLocale.f("\n消化队列：{0} · {1}" , digestQueueLabel(digestJob.optString("status")), digestJob.optString("message"))
+                if (digestJob == null) "" else TerminalUiLocale.f("\n消化队列：{0} · {1}" , digestQueueLabel(digestJob.optString("status")), TerminalUiLocale.systemMessage(digestJob.optString("message")))
         when (view) {
             "dashboard" -> renderDashboardAsync()
             "materials", "pending" -> runCatching { service.list(project.id, view, searchText) }

@@ -19,7 +19,8 @@ public final class UiSystemMessageTranslator {
         for (Map.Entry<String, String> entry : catalog.entrySet()) {
             String source = entry.getKey();
             // Generic layout templates must not match arbitrary source content.
-            if (source.length() > 1000 || source.codePoints().filter(c -> c >= 0x4e00 && c <= 0x9fff).count() < 4) continue;
+            boolean shortOwnedCounter = source.equals("处理 {0} 份");
+            if (source.length() > 1000 || (!shortOwnedCounter && source.codePoints().filter(c -> c >= 0x4e00 && c <= 0x9fff).count() < 4)) continue;
             Matcher slots = SLOT.matcher(source);
             StringBuilder regex = new StringBuilder("\\A");
             List<Integer> indices = new ArrayList<>();

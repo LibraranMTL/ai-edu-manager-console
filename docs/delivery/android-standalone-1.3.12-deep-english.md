@@ -24,19 +24,21 @@ Canonical category IDs, archive paths, wire states, credential encryption, task 
 
 ## Verification
 
-- 313 Android/collaboration/growth/localization source contracts passed, including new deep-English resource, numbered-placeholder, screenshot-route and clipboard wiring checks.
+- 405 Android/collaboration/growth/localization source contracts passed, including deep-English resource, numbered-placeholder, screenshot-route and clipboard wiring checks.
 - Initial Android debug build passed.
-- Final JVM regression suite: 318 tests in debug and 318 in release, 636 executions passed with zero failures, errors or skips. The per-suite XML totals and final Gradle log were saved outside the build directory before signing cleanup.
+- Final JVM regression: 321 tests in debug and 321 in release, 642 executions passed with zero failures, errors or skips. Logs and XML totals were saved in the acceptance directory before signing cleanup.
 - All 42 tutor actions are tested with the packaged English catalog, including every role, task, workflow item, output requirement, success criterion and boundary. Chinese scope names and placeholder-like characters must survive unchanged.
 - System-message tests cover persisted-error immutability, dynamic named values, unknown source content and generic-template exclusion.
 
-The audit found no untranslated direct UI literals among its selected UI sinks and no missing explicit localization keys. This static result supplements route and device checks; it does not prove every possible external service response is English.
+The lexical audit added 894 program-owned service/error resources plus persisted queue feedback. The English catalog has 4,878 entries. This extends the initial UI-sink audit to strings missed by Kotlin grammar recovery and to historical diagnostics surfaced by real-device testing. Static coverage supplements route and device checks; it does not prove every possible external service response is English.
 
 ## Device acceptance
 
 Target: Huawei TAS-AL00, Android 12, existing standalone package. Before upgrade: 1.3.11 / 45, UID 10228, first install 2026-10-26 08:26:49; activated original license, 7 student profiles, 8 current-student materials and 3 projects. Installation must use an in-place update, preserving those records and restoring original UI preferences after checks.
 
-Device evidence directory: `D:\AI-Education-Manager\acceptance\standalone1312-TAS_AL00-20261210`.
+First-round evidence: `D:\AI-Education-Manager\acceptance\android-standalone1312-TAS_AL00-20261210`. R1 found untranslated historical project completion, card-review/model diagnostics and automatic-processing counters; these failures are retained as evidence and R1 must not be published.
+
+Final-round evidence: `D:\AI-Education-Manager\acceptance\android-standalone1312-TAS_AL00-20261210-r2`. The in-place test chain is 1.3.11/45 → unpublished R1 1.3.12/46 → R2 1.3.12/46.
 
 Required route checks: project create/adopt forms; project mentor stages/action previews; all learning tutor groups; English prompt preview/copy; Learning Studio category menus and diagnostic display; skin/layout/automation/service menus; report reader controls; return to Chinese and original home state.
 

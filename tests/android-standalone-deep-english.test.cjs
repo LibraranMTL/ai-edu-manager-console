@@ -55,6 +55,12 @@ test('screenshot routes cover nested menus, asynchronous controls and copied tut
   const reader = read('MarkdownBrowserActivity.kt');
   assert.match(reader, /modeButton\.text = if \(rendered\) TerminalUiLocale\.t/);
   assert.doesNotMatch(reader, /TerminalUiLocale\.(?:t|systemMessage)\((?:currentText|document\.content)\)/);
+  assert.match(read('ProjectMaterialsActivity.kt'), /TerminalUiLocale\.systemMessage\(digestJob\.optString\("message"\)\)/);
+  assert.equal(catalog['已处理 {0} 份固定资料'], 'Processed {0} pinned materials');
+  for (const message of ['卡片复核未通过，原版本保留', '模型请求结果未知，未自动重试；请检查联网和任务诊断。',
+    '处理 {0} 份', '处理 {0} 份；未完成 {1} 组', '等待系统执行', '用户授权固定资料单次重试；原结果仍为未知']) {
+    assert.ok(catalog[message] && !han.test(catalog[message]), message);
+  }
 });
 
 test('direct dialog captions and widget labels cannot silently add Chinese literals', () => {

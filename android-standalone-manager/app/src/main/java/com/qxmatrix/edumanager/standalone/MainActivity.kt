@@ -1470,7 +1470,7 @@ class MainActivity : ComponentActivity() {
         val deviceMigration = StandaloneDeviceMigrationJournal(this).latest()
         if (deviceMigration != null) sectionContent.addView(statusCard().apply {
             text = com.qxmatrix.terminallearning.TerminalUiLocale.f("最近整机迁移：{0} · {1}\n", if (deviceMigration.operation == StandaloneDeviceMigrationService.OPERATION_EXPORT) com.qxmatrix.terminallearning.TerminalUiLocale.t("导出") else com.qxmatrix.terminallearning.TerminalUiLocale.t("接管"), deviceMigration.phase) +
-                TerminalUiLocale.f("{0}/{1} 个文件 · {2}/{3}\n{4}" , deviceMigration.completedFiles, deviceMigration.totalFiles, formatBytes(deviceMigration.completedBytes), formatBytes(deviceMigration.totalBytes), deviceMigration.message)
+                TerminalUiLocale.f("{0}/{1} 个文件 · {2}/{3}\n{4}" , deviceMigration.completedFiles, deviceMigration.totalFiles, formatBytes(deviceMigration.completedBytes), formatBytes(deviceMigration.totalBytes), TerminalUiLocale.systemMessage(deviceMigration.message))
         }, matchWrap())
         val migrationActions = mutableListOf(
             YouthAction("↑", com.qxmatrix.terminallearning.TerminalUiLocale.t("导出整机资料"), com.qxmatrix.terminallearning.TerminalUiLocale.t("换新设备时导出完整迁移目录")) { confirmDeviceMigrationExport() },
@@ -3259,7 +3259,7 @@ class MainActivity : ComponentActivity() {
         val details = buildString {
             append(TerminalUiLocale.f("来源：{0}\n归属：{2}\n状态：{1}\n" , item.optString("sourceAgent"), conversationDigestStatusLabel(status), scopeName))
             append(TerminalUiLocale.f("导入：{0}\n消息定位：{1} 条\nSHA-256：{2}" , item.optString("importedAt"), item.optInt("messageCount"), item.optString("contentHash")))
-            if (status == "failed" && item.optString("digestError").isNotBlank()) append(TerminalUiLocale.f("\n失败原因：{0}" , item.optString("digestError")))
+            if (status == "failed" && item.optString("digestError").isNotBlank()) append(TerminalUiLocale.f("\n失败原因：{0}" , TerminalUiLocale.systemMessage(item.optString("digestError"))))
         }
         showConversationActionPanel(TerminalUiLocale.t("对话历史"), details, actions) { which ->
             when (which) {
@@ -3281,12 +3281,12 @@ class MainActivity : ComponentActivity() {
         val record = saved.optJSONObject("record")
         val recordId = record?.optString("recordId").orEmpty()
         if (recordId.isBlank()) {
-            showMessage(title, saved.optString("message"))
+            showMessage(title, TerminalUiLocale.systemMessage(saved.optString("message")))
             return
         }
         showConversationActionPanel(
             title,
-            saved.optString("message"),
+            TerminalUiLocale.systemMessage(saved.optString("message")),
             listOf(TerminalUiLocale.t("浏览已保存原文"), TerminalUiLocale.t("进入消化流程"), TerminalUiLocale.t("打开对话知识管理")),
         ) { which ->
             when (which) {
@@ -3401,7 +3401,7 @@ class MainActivity : ComponentActivity() {
         if (records.isEmpty()) { showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("暂无消化记录"), TerminalUiLocale.f("{0} 还没有已完成的资料消化记录。" , student.name)); return }
         val labels = records.map {
             val failed = it.optString("digestError").isNotBlank()
-            val result = if (failed) TerminalUiLocale.f("失败：{0}" , it.optString("digestError")) else it.optString("digestResult").ifBlank { TerminalUiLocale.t("已写入知识候选") }
+            val result = if (failed) TerminalUiLocale.f("失败：{0}" , TerminalUiLocale.systemMessage(it.optString("digestError"))) else it.optString("digestResult").ifBlank { TerminalUiLocale.t("已写入知识候选") }
             "${it.optString("fileName")}\n${it.optString("digestedAt").ifBlank { it.optString("digestAttemptedAt").ifBlank { it.optString("statusUpdatedAt") } }} · ${result.take(120)}"
         }.toTypedArray()
         AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.f("{0} · 资料消化记录（{1}）", student.name, records.size))
@@ -3726,7 +3726,7 @@ class MainActivity : ComponentActivity() {
                     "关闭自动上传" -> { sync.setUpload(student.id, false); showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("已关闭自动上传"), TerminalUiLocale.t("本机待上传任务已停止；云端上传开关将在联网后同步关闭，不删除已有报告。")) }
                     "重新开启自动上传" -> { sync.setUpload(student.id, true); showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("已重新开启"), TerminalUiLocale.t("当前有效的正式报告将在联网后补传，后续更新继续自动上传。")) }
                     "Windows主机下载许可" -> showCloudPairingApprovalDialog(student)
-                    else -> showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("云端同步状态"), TerminalUiLocale.f("服务：{0}\n自动上传：{1}\n云端开关待同步：{2}\n最近同步：{3}\n{4}" , sync.serviceAddress(), if (status.enabled) TerminalUiLocale.t("开启") else TerminalUiLocale.t("关闭"), status.pendingServerState.ifBlank { TerminalUiLocale.t("无") }, if (status.lastSyncAt > 0) java.text.DateFormat.getDateTimeInstance().format(java.util.Date(status.lastSyncAt)) else TerminalUiLocale.t("尚未完成"), status.lastError.ifBlank { TerminalUiLocale.t("无失败记录") }))
+                    else -> showMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("云端同步状态"), TerminalUiLocale.f("服务：{0}\n自动上传：{1}\n云端开关待同步：{2}\n最近同步：{3}\n{4}" , sync.serviceAddress(), if (status.enabled) TerminalUiLocale.t("开启") else TerminalUiLocale.t("关闭"), status.pendingServerState.ifBlank { TerminalUiLocale.t("无") }, if (status.lastSyncAt > 0) java.text.DateFormat.getDateTimeInstance().format(java.util.Date(status.lastSyncAt)) else TerminalUiLocale.t("尚未完成"), TerminalUiLocale.systemMessage(status.lastError).ifBlank { TerminalUiLocale.t("无失败记录") }))
                 }
             }.setNegativeButton(TerminalUiLocale.dialogClose(), null).show()
     }
@@ -4092,7 +4092,7 @@ class MainActivity : ComponentActivity() {
                 result.onSuccess { generated ->
                     val warnings = generated.optJSONArray("warnings")
                     val detail = buildString {
-                        append(generated.optString("message", "四份正式报告已生成并发布。"))
+                        append(TerminalUiLocale.systemMessage(generated.optString("message", "四份正式报告已生成并发布。")))
                         if (warnings != null && warnings.length() > 0) append(TerminalUiLocale.f("\n\n自动保守处理 {0} 项模型漏项或无依据内容。" , warnings.length()))
                     }
                     AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("报告已生成并发布")).setMessage(detail)

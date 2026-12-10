@@ -277,7 +277,7 @@ class LearningStudioActivity : Activity() {
     private fun chooseNextStep(row: ScopedContentEntity) {
         val items = JSONObject(row.payload).getJSONObject("result").getJSONArray("items")
         AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("选择一项参考建议"))
-            .setItems(Array(items.length()) { items.getJSONObject(it).optString("title", "建议 ${it + 1}") }) { _, index ->
+            .setItems(Array(items.length()) { items.getJSONObject(it).optString("title", TerminalUiLocale.f("建议 {0}", it + 1)) }) { _, index ->
                 AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("接下来怎么处理？"))
                     .setItems(arrayOf(TerminalUiLocale.t("加入下一步"), TerminalUiLocale.t("不感兴趣"))) { _, action ->
                         background(TerminalUiLocale.t("正在保存…"), refreshAfter = true) {
@@ -292,7 +292,7 @@ class LearningStudioActivity : Activity() {
     private fun chooseProjectIdea(row: ScopedContentEntity) {
         val items = JSONObject(row.payload).getJSONObject("result").getJSONArray("items")
         AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("选择项目灵感"))
-            .setItems(Array(items.length()) { items.getJSONObject(it).optString("title", "项目灵感 ${it + 1}") }) { _, index ->
+            .setItems(Array(items.length()) { items.getJSONObject(it).optString("title", TerminalUiLocale.f("项目灵感 {0}", it + 1)) }) { _, index ->
                 background(TerminalUiLocale.t("正在准备项目…")) {
                     val draft = ScopedContentRepository(this).draft(studentId, row.id, index)
                     runOnUiThread {

@@ -109,7 +109,7 @@ class ScreenCaptureActivity : Activity() {
             "projection_unavailable" -> TerminalUiLocale.t("当前系统不支持屏幕投射服务，请重启平板后重试。")
             "write_failed" -> TerminalUiLocale.t("截图无法写入学生资料目录，请在系统设置检查目录授权、剩余空间和 U 盘连接。")
             "start_failed" -> TerminalUiLocale.t("屏幕采集启动失败，请检查通知权限、目录授权后重试。")
-            else -> errorDetail.ifBlank { TerminalUiLocale.t("屏幕采集未能运行。") }
+            else -> TerminalUiLocale.systemMessage(errorDetail).ifBlank { TerminalUiLocale.t("屏幕采集未能运行。") }
         }
         status.text = when {
             active && !belongsHere -> TerminalUiLocale.f("另一学生的屏幕采集正在运行。请从持续通知结束后再为 {0} 采集。" , student.name)

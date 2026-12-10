@@ -132,7 +132,7 @@ class TaskCenterActivity : Activity() {
         list.addView(text(com.qxmatrix.terminallearning.TerminalUiLocale.t("云端报告"), 18f))
         list.addView(text(when {
             !cloud.configured -> TerminalUiLocale.t("未开通；本机资料仍可使用。")
-            cloud.lastError.isNotBlank() -> TerminalUiLocale.f("需要处理：{0}" , cloud.lastError)
+            cloud.lastError.isNotBlank() -> TerminalUiLocale.f("需要处理：{0}" , TerminalUiLocale.systemMessage(cloud.lastError))
             !cloud.enabled -> TerminalUiLocale.t("自动上传已关闭")
             cloud.pendingServerState.isNotBlank() -> TerminalUiLocale.f("等待同步授权状态：{0}" , cloud.pendingServerState)
             else -> TerminalUiLocale.f("自动上传已开启；最近同步回执 {0}" , if (cloud.lastSyncAt > 0) java.util.Date(cloud.lastSyncAt).toString() else TerminalUiLocale.t("尚无"))

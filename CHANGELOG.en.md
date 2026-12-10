@@ -2,6 +2,12 @@
 
 **English** | [简体中文 and older history](CHANGELOG.md)
 
+## 0.25.1 — December 10, 2026 (local candidate)
+
+- Adds separate local MCP connections for QwenWork, Baidu DuMate and Kimi Work, each bound to one authorized student. Doubao Desktop continues to use its separate CLI plugin.
+- A connection may be granted permission to replace an existing Markdown archive. Replacements check the prior SHA-256, preserve a revision copy and return an idempotent receipt. Existing WorkBuddy and Codex grants do not inherit this permission.
+- Synthetic bridge tests have passed. Real client calls and an isolated Windows upgrade remain release gates; public download manifests still point to 0.24.10.
+
 ## 0.24.10 — December 9, 2026
 
 - Follow-up: Android Teacher 0.1.7/build 8 consolidates the home entry as Growth Planning, retaining Preschool Growth and Career Navigation inside it. The local host was still running 0.24.9; it was backed up and upgraded to 0.24.10, with live student-authorized reads verified.

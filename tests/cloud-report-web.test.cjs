@@ -9,7 +9,7 @@ test('PDF preview uses an authenticated PDF Blob and a compatible native reader 
   assert.match(source, /showPreview && blob.type === 'application\/pdf'/);
   assert.match(source, /setPdfUrl\(URL.createObjectURL\(blob\)\)/);
   assert.match(source, /URL.revokeObjectURL\(pdfUrl\)/);
-  const frame = source.match(/<iframe\b[^>]*title="PDF 只读预览"[^>]*\/>/)[0];
+  const frame = source.match(/<iframe\b[^>]*title=\{ht\("PDF 只读预览"\)\}[^>]*\/>/)[0];
   assert.match(frame, /src=\{pdfUrl\}/);
   assert.match(frame, /referrerPolicy="no-referrer"/);
   assert.doesNotMatch(frame, /sandbox=/);

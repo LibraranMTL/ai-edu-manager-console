@@ -69,7 +69,7 @@ test('Windows student keeps learning status available when the weekly chart cann
 });
 
 test('Windows student renders growth and project knowledge in the right-side reader', () => {
-  assert.match(ui, /# 我的成长模型/);
+  assert.match(ui, /# 我的能力模型/);
   assert.match(ui, /## 能力画像/);
   assert.match(ui, /student-growth-reader/);
   const projectReader = ui.slice(ui.indexOf('const readProjectKnowledgeFile'), ui.indexOf('const openCourse'));

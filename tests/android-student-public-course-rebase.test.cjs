@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
+const fs = require('./helpers/native-ui-source.cjs').fs;
 const path = require('node:path');
 const test = require('node:test');
 
@@ -41,18 +41,21 @@ test('Android student public-course candidate adds isolated projection trust and
   assert.doesNotMatch(source, /return \("https"\.equalsIgnoreCase\(uri\.getScheme\(\)\) \|\| "http"/);
 });
 
-test('Android student dashboard candidate increments version and enforces the existing upgrade certificate', () => {
+test('Android student dashboard candidate advances beyond the observed device with its existing upgrade certificate', () => {
   const manifest = read('android-tablet-terminal/AndroidManifest.xml');
   const source = read('android-tablet-terminal/src/com/qxmatrix/eduterminal/MainActivity.java');
   const build = read('android-tablet-terminal/build.ps1');
 
   const release = JSON.parse(read('release/android-student-release.json'));
-  assert.equal(release.versionName, '0.6.34');
-  assert.equal(release.versionCode, 104);
-  assert.ok(manifest.includes('android:versionCode="104"'));
-  assert.ok(manifest.includes('android:versionName="0.6.34"'));
-  assert.ok(source.includes('VERSION_NAME = "0.6.34"'));
-  assert.ok(source.includes('VERSION_CODE = 104'));
+  assert.equal(release.versionName, '0.6.41');
+  assert.equal(release.versionCode, 111);
+  assert.equal(release.filename, 'AI-edu-manager-tablet-terminal-0.6.41.apk');
+  assert.ok(manifest.includes('android:versionCode="111"'));
+  assert.ok(manifest.includes('android:versionName="0.6.41"'));
+  assert.ok(source.includes('VERSION_NAME = "0.6.41"'));
+  assert.ok(source.includes('VERSION_CODE = 111'));
+  const candidate=require('../android-tablet-terminal/candidate.json');
+  assert.ok(candidate.code>candidate.highestObservedDeviceCode);
   assert.match(build, /42FF27472C21FD214C17A9DFB153DA0454489D4E2AD70CE823F3369118A5F1CB/);
   assert.match(build, /EDU_ANDROID_STUDENT_KEYSTORE/);
   assert.match(build, /EDU_ANDROID_STUDENT_CANDIDATE_TAG/);

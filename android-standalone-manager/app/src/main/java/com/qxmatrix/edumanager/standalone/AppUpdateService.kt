@@ -21,7 +21,7 @@ class AppUpdateService(private val context: Context) {
         val versionName = manifest.optString("standaloneVersionName")
         val apkUrl = manifest.optString("standaloneApkUrl")
         val sha256 = manifest.optString("standaloneSha256")
-        val notes = manifest.optString("standaloneNotes")
+        val notes = if (context.getSharedPreferences("edu-ui-language", 0).getString("locale", "zh-CN") == "en") manifest.optString("standaloneNotesEn").ifBlank { com.qxmatrix.terminallearning.TerminalUiLocale.t("可以下载并安装最新版 Android 单机版。") } else manifest.optString("standaloneNotes")
         require(versionCode > 0 && versionName.isNotBlank()) { "更新清单缺少 Android 单机版版本信息" }
         if (versionCode <= currentVersionCode) return null
         requireAllowedDownload(apkUrl)

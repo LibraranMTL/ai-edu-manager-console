@@ -1,0 +1,20 @@
+{
+  "status": "published",
+  "versionName": "0.6.41",
+  "versionCode": 111,
+  "packageName": "com.qxmatrix.eduterminal",
+  "filename": "AI-edu-manager-tablet-terminal-0.6.41.apk",
+  "bytes": 3327105,
+  "sha256": "FBF27BCE93ED8B8267F6FB615B91DF4867EC338D69E6BFECE81B8EC06C7EB8CE",
+  "certificateSha256": "42FF27472C21FD214C17A9DFB153DA0454489D4E2AD70CE823F3369118A5F1CB",
+  "physicalAcceptance": "passed-English-home-and-growth-read-views",
+  "minimumHostVersion": "0.24.10",
+  "backup": "/var/backups/edu-student0641-20261209-r1",
+  "publishedAt": "2026-12-09T14:25:21.416104+00:00",
+  "publicFilesVerified": 8,
+  "fullPublicHashesMatch": true,
+  "stagingRemoved": true,
+  "contractsPassed": 291,
+  "sharedRegressionPassed": 16,
+  "otherClientReleaseFieldsPreserved": true
+}

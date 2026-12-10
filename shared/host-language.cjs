@@ -1,5 +1,6 @@
 'use strict';
 const labels = {
+  '每周行动建议':'Weekly action plan','每周重点':'Weekly priorities','每日固定动作':'Daily routines','阶段性里程碑':'Stage milestones','给学生':'For students','给家长':'For parents','给老师':'For teachers','本周不建议做的事':'Avoid this week','观察点':'Observation points',
   '整体画像': 'Learning profile', '历史变化': 'Learning changes', '阶段总结': 'Stage summary',
   '一句话画像': 'Profile at a glance', '学习优势': 'Learning strengths', '当前短板': 'Areas to develop',
   '兴趣与动力': 'Interests and motivation', '学习习惯与执行力': 'Study habits and follow-through',
@@ -17,8 +18,6 @@ function reportLocale(value) {
 }
 function reportDefinition(student, definition) {
   if (!definition || reportLocale(student?.reportLocale) !== 'en') return definition;
-  // Weekly actions use their existing generation contract until that module is localized.
-  if (definition.id === 'daily') return definition;
   return { ...definition, title: labels[definition.title] || definition.title,
     summaryHeading: labels[definition.summaryHeading] || definition.summaryHeading,
     sections: definition.sections.map(label => labels[label] || label),

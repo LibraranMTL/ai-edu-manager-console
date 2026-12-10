@@ -43,7 +43,8 @@ test('public update manifest publishes the current standalone release channel', 
   const candidate = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'android-standalone-manager', 'candidate.json'), 'utf8'));
   assert.equal(candidate.versionCode, sourceVersionCode);
   assert.equal(candidate.versionName, sourceVersionName);
-  assert.equal(candidate.releaseStatus, 'candidate');
+  assert.ok(['candidate', 'release'].includes(candidate.releaseStatus));
+  if (candidate.releaseStatus === 'release') assert.equal(candidate.versionCode, publicManifest.standaloneVersionCode);
   assert.ok(publicManifest.standaloneVersionCode <= sourceVersionCode, 'published channel cannot exceed source candidate');
   const publishedRecordPath = path.join(__dirname, '..', 'android-standalone-manager', 'delivery', `AI-Education-Manager-Android-Standalone-${publicManifest.standaloneVersionName}-release.json`);
   const publishedRecord = JSON.parse(fs.readFileSync(publishedRecordPath, 'utf8'));

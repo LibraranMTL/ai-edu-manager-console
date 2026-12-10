@@ -141,7 +141,7 @@ async function buildProjectReportSnapshot({ projectId, asOf = new Date().toISOSt
     || text(afterProject?.id || afterProject?.projectId) !== projectId || text(afterRegistry?.projectId) !== projectId) {
     throw Object.assign(new Error('读取期间项目资料发生变化，已放弃混合快照。'), { code: 'project_report_snapshot_changed' });
   }
-  const projectProjection = { name: text(beforeProject.name), type: text(beforeProject.type), status: text(beforeProject.status || 'active'),
+  const projectProjection = { ...(beforeProject.reportLocale?{reportLocale:beforeProject.reportLocale}:{}),name: text(beforeProject.name), type: text(beforeProject.type), status: text(beforeProject.status || 'active'),
     objective: text(beforeProject.objective), description: text(beforeProject.description),
     deliverables: Array.isArray(beforeProject.deliverables) ? beforeProject.deliverables.map(text).filter(Boolean) : [],
     successCriteria: Array.isArray(beforeProject.successCriteria) ? beforeProject.successCriteria : [] };

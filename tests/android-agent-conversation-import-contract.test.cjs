@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
+const fs = require('./helpers/native-ui-source.cjs').fs;
 const path = require('node:path');
 const test = require('node:test');
 const { normalizeAgentConversationSubmission } = require('../electron/agent-conversation-submission.cjs');
@@ -84,14 +84,14 @@ test('student public link preview is host mediated and bounded before submit', (
 });
 
 test('student candidate and teacher release expose their expected Android versions', () => {
-  assert.match(student, /VERSION_NAME = "0\.6\.34"/u);
-  assert.match(student, /VERSION_CODE = 104/u);
-  assert.match(studentManifest, /android:versionName="0\.6\.34"/u);
-  assert.match(studentManifest, /android:versionCode="104"/u);
-  assert.match(teacher, /VERSION_NAME = "0\.1\.5"/u);
-  assert.match(teacher, /VERSION_CODE = 6/u);
-  assert.match(teacherManifest, /android:versionName="0\.1\.5"/u);
-  assert.match(teacherManifest, /android:versionCode="6"/u);
+  assert.match(student, /VERSION_NAME = "0\.6\.41"/u);
+  assert.match(student, /VERSION_CODE = 111/u);
+  assert.match(studentManifest, /android:versionName="0\.6\.41"/u);
+  assert.match(studentManifest, /android:versionCode="111"/u);
+  assert.match(teacher, /VERSION_NAME = "0\.1\.8"/u);
+  assert.match(teacher, /VERSION_CODE = 9/u);
+  assert.match(teacherManifest, /android:versionName="0\.1\.8"/u);
+  assert.match(teacherManifest, /android:versionCode="9"/u);
 });
 
 test('the minimal Android payload is accepted by the live host normalizer', () => {

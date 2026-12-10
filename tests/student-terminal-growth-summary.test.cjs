@@ -89,16 +89,16 @@ test('Windows and Android student terminals expose one read-only growth view', (
   const terminalMain = fs.readFileSync(path.join(__dirname, '..', 'electron', 'terminal-main.cjs'), 'utf8');
   const terminalPreload = fs.readFileSync(path.join(__dirname, '..', 'electron', 'terminal-preload.cjs'), 'utf8');
   const terminalUi = fs.readFileSync(path.join(__dirname, '..', 'src', 'terminal-main.tsx'), 'utf8');
-  const android = fs.readFileSync(path.join(__dirname, '..', 'android-tablet-terminal', 'src', 'com', 'qxmatrix', 'eduterminal', 'MainActivity.java'), 'utf8');
+  const android = fs.readFileSync(path.join(__dirname, '..', 'android-tablet-terminal', 'src', 'com', 'qxmatrix', 'eduterminal', 'MainActivity.java'), 'utf8').replace(/com\.qxmatrix\.terminallearning\.TerminalUiLocale\.t\(("(?:[^"\\]|\\.)*")\)/g,'$1');
   assert.match(terminalMain, /\/growth-summary/);
   assert.match(terminalMain, /async function loadGrowthSummary\(\) \{\s+const \{ config, studentId \} = currentStudentSession\(\);/);
   assert.match(terminalMain, /parseGrowthIndexMarkdown/);
   assert.match(terminalMain, /成长模型\/growth-index\.md/);
   assert.doesNotMatch(terminalMain, /requireStudentSession\(\)/);
   assert.match(terminalPreload, /getGrowthSummary/);
-  assert.match(terminalUi, /查看成长模型/);
+  assert.match(terminalUi, /查看能力模型/);
   assert.match(terminalUi, /学生端仅只读显示，不提供审核或修改操作/);
-  assert.match(android, /button\("查看成长模型", false\)/);
+  assert.match(android, /button\("查看能力模型", false\)/);
   assert.match(android, /\/growth-summary/);
   assert.match(android, /成长模型\/growth-index\.md/);
   assert.match(android, /成长模型已更新（兼容模式）/);
@@ -108,7 +108,7 @@ test('Windows and Android student terminals expose one read-only growth view', (
 });
 
 test('Android student terminal separates archive, project management and learning actions', () => {
-  const android = fs.readFileSync(path.join(__dirname, '..', 'android-tablet-terminal', 'src', 'com', 'qxmatrix', 'eduterminal', 'MainActivity.java'), 'utf8');
+  const android = fs.readFileSync(path.join(__dirname, '..', 'android-tablet-terminal', 'src', 'com', 'qxmatrix', 'eduterminal', 'MainActivity.java'), 'utf8').replace(/com\.qxmatrix\.terminallearning\.TerminalUiLocale\.t\(("(?:[^"\\]|\\.)*")\)/g,'$1');
   assert.match(android, /workspacePage\("搜集上传"/);
   assert.match(android, /workspacePage\("主机连接"/);
   assert.match(android, /workspacePage\("教育档案"/);

@@ -272,23 +272,24 @@ const { createPracticeCards } = require('./practice-cards.cjs');
 const { checkedLanguageProfile } = require('./practice-language.cjs');
 let practiceCardsRuntime;
 async function generateLearningCardThroughControl(input, scope) {
+  const generationProfile = scope?.profileId || LEARNING_CARD_PROFILE;
   const student = findStudentByKey(String(scope?.studentId || ''));
   if (!student) throw Error('当前学生不存在');
-  assertAgentProfileAllowed(student.id, LEARNING_CARD_PROFILE);
-  const policy = agentControlPolicy(student, LEARNING_CARD_PROFILE);
+  assertAgentProfileAllowed(student.id, generationProfile);
+  const policy = agentControlPolicy(student, generationProfile);
   const assertCurrent = () => {
-    assertAgentProfileAllowed(student.id, LEARNING_CARD_PROFILE);
+    assertAgentProfileAllowed(student.id, generationProfile);
     const latest = findStudentByKey(String(student.id));
-    if (JSON.stringify(agentControlPolicy(latest, LEARNING_CARD_PROFILE)) !== JSON.stringify(policy)) throw Object.assign(Error('执行期间全局授权或路由发生变化，已停止后续调用'), { code: 'AGENT_POLICY_CHANGED' });
+    if (JSON.stringify(agentControlPolicy(latest, generationProfile)) !== JSON.stringify(policy)) throw Object.assign(Error('执行期间全局授权或路由发生变化，已停止后续调用'), { code: 'AGENT_POLICY_CHANGED' });
   };
-  let providers = require('./agent-control-plane.cjs').providersFor(policy, LEARNING_CARD_PROFILE);
+  let providers = require('./agent-control-plane.cjs').providersFor(policy, generationProfile);
   if (!providers.length) throw Error('学习卡片没有已授权执行器，请前往 Agent 接入与调度中心设置');
   if (scope?.taskExecution) {
     const execution=scope.taskExecution,task=readTaskStore({taskIds:[execution.taskId]}).tasks[0];
     if(!task||task.executionId!==execution.claim.executionId)throw Object.assign(Error('评阅执行身份已变化'),{code:'EXECUTION_UNRESOLVED'});
     providers = providers.filter((id) => !(task.routeAttempts || []).includes(id));
     if(!providers.length)throw Object.assign(Error('已授权评阅执行器均未能发送；保留作答以便核对连接。'),{code:'AGENT_ROUTES_EXHAUSTED',stage:'not_sent'});
-    const ready=await ensureTaskDispatchReadiness(task,providers,LEARNING_CARD_PROFILE,policy,task.executorLocked?task.executor:'');
+    const ready=await ensureTaskDispatchReadiness(task,providers,generationProfile,policy,task.executorLocked?task.executor:'');
     if(ready.decision!=='dispatch')throw Object.assign(Error('等待已授权学习卡执行器就绪'),{code:ready.decision==='manual_fallback'?'AGENT_UNAVAILABLE':'CAPABILITY_WAIT',stage:'not_sent',capabilityWait:ready.capabilityWait});
     providers=[ready.providerId];
     const running = taskChildProcesses.get(task.id);
@@ -302,7 +303,7 @@ async function generateLearningCardThroughControl(input, scope) {
     } };
   } else {
     const configRevision=crypto.createHash('sha256').update(JSON.stringify(policy)).digest('hex');
-    const ready=taskDispatchReadiness().ensureReady({providers,profileId:LEARNING_CARD_PROFILE,configRevision});
+    const ready=taskDispatchReadiness().ensureReady({providers,profileId:generationProfile,configRevision});
     if(ready.decision!=='dispatch')throw Object.assign(Error('正在检查已授权执行器，请稍后重试生成。'),{code:'AGENT_READINESS_PENDING',stage:'not_sent'});
     adapterCapabilityCache.value = { ...adapterCapabilityCache.value || {}, [ready.providerId]: ready.capability };
     providers=[ready.providerId];
@@ -310,35 +311,35 @@ async function generateLearningCardThroughControl(input, scope) {
   const failures = [];
   const release = scope?.taskExecution?.permitHeld ? () => {
   } : captureHeavyWorkGate.tryAcquire({ kind: 'agent_generation', studentId: student.id, sessionId: `practice-card-${crypto.randomUUID()}`, snapshot: captureTimelineResourceSnapshot() });
-  if (!release) throw new Error('后台正在处理资料；请稍后生成学习卡片，现有卡片不会改变');
+  if (!release) throw Object.assign(new Error(scope?.profileId ? '后台正在处理资料；本次资料分析将在稍后重试。' : '后台正在处理资料；请稍后生成学习卡片，现有卡片不会改变'), {stage:'not_sent',retrySafe:true});
   try {
     for (const providerId of providers) {
       assertCurrent();
       try {
         if (providerId === 'codex') {
           const capability = adapterCapabilities().codex;
-          const status = agentProfileStatus({ providerId, profile: LEARNING_CARD_PROFILE, capability, circuit: readTaskStore().runtime?.circuits?.codex });
+          const status = agentProfileStatus({ providerId, profile: generationProfile, capability, circuit: readTaskStore().runtime?.circuits?.codex });
           if (!status.automaticReady || !capability?.exePath) throw Object.assign(Error(status.message), { code: 'AGENT_UNAVAILABLE' });
           const value = await createCodexStructuredGenerator({ executable: capability.exePath, spawnProcess: spawnAdapterProcess, terminateProcess: terminateCaptureVisionProcess })(input);
           assertCurrent();
-          return value;
+          if (scope?.profileId) return {...value, _generation:{providerId,modelId: String(adapterCapabilityCache.value?.[providerId]?.model || providerId)}}; return value;
         }
         if (providerId === 'workbuddy') {
           const connected = await classificationAdapter(providerId);
           if (!connected || connected.unavailable) throw Object.assign(Error(connected?.message || 'WorkBuddy 后台通道尚未连接'), { code: connected?.code || 'AGENT_UNAVAILABLE' });
-          const qualification = await workBuddyQualification.checkProfile(connected.runtime, LEARNING_CARD_PROFILE);
-          await persistWorkBuddyControlledStatus(connected.runtime, null, qualification, [LEARNING_CARD_PROFILE]);
+          const qualification = await workBuddyQualification.checkProfile(connected.runtime, generationProfile);
+          await persistWorkBuddyControlledStatus(connected.runtime, null, qualification, [generationProfile]);
           if (!qualification.ready) throw Object.assign(Error(qualification.message || 'WorkBuddy 学习卡片合同未通过'), { code: qualification.code || 'AGENT_UNAVAILABLE' });
           const provider = await createWorkBuddyStructuredAdapter({ runtime: connected.runtime, qualification });
           const value = await createLlmApiStructuredGenerator({ provider })(input);
-          assertCurrent(); return value;
+          assertCurrent(); if (scope?.profileId) return {...value, _generation:{providerId,modelId: String(adapterCapabilityCache.value?.[providerId]?.model || providerId)}}; return value;
         }
         if (providerId === 'llm-api' || providerId.startsWith('custom:') || builtinStructuredProvider.PROVIDERS.includes(providerId)) {
           const adapter = await classificationAdapter(providerId);
           if (!adapter || adapter.unavailable) throw Object.assign(Error(adapter?.message || '结构化执行器尚未连接'), { code: adapter?.code || 'AGENT_UNAVAILABLE' });
-          if (adapter.structuredBuiltin) await ensureBuiltinStructuredQualification(adapter, LEARNING_CARD_PROFILE);
+          if (adapter.structuredBuiltin) await ensureBuiltinStructuredQualification(adapter, generationProfile);
           const value = await createLlmApiStructuredGenerator({ provider: adapter })(input);
-          assertCurrent(); return value;
+          assertCurrent(); if (scope?.profileId) return {...value, _generation:{providerId,modelId: String(adapterCapabilityCache.value?.[providerId]?.model || providerId)}}; return value;
         }
         throw Object.assign(Error('此执行器尚未接入学习卡片合同'), { code: 'AGENT_UNAVAILABLE' });
       } catch (error) {
@@ -910,6 +911,23 @@ function getCloudReportRuntime() {
     }, resolveStudentProfile: (studentId) => {
       const student = findStudentByKey(studentId);
       return student ? { ...student, displayName: student.name, learningGoal: student.goal } : null;
+    }, resolveCategorizedReports: async (studentId, categories) => {
+      const materials=[];
+      if(categories.includes('preschool_stage_report')){
+        const result=await academicsGrowthHost().action({action:'categorized-reports',studentId});
+        if(!result.ok)throw Error(result.message);
+        materials.push(...result.materials);
+      }
+      if(categories.includes('planning_overview')){
+        const state=planningGuidanceService().getGuidancePlan(studentId);
+        if(state.current){
+          const document=planningGuidanceService().preparePlanningShare(studentId,'guidance');
+          materials.push({category:'planning_overview',materialId:'planning-overview:'+document.versionId,
+            idempotencyKey:'planning-overview:'+document.versionId,displayName:document.name,
+            contentType:'text/markdown',content:document.content,contentSha256:document.sha256});
+        }
+      }
+      return materials;
     }, resolveProductEntitlement: () => {
       const raw = readSettings().license || null;
       const status = publicLicenseStatus(raw);
@@ -1377,7 +1395,11 @@ function projectReportStore() {
   return projectReportStoreInstance;
 }
 function projectReportService() {
-  if (!projectReportServiceInstance) projectReportServiceInstance = createProjectReportService({ store: projectReportStore(), loadProject: async (projectId) => projectStateStore().getMetadata(String(projectId || '')), loadRegistry: async (projectId) => {
+  if (!projectReportServiceInstance) projectReportServiceInstance = createProjectReportService({ store: projectReportStore(), loadProject: async (projectId) => {
+    const project=projectStateStore().getMetadata(String(projectId||''));if(!project)return project;
+    const owner=(project.studentIds||[]).map(id=>findStudentByKey(String(id))).find(Boolean);
+    return {...project,reportLocale:hostLanguage.reportLocale(project.reportLocale||owner?.reportLocale)};
+  }, loadRegistry: async (projectId) => {
     const project = projectStateStore().getMetadata(String(projectId || ''));
     if (!project) throw Object.assign(new Error('未找到学习项目。'), { code: 'project_not_found' });
     return readProjectMaterialIndexSync(project);
@@ -4471,6 +4493,7 @@ function writeStudentMaterials(student, materials) {
   }
   writeJsonAtomic(studentMaterialsPath(student), { version: 1, studentId: String(student.id || ''), studentName: student.name || '', updatedAt: (new Date()).toISOString(), materials: normalizedMaterials });
   markTaskSourceDirty('student',student.id,'materials_changed');
+  academicsGrowthHost().received(String(student.id));
   return { changed: true, materials: normalizedMaterials };
 }
 const studentRawDiscoveryLastRun = new Map();
@@ -4528,13 +4551,13 @@ function studentDigestSourceRecords(student, uploadRecords = readUploadRecords()
     if (!id) continue;
     const materialPath = String(material.absolutePath || material.path || material.fileName || '');
     const absolutePath = path.isAbsolute(materialPath) ? materialPath : path.join(rawRoot, materialPath);
-    byId.set(id, { id, studentId: String(student.id), filename: material.fileName || path.basename(absolutePath), path: absolutePath, size: Number(material.size || 0), sha1: String(material.sha1 || '').toLowerCase(), status: normalizeUploadStatus(material.status), uploadedAt: material.uploadedAt || '', statusUpdatedAt: material.statusUpdatedAt || '', digestBatchId: material.digestBatchId || '', source: 'materials' });
+    byId.set(id, { id, studentId: String(student.id), filename: material.fileName || path.basename(absolutePath), path: absolutePath, size: Number(material.size || 0), sha1: String(material.sha1 || '').toLowerCase(), status: normalizeUploadStatus(material.status), uploadedAt: material.uploadedAt || '', statusUpdatedAt: material.statusUpdatedAt || '', digestBatchId: material.digestBatchId || '', source: 'materials', sourceGroupId: material.sourceGroupId || material.captureSessionId || '', observedAt: material.observedAt || material.capturedAt || '' });
   }
   for (const record of uploadRecords.filter((item) => String(item.studentId) === String(student.id))) {
     const id = String(record.id || '');
     if (!id) continue;
     const previous = byId.get(id) || {};
-    byId.set(id, { ...record, ...previous, id, filename: previous.filename || record.filename || path.basename(previous.path || record.path || ''), path: previous.path || record.path || '', size: Number(previous.size || record.size || 0), sha1: String(previous.sha1 || record.sha1 || '').toLowerCase(), status: normalizeUploadStatus(previous.status || record.status), source: previous.source ? 'materials+uploads' : 'uploads' });
+    byId.set(id, { ...record, ...previous, id, filename: previous.filename || record.filename || path.basename(previous.path || record.path || ''), path: previous.path || record.path || '', size: Number(previous.size || record.size || 0), sha1: String(previous.sha1 || record.sha1 || '').toLowerCase(), status: normalizeUploadStatus(previous.status || record.status), source: previous.source ? 'materials+uploads' : 'uploads', sourceGroupId: previous.sourceGroupId || record.sourceGroupId || record.captureSessionId || '', observedAt: previous.observedAt || record.observedAt || record.capturedAt || '' });
   }
   return Array.from(byId.values());
 }
@@ -10949,7 +10972,7 @@ async function exportProjectOverallReport(projectId, versionId, format) {
       return JSON.stringify({ ok: false, code: 'project_report_export_format_invalid', message: '项目报告仅支持 Markdown 或 HTML 安全导出。' });
     }
     const report = await projectReportService().getVersion(projectReportReader(project), project.id, String(versionId || ''));
-    const content = normalizedFormat === 'markdown' ? projectReportMarkdown(report, { locale: hostUiShell.localizer.getLocale() }) : projectReportHtml(report, { locale: hostUiShell.localizer.getLocale() });
+    const content = normalizedFormat === 'markdown' ? projectReportMarkdown(report, { locale: report.reportLocale||'zh-CN' }) : projectReportHtml(report, { locale: report.reportLocale||'zh-CN' });
     const extension = normalizedFormat === 'markdown' ? 'md' : 'html';
     const kind = report.reportType === 'completion' ? '结项报告' : '项目综合报告';
     const exported = writeFileWithFallback(educationExportBaseCandidates(),
@@ -15108,7 +15131,9 @@ function readDailyActionFeedback(student) {
 function buildWeeklyActionTask(student, sharedEvidence = null) {
   const normalized = toHostStudent(student);
   const week = taskWeekRange();
-  const report = LEARNING_REPORTS.find((item) => item.id === 'daily');
+  const report = hostLanguage.reportDefinition(normalized,LEARNING_REPORTS.find((item) => item.id === 'daily'));
+  const reportLocale=hostLanguage.reportLocale(normalized.reportLocale);
+  const languageKey=reportLocale==='en'?':en':'';
   const officialPath = learningReportPathForStudent(normalized, report);
   const stat = fs.existsSync(officialPath) ? fs.statSync(officialPath) : null;
   const officialContent = stat ? readSmallTextFile(officialPath, 512 * 1024) : '';
@@ -15117,14 +15142,14 @@ function buildWeeklyActionTask(student, sharedEvidence = null) {
   const reportUpdatedDate = reportUpdated || (stat ? taskLocalDate(stat.mtime) : '');
   const reportPublished = (new Set(['published', 'current', 'updated', 'active'])).has(reportStatus);
   const updatedThisWeek = Boolean(stat && reportUpdatedDate >= week.start && reportUpdatedDate <= week.end && reportPublished);
-  const id = taskStableId('weekly_action', 'student', normalized.id, week.key);
+  const id = taskStableId('weekly_action', 'student', normalized.id, week.key+languageKey);
   const growthFingerprint = String(safeReadJson(growthIndexPath(normalized), {}).sourceFingerprint || '');
   const learningState = learningReportStateContext(normalized, 'weekly_action', `weekly_action:${week.key}`);
   const eligibleEvidence = sharedEvidence || reportEligibleEvidence(normalized);
   const boundProjects = listProjectMetadata({ studentId: normalized.id }).map(normalizeProjectMetadata).map((project) => ({ id: project.id, name: project.name, status: project.status, pendingDigest: Number(project.digestState?.pendingCount || 0), contributionStatus: project.dashboard?.contributionStatus || '' }));
   const relatedProjectIds = new Set(boundProjects.map((project) => String(project.id)));
   const unfinishedTasks = readTaskStore().tasks.filter((task) => task.statusGroup !== 'completed' && (task.sourceType === 'student' && String(task.sourceId) === String(normalized.id) || task.sourceType === 'project' && relatedProjectIds.has(String(task.sourceId)))).map((task) => ({ id: task.id, title: task.title, status: task.status, priority: task.priority, deadlineAt: task.deadlineAt || '' })).slice(0, 20);
-  return normalizeTaskEnvelope({ id, title: `${normalized.name}每周行动建议`, kind: 'weekly_action', sourceType: 'student', sourceId: String(normalized.id), sourceName: normalized.name, status: updatedThisWeek ? 'succeeded' : 'pending', trigger: 'schedule', priority: 'high', riskLevel: 'low', executor: String(normalized.agentTool || 'workbuddy'), requestedExecutor: String(normalized.agentTool || 'workbuddy'), executionMode: 'adapter', scheduledAt: staggeredScheduleTime(normalized.id, 'weekly_action', week.key, normalized.digestTime || '21:30'), scheduleKey: week.key, idempotencyKey: `weekly_action:${normalized.id}:${week.key}:${growthFingerprint || 'growth-pending'}:${learningState.learningStateFingerprint}`, completionPolicy: 'auto_after_validation', autoRetry: true, maxAttempts: 6, retryBackoffSeconds: 10, input: { date: week.start, weekStart: week.start, weekEnd: week.end, studentId: String(normalized.id), studentName: normalized.name, knowledgeRoot: normalized.rootPath || getStudentRootDir(normalized.name), summaryPath: normalized.summaryPath || getSummaryDir(normalized.name), growthPath: growthModelDirForStudent(normalized), growthFingerprint, fiveDimensionSnapshot: learningState.fiveDimensionSnapshot, learningStateFingerprint: learningState.learningStateFingerprint, actionCycleKey: `weekly_action:${normalized.id}:${week.key}`, eligibleEvidenceIds: eligibleEvidence.ids, eligibleEvidence: eligibleEvidence.items, blockedEvidenceCount: eligibleEvidence.blockedCount, previousFeedback: selectPreviousDailyFeedback(readDailyActionFeedback(normalized), week.start, 3), projects: boundProjects, unfinishedTasks }, expectedOutput: { type: 'markdown', draftPath: dailyActionDraftPath(normalized, id), publishPath: officialPath, requiredSections: ['每周重点', '每日固定动作', '阶段性里程碑', '给学生', '给家长', '给老师', '本周不建议做的事', '观察点', '依据来源'] }, permissions: { read: [normalized.rootPath || getStudentRootDir(normalized.name)], write: [dailyActionDraftPath(normalized, id)], operations: ['read', 'create_draft'] }, detail: updatedThisWeek ? `本周行动建议已发布（${week.start} 至 ${week.end}）。` : growthFingerprint ? `根据最新学情生成本周建议（${week.start} 至 ${week.end}），校验通过后自动发布。` : '成长模型更新后将自动生成本周建议。', action: 'weekly_action', approval: { required: false, status: 'not_required' } });
+  return normalizeTaskEnvelope({ id, title: `${normalized.name}每周行动建议`, kind: 'weekly_action', sourceType: 'student', sourceId: String(normalized.id), sourceName: normalized.name, status: updatedThisWeek ? 'succeeded' : 'pending', trigger: 'schedule', priority: 'high', riskLevel: 'low', executor: String(normalized.agentTool || 'workbuddy'), requestedExecutor: String(normalized.agentTool || 'workbuddy'), executionMode: 'adapter', scheduledAt: staggeredScheduleTime(normalized.id, 'weekly_action', week.key, normalized.digestTime || '21:30'), scheduleKey: week.key, idempotencyKey: `weekly_action:${normalized.id}:${week.key}:${growthFingerprint || 'growth-pending'}:${learningState.learningStateFingerprint}${languageKey}`, completionPolicy: 'auto_after_validation', autoRetry: true, maxAttempts: 6, retryBackoffSeconds: 10, input: { reportLocale, date: week.start, weekStart: week.start, weekEnd: week.end, studentId: String(normalized.id), studentName: normalized.name, knowledgeRoot: normalized.rootPath || getStudentRootDir(normalized.name), summaryPath: normalized.summaryPath || getSummaryDir(normalized.name), growthPath: growthModelDirForStudent(normalized), growthFingerprint, fiveDimensionSnapshot: learningState.fiveDimensionSnapshot, learningStateFingerprint: learningState.learningStateFingerprint, actionCycleKey: `weekly_action:${normalized.id}:${week.key}`, eligibleEvidenceIds: eligibleEvidence.ids, eligibleEvidence: eligibleEvidence.items, blockedEvidenceCount: eligibleEvidence.blockedCount, previousFeedback: selectPreviousDailyFeedback(readDailyActionFeedback(normalized), week.start, 3), projects: boundProjects, unfinishedTasks }, expectedOutput: { type: 'markdown', draftPath: dailyActionDraftPath(normalized, id), publishPath: officialPath, requiredSections: report.sections }, permissions: { read: [normalized.rootPath || getStudentRootDir(normalized.name)], write: [dailyActionDraftPath(normalized, id)], operations: ['read', 'create_draft'] }, detail: updatedThisWeek ? `本周行动建议已发布（${week.start} 至 ${week.end}）。` : growthFingerprint ? `根据最新学情生成本周建议（${week.start} 至 ${week.end}），校验通过后自动发布。` : '成长模型更新后将自动生成本周建议。', action: 'weekly_action', approval: { required: false, status: 'not_required' } });
 }
 function currentLearningReportTaskCandidates(student) {
   if (studentTaskCardsSuppressed(toHostStudent(student))) return [];
@@ -15220,6 +15245,7 @@ function taskCommandFor(task) {
   const student = task.sourceType === 'student' ? readStudentsIndex().find((item) => String(item.id) === String(task.sourceId)) : null;
   if (task.kind === 'weekly_action' && student) {
     const normalized = toHostStudent(student);
+    if(hostLanguage.reportLocale(task.input?.reportLocale)==='en')return require('./weekly-report-prompt.cjs').englishWeeklyPrompt(task,normalized);
     const expectedDate = String(task.input?.date || taskToday());
     const weekStart = String(task.input?.weekStart || expectedDate);
     const weekEnd = String(task.input?.weekEnd || expectedDate);
@@ -18194,7 +18220,7 @@ function repairReportAutoPublicationDraft(task, content) {
   const eligibleIds = Array.isArray(task.input?.eligibleEvidenceIds) ? new Set(task.input.eligibleEvidenceIds.map(String)) : null;
   const validationGrowthIndex = eligibleIds ? { ...growthIndex, evidence: (Array.isArray(growthIndex.evidence) ? growthIndex.evidence : []).filter((item) => eligibleIds.has(String(item.id || ''))) } : growthIndex;
   const sourceContext = { student, projects: reportProjectsForStudent(student), verifyFixedBytes: true, fixedBudget: { remaining: 256 * 1024 * 1024 }, fixedResults: new Map() };
-  return repairReportDraftForAutoPublish({ content, studentId: String(task.sourceId || ''), expectedFingerprint: String(task.input?.growthFingerprint || ''), growthIndex: validationGrowthIndex, requiredSections: task.expectedOutput?.requiredSections || [], weekly: task.kind === 'weekly_action', expectedDate: String(task.input?.date || taskToday()), now: taskNow(), sourceAccessible: (evidence) => reportEvidenceSourceAccessible(task, evidence, sourceContext) });
+  return repairReportDraftForAutoPublish({ content, studentId: String(task.sourceId || ''), expectedFingerprint: String(task.input?.growthFingerprint || ''), growthIndex: validationGrowthIndex, reportLocale:task.input?.reportLocale, requiredSections: task.expectedOutput?.requiredSections || [], weekly: task.kind === 'weekly_action', expectedDate: String(task.input?.date || taskToday()), now: taskNow(), sourceAccessible: (evidence) => reportEvidenceSourceAccessible(task, evidence, sourceContext) });
 }
 function reportIssuePath(task) {
   return path.join(taskCenterDirPath(), 'report-issues', `${safeFilename(task.id)}.json`);
@@ -20050,6 +20076,7 @@ async function executeTaskByAdapterCore(taskId, requestedExecutor = '', executio
         const inbox=await getSmartInbox();
         return JSON.stringify(await inbox.requestResume(task.input?.sourceId,task.input?.itemIds,{studentId:task.sourceId,automatic:dispatchOrigin!=='user'}));
       }
+    if(task.kind==='academics_growth_analysis')return JSON.stringify(await academicsGrowthHost().action({action:'queue',studentId:task.sourceId,materialIds:task.input.materialIds}));
     if (taskExecutionUnresolved(task)) return JSON.stringify({ ok: false, code: 'EXECUTION_UNRESOLVED', message: recoveryPlan(task).nextAction || '系统正在核对上次执行，不会重复派发同一批资料。' });
     const unresolved = findUnresolvedDispatchConflict(task, store.tasks);
     if (unresolved) {
@@ -22581,11 +22608,11 @@ function batchReviewGrowthEvidence(studentId) {
 }
 function learningReportPathForStudent(student, report) {
   const localized = hostLanguage.reportDefinition(student, report);
-  return path.join(learningReportDirForStudent(student), ...(hostLanguage.reportLocale(student.reportLocale) === "en" && report.id !== 'daily' ? ["en"] : []), localized.fileName);
+  return path.join(learningReportDirForStudent(student), ...(hostLanguage.reportLocale(student.reportLocale) === "en" ? ["en"] : []), localized.fileName);
 }
 function learningReportTemplate(student, report) {
   report = hostLanguage.reportDefinition(student, report);
-  if (hostLanguage.reportLocale(student.reportLocale) === "en" && report.id !== 'daily') return `---\nstatus: draft\nreport_locale: en\nupdated: ${taskToday()}\n---\n\n# ${report.title}\n\n${report.sections.map(section => `## ${section}\n\nInsufficient evidence.`).join('\n\n')}\n`;
+  if (hostLanguage.reportLocale(student.reportLocale) === "en") return `---\nstatus: draft\nreport_locale: en\nupdated: ${taskToday()}\n---\n\n# ${report.title}\n\n${report.sections.map(section => `## ${section}\n\nInsufficient evidence.`).join('\n\n')}\n`;
   const today = (new Date()).toISOString().slice(0, 10);
   const body = report.sections.map((section) => {
     if (section === report.summaryHeading) return `## ${section}
@@ -30461,7 +30488,7 @@ function handleHostRequest(request, response) {
   if (request.method === 'GET' && pathname === '/api/student-session/capabilities') {
     const student=terminalLearningStudent(request,response);
     if(!student)return;
-    sendJson(response, 200, { ok: true, studentId: String(student.id), hostId: getHostIdentity().hostId, dataGeneration: hostDataGenerationId(), capabilities: { practice: true, practiceAttachments: true, practiceVisualReview: true, publications: true, planningRead: true, planningSections: true, planningFavorites: true, remoteInbox: true, learningTrajectory: true, learningStateRead: true, learningStateFeedback: true, conversationLinkPreview: true, learningStatus: true, projectComprehensiveReport: true, weeklyKnowledgeGrowthImage: true } });
+    sendJson(response, 200, { ok: true, studentId: String(student.id), hostId: getHostIdentity().hostId, dataGeneration: hostDataGenerationId(), capabilities: { practice: true, practiceAttachments: true, practiceVisualReview: true, publications: true, planningRead: true, planningSections: true, planningFavorites: true, remoteInbox: true, learningTrajectory: true, learningStateRead: true, learningStateFeedback: true, conversationLinkPreview: true, learningStatus: true, projectComprehensiveReport: true, weeklyKnowledgeGrowthImage: true, preschoolGrowthRead: true, careerNavigationRead: true, academicReportRead: true } });
     return;
   }
   const teacherCapabilitiesMatch = pathname.match(/^\/api\/teacher\/students\/([^/]+)\/capabilities$/);
@@ -30472,7 +30499,21 @@ function handleHostRequest(request, response) {
     }
     const student = terminalLearningStudent(request, response, teacherCapabilitiesMatch[1]);
     if(!student)return;
-    return sendJson(response, 200, { ok: true, studentId: String(student.id), hostId: getHostIdentity().hostId, dataGeneration: hostDataGenerationId(), capabilities: { planningRead: true, planningSections: true, learningStateRead: true, learningStatus: true, projectComprehensiveReport: true, weeklyKnowledgeGrowthImage: true } });
+    return sendJson(response, 200, { ok: true, studentId: String(student.id), hostId: getHostIdentity().hostId, dataGeneration: hostDataGenerationId(), capabilities: { planningRead: true, planningSections: true, learningStateRead: true, learningStatus: true, projectComprehensiveReport: true, weeklyKnowledgeGrowthImage: true, preschoolGrowthRead: true, careerNavigationRead: true, academicReportRead: true } });
+  }
+  const academicReadMatch=pathname.match(/^\/api\/(student-session|teacher\/students\/([^/]+))\/academics-growth$/);
+  if(request.method==='GET'&&academicReadMatch){
+    if(academicReadMatch[2]){
+      if(!requireAuth(request,response))return;
+      if(request.authContext?.type!=='device'||request.authContext.deviceRole!=='teacher')return sendJson(response,403,{ok:false,code:'TEACHER_REQUIRED'});
+    }
+    const student=terminalLearningStudent(request,response,academicReadMatch[2]);if(!student)return;
+    return (async()=>{try{
+      const result=await require('./academic-terminal-read.cjs').readAcademicTerminal(input=>academicsGrowthHost().action(input),String(student.id),{
+        module:url.searchParams.get('module')||'preschool',periodDays:Number(url.searchParams.get('periodDays')),reportId:url.searchParams.get('reportId')||''});
+      if(!terminalLearningStudent(request,response,academicReadMatch[2]))return;
+      sendJson(response,200,result);
+    }catch(error){sendJson(response,400,{ok:false,code:error.code||'ACADEMIC_READ_FAILED',message:'Academic information is unavailable. Refresh and try again.'});}})();
   }
   if (request.method === 'GET' && pathname === '/api/teacher/learning-overview') {
     return handleTeacherLearningOverview(request, response, url);
@@ -31898,6 +31939,10 @@ ipcMain.handle('bridge:publishPlanningShare', (_event, studentId, kind, expected
   if (document.sha256 !== expectedHash) throw new Error('建议版本已变化，请重新预览并确认分享');
   const runtime = await getCloudReportRuntime();
   if (planningGuidanceService().preparePlanningShare(studentId, kind).sha256 !== expectedHash) throw new Error('建议版本或学生范围已变化，请重新预览');
+  if(kind==='guidance')return runtime.uploadCloudMaterial(studentId,{
+    category:'planning_overview',materialId:'planning-overview:'+document.versionId,
+    idempotencyKey:'planning-overview:'+document.versionId,displayName:document.name,
+    contentType:'text/markdown',content:document.content,contentSha256:document.sha256});
   return runtime.uploadSharedDocument(studentId, document);
 })));
 ipcMain.on('bridge:getStudents', (event) => {
@@ -33000,6 +33045,7 @@ var windowsTeacherHost = require("./windows-teacher-host.cjs").attachWindowsTeac
   projectReport: handleTerminalProjectComprehensiveReport,
   weeklyGrowth: handleTerminalKnowledgeGrowth,
   planning: handleTerminalPlanning,
+  academics: (studentId,query) => require('./academic-terminal-read.cjs').readAcademicTerminal(input=>academicsGrowthHost().action(input),studentId,{module:query.get('module')||'preschool',periodDays:Number(query.get('periodDays')),reportId:query.get('reportId')||''}),
   uploadStudent: handleMaterialUpload,
   uploadProject: handleProjectMaterialUpload,
   receipt: handleUploadReceiptQuery,
@@ -33169,3 +33215,57 @@ const hostUiShell = require('./host-ui-shell.cjs').installHostUiShell({
   writeLanguage: locale => writeSettings({ ...readSettings(), uiLocale: locale }),
   broadcast: locale => { for (const window of BrowserWindow.getAllWindows()) if (!window.isDestroyed()) window.webContents.send('host-ui:locale', locale); updateCaptureControlWindow(); updateCaptureTray(); },
 });
+
+
+var academicsGrowthHostInstance;
+function academicsGrowthHost() {
+  return academicsGrowthHostInstance ||= require('./academics-growth-host.cjs').attachAcademicsGrowthHost({
+    ready: () => {try{projectArchiveRuntime.assertAccess();return businessStartupReady&&Boolean(publicLicenseStatus().active);}catch{return false;}},
+    track: work => projectArchiveRuntime.track(work),
+    allowed: id => {try {assertAgentProfileAllowed(id,DIGEST_PROFILE); const s=findStudentByKey(id);return Boolean(s&&!studentConversationCaptureBlocked(s));}catch{return false;}},
+    students: () => readStudentsIndex(),
+    student: id => findStudentByKey(id),
+    directory: studentAiManagerDir,
+    rawRoot: s => s.rawPath || getRawDir(s.name),
+    materials: id => studentDigestSourceRecords(findStudentByKey(id)),
+    projects: () => readProjectMetadata().map(normalizeProjectMetadata),
+    generate: (input,id) => generateLearningCardThroughControl(input,{studentId:id,profileId:DIGEST_PROFILE}),
+    transcript: material => transcribeProjectMaterialSource(material),
+    onReport: id => {if(cloudReportRuntime)cloudReportRuntime.schedule(id);},
+    reviewerId: () => getHostIdentity().hostId,
+    openSource: file => shell.openPath(file),
+    checkJob: (id,jobId) => {projectArchiveRuntime.assertAccess();assertAgentProfileAllowed(id,DIGEST_PROFILE);const t=readTaskStore({taskIds:[jobId]}).tasks.find(t=>t.id===jobId);if(t&&['cancelled','archived'].includes(t.status))throw Error('任务已取消，未采用新结果');},
+    onJob: (id,job) => {
+      const store=readTaskStore({taskIds:[job.id]}),current=store.tasks.find(t=>t.id===job.id);
+      if(current&&['cancelled','archived'].includes(current.status))return;
+      const status=job.status==='queued'?'pending':job.status;
+      const task=normalizeTaskEnvelope({...current,id:job.id,kind:'academics_growth_analysis',sourceType:'student',sourceId:id,sourceName:findStudentByKey(id)?.name||id,title:'学业与成长资料分析',status,executor:'internal',executionMode:'internal',automaticExecution:false,autoRetry:false,completionPolicy:'auto_after_validation',input:{materialIds:job.materialIds},permissions:{read:[],write:[],operations:[]},startedAt:job.startedAt||'',completedAt:job.completedAt||'',result:status==='succeeded'?{summary:'观察与导航点位已通过来源校验并更新',validation:{valid:true,checkedAt:taskNow()}}:null,error:job.error?{code:'ANALYSIS_FAILED',message:job.error}:null},current);
+      store.tasks=store.tasks.filter(t=>t.id!==job.id);store.tasks.push(task);writeTaskStore(store);
+      appendTaskEvent(job.id,'academics_growth_'+status,{studentId:id,error:job.error||''});
+      notify('onNativeTaskCenterChanged',JSON.stringify({taskId:job.id,status}));
+    },
+  });
+}
+ipcMain.handle('bridge:academicsGrowthAction', async (event,input={}) => {
+  if(event.sender!==mainWindow?.webContents)return {ok:false,message:'此操作仅面向本机主窗口'};
+  if(!publicLicenseStatus().active)return {ok:false,message:'请先激活主机'};
+  if(['queue','save-navigation','correct','review-navigation','attach-navigation-evidence','save-career-report','save-preschool-report'].includes(input.action)){
+    try{projectArchiveRuntime.assertAccess();if(input.action==='queue')assertAgentProfileAllowed(input.studentId,DIGEST_PROFILE);}catch(e){return {ok:false,message:e.message};}
+  }
+  if(['share-career-report','share-preschool-report'].includes(input.action)){
+    try{
+      projectArchiveRuntime.assertAccess();
+      if(!input.reportId)throw Error('请选择实际保存的报告版本。');
+      const result=await academicsGrowthHost().action({...input,action:input.action==='share-career-report'?'career-report':'preschool-report'});
+      if(!result.ok||!result.report||result.unavailable.length)throw Error('该报告版本不可用或依据已撤回，请重新生成。');
+      const runtime=await getCloudReportRuntime();
+      const {reportMaterial}=require('./academic-report-document.cjs');
+      const uploaded=await runtime.uploadCloudMaterial(String(input.studentId),reportMaterial(result.report.document||result.report));
+      return {ok:true,revisionId:uploaded.revisionId};
+    }catch(error){return {ok:false,message:error.message};}
+  }
+  return academicsGrowthHost().action(input);
+});
+const academicsGrowthStartupTimer=setInterval(()=>{if(businessStartupReady&&publicLicenseStatus().active){clearInterval(academicsGrowthStartupTimer);void academicsGrowthHost().reconcile();}},60000);
+academicsGrowthStartupTimer.unref();
+app.on('before-quit',()=>{clearInterval(academicsGrowthStartupTimer);academicsGrowthHostInstance?.close();});

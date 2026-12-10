@@ -59,6 +59,13 @@ class StudentIndexRepository(context: Context) {
         current.filterNot { it.id == studentId } to target
     }
 
+    fun setReportLocale(studentId:String,locale:String):StudentRecord = index.mutate { current ->
+        require(locale in setOf("zh-CN","en"))
+        val target=current.single { it.id==studentId }
+        val next=target.copy(preservedFields=target.toJson().put("reportLocale",locale).toString())
+        current.map { if(it.id==studentId)next else it } to next
+    }.also { val schedules=ReportScheduleStore(appContext);schedules.list(studentId).forEach { schedules.set(studentId,it.cadence,it.mode) } }
+
     fun updateProfile(studentId: String, profile: StudentPlanningProfile): StudentRecord {
         val updated = index.mutate { current ->
             val target = current.singleOrNull { it.id == studentId } ?: error("未找到指定学生")

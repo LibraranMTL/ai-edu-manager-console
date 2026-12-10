@@ -3285,6 +3285,12 @@ function registerIpc() {
   });
   ipcMain.handle('terminal:practice-start', (_event, cardId) => startTerminalPractice(cardId));
   ipcMain.handle('terminal:practice-submit', (_event, cardId, input) => submitTerminalPractice(cardId, input));
+  ipcMain.handle('terminal:academics-growth-read',async (_event,input={})=>{
+    const config=readConfig();
+    if(!config.sessionToken)throw Error('请先登录学生空间');
+    const query=new URLSearchParams({module:input.module==='career'?'career':'preschool',periodDays:String(input.periodDays===30?30:90),reportId:String(input.reportId||'')});
+    return requestJson('/api/student-session/academics-growth?'+query,{token:config.sessionToken});
+  });
   ipcMain.handle('terminal:planning-view', (_event, kind) => loadTerminalPlanning(kind));
   ipcMain.handle('terminal:planning-favorites', (_event, kind) => loadTerminalPlanningFavorites(kind));
   ipcMain.handle('terminal:set-planning-favorite', (_event, kind, versionId, candidateId, saved) => setTerminalPlanningFavorite(kind, versionId, candidateId, saved));

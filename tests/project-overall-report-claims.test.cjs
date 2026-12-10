@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { buildM1ProjectReport } = require('../electron/project-report-claims.cjs');
+const { buildM1ProjectReport, buildM2ProjectReport } = require('../electron/project-report-claims.cjs');
 const { projectReportProjection, citationProjection } = require('../electron/project-report-access.cjs');
 
 function snapshot() {
@@ -25,6 +25,20 @@ function snapshot() {
     confirmedContributions: [{ studentId: 'student-a', ability: '测试记录', observation: '完成 T1 记录', evidenceIds: ['e-confirm-a', 'e-t1'], status: 'verified' }],
   };
 }
+
+test('new English project reports freeze locale and preserve original evidence', () => {
+  const source = snapshot(); source.project.reportLocale = 'en';
+  const report = buildM2ProjectReport(source);
+  assert.equal(report.reportLocale, 'en');
+  assert.match(report.summary.currentStage, /active|progress/i);
+  assert.doesNotMatch(report.disclaimer, /[\u3400-\u9fff]/);
+  assert.ok(report.sections.every(section => !/[\u3400-\u9fff]/.test(section.title)));
+  assert.equal(source.project.name, '虚构云台支架');
+  assert.equal(source.confirmedContributions[0].observation, '完成 T1 记录');
+  const before = JSON.stringify(report);
+  buildM1ProjectReport(snapshot());
+  assert.equal(JSON.stringify(report), before);
+});
 
 test('M1 emits evidence-bound facts, gaps and next action without inventing achievement', () => {
   const report = buildM1ProjectReport(snapshot());

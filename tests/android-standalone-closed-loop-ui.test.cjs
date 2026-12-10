@@ -1,6 +1,6 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
+const fs = require('./helpers/native-ui-source.cjs').fs
 const path = require('node:path')
 
 const repo = path.resolve(__dirname, '..')
@@ -12,7 +12,8 @@ test('phone and tablet navigation share five stable learning-loop destinations',
   const main = read('MainActivity.kt')
   assert.match(navigation, /enum class PrimaryDestination/)
   assert.match(navigation, /HOME\(AppSection\.HOME\).*MATERIALS\(AppSection\.MATERIALS\).*REPORTS\(AppSection\.REPORTS\).*LEARNING\(AppSection\.LEARNING\).*PROJECTS\(AppSection\.PROJECTS\)/s)
-  assert.match(main, /AppSection\.MATERIALS to "收集整理".*AppSection\.REPORTS to "教育档案".*AppSection\.LEARNING to "学习行动".*AppSection\.PROJECTS to "项目成果"/s)
+  assert.match(main, /AppSection\.MATERIALS to TerminalUiLocale\.t\("收集整理"\).*AppSection\.REPORTS to TerminalUiLocale\.t\("教育档案"\).*AppSection\.LEARNING to TerminalUiLocale\.t\("学习行动"\).*AppSection\.PROJECTS to TerminalUiLocale\.t\("项目成果"\)/s)
+  assert.match(main, /configurePortraitNavigationButton\(button, item\.compactLabel\(this\)\)/)
   assert.match(main, /section\.displayLabel\(this@MainActivity\)/)
   assert.match(main, /contentDescription = label.*ellipsize = null.*minHeight = dp\(64\)/s)
   assert.match(main, /YouthUi\.applyButton\(button, palette,[^\n]+\)\s*if \(!wideLayout[^\n]+configurePortraitNavigationButton/)
@@ -46,7 +47,7 @@ test('learning and report entries open the shared insights screen at the intende
   assert.match(insights, /openReportRevision/)
 })
 
-test('student management and settings remain utility routes while growth stays in education archives', () => {
+test('student management and settings remain utility routes while academic modules stay discoverable', () => {
   const main = read('MainActivity.kt')
   const reportsStart = main.indexOf('private fun renderReports')
   const projectStart = main.indexOf('private fun renderProjects')
@@ -55,9 +56,10 @@ test('student management and settings remain utility routes while growth stays i
   const projectPage = main.slice(projectStart, settingsStart)
   assert.match(main, /setPositiveButton\("管理学生档案"/)
   assert.match(main, /contentDescription = "打开系统设置"/)
-  assert.match(reportsPage, /addGrowthModelActions\(\)/)
-  assert.doesNotMatch(projectPage, /addGrowthModelActions\(\)/)
-  assert.match(projectPage, /规划与成果/)
+  for (const label of ['能力模型','学前成长','生涯导航']) assert.match(reportsPage,new RegExp(`addFold\\("${label}"`))
+  assert.doesNotMatch(projectPage, /addFold\("能力模型"/)
+  for (const label of ['管理项目','项目资料与知识','项目导师']) assert.match(projectPage,new RegExp(`addFold\\("${label}"`))
+  assert.match(projectPage,/项目综合报告/)
 })
 
 test('utility routes survive process state saving before primary navigation normalization', () => {

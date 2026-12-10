@@ -37,13 +37,14 @@ class LicenseQrScannerActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.qxmatrix.terminallearning.TerminalUiLocale.initialize(this)
         setContentView(buildScannerView())
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
             startCamera()
         } else {
             PermissionRationale.request(this, Manifest.permission.CAMERA, REQUEST_CAMERA_PERMISSION,
                 R.string.permission_camera_title, R.string.permission_camera_reason) {
-                statusText.text = "未启用相机，可返回后粘贴激活码或从相册识别二维码。"
+                statusText.text = com.qxmatrix.terminallearning.TerminalUiLocale.t("未启用相机，可返回后粘贴激活码或从相册识别二维码。")
             }
         }
     }
@@ -51,7 +52,7 @@ class LicenseQrScannerActivity : ComponentActivity() {
     private fun buildScannerView(): FrameLayout {
         previewView = PreviewView(this).apply { scaleType = PreviewView.ScaleType.FILL_CENTER }
         statusText = TextView(this).apply {
-            text = "将激活码二维码放入取景框内\n识别过程完全在本机完成"
+            text = com.qxmatrix.terminallearning.TerminalUiLocale.t("将激活码二维码放入取景框内\n识别过程完全在本机完成")
             textSize = 17f
             setTextColor(Color.WHITE)
             setBackgroundColor(0xB3000000.toInt())
@@ -59,7 +60,7 @@ class LicenseQrScannerActivity : ComponentActivity() {
             setPadding(dp(18), dp(14), dp(18), dp(14))
         }
         val close = Button(this).apply {
-            text = "取消"
+            text = com.qxmatrix.terminallearning.TerminalUiLocale.t("取消")
             YouthUi.applyButton(this, UiPreferences(this@LicenseQrScannerActivity).palette(), YouthButtonRole.PRIMARY)
             setOnClickListener { finish() }
         }
@@ -78,11 +79,11 @@ class LicenseQrScannerActivity : ComponentActivity() {
 
     @androidx.annotation.OptIn(markerClass = [androidx.camera.core.ExperimentalGetImage::class])
     private fun startCamera() {
-        statusText.text = "将激活码二维码放入取景框内\n识别过程完全在本机完成"
+        statusText.text = com.qxmatrix.terminallearning.TerminalUiLocale.t("将激活码二维码放入取景框内\n识别过程完全在本机完成")
         val providerFuture = ProcessCameraProvider.getInstance(this)
         providerFuture.addListener({
             val cameraProvider = runCatching { providerFuture.get() }.getOrElse {
-                statusText.text = "无法启动摄像头：${it.message ?: "未知错误"}"
+                statusText.text = com.qxmatrix.terminallearning.TerminalUiLocale.f("无法启动摄像头：{0}", com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(it.message) ?: com.qxmatrix.terminallearning.TerminalUiLocale.t("未知错误"))
                 return@addListener
             }
             val preview = Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
@@ -107,7 +108,7 @@ class LicenseQrScannerActivity : ComponentActivity() {
                             finish()
                         }
                     }
-                    .addOnFailureListener { runOnUiThread { statusText.text = "识别暂时失败，请保持二维码清晰并重试。" } }
+                    .addOnFailureListener { runOnUiThread { statusText.text = com.qxmatrix.terminallearning.TerminalUiLocale.t("识别暂时失败，请保持二维码清晰并重试。") } }
                     .addOnCompleteListener {
                         frameInFlight.set(false)
                         imageProxy.close()
@@ -116,7 +117,7 @@ class LicenseQrScannerActivity : ComponentActivity() {
             runCatching {
                 cameraProvider.unbindAll()
                 cameraProvider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
-            }.onFailure { statusText.text = "摄像头不可用：${it.message ?: "未知错误"}" }
+            }.onFailure { statusText.text = com.qxmatrix.terminallearning.TerminalUiLocale.f("摄像头不可用：{0}", com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(it.message) ?: com.qxmatrix.terminallearning.TerminalUiLocale.t("未知错误")) }
         }, ContextCompat.getMainExecutor(this))
     }
 
@@ -124,7 +125,7 @@ class LicenseQrScannerActivity : ComponentActivity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode != REQUEST_CAMERA_PERMISSION) return
         if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) startCamera()
-        else statusText.text = "未获得相机权限。请返回激活页，使用“从相册识别二维码”或粘贴激活码。"
+        else statusText.text = com.qxmatrix.terminallearning.TerminalUiLocale.t("未获得相机权限。请返回激活页，使用“从相册识别二维码”或粘贴激活码。")
     }
 
     override fun onDestroy() {

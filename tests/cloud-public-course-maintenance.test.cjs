@@ -24,7 +24,7 @@ test('selection and release identity changes invalidate stale frozen candidates'
   assert.match(source, /function clearCandidate\(\)/);
   assert.match(source, /setSelectedCourses\(current => event\.target\.checked[\s\S]*?clearCandidate\(\)/);
   assert.match(source, /setReleaseId\(event\.target\.value\); clearCandidate\(\)/);
-  assert.match(source, /已选择 <strong>\{selectedCourses\.length\}<\/strong> \/ \{courses\.length\} 门/);
+  assert.match(source, /selectedCourses\.length[\s\S]{0,80}courses\.length/);
   assert.match(source, /全选草稿课程/);
 });
 

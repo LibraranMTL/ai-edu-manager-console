@@ -46,5 +46,5 @@ test('Android home and report open scope preview without direct upload', () => {
   assert.match(cloud, /if \(expertIntent\) root\.post \{ showScopeDialog\(\) \}/);
   assert.match(cloud, /平台会在用户授权后派遣专家一对一解读咨询/);
   assert.match(cloud, /getStringArrayListExtra\(EXTRA_SUGGESTED_CATEGORIES\)/);
-  assert.match(cloud, /setPositiveButton\("确认许可"\)/);
+  assert.match(cloud, /setPositiveButton\(com\.qxmatrix\.terminallearning\.TerminalUiLocale\.t\("确认许可"\)\)/);
 });

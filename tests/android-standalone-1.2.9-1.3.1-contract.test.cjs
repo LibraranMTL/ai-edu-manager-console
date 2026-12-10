@@ -1,18 +1,26 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
+const fs = require('./helpers/native-ui-source.cjs').fs;
 const path = require('node:path');
 
 const app = path.join(__dirname, '..', 'android-standalone-manager', 'app');
 const java = path.join(app, 'src', 'main', 'java', 'com', 'qxmatrix', 'edumanager', 'standalone');
 const read = (name) => fs.readFileSync(path.join(java, name), 'utf8');
 
-test('1.3.7 code 41 keeps assistant and gateway removed while preserving conversation intake', () => {
+test('current standalone build keeps assistant and gateway removed while preserving conversation intake', () => {
   const build = fs.readFileSync(path.join(app, 'build.gradle.kts'), 'utf8');
   const main = read('MainActivity.kt');
   const manifest = fs.readFileSync(path.join(app, 'src', 'main', 'AndroidManifest.xml'), 'utf8');
-  assert.match(build, /versionCode = 41/);
-  assert.match(build, /versionName = "1\.3\.7"/);
+  const candidate = require('../android-standalone-manager/candidate.json');
+  assert.equal(Number(build.match(/versionCode\s*=\s*(\d+)/)[1]),candidate.versionCode);
+  assert.equal(build.match(/versionName\s*=\s*"([^"]+)"/)[1],candidate.versionName);
+  assert.ok(['candidate', 'release'].includes(candidate.releaseStatus));
+  if (candidate.releaseStatus === 'release') {
+    const published = require('../release/edu-manager-version.json');
+    assert.equal(candidate.versionCode, published.standaloneVersionCode);
+    assert.equal(candidate.versionName, published.standaloneVersionName);
+  }
+  assert.ok(candidate.versionCode >= 41);
   assert.doesNotMatch(main, /AI助手问答|AppSection\.ASSISTANT|renderAssistant|Agent 工具适配|getLaunchIntentForPackage/);
   assert.doesNotMatch(manifest, /com\.palmclaw|com\.openai\.chatgpt|QUERY_ALL_PACKAGES/);
   assert.match(manifest, /<queries>[\s\S]*android\.media\.action\.IMAGE_CAPTURE[\s\S]*<\/queries>/);
@@ -70,13 +78,18 @@ test('report scheduling and project closure remain constrained and reviewable', 
   const project = read('ProjectDashboardService.kt');
   const center = read('TaskCenterActivity.kt');
   assert.match(schedule, /"reminder"/);
-  assert.match(schedule, /BackgroundWorkPolicy\.unmeteredChargingConstraints/);
+  assert.match(schedule, /mode == "auto"[\s\S]*AutoDigestSettingsStore\.workConstraints/);
+  assert.match(schedule, /!digest\.enabled \|\| AutomationMode\.from\(digest\.automationMode\) != AutomationMode\.FULL/);
+  assert.match(schedule, /else Constraints\.NONE/);
+  const settings = read('AutoDigestWorker.kt');
+  assert.match(settings, /setRequiredNetworkType\(if \(value\.wifiOnly\) NetworkType\.UNMETERED else NetworkType\.CONNECTED\)/);
+  assert.match(settings, /setRequiresCharging\(value\.chargingOnly\)\.setRequiresBatteryNotLow\(true\)\.setRequiresStorageNotLow\(true\)/);
   assert.match(policy, /NetworkType\.UNMETERED/);
   assert.match(policy, /setRequiresCharging\(true\)/);
   for (const item of ['待处理资料', '未确认知识', '成果未确认', '同步状态待核对', '备份未确认']) assert.match(project, new RegExp(item));
-  assert.match(center, /"active" to "处理中"/);
-  assert.match(center, /"help" to "需要处理"/);
-  assert.match(center, /"history" to "历史记录"/);
+  assert.match(center, /"active" to TerminalUiLocale\.t\("处理中"\)/);
+  assert.match(center, /"help" to TerminalUiLocale\.t\("需要处理"\)/);
+  assert.match(center, /"history" to TerminalUiLocale\.t\("历史记录"\)/);
   assert.match(center, /高级详情（技术回执与安全上限）/);
 });
 

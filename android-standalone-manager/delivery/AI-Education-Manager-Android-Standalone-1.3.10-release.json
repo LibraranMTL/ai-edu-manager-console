@@ -1,0 +1,22 @@
+{
+  "schema": "edu-manager.android-release.v1",
+  "packageName": "com.qxmatrix.edumanager.standalone",
+  "versionName": "1.3.10",
+  "versionCode": 44,
+  "releaseStatus": "release",
+  "published": true,
+  "fileName": "AI-Education-Manager-Android-Standalone-1.3.10.apk",
+  "publicFileName": "AI-Education-Manager-Android-Standalone-1.3.10.apk",
+  "apkUrl": "https://www.greatbg.com/download/AI-Education-Manager-Android-Standalone-1.3.10.apk",
+  "bytes": 69366497,
+  "sha256": "FFA0752FF40EBEDCF4FDA111A94DC27A68D7697F1108041BAEE3C69525ACE158",
+  "certificateSha256": "647087C196380BED06FF285A95B29617DC5A31C4977A0C04DDBA895ADC67164F",
+  "signatureSchemes": ["v1", "v2"],
+  "fromCandidate": "growth-sync-20261209",
+  "candidateBytesUnchanged": true,
+  "physicalAcceptance": "not-run-no-connected-device-for-this-release",
+  "performanceStatus": "pending_verification",
+  "publishedAt": "2026-12-09",
+  "implementationCommit": "4c7f532c3f47d007fe4e160e5251039b80619789",
+  "backup": "/var/backups/edu-growth-formal-20261209-r1"
+}

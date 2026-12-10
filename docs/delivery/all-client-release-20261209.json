@@ -1,0 +1,138 @@
+{
+  "schema": "edu-manager.all-client-formal-release.v1",
+  "releaseDate": "2026-12-09",
+  "status": "published",
+  "sourceCommits": {
+    "implementation": "4c7f532c3f47d007fe4e160e5251039b80619789",
+    "formalBuild": "ffe2767931e15c1d86f3d53230d4d30622011de7"
+  },
+  "website": "https://www.greatbg.com/education/download.html",
+  "manifest": "https://www.greatbg.com/download/edu-manager-version.json",
+  "cloudVersion": "2.3.1",
+  "backup": "/var/backups/edu-growth-formal-20261209-r1",
+  "versions": {
+    "windowsVersionCode": 291,
+    "windowsVersionName": "0.24.10",
+    "windowsTerminalVersionCode": 245,
+    "windowsTerminalVersionName": "0.19.5",
+    "tabletTerminalVersionCode": 105,
+    "tabletTerminalVersionName": "0.6.35",
+    "teacherTerminalVersionCode": 7,
+    "teacherTerminalVersionName": "0.1.6",
+    "standaloneVersionCode": 44,
+    "standaloneVersionName": "1.3.10",
+    "windowsTeacherVersionCode": 4,
+    "windowsTeacherVersionName": "0.1.3"
+  },
+  "artifacts": [
+    {
+      "name": "AI-edu-manager-console-Windows-0.24.10.exe",
+      "bytes": 99807099,
+      "sha256": "C8DA92CC2A42789A6C72F9CB9B46CAF8E13D3DDDD35E0197B3CC9FDDD26F22FC",
+      "client": "windows-host",
+      "url": "https://www.greatbg.com/download/AI-edu-manager-console-Windows-0.24.10.exe",
+      "file": "windows-host/AI-edu-manager-console-Windows-0.24.10.exe"
+    },
+    {
+      "name": "AI-edu-manager-console-Windows-0.24.10.zip",
+      "bytes": 99816525,
+      "sha256": "2BD798F9F94400829EA5BC08E0FFF03331B737219A262FE61A5684A69220A9B8",
+      "client": "windows-host",
+      "url": "https://www.greatbg.com/download/AI-edu-manager-console-Windows-0.24.10.zip",
+      "file": "windows-host/AI-edu-manager-console-Windows-0.24.10.zip"
+    },
+    {
+      "name": "AI-edu-manager-student-terminal-Windows-0.19.5.exe",
+      "bytes": 86846330,
+      "sha256": "94FFE69E1CDE086277A27A818DC6A68A5774D9F6EDDC068A44E39DE50C83FC1D",
+      "client": "windows-student",
+      "url": "https://www.greatbg.com/download/AI-edu-manager-student-terminal-Windows-0.19.5.exe",
+      "file": "windows-student/AI-edu-manager-student-terminal-Windows-0.19.5.exe"
+    },
+    {
+      "name": "AI-edu-manager-student-terminal-Windows-0.19.5-Setup.exe",
+      "bytes": 87158041,
+      "sha256": "D316E8AB78B31368DDF04787063D4AA914D16173E187E49E93F36A4868D3D168",
+      "client": "windows-student",
+      "url": "https://www.greatbg.com/download/AI-edu-manager-student-terminal-Windows-0.19.5-Setup.exe",
+      "file": "windows-student/AI-edu-manager-student-terminal-Windows-0.19.5-Setup.exe"
+    },
+    {
+      "name": "AI-edu-manager-teacher-terminal-Windows-0.1.3-Setup.exe",
+      "bytes": 105705646,
+      "sha256": "140CE148B0E219D7399A68555A3CF77205D1151603C8D0304FC46319EC327316",
+      "client": "windows-teacher",
+      "url": "https://www.greatbg.com/download/AI-edu-manager-teacher-terminal-Windows-0.1.3-Setup.exe",
+      "file": "windows-teacher/AI-edu-manager-teacher-terminal-Windows-0.1.3-Setup.exe"
+    },
+    {
+      "name": "AI-edu-manager-tablet-terminal-0.6.35.apk",
+      "bytes": 3323009,
+      "sha256": "6D3CA47B48AC9FA97617B0352FA533C445B1A838CE221D316F2CB09A9CDC82F0",
+      "client": "android-student",
+      "url": "https://www.greatbg.com/download/AI-edu-manager-tablet-terminal-0.6.35.apk",
+      "file": "android-student/AI-edu-manager-tablet-terminal-0.6.35.apk",
+      "certificateSha256": "42FF27472C21FD214C17A9DFB153DA0454489D4E2AD70CE823F3369118A5F1CB"
+    },
+    {
+      "name": "AI-edu-manager-teacher-terminal-0.1.6.apk",
+      "bytes": 1963132,
+      "sha256": "2240F212369A7B70B7FAA004497E31BF23571FC2DDC9ECBAABF828006E0AC720",
+      "client": "android-teacher",
+      "url": "https://www.greatbg.com/download/AI-edu-manager-teacher-terminal-0.1.6.apk",
+      "file": "android-teacher/AI-edu-manager-teacher-terminal-0.1.6.apk",
+      "certificateSha256": "1987F41D62C09282426FD92373633BEA4369D4ADAE697CD435D7CE982B581EC2"
+    },
+    {
+      "name": "AI-Education-Manager-Android-Standalone-1.3.10.apk",
+      "bytes": 69366497,
+      "sha256": "FFA0752FF40EBEDCF4FDA111A94DC27A68D7697F1108041BAEE3C69525ACE158",
+      "client": "android-standalone",
+      "url": "https://www.greatbg.com/download/AI-Education-Manager-Android-Standalone-1.3.10.apk",
+      "file": "android-standalone/AI-Education-Manager-Android-Standalone-1.3.10.apk",
+      "certificateSha256": "647087C196380BED06FF285A95B29617DC5A31C4977A0C04DDBA895ADC67164F"
+    },
+    {
+      "name": "AI-edu-manager-console-Windows-0.24.10-Setup.exe",
+      "bytes": 100456342,
+      "sha256": "E03CDA2FEFAC83F723E9F3AD1839A837088691F5D8F6E2BE16D52319CEDF772D",
+      "client": "windows-host",
+      "url": "https://www.greatbg.com/download/AI-edu-manager-console-Windows-0.24.10-Setup.exe",
+      "file": "windows-host/AI-edu-manager-console-Windows-0.24.10-Setup.exe"
+    }
+  ],
+  "verification": {
+    "publicHttpsFiles": 19,
+    "serverFullFileHashes": "passed",
+    "publicLargeFiles": "HTTP 200 + byte length + first and last 64KiB match",
+    "androidContracts": {
+      "passed": 278,
+      "failed": 0
+    },
+    "featureRegression": {
+      "passed": 34,
+      "failed": 0
+    },
+    "androidStandaloneJvm": {
+      "passed": 313,
+      "run": "candidate implementation, binaries unchanged"
+    },
+    "windowsUpgrade": "old and new packaged apps reuse isolated fixture profiles; no renderer exceptions",
+    "cloudClone": "48 table contents unchanged",
+    "productionCloud": "8 core tables retain every existing row; 434 stored files unchanged; quick_check ok; foreign_key_check zero"
+  },
+  "limitations": [
+    "No physical Android device connected for this release; device upgrade acceptance not repeated.",
+    "Windows installers are not Authenticode signed.",
+    "Windows installer runtime payload was extracted and compared; installer wizard was not executed.",
+    "Existing candidate profiles remain isolated; no automatic merging into formal profiles."
+  ],
+  "cloudBundleSha256": "91F3C626DDEC1D42BDDCED689C9945F62C489049693A5ABF43E5EA0BA04F7E85",
+  "documentationRevision": {
+    "date": "2026-12-09",
+    "manuals": 12,
+    "publicFilesVerified": 25,
+    "backup": "/var/backups/edu-docs-recheck-20261209-r1",
+    "recheck": "release-recheck-20261209.json"
+  }
+}

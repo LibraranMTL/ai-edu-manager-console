@@ -50,7 +50,7 @@ public final class MarkdownReadOnlyDialog {
                             String secondaryLabel, DialogInterface.OnClickListener secondaryAction) {
         final int accent = teacherTheme ? TEACHER_ACCENT : STUDENT_ACCENT;
         final int soft = teacherTheme ? TEACHER_SOFT : STUDENT_SOFT;
-        final String source = markdown == null || markdown.trim().length() == 0 ? "暂无内容。" : markdown;
+        final String source = markdown == null || markdown.trim().length() == 0 ? com.qxmatrix.terminallearning.TerminalUiLocale.t("暂无内容。") : markdown;
         final int[] fontSize = new int[] {16};
 
         LinearLayout root = new LinearLayout(activity);
@@ -70,11 +70,11 @@ public final class MarkdownReadOnlyDialog {
         // Keep the primary copy action above the scrollable reader.  On narrow phones a
         // bottom toolbar can otherwise fall behind the platform dialog button strip.
         final Button copy = new Button(activity);
-        copy.setText("复制正文");
+        copy.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("复制正文"));
         copy.setTextSize(15);
         copy.setTextColor(Color.WHITE);
         copy.setAllCaps(false);
-        copy.setContentDescription("复制正文到剪贴板");
+        copy.setContentDescription(com.qxmatrix.terminallearning.TerminalUiLocale.t("复制正文到剪贴板"));
         copy.setMinHeight(dp(activity, 48));
         android.graphics.drawable.GradientDrawable copyBackground = new android.graphics.drawable.GradientDrawable();
         copyBackground.setColor(accent);
@@ -107,7 +107,7 @@ public final class MarkdownReadOnlyDialog {
         LinearLayout toolbar = new LinearLayout(activity);
         toolbar.setOrientation(LinearLayout.HORIZONTAL);
         toolbar.setPadding(0, dp(activity, 8), 0, 0);
-        final Button mode = compactButton(activity, "查看原文", accent);
+        final Button mode = compactButton(activity, com.qxmatrix.terminallearning.TerminalUiLocale.t("查看原文"), accent);
         Button smaller = compactButton(activity, "A−", accent);
         Button larger = compactButton(activity, "A+", accent);
         toolbar.addView(mode, weighted());
@@ -121,7 +121,7 @@ public final class MarkdownReadOnlyDialog {
                 boolean showSource = reader.getVisibility() == View.VISIBLE;
                 reader.setVisibility(showSource ? View.GONE : View.VISIBLE);
                 rawScroll.setVisibility(showSource ? View.VISIBLE : View.GONE);
-                mode.setText(showSource ? "阅读模式" : "查看原文");
+                mode.setText(showSource ? com.qxmatrix.terminallearning.TerminalUiLocale.t("阅读模式") : com.qxmatrix.terminallearning.TerminalUiLocale.t("查看原文"));
             }
         });
         smaller.setOnClickListener(new View.OnClickListener() {
@@ -142,11 +142,11 @@ public final class MarkdownReadOnlyDialog {
             @Override public void onClick(View view) {
                 ClipboardManager clipboard = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
                 if (clipboard != null) clipboard.setPrimaryClip(ClipData.newPlainText(title, source));
-                Toast.makeText(activity, "正文已复制。", Toast.LENGTH_SHORT).show();
+                Toast.makeText(activity, com.qxmatrix.terminallearning.TerminalUiLocale.t("正文已复制。"), Toast.LENGTH_SHORT).show();
             }
         });
 
-        AlertDialog.Builder builder = new AlertDialog.Builder(activity).setTitle(title).setView(root).setPositiveButton("关闭", null);
+        AlertDialog.Builder builder = new AlertDialog.Builder(activity).setTitle(title).setView(root).setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.dialogClose(), null);
         if (secondaryLabel != null && secondaryLabel.length() > 0 && secondaryAction != null) {
             builder.setNeutralButton(secondaryLabel, secondaryAction);
         }
@@ -211,13 +211,13 @@ public final class MarkdownReadOnlyDialog {
         try { uri = Uri.parse(value); } catch (Exception error) { return true; }
         String scheme = uri.getScheme();
         if (!("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme))) return true;
-        new AlertDialog.Builder(activity).setTitle("打开外部链接？").setMessage(value)
-            .setPositiveButton("在浏览器打开", new DialogInterface.OnClickListener() {
+        new AlertDialog.Builder(activity).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("打开外部链接？")).setMessage(value)
+            .setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("在浏览器打开"), new DialogInterface.OnClickListener() {
                 @Override public void onClick(DialogInterface dialog, int which) {
                     try { activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(value))); }
-                    catch (Exception error) { Toast.makeText(activity, "无法打开该链接。", Toast.LENGTH_SHORT).show(); }
+                    catch (Exception error) { Toast.makeText(activity, com.qxmatrix.terminallearning.TerminalUiLocale.t("无法打开该链接。"), Toast.LENGTH_SHORT).show(); }
                 }
-            }).setNegativeButton("取消", null).show();
+            }).setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("取消"), null).show();
         return true;
     }
 

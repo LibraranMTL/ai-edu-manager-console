@@ -58,6 +58,22 @@ class AutoDigestSettingsStore(private val context: Context) {
 
     fun ensureScheduled() = schedule(context, load())
 
+    fun displaySummary(): String {
+        val value = load()
+        val mode = AutomationMode.from(value.automationMode)
+        if (!value.enabled && mode == AutomationMode.OFF) return com.qxmatrix.terminallearning.TerminalUiLocale.t("已关闭")
+        val details = com.qxmatrix.terminallearning.TerminalUiLocale.f("{0} · {1} · 每名学生最多 {2} 份 · {3}",
+            com.qxmatrix.terminallearning.TerminalUiLocale.t(if (value.wifiOnly) "仅 Wi-Fi" else "任意网络"),
+            com.qxmatrix.terminallearning.TerminalUiLocale.t(if (value.chargingOnly) "仅充电时" else "无需充电"),
+            value.maximumPerStudent, com.qxmatrix.terminallearning.TerminalUiLocale.t(mode.label))
+        val last = preferences.getString("last_summary", "").orEmpty()
+        val recent = if (last.contains(" · ")) last.substringBefore(" · ") + " · " +
+            com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(last.substringAfter(" · "))
+        else com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(last)
+        return "%02d:%02d · %s".format(value.hour, value.minute, details) + if (last.isBlank()) "" else
+            "\n" + com.qxmatrix.terminallearning.TerminalUiLocale.f("最近：{0}", recent)
+    }
+
     internal fun record(summary: String) {
         preferences.edit().putString("last_summary", "${Timestamp.now()} · ${summary.take(500)}").apply()
     }
@@ -118,6 +134,7 @@ class AutoDigestWorker(context: Context, parameters: WorkerParameters) : Worker(
             runCatching { StudentDigestOrchestrator(applicationContext).digestSelected(student.id, eligible.map { it.getString("id") }.toSet(), explicitUserAction = false) }
                 .onSuccess { result ->
                     processed += result.optInt("processed")
+                    if(result.optInt("processed")>0)runCatching { AcademicsGrowthService(applicationContext).analyze(student.id,settings.maximumPerStudent) }.onFailure { failures += "${student.name}：成长观察分析未完成" }
                     val batchFailures = result.optJSONArray("failures")
                     if (batchFailures != null) for (index in 0 until batchFailures.length()) {
                         failures += "${student.name} · 第 ${batchFailures.optJSONObject(index)?.optInt("batch")} 批：" +

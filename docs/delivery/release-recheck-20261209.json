@@ -1,0 +1,195 @@
+{
+  "schema": "edu-manager.release-recheck.v1",
+  "recheckedAt": "2026-12-09T12:05:32.775814+00:00",
+  "releaseCommit": "734630b",
+  "runtimeSourceUnchanged": true,
+  "checks": [
+    {
+      "requirement": "Academics and Growth menu, four areas, renamed Ability Model",
+      "result": "passed",
+      "evidence": [
+        "tests/academics-growth.test.cjs",
+        "tests/windows-terminal-student-home-contract.test.cjs"
+      ]
+    },
+    {
+      "requirement": "Preschool four tabs, 25 objectives; 24-36 filtered in current and frozen views",
+      "result": "passed",
+      "evidence": [
+        "src/academics-navigation.ts",
+        "electron/development-view.cjs",
+        "tests/academics-growth.test.cjs"
+      ]
+    },
+    {
+      "requirement": "Chinese/English rubric text selected separately",
+      "result": "passed",
+      "details": {
+        "objectives": 25,
+        "retainedDimensions": 65,
+        "bilingualAnchors": 258,
+        "englishTextHasNoChinese": true
+      }
+    },
+    {
+      "requirement": "Rubric totals, age boundaries, missing values, longitudinal evidence and AI publication",
+      "result": "passed",
+      "evidence": [
+        "tests/academics-growth.test.cjs"
+      ]
+    },
+    {
+      "requirement": "ANI 72, FEI 48, PMI 13 and scoped plans/evidence/reports",
+      "result": "passed",
+      "evidence": [
+        "tests/academics-growth.test.cjs",
+        "teacher-runtime-result.json"
+      ]
+    },
+    {
+      "requirement": "Report language independent of UI; preserve historical reports and source quotations",
+      "result": "passed",
+      "evidence": [
+        "tests/academics-localization.test.cjs",
+        "tests/academics-growth.test.cjs"
+      ]
+    },
+    {
+      "requirement": "Eight categories, new opt-in scope and revoked cache access",
+      "result": "passed",
+      "evidence": [
+        "tests/cloud-v2-sync.test.cjs",
+        "tests/cloud-v2-default-scope.test.cjs"
+      ],
+      "isolatedSyncTests": 8
+    },
+    {
+      "requirement": "Student/teacher projections are allowlisted read-only and student scoped",
+      "result": "passed",
+      "evidence": [
+        "tests/academics-growth.test.cjs",
+        "tests/student-teacher-collaboration-contract.test.cjs"
+      ]
+    },
+    {
+      "requirement": "Original Android certificates, package names and increasing version codes",
+      "result": "passed",
+      "details": {
+        "student": "0.6.35/105",
+        "teacher": "0.1.6/7",
+        "standalone": "1.3.10/44",
+        "signatureSchemes": [
+          "v1",
+          "v2"
+        ]
+      }
+    },
+    {
+      "requirement": "Old and new Windows packaged applications reuse isolated profiles",
+      "result": "passed",
+      "details": [
+        {
+          "client": "host",
+          "from": "0.24.9",
+          "to": "0.24.10",
+          "isolatedProfileReused": true,
+          "existingArchiveHashUnchanged": true,
+          "existingConfigFieldsPreserved": false,
+          "rendererErrors": 0
+        },
+        {
+          "client": "student",
+          "from": "0.19.4",
+          "to": "0.19.5",
+          "isolatedProfileReused": true,
+          "existingArchiveHashUnchanged": true,
+          "existingConfigFieldsPreserved": true,
+          "rendererErrors": 0
+        },
+        {
+          "client": "teacher",
+          "from": "0.1.0",
+          "to": "0.1.3",
+          "isolatedProfileReused": true,
+          "existingArchiveHashUnchanged": true,
+          "existingConfigFieldsPreserved": true,
+          "rendererErrors": 0
+        }
+      ]
+    },
+    {
+      "requirement": "Website and published update manifest consistency",
+      "result": "passed",
+      "details": {
+        "publicFiles": 25,
+        "manualsUpdated": 12,
+        "serverFullFileHashes": 25,
+        "cloudVersion": "2.3.1",
+        "manifestAndInstallerBytesChanged": false
+      }
+    },
+    {
+      "requirement": "Current bilingual project and platform documentation",
+      "result": "passed",
+      "details": {
+        "rootReadmes": 2,
+        "platformEnglishReadmes": 4,
+        "moduleGuides": 2,
+        "changelogLanguages": 2
+      }
+    },
+    {
+      "requirement": "TypeScript and localization audits",
+      "result": "passed",
+      "details": {
+        "hostResources": 10983,
+        "hostRequiredKeys": 9648,
+        "studentResources": 1932,
+        "studentRequiredKeys": 1931,
+        "errors": 0
+      }
+    },
+    {
+      "requirement": "Android static contracts and Standalone JVM tests",
+      "result": "passed",
+      "details": {
+        "contractFiles": 54,
+        "contractTests": 278,
+        "jvmFiles": 79,
+        "jvmTests": 313,
+        "failures": 0
+      }
+    },
+    {
+      "requirement": "Windows and cloud broad regression",
+      "result": "passed-after-corrections-and-batch-retry",
+      "details": {
+        "filesCovered": 523,
+        "firstRunStaleAssertions": 4,
+        "correctedContractFiles": 3,
+        "targetedTestsPassed": 25,
+        "secondRunProcessFailure": "cloud-v2-sync.test.cjs: process-level failure, not reproduced in isolated or full-batch retry",
+        "retriedBatchFiles": 80,
+        "retriedBatchTestsPassed": 424,
+        "retriedBatchTestsSkipped": 1,
+        "skipReason": "local Ollama English report integration requires explicit opt-in",
+        "failedBatchRetryFailures": 0
+      }
+    }
+  ],
+  "changes": [
+    "Updated obsolete release-version and Ability Model assertions.",
+    "Regenerated current Chinese manuals from source; refreshed English manual versions and feature/language instructions.",
+    "Updated bilingual root/project readmes, module guides and changelogs.",
+    "Added current-release pointers to historical candidate records."
+  ],
+  "productionDocumentationBackup": "/var/backups/edu-docs-recheck-20261209-r1",
+  "productionDataBackup": "/var/backups/edu-growth-formal-20261209-r1",
+  "limitations": [
+    "No physical Android upgrade acceptance repeated.",
+    "Windows two-device and production model end-to-end acceptance remain unverified.",
+    "Windows installer wizard not executed; unsigned Windows packages.",
+    "Configured local Ollama integration test remains skipped.",
+    "Pre-existing changes in the original main checkout were not staged or modified."
+  ]
+}

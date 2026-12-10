@@ -7,10 +7,8 @@ const PROFILE_FIELDS = Object.freeze([
   'phone', 'email', 'birthday', 'address', 'guardian',
 ]);
 
-const MATERIAL_CATEGORIES = Object.freeze([
-  'learning_report', 'learning_material', 'topic_suggestion',
-  'competition_recommendation', 'learning_card',
-]);
+const categoryContract = require(require('node:fs').existsSync(require('node:path').join(__dirname, 'material-category-contract.json')) ? './material-category-contract.json' : '../shared/material-category-contract.json');
+const MATERIAL_CATEGORIES = Object.freeze(categoryContract.categories.map(row => row.id));
 
 const V2_SCOPES = Object.freeze([
   'student_profile.write', 'student_profile.read',

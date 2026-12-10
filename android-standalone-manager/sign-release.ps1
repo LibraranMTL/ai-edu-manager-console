@@ -183,42 +183,8 @@ try {
   if (Test-Path -LiteralPath $finalPath) {
     throw "正式发布目标已存在，请先提升版本号，避免覆盖既有正式安装包：$finalPath"
   }
-  # Keep the verified staging file until the candidate copy has been reopened
-  # and rehashed.  FileStream.CopyTo was intermittently blocked by this host's
-  # endpoint protection after a release build; Copy-Item completes the same
-  # same-directory promotion without reopening the long worktree path.
-  # Endpoint protection can briefly hold the just-created .new APK while it
-  # scans it.  Retrying only this same-directory, hash-verified promotion is
-  # safe: the final destination was proved absent above and is never replaced
-  # with different content.
-  $promotionComplete = $false
-  $promotionError = $null
-  foreach ($attempt in 1..5) {
-    try {
-      if (Test-Path -LiteralPath $finalPath) {
-        if ((Get-Sha256Hex $finalPath) -ne $verifiedSha256) {
-          throw 'A different APK unexpectedly appeared at the final delivery path.'
-        }
-      } else {
-        Copy-Item -LiteralPath $stagedPath -Destination $finalPath -ErrorAction Stop
-      }
-      if ((Get-Sha256Hex $finalPath) -ne $verifiedSha256) {
-        throw 'The promoted APK hash does not match the verified staging file.'
-      }
-      $promotionComplete = $true
-      break
-    } catch {
-      $promotionError = $_
-      if ($attempt -lt 5) { Start-Sleep -Milliseconds (250 * $attempt) }
-    }
-  }
-  if (-not $promotionComplete) {
-    throw "Unable to promote the verified staged APK after 5 attempts: $($promotionError.Exception.Message)"
-  }
-  if ((Get-Sha256Hex $finalPath) -ne $verifiedSha256) {
-    throw 'The final delivery APK does not match the verified staged APK.'
-  }
-  [IO.File]::Delete($stagedPath)
+  . (Join-Path $projectRoot 'release-artifact-promotion.ps1')
+  Publish-VerifiedAndroidApk -StagedPath $stagedPath -FinalPath $finalPath -ExpectedSha256 $verifiedSha256
 
   $artifact = Get-Item -LiteralPath $finalPath
   $artifactSha256 = Get-Sha256Hex $finalPath
@@ -257,7 +223,12 @@ try {
   } | Format-List
 } finally {
   if ($null -ne $verificationRoot -and (Test-Path -LiteralPath $verificationRoot)) {
-    [IO.Directory]::Delete($verificationRoot, $true)
+    $resolvedVerificationRoot = [IO.Path]::GetFullPath($verificationRoot)
+    $verificationParent = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\')
+    if ([IO.Path]::GetDirectoryName($resolvedVerificationRoot) -ne $verificationParent -or [IO.Path]::GetFileName($resolvedVerificationRoot) -notmatch '^edu-android-release-[a-f0-9]{32}$') {
+      throw 'Refusing to remove an unexpected APK verification directory.'
+    }
+    [IO.Directory]::Delete($resolvedVerificationRoot, $true)
   }
   if ($null -ne $verificationDrive) { & subst $verificationDrive /D | Out-Null }
   $env:JAVA_HOME = $previousJavaHome

@@ -45,3 +45,10 @@ data class PipelineStageUiState(
 
 fun AppSection.label(context: android.content.Context): String = context.getString(titleRes)
 fun AppSection.displayLabel(context: android.content.Context): String = "$icon  ${label(context)}"
+fun AppSection.compactLabel(context: android.content.Context): String = context.getString(when (this) {
+    AppSection.MATERIALS -> R.string.nav_materials_short
+    AppSection.REPORTS -> R.string.nav_reports_short
+    AppSection.LEARNING -> R.string.nav_learning_short
+    AppSection.PROJECTS -> R.string.nav_projects_short
+    else -> titleRes
+})

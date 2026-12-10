@@ -9,7 +9,7 @@ const { sourceProof } = require('./cloud-device-proof.cjs');
 const { DEFAULT_CLOUD_SERVER, checkedServerUrl, cloudRequestUrl } = require('./cloud-endpoint.cjs');
 
 const DEFAULT_PROFILE_FIELDS = Object.freeze(['displayName', 'grade', 'school', 'learningGoal', 'currentRegion', 'phone', 'email', 'birthday', 'address', 'guardian']);
-const MATERIAL_CATEGORIES = Object.freeze(['learning_report', 'learning_material', 'topic_suggestion', 'competition_recommendation', 'learning_card']);
+const { MATERIAL_CATEGORIES, ADDED_REPORT_CATEGORIES, categoryPurposeAllowed } = require('../shared/material-category-contract.cjs');
 const DEFAULT_MATERIAL_CATEGORIES = Object.freeze(['learning_report']);
 const UPLOAD_AUTHORIZATION_PURPOSES = Object.freeze(['document_sync', 'expert_interpretation']);
 const MAX_UPLOAD_AUTHORIZATION_MS = 365 * 24 * 60 * 60 * 1000;
@@ -55,12 +55,25 @@ async function request(base, route, token = '', options = {}) {
   return data;
 }
 
-function createCloudReportRuntime({ dataDir, protect, unprotect, resolveReportDir, resolveStudentProfile,
+function createCloudReportRuntime({ dataDir, protect, unprotect, resolveReportDir, resolveStudentProfile, resolveCategorizedReports,
   ensureLocalStudentFromCloudProfile, resolveProductEntitlement }) {
   if (!dataDir || !protect || !unprotect || !resolveReportDir) throw new Error('缺少云同步运行时依赖');
   const v2ProfileEnabled = typeof resolveStudentProfile === 'function';
   const autoBindingEnabled = typeof ensureLocalStudentFromCloudProfile === 'function';
   const autoEnrollmentEnabled = typeof resolveProductEntitlement === 'function' && v2ProfileEnabled;
+  const categorySupport = new Map();
+  async function requireCategorySupport(base, selected) {
+    if (!selected.some(id => ADDED_REPORT_CATEGORIES.includes(id))) return;
+    let support = categorySupport.get(base);
+    if (!support || Date.now() - support.at > 60000) {
+      const health = await request(base, '/health');
+      support = {at: Date.now(), categories: Array.isArray(health.materialCategories) ? health.materialCategories : []};
+      categorySupport.set(base, support);
+    }
+    if (selected.some(id => ADDED_REPORT_CATEGORIES.includes(id) && !support.categories.includes(id))) {
+      throw Object.assign(new Error('云服务尚不支持所选报告类别，请先更新云服务。'), {code:'CLOUD_CATEGORY_UNSUPPORTED'});
+    }
+  }
   const stateFile = path.join(dataDir, 'cloud-report-state.json');
   const cacheRoot = path.join(dataDir, 'cloud-report-cache');
   const materialOutboxRoot = path.join(dataDir, 'cloud-material-outbox');
@@ -170,6 +183,7 @@ function createCloudReportRuntime({ dataDir, protect, unprotect, resolveReportDi
       { requireAuthorization: v2ProfileEnabled });
     const selectedProfileFields = selectedScope.profileFields;
     const selectedMaterialCategories = selectedScope.materialCategories;
+    await requireCategorySupport(base, selectedMaterialCategories);
     const publicKey = crypto.createPublicKey(unprotect(state.sourcePrivateKey)).export({ type: 'spki', format: 'pem' });
     const legacyCode = String(enrollmentCode || '').trim().toUpperCase();
     let route;
@@ -258,6 +272,9 @@ function createCloudReportRuntime({ dataDir, protect, unprotect, resolveReportDi
       authorizationPurpose: pending.authorizationPurpose,
       authorizationExpiresAt: pending.authorizationExpiresAt,
     });
+    const sameSet=(a,b)=>Array.isArray(a)&&a.length===b.length&&a.every(value=>b.includes(value));
+    if(!sameSet(result.profileFields,pending.profileFields)||!sameSet(result.materialCategories,pending.materialCategories)||
+      result.authorizationPurpose!==pending.authorizationPurpose||result.authorizationExpiresAt!==pending.authorizationExpiresAt)throw Error('云端授权范围与选择不一致');
     binding.profileFields = result.profileFields;
     binding.materialCategories = result.materialCategories;
     binding.authorizationPurpose = result.authorizationPurpose;
@@ -271,6 +288,7 @@ function createCloudReportRuntime({ dataDir, protect, unprotect, resolveReportDi
     const binding = state.bindings[studentId];
     if (!binding && !(await resolveReportDir(studentId))) throw new Error('本机学生不存在');
     const savedScope = normalizedUploadScope(input);
+    if (binding) await requireCategorySupport(state.serverUrl, savedScope.materialCategories);
     state.uploadScopePreferences[studentId] = savedScope;
     if (!binding || !usesV2UploadScope(binding)) {
       await save();
@@ -345,12 +363,28 @@ function createCloudReportRuntime({ dataDir, protect, unprotect, resolveReportDi
       await syncStudentProfile(studentId);
       const reportsAuthorized = !usesV2UploadScope(binding) || binding.materialCategories?.includes('learning_report');
       const result = reportsAuthorized
-        ? await uploadPublishedReports({ serverUrl: state.serverUrl, deviceToken: token('source'),
+        ? await uploadPublishedReports({reportLocale:resolveStudentProfile?require('../shared/host-language.cjs').reportLocale((await resolveStudentProfile(studentId))?.reportLocale):'zh-CN', serverUrl: state.serverUrl, deviceToken: token('source'),
           reportDir, localStudentId: studentId, cloudStudentId: binding.cloudStudentId,
           signal: AbortSignal.any([controller.signal, AbortSignal.timeout(60000)]),
           proof: sourceHeaders, knownHashes: binding.hashes || {} })
         : { hashes: binding.hashes || {}, serverVerifiedAt: binding.serverVerifiedAt || 0,
           uploaded: [], unchanged: [], readyCount: 0, skipped: [] };
+      if (typeof resolveCategorizedReports === 'function' && usesV2UploadScope(binding) && binding.authorizationPurpose === 'document_sync') {
+        const selected=(binding.materialCategories||[]).filter(id=>ADDED_REPORT_CATEGORIES.includes(id));
+        if(selected.length){
+          await requireCategorySupport(state.serverUrl,selected);
+          const reports=await resolveCategorizedReports(studentId,selected);
+          binding.categorizedHashes ||= {};
+          for(const material of reports||[]){
+            if(!selected.includes(material.category))continue;
+            const fingerprint=crypto.createHash('sha256').update(material.bytes||String(material.content||'')).digest('hex');
+            if(binding.categorizedHashes[material.materialId]===fingerprint)continue;
+            await uploadCloudMaterial(studentId,{...material,contentSha256:fingerprint});
+            binding.categorizedHashes[material.materialId]=fingerprint;
+            await save();
+          }
+        }
+      }
       binding.hashes = result.hashes;
       binding.retryCount = 0;
       binding.lastSyncAt = Date.now();
@@ -603,7 +637,17 @@ function createCloudReportRuntime({ dataDir, protect, unprotect, resolveReportDi
     if (!binding?.enabled || !usesV2UploadScope(binding)) throw new Error('当前学生尚未开通新版资料同步');
     const category = String(material?.category || '');
     if (!binding.materialCategories?.includes(category)) throw new Error('该资料类别未授权上传');
+    if (!categoryPurposeAllowed(category, binding.authorizationPurpose)) throw new Error('该报告类别不支持当前授权用途');
+    if (ADDED_REPORT_CATEGORIES.includes(category)) {
+      if (binding.pendingUploadScope || Number(binding.authorizationExpiresAt || 0) <= Date.now()) throw new Error('请先保存有效的上传授权。');
+      await requireCategorySupport(state.serverUrl, [category]);
+    }
+    if (category === 'academic_navigation_report' && (binding.pendingUploadScope ||
+        binding.authorizationPurpose !== 'expert_interpretation' || Number(binding.authorizationExpiresAt || 0) <= Date.now())) {
+      throw new Error('请先保存并确认有效的真人专家解读授权。');
+    }
     const bytes = Buffer.isBuffer(material.bytes) ? material.bytes : Buffer.from(String(material.content || ''), 'utf8');
+    if (material.contentSha256 && crypto.createHash('sha256').update(bytes).digest('hex') !== material.contentSha256) throw new Error('报告内容已变化，请重新生成。');
     if (!bytes.length || bytes.length > 20 * 1024 * 1024) throw new Error('资料大小无效');
     const materialId = String(material.materialId || '');
     const idempotencyKey = String(material.idempotencyKey || '');
@@ -885,7 +929,7 @@ function createCloudReportRuntime({ dataDir, protect, unprotect, resolveReportDi
     const profileFields = DEFAULT_PROFILE_FIELDS.filter((field) => (Array.isArray(input.profileFields) ? input.profileFields : []).includes(field));
     if (!profileFields.includes('displayName')) profileFields.unshift('displayName');
     const materialCategories = MATERIAL_CATEGORIES.filter((category) => (Array.isArray(input.materialCategories) ? input.materialCategories : []).includes(category));
-    const sourcePage = ['windows_home', 'windows_report'].includes(String(input.sourcePage || '')) ? String(input.sourcePage) : '';
+    const sourcePage = ['windows_home', 'windows_report', 'windows_career_navigation'].includes(String(input.sourcePage || '')) ? String(input.sourcePage) : '';
     const suggestedMaterialCategories = MATERIAL_CATEGORIES.filter((category) => (Array.isArray(input.suggestedMaterialCategories) ? input.suggestedMaterialCategories : []).includes(category));
     return { schema: 'edu-manager.expert-consultation-draft.v1', studentId: id, purpose: 'expert_learning_interpretation',
       profileFields, materialCategories, updatedAt: new Date().toISOString(),

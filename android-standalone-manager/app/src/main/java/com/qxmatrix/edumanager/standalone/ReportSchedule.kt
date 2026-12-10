@@ -62,7 +62,7 @@ class ReportScheduleStore(private val context: Context) {
         }
         val constraints = if (mode == "auto") AutoDigestSettingsStore.workConstraints(AutoDigestSettingsStore(context).load()) else Constraints.NONE
         val request = PeriodicWorkRequestBuilder<ReportScheduleWorker>(days(cadence), TimeUnit.DAYS)
-            .setInputData(workDataOf("studentId" to studentId, "cadence" to cadence, "mode" to mode))
+            .setInputData(workDataOf("studentId" to studentId, "cadence" to cadence, "mode" to mode, "reportLocale" to reportLocale(studentId)))
             .setConstraints(constraints).build()
         manager.enqueueUniquePeriodicWork(workName(studentId, cadence), ExistingPeriodicWorkPolicy.UPDATE, request)
     }
@@ -72,17 +72,19 @@ class ReportScheduleStore(private val context: Context) {
     }
 
     fun mode(studentId: String, cadence: String) = prefs.getString(key(studentId, cadence), "off").orEmpty()
-    fun autoOutcomeUnknown(studentId: String, cadence: String) = prefs.getBoolean("unknown:$studentId:$cadence", false)
-    fun markAutoAttempt(studentId: String, cadence: String) {
-        prefs.edit().putBoolean("unknown:$studentId:$cadence", true)
-            .putString("attempt:$studentId:$cadence", Timestamp.now()).commit()
+    private fun reportLocale(studentId:String)=ReportLanguagePolicy.locale(StudentIndexRepository(context).requireExact(studentId))
+    private fun outcomeKey(kind:String,studentId:String,cadence:String,locale:String)=if(locale=="en")"$kind:$studentId:$cadence:en" else "$kind:$studentId:$cadence"
+    fun autoOutcomeUnknown(studentId: String, cadence: String, locale:String=reportLocale(studentId)) = prefs.getBoolean(outcomeKey("unknown",studentId,cadence,locale), false)
+    fun markAutoAttempt(studentId: String, cadence: String, locale:String=reportLocale(studentId)) {
+        prefs.edit().putBoolean(outcomeKey("unknown",studentId,cadence,locale), true)
+            .putString(outcomeKey("attempt",studentId,cadence,locale), Timestamp.now()).commit()
     }
-    fun markAutoDelivered(studentId: String, cadence: String) {
-        prefs.edit().putBoolean("unknown:$studentId:$cadence", false).remove("attempt:$studentId:$cadence").commit()
+    fun markAutoDelivered(studentId: String, cadence: String, locale:String=reportLocale(studentId)) {
+        prefs.edit().putBoolean(outcomeKey("unknown",studentId,cadence,locale), false).remove(outcomeKey("attempt",studentId,cadence,locale)).commit()
     }
-    fun acknowledgeUnknown(studentId: String, cadence: String, note: String) {
+    fun acknowledgeUnknown(studentId: String, cadence: String, note: String, locale:String=reportLocale(studentId)) {
         require(note.trim().length >= 4) { "请填写至少4字的核对依据" }
-        prefs.edit().putBoolean("unknown:$studentId:$cadence", false).remove("attempt:$studentId:$cadence")
+        prefs.edit().putBoolean(outcomeKey("unknown",studentId,cadence,locale), false).remove(outcomeKey("attempt",studentId,cadence,locale))
             .putString("message:$studentId:$cadence", "已人工核对：${note.trim().take(200)}").commit()
     }
     private fun key(studentId: String, cadence: String) = "mode:$studentId:$cadence"
@@ -100,23 +102,25 @@ class ReportScheduleWorker(context: Context, parameters: WorkerParameters) : Wor
         val studentId = inputData.getString("studentId") ?: return Result.failure()
         val cadence = inputData.getString("cadence") ?: return Result.failure()
         val expectedMode = inputData.getString("mode") ?: return Result.failure()
+        val capturedLocale=inputData.getString("reportLocale")?:"zh-CN"
         val store = ReportScheduleStore(applicationContext)
         if (store.mode(studentId, cadence) != expectedMode) return Result.success()
         return runCatching {
-            StudentIndexRepository(applicationContext).requireExact(studentId)
+            val currentStudent=StudentIndexRepository(applicationContext).requireExact(studentId)
+            if(ReportLanguagePolicy.locale(currentStudent)!=capturedLocale)return Result.success()
             if (expectedMode == "auto") {
                 val digestSettings = AutoDigestSettingsStore(applicationContext).load()
                 if (!digestSettings.enabled || AutomationMode.from(digestSettings.automationMode) != AutomationMode.FULL) {
                     store.record(studentId, cadence, "自动生成已暂停：请先在“自动消化资料”中开启自动消化并选择完整自动模式")
                     return Result.success()
                 }
-                if (store.autoOutcomeUnknown(studentId, cadence)) {
+                if (store.autoOutcomeUnknown(studentId, cadence,capturedLocale)) {
                     store.record(studentId, cadence, "上次自动生成结果未知；请先在任务中心和报告历史核对，未重复调用模型")
                     return Result.success()
                 }
-                store.markAutoAttempt(studentId, cadence)
+                store.markAutoAttempt(studentId, cadence,capturedLocale)
                 val result = GrowthModelService(applicationContext).generateAndPublishReports(studentId)
-                store.markAutoDelivered(studentId, cadence)
+                store.markAutoDelivered(studentId, cadence,capturedLocale)
                 store.record(studentId, cadence, result.optString("message", "自动报告已生成"))
             } else {
                 notifyReminder(studentId, cadence)

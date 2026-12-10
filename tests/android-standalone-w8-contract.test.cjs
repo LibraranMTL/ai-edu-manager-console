@@ -43,8 +43,8 @@ test('W8 directly publishes evidence-bound reports and protects existing report 
 
 test('W8 report output chooser renders selectable rows without a competing message panel', () => {
   const chooser = activity.slice(activity.indexOf('private fun chooseReportForPublication'), activity.indexOf('private fun confirmReportGeneration'));
-  assert.match(chooser, /选择报告（\$\{definitions\.size\} 份）/);
-  assert.match(chooser, /setItems\(definitions\.map \{ it\.title \}/);
+  assert.match(chooser, /TerminalUiLocale\.f\("\{0\} · 选择报告（\{1\} 份）", student\.name, definitions\.size\)/);
+  assert.match(chooser, /setItems\(definitions\.map \{ TerminalUiLocale\.t\(it\.title\) \}/);
   assert.doesNotMatch(chooser, /已找到 \$\{definitions\.size\} 份可输出报告/);
 });
 

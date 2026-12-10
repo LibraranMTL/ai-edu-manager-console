@@ -41,11 +41,12 @@ test('learning-card generation uses the same circuit and heavy-work admission', 
   const start = main.indexOf('async function generateLearningCardThroughControl(');
   const end = main.indexOf('let practiceTaskHost;', start);
   const body = main.slice(start, end);
-  assert.match(body, /LEARNING_CARD_PROFILE/);
+  assert.match(body, /scope\?\.profileId \|\| LEARNING_CARD_PROFILE/);
+  assert.match(body, /assertAgentProfileAllowed\(student.id, generationProfile\)/);
   assert.match(body, /runtime\?\.circuits\?\.codex/);
   assert.match(body, /captureHeavyWorkGate\.tryAcquire/);
   assert.match(body, /createLlmApiStructuredGenerator/);
-  assert.match(body, /workBuddyQualification\.checkProfile\(connected\.runtime, LEARNING_CARD_PROFILE\)/);
+  assert.match(body, /workBuddyQualification\.checkProfile\(connected\.runtime, generationProfile\)/);
   assert.match(body, /createWorkBuddyStructuredAdapter/);
   assert.match(body, /finally\s*\{\s*release\(\);\s*\}/);
 });

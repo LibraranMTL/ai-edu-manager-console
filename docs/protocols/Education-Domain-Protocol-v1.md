@@ -1,5 +1,7 @@
 # Education Domain Protocol v1
 
+> 历史版本：新发布规则见 [Education Domain Protocol v2](Education-Domain-Protocol-v2.md)。v1 的人工审核要求仅用于解释旧记录，不再作为新画像发布规则。
+
 > 协议标识：`edu-manager.education-domain.v1`  
 > 状态：P1 已冻结  
 > 默认知识引擎：`llm-wiki-local`  

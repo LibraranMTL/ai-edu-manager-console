@@ -35,6 +35,7 @@ class CollaborationQrScannerActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.qxmatrix.terminallearning.TerminalUiLocale.initialize(this)
         setContentView(buildView())
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) startCamera()
         else requestPermissions(arrayOf(Manifest.permission.CAMERA), REQUEST_CAMERA)
@@ -43,7 +44,7 @@ class CollaborationQrScannerActivity : ComponentActivity() {
     private fun buildView(): FrameLayout {
         previewView = PreviewView(this).apply { scaleType = PreviewView.ScaleType.FILL_CENTER }
         statusText = TextView(this).apply {
-            text = "扫描 Windows 主机复制的知识协作连接二维码\n连接内容只在本机解析"
+            text = com.qxmatrix.terminallearning.TerminalUiLocale.t("扫描 Windows 主机复制的知识协作连接二维码\n连接内容只在本机解析")
             textSize = 17f; setTextColor(Color.WHITE); setBackgroundColor(0xB3000000.toInt()); gravity = Gravity.CENTER
             setPadding(dp(18), dp(14), dp(18), dp(14))
         }
@@ -54,7 +55,7 @@ class CollaborationQrScannerActivity : ComponentActivity() {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; setPadding(dp(18), dp(24), dp(18), dp(24))
                 addView(statusText, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
                 addView(Button(this@CollaborationQrScannerActivity).apply {
-                    text = "取消"
+                    text = com.qxmatrix.terminallearning.TerminalUiLocale.t("取消")
                     YouthUi.applyButton(this, UiPreferences(this@CollaborationQrScannerActivity).palette(), YouthButtonRole.PRIMARY)
                     setOnClickListener { finish() }
                 })
@@ -66,7 +67,7 @@ class CollaborationQrScannerActivity : ComponentActivity() {
     private fun startCamera() {
         val future = ProcessCameraProvider.getInstance(this)
         future.addListener({
-            val provider = runCatching { future.get() }.getOrElse { statusText.text = "无法启动摄像头：${it.message ?: "未知错误"}"; return@addListener }
+            val provider = runCatching { future.get() }.getOrElse { statusText.text = com.qxmatrix.terminallearning.TerminalUiLocale.f("无法启动摄像头：{0}", com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(it.message) ?: com.qxmatrix.terminallearning.TerminalUiLocale.t("未知错误")); return@addListener }
             val preview = Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
             val analysis = ImageAnalysis.Builder().setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
             analysis.setAnalyzer(cameraExecutor) { proxy ->
@@ -80,18 +81,18 @@ class CollaborationQrScannerActivity : ComponentActivity() {
                             setResult(RESULT_OK, Intent().putExtra(EXTRA_CONNECTION_PAYLOAD, payload)); finish()
                         }
                     }
-                    .addOnFailureListener { statusText.text = "识别暂时失败，请保持二维码清晰并重试。" }
+                    .addOnFailureListener { statusText.text = com.qxmatrix.terminallearning.TerminalUiLocale.t("识别暂时失败，请保持二维码清晰并重试。") }
                     .addOnCompleteListener { frameInFlight.set(false); proxy.close() }
             }
             runCatching { provider.unbindAll(); provider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis) }
-                .onFailure { statusText.text = "摄像头不可用：${it.message ?: "未知错误"}" }
+                .onFailure { statusText.text = com.qxmatrix.terminallearning.TerminalUiLocale.f("摄像头不可用：{0}", com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(it.message) ?: com.qxmatrix.terminallearning.TerminalUiLocale.t("未知错误")) }
         }, ContextCompat.getMainExecutor(this))
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == REQUEST_CAMERA && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) startCamera()
-        else if (requestCode == REQUEST_CAMERA) statusText.text = "未获得相机权限，请返回后粘贴完整连接信息。"
+        else if (requestCode == REQUEST_CAMERA) statusText.text = com.qxmatrix.terminallearning.TerminalUiLocale.t("未获得相机权限，请返回后粘贴完整连接信息。")
     }
 
     override fun onDestroy() { scanner.close(); cameraExecutor.shutdown(); super.onDestroy() }

@@ -21,7 +21,8 @@ object ObservationDraftPolicy {
         return excerpt.takeIf { it.isNotBlank() && DigestEvidencePolicy.matchesExcerpt(sourceText, it) }?.take(500)
     }
 
-    fun sections(reportId: String, evidenceLines: String, sourceCount: Int): String {
+    fun sections(reportId: String, evidenceLines: String, sourceCount: Int,english:Boolean=false): String {
+        if(english)return "## Observation summary\n\n${sourceCount.coerceAtLeast(0)} verified excerpts are available. These records describe specific activities and do not establish stable ability or change.\n\n## Verifiable evidence excerpts\n\n$evidenceLines\n\n## Observation limits\n\nContinue collecting dated, comparable records from independent activities. This draft is not a formal ability conclusion or diagnosis.\n"
         val safeCount = sourceCount.coerceAtLeast(0)
         val introduction = when (reportId) {
             "profile" -> "## 当前资料概览\n\n已核对 $safeCount 条可追溯摘录；它们仅反映资料记录，不代表稳定能力或整体水平。"
@@ -62,7 +63,7 @@ class GrowthModelService(private val context: Context) {
             "$growth/项目贡献.md" to "# ${student.name} 项目贡献\n\n| 日期 | 项目 | 贡献内容 | 动作 | 来源路径 |\n| --- | --- | --- | --- | --- |\n",
         )
         files.forEach { (path, content) -> writeIfMissing(store, path, content) }
-        REPORTS.forEach { definition -> writeIfMissing(store, "$report/${definition.fileName}", reportTemplate(student, definition)) }
+        REPORTS.map { ReportLanguagePolicy.definition(student,it) }.forEach { definition -> writeIfMissing(store, "$report/${definition.fileName}", reportTemplate(student, definition)) }
         if (!store.exists("$growth/成长证据审核.json")) writeJson(store, "$growth/成长证据审核.json", JSONObject().put("version", 1).put("updatedAt", "").put("candidates", JSONArray()))
         return JSONObject().put("ok", true).put("growthDir", growth).put("reportDir", report)
     }
@@ -314,14 +315,14 @@ class GrowthModelService(private val context: Context) {
             .put("studentId", studentId).put("date", Timestamp.now().take(10)).put("excerpts", JSONArray(excerpts)))
         val root = "${reportRoot(student)}/观察草稿/$fingerprint"
         val entries = JSONObject()
-        REPORTS.forEach { definition ->
+        REPORTS.map { ReportLanguagePolicy.definition(student,it) }.forEach { definition ->
             val lines = excerpts.joinToString("\n") { item ->
                 val quote = inlineText(item.getString("excerpt")).replace("<", "＜").replace(">", "＞")
-                "- 原文：$quote\n  - 来源资料：${item.getString("sourceId")}；SHA-256：${item.getString("sourceSha256")}"
+                if(ReportLanguagePolicy.locale(student)=="en")"- Original excerpt: $quote\n  - Source: ${item.getString("sourceId")}; SHA-256: ${item.getString("sourceSha256")}" else "- 原文：$quote\n  - 来源资料：${item.getString("sourceId")}；SHA-256：${item.getString("sourceSha256")}"
             }
             val body = reportHeader(student, definition, "draft", excerpts.map { it.getString("id") }) +
-                "> 观察草稿：以下是已核对原件的资料摘录，相关观察仍待持续验证，不代表能力结论或正式报告。\n\n" +
-                ObservationDraftPolicy.sections(definition.id, lines, excerpts.size)
+                (if(ReportLanguagePolicy.locale(student)=="en")"> Observation draft: verified original excerpts; observations require continued tracking and are not formal ability conclusions.\n\n" else "> 观察草稿：以下是已核对原件的资料摘录，相关观察仍待持续验证，不代表能力结论或正式报告。\n\n") +
+                ObservationDraftPolicy.sections(definition.id, lines, excerpts.size,ReportLanguagePolicy.locale(student)=="en")
             val path = "$root/${definition.fileName}"; val bytes = body.toByteArray()
             if (workspace.exists(path)) require(workspace.readBytes(path).contentEquals(bytes)) { "观察草稿已有不同内容，保留原版本" }
             else workspace.writeBytesSafely(path, bytes, "text/markdown")
@@ -344,12 +345,13 @@ class GrowthModelService(private val context: Context) {
         val prepared = result.reports.map { report -> report.definition to reportPublished(student, report.definition, report.sections, result.evidence) }
         val published = JSONArray()
         synchronized(StudentWorkLocks.forStudent(studentId)) { CloudReportSync.withPublicationLock {
+            require(ReportLanguagePolicy.locale(students.requireExact(studentId))==ReportLanguagePolicy.locale(student)) { "报告语言已变化，旧候选未发布，请重新生成。" }
             val currentEvidence = checkedSources(studentId, readReview(student).getJSONArray("candidates").toObjects()).filter(::publicationEligible)
             if (LearningReportPublicationPolicy.evidenceFingerprint(currentEvidence) != evidenceFingerprint)
                 throw AutomationExecutionException("evidence_snapshot_changed", AutomationFailureClass.TRANSIENT,
                     message = "报告生成期间成长证据已变化，保留现有报告并等待自动重新生成")
             val sync = CloudReportSync(context)
-            val existing = runCatching { REPORTS.map { definition ->
+            val existing = runCatching { REPORTS.map { ReportLanguagePolicy.definition(student,it) }.map { definition ->
                 val text = readPublishedReport(student.id, definition.id)
                 EducationPublicationPolicy.validatePublishedReport(student.id, definition.title, text)
                 definition to text
@@ -406,15 +408,15 @@ class GrowthModelService(private val context: Context) {
             .put("id", evidence.optString("id")).put("title", evidence.optString("title"))
             .put("ability", evidence.optString("ability")).put("content", evidence.optString("content").take(1200))
             .put("sourceUri", evidence.optString("sourceUri")) })
-        val reports = REPORTS.map { definition ->
+        val reports = REPORTS.map { ReportLanguagePolicy.definition(student,it) }.map { definition ->
             val modelSections = if (adapter == null || confirmed.isEmpty()) null else runCatching {
                 val response = adapter.execute(
-                    "你是教育管家的学情报告生成工具。成长模型是唯一事实层；只引用给定的已确认证据，不添加诊断、人格标签或新事实。只输出 JSON。",
+                    "你是教育管家的学情报告生成工具。成长模型是唯一事实层；只引用给定的已确认证据，不添加诊断、人格标签或新事实。只输出 JSON。"+ReportLanguagePolicy.instruction(student),
                     "学生：${student.name}\n报告：${definition.title}\n章节：${definition.sections.joinToString("、")}\n已确认证据：$evidencePayload\n返回 {\"sections\":{\"章节标题\":\"Markdown 正文\"}}。必须使用原章节名；每项事实判断标注 [依据:证据ID]；没有依据写“资料不足”，没有变化写“本周期无实质变化”。",
                 )
                 ReportDraftPolicy.extractModelSections(response, definition.id)
             }.onFailure { warnings += "${definition.title} Agent 生成失败，已使用保守模板：${it.message ?: "未知错误"}" }.getOrNull()
-            val completed = ReportDraftPolicy.complete(definition.sections, modelSections, confirmed)
+            val completed = ReportDraftPolicy.complete(definition.sections, modelSections, confirmed,ReportLanguagePolicy.locale(student)=="en")
             if (completed.adoptedModelSections > 0) modelReports += 1
             fallbackSections += completed.fallbackSections
             completed.warnings.forEach { warnings += "${definition.title}：$it" }
@@ -432,7 +434,7 @@ class GrowthModelService(private val context: Context) {
         val pointer = JSONObject(workspace.readBytes(path).toString(Charsets.UTF_8))
         val eligibleIds = checkedSources(studentId, readReview(student).getJSONArray("candidates").toObjects()).filter(::publicationEligible)
             .map { it.getString("id") }.toSet()
-        REPORTS.forEach { definition ->
+        REPORTS.map { ReportLanguagePolicy.definition(student,it) }.forEach { definition ->
             val entry = LearningReportPublicationPolicy.requireEntry(pointer, student.id, definition.id)
             val content = workspace.readBytes(entry.getString("path"))
             require(ScopedContentPolicy.hash(content) == entry.getString("sha256")) { "学情报告活动版本哈希不一致" }
@@ -443,7 +445,7 @@ class GrowthModelService(private val context: Context) {
 
     fun readPublishedReport(studentId: String, reportId: String): String {
         val student = students.requireExact(studentId)
-        val definition = REPORTS.singleOrNull { it.id == reportId } ?: error("未知学情报告")
+        val definition = ReportLanguagePolicy.definition(student,REPORTS.singleOrNull { it.id == reportId } ?: error("未知学情报告"))
         val workspace = store(student)
         if (workspace.exists(activeReportSetPath(student))) {
             val pointer = JSONObject(workspace.readBytes(activeReportSetPath(student)).toString(Charsets.UTF_8))
@@ -585,7 +587,7 @@ presentation_only: true
         val workspace = store(student)
         if (!workspace.exists(activeReportSetPath(student))) return false
         val pointer = JSONObject(workspace.readBytes(activeReportSetPath(student)).toString(Charsets.UTF_8))
-        val contents = REPORTS.map { definition ->
+        val contents = REPORTS.map { ReportLanguagePolicy.definition(student,it) }.map { definition ->
             val entry = LearningReportPublicationPolicy.requireEntry(pointer, student.id, definition.id)
             val text = workspace.readBytes(entry.getString("path")).toString(Charsets.UTF_8)
             require(EducationPublicationPolicy.sha256(text) == entry.getString("sha256")) { "学情报告活动版本哈希不一致" }
@@ -690,19 +692,19 @@ presentation_only: true
     }
     private fun appendDraftCandidate(student: StudentRecord, item: JSONObject) { val s = store(student); val p = "${growthRoot(student)}/成长证据草稿.md"; val old = s.readBytes(p).toString(Charsets.UTF_8); val marker = "[${item.getString("id")}]"; if (!old.contains(marker)) s.writeBytesSafely(p, (old.trimEnd() + "\n\n- $marker ${item.getString("title")}（${item.getString("sourceUri")}）\n").toByteArray(), "text/markdown") }
     private fun appendConfirmedEvidence(student: StudentRecord, item: JSONObject) { val sourceUri = item.optString("sourceUri").trim(); require(sourceUri.isNotBlank()) { "成长证据缺少来源，不能写入正式成长模型" }; val s = store(student); val p = "${growthRoot(student)}/成长证据.md"; val marker = "<!-- evidence:${item.getString("id")} -->"; val old = s.readBytes(p).toString(Charsets.UTF_8); if (!old.contains(marker)) s.writeBytesSafely(p, (old.trimEnd() + "\n$marker\n| ${Timestamp.now().take(10)} | ${markdownCell(item.getString("title"))} | ${markdownCell(sourceUri)} | ${markdownCell(item.optString("ability", "待标注"))} | ${markdownCell(item.optString("confidence", "人工确认"))} |\n").toByteArray(), "text/markdown") }
-    private fun reportTemplate(student: StudentRecord, d: LearningReportDefinition) = reportHeader(student, d, "draft") + d.sections.joinToString("\n\n") { "## $it\n\n${if (it == d.summaryHeading) "待生成。" else "- 待补充。"}" } + "\n"
+    private fun reportTemplate(student: StudentRecord, d: LearningReportDefinition) = reportHeader(student, d, "draft") + d.sections.joinToString("\n\n") { "## $it\n\n${if(ReportLanguagePolicy.locale(student)=="en")"Insufficient evidence." else if (it == d.summaryHeading) "待生成。" else "- 待补充。"}" } + "\n"
     private fun reportPublished(student: StudentRecord, d: LearningReportDefinition, sections: JSONObject, evidence: List<JSONObject>): String {
         val now = Timestamp.now()
         val metadata = "publication_mode: direct\npublisher_role: administrator\npublisher_id: local-user\npublished_at: $now\n"
         return reportHeader(student, d, "active", evidence.map { it.getString("id") }, metadata) +
             d.sections.joinToString("\n\n") { "## $it\n\n${sections.getString(it)}" } + "\n"
     }
-    private fun reportHeader(student: StudentRecord, d: LearningReportDefinition, status: String, ids: List<String> = emptyList(), extraMetadata: String = "") = "---\ntype: ${d.type}\ntarget: ${d.target}\nstudent_id: ${student.id}\nupdated: ${Timestamp.now().take(10)}\nstatus: $status\nsource_layer: growth_model\npresentation_only: true\nsource_claim_ids: ${ids.joinToString(",")}\n$extraMetadata---\n\n# ${d.title}\n\n> 本报告是成长模型的呈现输出，不是成长证据的事实来源。\n\n"
+    private fun reportHeader(student: StudentRecord, d: LearningReportDefinition, status: String, ids: List<String> = emptyList(), extraMetadata: String = "") = "---\ntype: ${d.type}\ntarget: ${d.target}\nstudent_id: ${student.id}\nupdated: ${Timestamp.now().take(10)}\nreport_locale: ${ReportLanguagePolicy.locale(student)}\nstatus: $status\nsource_layer: growth_model\npresentation_only: true\nsource_claim_ids: ${ids.joinToString(",")}\n$extraMetadata---\n\n# ${d.title}\n\n> ${if(ReportLanguagePolicy.locale(student)=="en")"This report presents the ability model; it is not a source of evidence." else "本报告是成长模型的呈现输出，不是成长证据的事实来源。"}\n\n"
     private fun growthIndexMarkdown(student: StudentRecord, index: JSONObject) = "# ${student.name} 成长模型结构化索引\n\nSchema：edu-manager.growth-model.v2\n\n生成时间：${index.getString("updatedAt")}\n\n- 成长证据：${index.getJSONObject("summary").getInt("evidenceCount")}\n- 已确认：${index.getJSONObject("summary").getInt("confirmedCount")}\n- 待审核：${index.getJSONObject("summary").getInt("pendingCount")}\n"
     private fun writeJson(store: SafWorkspaceStore, path: String, value: JSONObject) = store.writeBytesSafely(path, (value.toString(2) + "\n").toByteArray(), "application/json")
     private fun writeIfMissing(store: SafWorkspaceStore, path: String, content: String) { if (!store.exists(path)) store.writeBytesSafely(path, content.toByteArray(), if (path.endsWith(".json")) "application/json" else "text/markdown") }
     private fun store(student: StudentRecord) = SafWorkspaceStore(context, Uri.parse(student.storageRootUri))
-    private fun growthRoot(s: StudentRecord) = "${s.paths.summaryPath}/成长模型"; private fun reportRoot(s: StudentRecord) = "${s.paths.summaryPath}/学情报告"
+    private fun growthRoot(s: StudentRecord) = "${s.paths.summaryPath}/成长模型"; private fun reportRoot(s: StudentRecord) = "${s.paths.summaryPath}/学情报告"+if(ReportLanguagePolicy.locale(s)=="en")"/en" else ""
     private fun activeReportSetPath(s: StudentRecord) = "${reportRoot(s)}/active-report-set.json"
     private fun stableId(prefix: String, value: String) = "$prefix-${MessageDigest.getInstance("SHA-1").digest(value.toByteArray()).joinToString("") { "%02x".format(it) }.take(14)}"
     private fun inlineText(value: String) = value.trim().replace(Regex("\\s+"), " ")

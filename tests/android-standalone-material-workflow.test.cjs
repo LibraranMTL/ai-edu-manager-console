@@ -85,8 +85,8 @@ test('unknown digest batches stay technical and do not request billing reconcili
   assert.doesNotMatch(activity, /处理结果需要帮助/)
   assert.doesNotMatch(activity, /unknownDigestBatches/)
   assert.doesNotMatch(activity, /EXTRA_OPEN_RECOVERY/)
-  assert.match(activity, /processing > 0 -> "\$processing 份资料正在自动整理"/)
-  assert.match(activity, /正在自动整理 \$processing 份资料，可以继续使用其他功能/)
+  assert.match(activity, /processing > 0 -> TerminalUiLocale\.f\("\{0\} 份资料正在自动整理", processing\)/)
+  assert.match(activity, /TerminalUiLocale\.f\("正在自动整理 \{0\} 份资料，可以继续使用其他功能。"\s*, processing\)/)
   assert.match(recovery, /fun pendingSummaries/)
   assert.match(recovery, /timeout_unknown.*模型响应超时/s)
   assert.doesNotMatch(taskCenter, /整批一次授权恢复/)
@@ -96,13 +96,17 @@ test('unknown digest batches stay technical and do not request billing reconcili
 
 test('file and camera intake leave the UI thread before touching the Room-backed ledger', () => {
   const activity = read('MainActivity.kt')
-  const selectedImport = activity.slice(activity.indexOf('private fun importSelectedFiles'), activity.indexOf('private fun chooseStudentForAssets'))
-  const cameraImport = activity.slice(activity.indexOf('private fun importCapturedPhoto'), activity.indexOf('private fun importSelectedFiles'))
+  const selectedImport = activity.slice(activity.indexOf('private fun importSelectedFiles'), activity.indexOf('private fun chooseCollectionTarget'))
+  const cameraImport = activity.slice(activity.indexOf('private fun commitCapturedPhoto'), activity.indexOf('private fun clearPendingCameraImport'))
   for (const source of [selectedImport, cameraImport]) {
-    assert.match(source, /lifecycleScope\.launch/)
-    assert.match(source, /withContext\(Dispatchers\.IO\)/)
-    assert.match(source, /fileAssetService\.importToStudent/)
+    assert.match(source, /lifecycleScope\.launch[\s\S]*withContext\(Dispatchers\.IO\)/)
   }
+  assert.match(selectedImport, /CollectionTarget\(studentId, pendingImportProjectId\)/)
+  assert.match(selectedImport, /withContext\(Dispatchers\.IO\)[\s\S]*CollectionIntake\(this@MainActivity\)\.deliverUri\(target, uri/)
+  assert.match(cameraImport, /withContext\(Dispatchers\.IO\)[\s\S]*fileAssetService\.importToStudent/)
+  assert.match(cameraImport, /target\.studentId in project\.studentIds/)
+  assert.match(read('CollectionIntake.kt'), /FileAssetService\(context\)\.importValidatedBytes\(student\.id/)
+
 })
 
 test('legacy reports and growth documents remain discoverable without moving originals', () => {

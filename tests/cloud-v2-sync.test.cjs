@@ -182,3 +182,59 @@ test('legacy report write permission cannot self-upgrade into v2 profile or mate
     assert.equal(service.listV2Grants(ADMIN, student.id).length, 0);
   } finally { service.close(); fs.rmSync(root, { recursive: true, force: true }); }
 });
+
+test('career report requires its own opted-in category and live expert authorization', async t => {
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'career-cloud-scope-'));
+  const app=createHttpServer({dataDir:path.join(root,'service'),adminToken:ADMIN,allowLegacyTestCredentials:true});
+  await new Promise(resolve=>app.server.listen(0,'127.0.0.1',resolve));
+  const base='http://127.0.0.1:'+app.server.address().port;
+  const localStudentId='local-career-student';
+  const devices=['source','viewer'].map(name=>createCloudReportRuntime({dataDir:path.join(root,name),
+    protect:value=>value,unprotect:value=>value,resolveReportDir:()=>root,resolveStudentProfile:()=>({name:'合成学生',displayName:'合成学生'})}));
+  const [source,viewer]=devices;
+  t.after(async()=>{for(const device of devices)await device.close();await new Promise(resolve=>app.server.close(resolve));await app.service.close();fs.rmSync(root,{recursive:true,force:true});});
+  async function post(route,body){
+    const res=await fetch(base+route,{method:'POST',headers:{authorization:'Bearer '+ADMIN,'content-type':'application/json'},body:JSON.stringify(body)});
+    assert.ok(res.ok,route+' '+res.status);return res.json();
+  }
+  const student=await post('/v1/students',{displayName:'合成学生'});
+  const reg=await post('/v1/source-enrollments',{cloudStudentId:student.id});
+  const auth={authorizationPurpose:'expert_interpretation',authorizationExpiresAt:Date.now()+86400000};
+  await source.load();await viewer.load();
+  await source.enrollSource({serverUrl:base,enrollmentCode:reg.enrollmentCode,localStudentId,...auth});
+  const material={category:'academic_navigation_report',materialId:'career-report:sample-001',idempotencyKey:'career-report:sample-001',displayName:'诊断报告.md',contentType:'text/markdown',content:'# 合成导航报告'};
+  await assert.rejects(()=>source.uploadCloudMaterial(localStudentId,material),/未授权上传/);
+  await source.setUploadScope(localStudentId,{...auth,materialCategories:['learning_report','academic_navigation_report']});
+  let pair=await viewer.createPairing(base);
+  await source.approvePairing(pair.pairingCode,[localStudentId],{materialCategories:['learning_report']});
+  const uploaded=await source.uploadCloudMaterial(localStudentId,material);
+  assert.equal((await source.uploadCloudMaterial(localStudentId,material)).duplicate,true);
+  await assert.rejects(()=>viewer.downloadCloudMaterial(student.id,uploaded.revisionId),/HTTP 403/);
+  pair=await viewer.createPairing(base);
+  await source.approvePairing(pair.pairingCode,[localStudentId],{materialCategories:['academic_navigation_report']});
+  assert.equal((await viewer.downloadCloudMaterial(student.id,uploaded.revisionId)).content,material.content);
+  await source.setUploadScope(localStudentId,{...auth,materialCategories:['learning_report']});
+  await assert.rejects(()=>viewer.downloadCloudMaterial(student.id,uploaded.revisionId),/HTTP 403/);
+});
+
+for(const purpose of ['document_sync','expert_interpretation'])test('new report categories are opt-in and revocation invalidates cached reads: '+purpose,async t=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'new-report-categories-'));
+ const app=createHttpServer({dataDir:path.join(root,'service'),adminToken:ADMIN,allowLegacyTestCredentials:true});
+ await new Promise(resolve=>app.server.listen(0,'127.0.0.1',resolve));const base='http://127.0.0.1:'+app.server.address().port;
+ const localStudentId='local-stage-student';const devices=['source','viewer'].map(name=>createCloudReportRuntime({dataDir:path.join(root,name),protect:v=>v,unprotect:v=>v,resolveReportDir:()=>root,resolveStudentProfile:()=>({displayName:'Synthetic student'})}));
+ const [source,viewer]=devices;t.after(async()=>{for(const device of devices)await device.close();await new Promise(resolve=>app.server.close(resolve));await app.service.close();fs.rmSync(root,{recursive:true,force:true});});
+ async function post(route,body){const response=await fetch(base+route,{method:'POST',headers:{authorization:'Bearer '+ADMIN,'content-type':'application/json'},body:JSON.stringify(body)});assert.ok(response.ok,route);return response.json();}
+ const student=await post('/v1/students',{displayName:'Synthetic student'});const reg=await post('/v1/source-enrollments',{cloudStudentId:student.id});
+ const auth={authorizationPurpose:purpose,authorizationExpiresAt:Date.now()+86400000};await source.load();await viewer.load();
+ await source.enrollSource({serverUrl:base,enrollmentCode:reg.enrollmentCode,localStudentId,...auth});
+ for(const category of ['planning_overview','preschool_stage_report']){
+   const material={category,materialId:category+':version-001',idempotencyKey:category+':version-001',displayName:category+'.md',contentType:'text/markdown',content:'# Synthetic frozen report'};
+   await assert.rejects(()=>source.uploadCloudMaterial(localStudentId,material),/未授权上传/);
+   await source.setUploadScope(localStudentId,{...auth,materialCategories:['learning_report',category]});
+   const pair=await viewer.createPairing(base);await source.approvePairing(pair.pairingCode,[localStudentId],{materialCategories:[category]});
+   const uploaded=await source.uploadCloudMaterial(localStudentId,material);assert.equal((await source.uploadCloudMaterial(localStudentId,material)).duplicate,true);
+   assert.equal((await viewer.downloadCloudMaterial(student.id,uploaded.revisionId)).content,material.content);
+   await source.setUploadScope(localStudentId,{...auth,materialCategories:['learning_report']});
+   await assert.rejects(()=>viewer.downloadCloudMaterial(student.id,uploaded.revisionId),/HTTP 403/);
+ }
+});

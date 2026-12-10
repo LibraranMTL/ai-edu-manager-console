@@ -71,7 +71,7 @@ function projectReportProjection(reader, snapshot, report, version = {}) {
   if (reader.role !== 'admin') participation.confirmedPersonalContributions = (participation.confirmedPersonalContributions || [])
     .filter((item) => personalVisible(reader, item));
   return { projectId: snapshot.projectId, snapshotId: snapshot.snapshotId, versionId: version.versionId || '',
-    reportType: report.reportType, asOf: snapshot.asOf, policyVersion: report.policyVersion,
+    reportLocale:report.reportLocale||'zh-CN',reportType: report.reportType, asOf: snapshot.asOf, policyVersion: report.policyVersion,
     dataGeneration: Number(version.generation || 0), authorizationVersion: snapshot.authorizationVersion,
     project: structuredClone(snapshot.project), summary, claims: structuredClone(claims), sections: structuredClone(sections), changes,
     gaps: structuredClone(report.gaps || []), personalContributions: structuredClone(personalContributions),
@@ -86,3 +86,6 @@ function projectReportProjection(reader, snapshot, report, version = {}) {
 
 module.exports = { projectReportProjection, citationProjection };
 
+
+const projectProjection=module.exports.projectReportProjection;
+module.exports.projectReportProjection=(reader,snapshot,report,version)=>require('./report-text-scope.cjs').withReportLocale(report.reportLocale||'zh-CN',()=>projectProjection(reader,snapshot,report,version));

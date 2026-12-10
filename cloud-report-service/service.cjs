@@ -596,6 +596,10 @@ function createService({ dataDir, adminToken, now = () => Date.now(), maxStudent
   function requireV2Grant(deviceId, studentId, scope, category = '') {
     const row = v2Grant(deviceId, studentId, scope, category);
     if (!row) fail(403, scope.startsWith('health_record.') ? '该设备没有单独的健康资料许可' : '该设备没有此学生的对应资料许可');
+    if (scope === 'material.write' && category === 'academic_navigation_report' &&
+        (row.purpose !== 'expert_interpretation' || row.expires_at == null)) {
+      fail(403, '导航诊断报告需要有效的真人专家解读授权');
+    }
     if (scope === 'student_profile.read' || scope === 'material.read') {
       const binding = db.prepare('SELECT source_device_id AS sourceId FROM scoped_viewer_bindings WHERE device_id=? AND student_id=?').get(deviceId, studentId);
       if (binding?.sourceId) {
@@ -985,6 +989,7 @@ function createService({ dataDir, adminToken, now = () => Date.now(), maxStudent
     const authorizationPurpose = String(input?.authorizationPurpose || 'document_sync');
     const indefinite = input?.authorizationDuration === 'until_revoked';
     const authorizationExpiresAt = indefinite ? null : Number(input?.authorizationExpiresAt);
+    if(indefinite&&materialCategories.some(id=>['planning_overview','preschool_stage_report'].includes(id)))fail(400,'新增报告类别须设置有效期');
     if (!['document_sync', 'expert_interpretation'].includes(authorizationPurpose)) fail(400, '授权用途无效');
     if (!indefinite && (!Number.isSafeInteger(authorizationExpiresAt) || authorizationExpiresAt <= now() + 5 * 60 * 1000 ||
         authorizationExpiresAt > now() + 365 * 24 * 60 * 60 * 1000)) fail(400, '上传授权有效期无效');

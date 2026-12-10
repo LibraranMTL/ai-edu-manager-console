@@ -1,3 +1,4 @@
+import {ht,hf,useUiLocale,LanguageControl} from '../../src/secondary-ui-locale';
 import React, { useEffect, useMemo, useState } from 'react';
 
 type RequestFn = (route: string, options?: RequestInit) => Promise<Response>;
@@ -205,15 +206,15 @@ export function PublicContentPanel({ request, busy, execute, setMessage }: {
 
   async function publishCandidate() {
     if (!candidate || !canPublish) throw new Error('完整候选SHA-256尚未确认。');
-    if (!window.confirm(`确认发布 ${candidate.releaseId}？\n\n课程 ${candidate.manifest.courses.length} 门 · 卡片包 ${candidate.manifest.cardPacks?.length || 0} 个\n修订 ${candidate.manifest.manifestRevision}\n此操作会替换当前公共清单。`)) return;
+    if (!window.confirm(hf("确认发布 {0}？\n\n课程 {1} 门 · 卡片包 {2} 个\n修订 {3}\n此操作会替换当前公共清单。",[candidate.releaseId,candidate.manifest.courses.length,candidate.manifest.cardPacks?.length || 0,candidate.manifest.manifestRevision]))) return;
     const result = await (await request('/v2/admin/releases/publish', { method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ releaseId: candidate.releaseId, expectedManifestSha256: candidate.manifestSha256 }) })).json();
     setMessage(`公共课程已生效：${result.manifestRevision}`); clearCandidate(); setEditorSource(''); await refresh();
   }
 
   async function rollback(item: Release) {
-    const rollbackId = window.prompt('输入新的回滚发布ID（用于幂等与审计）', `release:rollback-${Date.now()}`)?.trim();
-    if (!rollbackId || !window.confirm(`将以新发布单回滚到 ${item.manifestRevision}？历史发布记录不会删除。`)) return;
+    const rollbackId = window.prompt(ht('输入新的回滚发布ID（用于幂等与审计）'), `release:rollback-${Date.now()}`)?.trim();
+    if (!rollbackId || !window.confirm(hf("将以新发布单回滚到 {0}？历史发布记录不会删除。",[item.manifestRevision]))) return;
     const result = await (await request('/v2/admin/releases/rollback', { method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ releaseId: rollbackId, targetManifestRevision: item.manifestRevision, expectedTargetManifestSha256: item.manifestSha256 }) })).json();
     setMessage(`回滚清单已生效：${result.manifestRevision}`); await refresh();
@@ -222,134 +223,133 @@ export function PublicContentPanel({ request, busy, execute, setMessage }: {
   async function withdraw() {
     if (!activeCourseIds.includes(withdrawCourseId)) throw new Error('请选择当前生效课程。');
     if (!withdrawReleaseId.trim()) throw new Error('撤回发布ID不能为空。');
-    if (!window.confirm(`紧急撤回 ${withdrawCourseId}？\n\n系统将立即生成签名墓碑与替代清单。`)) return;
+    if (!window.confirm(hf("紧急撤回 {0}？\n\n系统将立即生成签名墓碑与替代清单。",[withdrawCourseId]))) return;
     const result = await (await request('/v2/admin/releases/emergency-withdraw', { method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ releaseId: withdrawReleaseId.trim(), courseId: withdrawCourseId, reasonCode: withdrawReason.trim(), severity: 'high', replacementCourseId: '' }) })).json();
     setMessage(`紧急撤回已生效：${result.revocationRevision}`); setWithdrawCourseId(''); setWithdrawReleaseId(''); await refresh();
   }
 
   return <main className="public-content-page">
-    <div className="public-content-heading"><div><p className="eyebrow">公共内容域 · 单管理员MVP</p><h2>精品课程发布管理</h2>
-      <p>公共课程与学生私有文档分表、分目录、分接口。发布必须经过校验、候选哈希确认和二次确认。</p></div>
-      <button className="outline" disabled={busy} onClick={() => void execute(refresh)}>刷新全部状态</button></div>
+    <div className="public-content-heading"><div><p className="eyebrow">{ht("公共内容域 · 单管理员MVP")}</p><h2>{ht("精品课程发布管理")}</h2>
+      <p>{ht("公共课程与学生私有文档分表、分目录、分接口。发布必须经过校验、候选哈希确认和二次确认。")}</p></div>
+      <button className="outline" disabled={busy} onClick={() => void execute(refresh)}>{ht("刷新全部状态")}</button></div>
 
-    <section className="release-status"><div><span>当前生效修订</span><strong>{active?.manifestRevision || '尚无生效清单'}</strong></div>
-      <div><span>课程 / 卡片包</span><strong>{active?.courses?.length || 0} / {active?.cardPacks?.length || 0}</strong></div><div><span>历史发布单</span><strong>{releases.length}</strong></div></section>
+    <section className="release-status"><div><span>{ht("当前生效修订")}</span><strong>{active?.manifestRevision || ht('尚无生效清单')}</strong></div>
+      <div><span>{ht("课程 / 卡片包")}</span><strong>{active?.courses?.length || 0} / {active?.cardPacks?.length || 0}</strong></div><div><span>{ht("历史发布单")}</span><strong>{releases.length}</strong></div></section>
 
-    <section className="content-card published-library"><div className="published-library-heading"><div><div className="step-label">当前已发布课程</div>
-      <h3>预览与修订</h3><p>已发布清单保持不可变。编辑操作会载入一个新草稿，重新校验和确认SHA-256后才会替换线上版本。</p></div>
-      <button className="outline" disabled={busy || !active?.courses?.length} onClick={() => prepareRevision()}>以当前版本创建修订</button></div>
+    <section className="content-card published-library"><div className="published-library-heading"><div><div className="step-label">{ht("当前已发布课程")}</div>
+      <h3>{ht("预览与修订")}</h3><p>{ht("已发布清单保持不可变。编辑操作会载入一个新草稿，重新校验和确认SHA-256后才会替换线上版本。")}</p></div>
+      <button className="outline" disabled={busy || !active?.courses?.length} onClick={() => prepareRevision()}>{ht("以当前版本创建修订")}</button></div>
       {active?.courses?.length ? <div className="published-course-grid">{active.courses.map(item => {
         const hasPendingDraft = Number(draftUpdatedAt.get(item.courseId) || 0) > activeIssuedAt;
         const coverUrl = publicAssetUrl(courseCoverAsset(item, active.assets));
-        return <article key={item.courseId}><div className="published-course-state"><span>线上生效</span>{hasPendingDraft && <em>有待发布草稿</em>}</div>
-          {coverUrl && <img className="published-course-cover" src={coverUrl} alt={`${item.title}课程封面`} loading="lazy" referrerPolicy="no-referrer" />}
-          <h4>{item.title}</h4><p>{item.summary || '暂无课程简介'}</p><small>{item.courseId} · {item.locale} · {item.provider}</small>
-          <div className="published-course-actions"><button className="outline" onClick={() => setPreviewCourse({ course: item, sourceRevision: active.manifestRevision, releaseCourses: active.courses, releaseAssets: active.assets || [] })}>预览课程</button>
-            <button onClick={() => editPublishedCourse(item, active.manifestRevision, active.courses)}>编辑并创建修订</button></div></article>;
-      })}</div> : <p className="empty-compact">尚无已发布课程。</p>}
+        return <article key={item.courseId}><div className="published-course-state"><span>{ht("线上生效")}</span>{hasPendingDraft && <em>{ht("有待发布草稿")}</em>}</div>
+          {coverUrl && <img className="published-course-cover" src={coverUrl} alt={hf("{0}课程封面",[item.title])} loading="lazy" referrerPolicy="no-referrer" />}
+          <h4>{item.title}</h4><p>{item.summary || ht('暂无课程简介')}</p><small>{item.courseId} · {item.locale} · {item.provider}</small>
+          <div className="published-course-actions"><button className="outline" onClick={() => setPreviewCourse({ course: item, sourceRevision: active.manifestRevision, releaseCourses: active.courses, releaseAssets: active.assets || [] })}>{ht("预览课程")}</button>
+            <button onClick={() => editPublishedCourse(item, active.manifestRevision, active.courses)}>{ht("编辑并创建修订")}</button></div></article>;
+      })}</div> : <p className="empty-compact">{ht("尚无已发布课程。")}</p>}
     </section>
 
-    <section className="operations-card"><div><div className="step-label">同步与失败对账 · 最近24小时</div><h3>客户端回执与交付状态</h3>
-      <p>回执只保存客户端随机标识的哈希，不含学生信息；当前为未认证遥测，不能替代真机验收。</p></div>
-      <div className="operations-counts"><span>回执<strong>{operations?.summary.total || 0}</strong></span><span>已对账<strong>{operations?.summary.reconciled || 0}</strong></span>
-        <span>自动刷新/重试<strong>{(operations?.summary.auto_refresh || 0) + (operations?.summary.auto_retry || 0)}</strong></span>
-        <span className={(operations?.summary.needs_handling || 0) ? 'attention' : ''}>需要处理<strong>{operations?.summary.needs_handling || 0}</strong></span></div>
+    <section className="operations-card"><div><div className="step-label">{ht("同步与失败对账 · 最近24小时")}</div><h3>{ht("客户端回执与交付状态")}</h3>
+      <p>{ht("回执只保存客户端随机标识的哈希，不含学生信息；当前为未认证遥测，不能替代真机验收。")}</p></div>
+      <div className="operations-counts"><span>{ht("回执")}<strong>{operations?.summary.total || 0}</strong></span><span>{ht("已对账")}<strong>{operations?.summary.reconciled || 0}</strong></span>
+        <span>{ht("自动刷新/重试")}<strong>{(operations?.summary.auto_refresh || 0) + (operations?.summary.auto_retry || 0)}</strong></span>
+        <span className={(operations?.summary.needs_handling || 0) ? 'attention' : ''}>{ht("需要处理")}<strong>{operations?.summary.needs_handling || 0}</strong></span></div>
       {!!operations?.alerts?.length && <div className="operations-alerts">{operations.alerts.map(item => <p key={item.code} data-severity={item.severity}>{item.message}</p>)}</div>}
-      <small>交付请求 {operations?.delivery.reduce((sum, item) => sum + Number(item.requestCount || 0), 0) || 0} 次
-        {operations?.generatedAt ? ` · 更新于 ${new Date(operations.generatedAt).toLocaleString('zh-CN')}` : ''}</small>
+      <small>{ht("交付请求")}{operations?.delivery.reduce((sum, item) => sum + Number(item.requestCount || 0), 0) || 0} {ht("次")}{operations?.generatedAt ? hf(" · 更新于 {0}",[new Date(operations.generatedAt).toLocaleString('zh-CN')]) : ''}</small>
     </section>
 
     <div className="content-grid">
-      <section className="content-card"><div className="step-label">01 · 资源</div><h3>上传课程封面</h3><p>服务端会复核文件魔数、5MB上限和SHA-256。</p>
-        <label>资源ID<input value={assetId} onChange={event => setAssetId(event.target.value)} /></label>
-        <label>封面文件<input type="file" accept="image/png,image/jpeg,image/webp" onChange={event => setAssetFile(event.target.files?.[0] || null)} /></label>
-        <button disabled={busy || !assetFile} onClick={() => void execute(uploadAsset)}>上传并登记资源</button>
+      <section className="content-card"><div className="step-label">{ht("01 · 资源")}</div><h3>{ht("上传课程封面")}</h3><p>{ht("服务端会复核文件魔数、5MB上限和SHA-256。")}</p>
+        <label>{ht("资源ID")}<input value={assetId} onChange={event => setAssetId(event.target.value)} /></label>
+        <label>{ht("封面文件")}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={event => setAssetFile(event.target.files?.[0] || null)} /></label>
+        <button disabled={busy || !assetFile} onClick={() => void execute(uploadAsset)}>{ht("上传并登记资源")}</button>
         <div className="compact-list">{assets.slice(0, 6).map(item => <button key={item.assetRevisionId} className={course.coverAssetRevisionId === item.assetRevisionId ? 'selected' : ''}
           onClick={() => setCourse(current => ({ ...current, coverAssetRevisionId: item.assetRevisionId }))}><strong>{item.assetId}</strong><small>{item.mimeType} · {Math.ceil(item.bytes / 1024)}KB<br />{item.assetRevisionId.slice(-12)}</small></button>)}</div>
       </section>
 
-      <section className="content-card course-editor" id="course-draft-editor"><div className="step-label">02 · 草稿</div><h3>课程信息与质量校验</h3>
+      <section className="content-card course-editor" id="course-draft-editor"><div className="step-label">{ht("02 · 草稿")}</div><h3>{ht("课程信息与质量校验")}</h3>
         {editorSource && <p className="revision-notice">{editorSource}</p>}
-        <div className="form-grid"><label>稳定课程ID<input value={course.courseId} placeholder="platform:course-id" readOnly={Boolean(editorSource)} title={editorSource ? '已发布课程修订必须保留稳定课程ID' : ''} onChange={event => setCourse({ ...course, courseId: event.target.value })} /></label>
-          <label>语言<select value={course.locale} onChange={event => setCourse({ ...course, locale: event.target.value })}>{locales.map(value => <option key={value}>{value}</option>)}</select></label>
-          <label>课程标题<input value={course.title} onChange={event => setCourse({ ...course, title: event.target.value })} /></label>
-          <label>提供方<input value={course.provider} onChange={event => setCourse({ ...course, provider: event.target.value })} /></label>
-          <label className="wide">HTTPS入口<input value={course.launchUrl} placeholder="https://example.com/course" onChange={event => setCourse({ ...course, launchUrl: event.target.value })} /></label>
-          <label>允许域名<input value={course.allowedHosts} placeholder="example.com" onChange={event => setCourse({ ...course, allowedHosts: event.target.value })} /></label>
-          <label>年级<input value={course.gradeBands} placeholder="K, 1, 2" onChange={event => setCourse({ ...course, gradeBands: event.target.value })} /></label>
-          <label>离线租约（秒）<input type="number" min="0" max="21600" value={course.offlineOpenTtlSeconds} onChange={event => setCourse({ ...course, offlineOpenTtlSeconds: event.target.value })} /></label>
-          <label>年龄范围<input value={course.ageRange} onChange={event => setCourse({ ...course, ageRange: event.target.value })} /></label>
-          <label className="wide">课程简介<textarea value={course.summary} onChange={event => setCourse({ ...course, summary: event.target.value })} /></label>
-          <label className="wide">法律说明<textarea value={course.legalNotice} onChange={event => setCourse({ ...course, legalNotice: event.target.value })} /></label>
-          <label className="wide">账号要求<input value={course.accountRequirement} onChange={event => setCourse({ ...course, accountRequirement: event.target.value })} /></label></div>
-        <p className="asset-reference">封面：{selectedAsset ? `${selectedAsset.assetId} · ${selectedAsset.assetRevisionId}` : '尚未选择已登记资源'}</p>
-        <button disabled={busy || !course.coverAssetRevisionId} onClick={() => void execute(saveCourse)}>保存课程草稿</button>
+        <div className="form-grid"><label>{ht("稳定课程ID")}<input value={course.courseId} placeholder="platform:course-id" readOnly={Boolean(editorSource)} title={editorSource ? ht('已发布课程修订必须保留稳定课程ID') : ''} onChange={event => setCourse({ ...course, courseId: event.target.value })} /></label>
+          <label>{ht("语言")}<select value={course.locale} onChange={event => setCourse({ ...course, locale: event.target.value })}>{locales.map(value => <option key={value}>{value}</option>)}</select></label>
+          <label>{ht("课程标题")}<input value={course.title} onChange={event => setCourse({ ...course, title: event.target.value })} /></label>
+          <label>{ht("提供方")}<input value={course.provider} onChange={event => setCourse({ ...course, provider: event.target.value })} /></label>
+          <label className="wide">{ht("HTTPS入口")}<input value={course.launchUrl} placeholder="https://example.com/course" onChange={event => setCourse({ ...course, launchUrl: event.target.value })} /></label>
+          <label>{ht("允许域名")}<input value={course.allowedHosts} placeholder="example.com" onChange={event => setCourse({ ...course, allowedHosts: event.target.value })} /></label>
+          <label>{ht("年级")}<input value={course.gradeBands} placeholder="K, 1, 2" onChange={event => setCourse({ ...course, gradeBands: event.target.value })} /></label>
+          <label>{ht("离线租约（秒）")}<input type="number" min="0" max="21600" value={course.offlineOpenTtlSeconds} onChange={event => setCourse({ ...course, offlineOpenTtlSeconds: event.target.value })} /></label>
+          <label>{ht("年龄范围")}<input value={course.ageRange} onChange={event => setCourse({ ...course, ageRange: event.target.value })} /></label>
+          <label className="wide">{ht("课程简介")}<textarea value={course.summary} onChange={event => setCourse({ ...course, summary: event.target.value })} /></label>
+          <label className="wide">{ht("法律说明")}<textarea value={course.legalNotice} onChange={event => setCourse({ ...course, legalNotice: event.target.value })} /></label>
+          <label className="wide">{ht("账号要求")}<input value={course.accountRequirement} onChange={event => setCourse({ ...course, accountRequirement: event.target.value })} /></label></div>
+        <p className="asset-reference">{ht("封面：")}{selectedAsset ? `${selectedAsset.assetId} · ${selectedAsset.assetRevisionId}` : ht('尚未选择已登记资源')}</p>
+        <button disabled={busy || !course.coverAssetRevisionId} onClick={() => void execute(saveCourse)}>{ht("保存课程草稿")}</button>
       </section>
     </div>
 
-    <section className="content-card"><div className="step-label">学习卡公共模板</div><h3>模板、卡片包与课程关联</h3>
-      <p>模板和卡片包只允许发布通用学习内容；不得录入学生资料、作答、画像或个性化结论。精确答案或评分规则是自动发布的质量门。</p>
-      <div className="content-grid"><div className="form-grid"><label>稳定模板ID<input value={cardTemplate.templateId} placeholder="platform:card-template:math-topic" onChange={event => setCardTemplate({ ...cardTemplate, templateId: event.target.value })} /></label>
-        <label>语言<select value={cardTemplate.locale} onChange={event => setCardTemplate({ ...cardTemplate, locale: event.target.value })}>{locales.map(value => <option key={value}>{value}</option>)}</select></label>
-        <label>题型<select value={cardTemplate.templateType} onChange={event => setCardTemplate({ ...cardTemplate, templateType: event.target.value })}>{['single_choice','multiple_choice','true_false','short_answer','self_check','feynman','task'].map(value => <option key={value}>{value}</option>)}</select></label>
-        <label>答案策略<select value={cardTemplate.answerPolicy} onChange={event => setCardTemplate({ ...cardTemplate, answerPolicy: event.target.value })}>{['exact','rubric','self_review'].map(value => <option key={value}>{value}</option>)}</select></label>
-        <label>学科<input value={cardTemplate.subject} onChange={event => setCardTemplate({ ...cardTemplate, subject: event.target.value })} /></label><label>难度<input value={cardTemplate.difficulty} onChange={event => setCardTemplate({ ...cardTemplate, difficulty: event.target.value })} /></label>
-        <label>知识点ID（逗号分隔）<input value={cardTemplate.knowledgePointIds} onChange={event => setCardTemplate({ ...cardTemplate, knowledgePointIds: event.target.value })} /></label><label>关联课程ID（逗号分隔）<input value={cardTemplate.courseIds} onChange={event => setCardTemplate({ ...cardTemplate, courseIds: event.target.value })} /></label>
-        <label className="wide">题干<textarea value={cardTemplate.prompt} onChange={event => setCardTemplate({ ...cardTemplate, prompt: event.target.value })} /></label><label className="wide">精确答案 / 评分规则<textarea value={cardTemplate.answerPolicy === 'rubric' ? cardTemplate.rubric : cardTemplate.answer} onChange={event => setCardTemplate(cardTemplate.answerPolicy === 'rubric' ? { ...cardTemplate, rubric: event.target.value } : { ...cardTemplate, answer: event.target.value })} /></label>
-        <label className="wide">来源引用（逗号分隔）<input value={cardTemplate.sourceRefs} onChange={event => setCardTemplate({ ...cardTemplate, sourceRefs: event.target.value })} /></label></div>
-        <div><button disabled={busy} onClick={() => void execute(saveCardTemplate)}>保存模板草稿</button><div className="compact-list">{cardTemplates.map(item => <button key={item.templateId} onClick={() => setCardPack(current => ({ ...current, templateIds: current.templateIds ? `${current.templateIds}, ${item.templateId}` : item.templateId }))}><strong>{item.templateId}</strong><small>{item.subject} · {item.locale} · {item.templateType}</small></button>)}</div></div>
+    <section className="content-card"><div className="step-label">{ht("学习卡公共模板")}</div><h3>{ht("模板、卡片包与课程关联")}</h3>
+      <p>{ht("模板和卡片包只允许发布通用学习内容；不得录入学生资料、作答、画像或个性化结论。精确答案或评分规则是自动发布的质量门。")}</p>
+      <div className="content-grid"><div className="form-grid"><label>{ht("稳定模板ID")}<input value={cardTemplate.templateId} placeholder="platform:card-template:math-topic" onChange={event => setCardTemplate({ ...cardTemplate, templateId: event.target.value })} /></label>
+        <label>{ht("语言")}<select value={cardTemplate.locale} onChange={event => setCardTemplate({ ...cardTemplate, locale: event.target.value })}>{locales.map(value => <option key={value}>{value}</option>)}</select></label>
+        <label>{ht("题型")}<select value={cardTemplate.templateType} onChange={event => setCardTemplate({ ...cardTemplate, templateType: event.target.value })}>{['single_choice','multiple_choice','true_false','short_answer','self_check','feynman','task'].map(value => <option key={value}>{value}</option>)}</select></label>
+        <label>{ht("答案策略")}<select value={cardTemplate.answerPolicy} onChange={event => setCardTemplate({ ...cardTemplate, answerPolicy: event.target.value })}>{['exact','rubric','self_review'].map(value => <option key={value}>{value}</option>)}</select></label>
+        <label>{ht("学科")}<input value={cardTemplate.subject} onChange={event => setCardTemplate({ ...cardTemplate, subject: event.target.value })} /></label><label>{ht("难度")}<input value={cardTemplate.difficulty} onChange={event => setCardTemplate({ ...cardTemplate, difficulty: event.target.value })} /></label>
+        <label>{ht("知识点ID（逗号分隔）")}<input value={cardTemplate.knowledgePointIds} onChange={event => setCardTemplate({ ...cardTemplate, knowledgePointIds: event.target.value })} /></label><label>{ht("关联课程ID（逗号分隔）")}<input value={cardTemplate.courseIds} onChange={event => setCardTemplate({ ...cardTemplate, courseIds: event.target.value })} /></label>
+        <label className="wide">{ht("题干")}<textarea value={cardTemplate.prompt} onChange={event => setCardTemplate({ ...cardTemplate, prompt: event.target.value })} /></label><label className="wide">{ht("精确答案 / 评分规则")}<textarea value={cardTemplate.answerPolicy === 'rubric' ? cardTemplate.rubric : cardTemplate.answer} onChange={event => setCardTemplate(cardTemplate.answerPolicy === 'rubric' ? { ...cardTemplate, rubric: event.target.value } : { ...cardTemplate, answer: event.target.value })} /></label>
+        <label className="wide">{ht("来源引用（逗号分隔）")}<input value={cardTemplate.sourceRefs} onChange={event => setCardTemplate({ ...cardTemplate, sourceRefs: event.target.value })} /></label></div>
+        <div><button disabled={busy} onClick={() => void execute(saveCardTemplate)}>{ht("保存模板草稿")}</button><div className="compact-list">{cardTemplates.map(item => <button key={item.templateId} onClick={() => setCardPack(current => ({ ...current, templateIds: current.templateIds ? `${current.templateIds}, ${item.templateId}` : item.templateId }))}><strong>{item.templateId}</strong><small>{item.subject} · {item.locale} · {item.templateType}</small></button>)}</div></div>
       </div>
-      <div className="form-grid"><label>稳定卡片包ID<input value={cardPack.packId} placeholder="platform:card-pack:math-unit" onChange={event => setCardPack({ ...cardPack, packId: event.target.value })} /></label><label>语言<select value={cardPack.locale} onChange={event => setCardPack({ ...cardPack, locale: event.target.value })}>{locales.map(value => <option key={value}>{value}</option>)}</select></label>
-        <label>卡片包标题<input value={cardPack.title} onChange={event => setCardPack({ ...cardPack, title: event.target.value })} /></label><label>关联课程ID（逗号分隔）<input value={cardPack.courseIds} onChange={event => setCardPack({ ...cardPack, courseIds: event.target.value })} /></label>
-        <label className="wide">模板ID（逗号分隔）<input value={cardPack.templateIds} onChange={event => setCardPack({ ...cardPack, templateIds: event.target.value })} /></label><label className="wide">简介<textarea value={cardPack.summary} onChange={event => setCardPack({ ...cardPack, summary: event.target.value })} /></label></div>
-      <button disabled={busy} onClick={() => void execute(saveCardPack)}>保存卡片包草稿</button>
+      <div className="form-grid"><label>{ht("稳定卡片包ID")}<input value={cardPack.packId} placeholder="platform:card-pack:math-unit" onChange={event => setCardPack({ ...cardPack, packId: event.target.value })} /></label><label>{ht("语言")}<select value={cardPack.locale} onChange={event => setCardPack({ ...cardPack, locale: event.target.value })}>{locales.map(value => <option key={value}>{value}</option>)}</select></label>
+        <label>{ht("卡片包标题")}<input value={cardPack.title} onChange={event => setCardPack({ ...cardPack, title: event.target.value })} /></label><label>{ht("关联课程ID（逗号分隔）")}<input value={cardPack.courseIds} onChange={event => setCardPack({ ...cardPack, courseIds: event.target.value })} /></label>
+        <label className="wide">{ht("模板ID（逗号分隔）")}<input value={cardPack.templateIds} onChange={event => setCardPack({ ...cardPack, templateIds: event.target.value })} /></label><label className="wide">{ht("简介")}<textarea value={cardPack.summary} onChange={event => setCardPack({ ...cardPack, summary: event.target.value })} /></label></div>
+      <button disabled={busy} onClick={() => void execute(saveCardPack)}>{ht("保存卡片包草稿")}</button>
     </section>
 
-    <section className="content-card release-builder"><div className="step-label">03 · 校验与发布</div><h3>构建签名候选</h3>
-      <div className="selection-summary"><span>已选择 <strong>{selectedCourses.length}</strong> / {courses.length} 门</span>
-        <button className="outline" disabled={!courses.length} onClick={() => { setSelectedCourses(courses.map(item => item.courseId)); clearCandidate(); }}>全选草稿课程</button></div>
+    <section className="content-card release-builder"><div className="step-label">{ht("03 · 校验与发布")}</div><h3>{ht("构建签名候选")}</h3>
+      <div className="selection-summary"><span>{ht("已选择")}<strong>{selectedCourses.length}</strong> / {courses.length} {ht("门")}</span>
+        <button className="outline" disabled={!courses.length} onClick={() => { setSelectedCourses(courses.map(item => item.courseId)); clearCandidate(); }}>{ht("全选草稿课程")}</button></div>
       <div className="course-select">{courses.map(item => <label key={item.courseId}><input type="checkbox" checked={selectedCourses.includes(item.courseId)} onChange={event => { setSelectedCourses(current => event.target.checked ? [...new Set([...current, item.courseId])] : current.filter(id => id !== item.courseId)); clearCandidate(); }} />
         <span><strong>{item.title}</strong><small>{item.courseId} · {item.locale} · {item.provider}</small></span></label>)}</div>
       {!!cardPacks.length && <div className="course-select">{cardPacks.map(item => <label key={item.packId}><input type="checkbox" checked={selectedCardPacks.includes(item.packId)} onChange={event => { setSelectedCardPacks(current => event.target.checked ? [...new Set([...current, item.packId])] : current.filter(id => id !== item.packId)); clearCandidate(); }} />
-        <span><strong>{item.title}</strong><small>学习卡包 · {item.packId} · {item.locale} · {item.templateIds.length} 张模板</small></span></label>)}</div>}
-      {!courses.length && <p className="empty-compact">请先保存课程草稿。</p>}
-      <div className="release-row"><label>唯一发布ID<input value={releaseId} onChange={event => { setReleaseId(event.target.value); clearCandidate(); }} /></label>
-        <button disabled={busy || (!selectedCourses.length && !selectedCardPacks.length)} onClick={() => void execute(validateCandidate)}>校验并冻结候选</button></div>
-      {candidate && <div className="candidate-box"><div><span>候选修订</span><strong>{candidate.manifest.manifestRevision}</strong></div><div><span>内容与有效期</span><strong>{candidate.manifest.courses.length}门课程 · {candidate.manifest.cardPacks?.length || 0}个卡片包 · 至 {new Date(candidate.manifest.expiresAt).toLocaleString('zh-CN')}</strong></div>
-        <label>候选SHA-256（完整输入以确认）<code>{candidate.manifestSha256}</code><input value={confirmHash} onChange={event => setConfirmHash(event.target.value)} placeholder="粘贴上方完整64位哈希" /></label>
-        <button className="publish-button" disabled={busy || !canPublish} onClick={() => void execute(publishCandidate)}>二次确认并原子发布</button></div>}
+        <span><strong>{item.title}</strong><small>{ht("学习卡包 ·")}{item.packId} · {item.locale} · {item.templateIds.length} {ht("张模板")}</small></span></label>)}</div>}
+      {!courses.length && <p className="empty-compact">{ht("请先保存课程草稿。")}</p>}
+      <div className="release-row"><label>{ht("唯一发布ID")}<input value={releaseId} onChange={event => { setReleaseId(event.target.value); clearCandidate(); }} /></label>
+        <button disabled={busy || (!selectedCourses.length && !selectedCardPacks.length)} onClick={() => void execute(validateCandidate)}>{ht("校验并冻结候选")}</button></div>
+      {candidate && <div className="candidate-box"><div><span>{ht("候选修订")}</span><strong>{candidate.manifest.manifestRevision}</strong></div><div><span>{ht("内容与有效期")}</span><strong>{candidate.manifest.courses.length}{ht("门课程 ·")}{candidate.manifest.cardPacks?.length || 0}{ht("个卡片包 · 至")}{new Date(candidate.manifest.expiresAt).toLocaleString('zh-CN')}</strong></div>
+        <label>{ht("候选SHA-256（完整输入以确认）")}<code>{candidate.manifestSha256}</code><input value={confirmHash} onChange={event => setConfirmHash(event.target.value)} placeholder={ht("粘贴上方完整64位哈希")} /></label>
+        <button className="publish-button" disabled={busy || !canPublish} onClick={() => void execute(publishCandidate)}>{ht("二次确认并原子发布")}</button></div>}
     </section>
 
-    <div className="content-grid lower-grid"><section className="content-card"><div className="step-label danger-text">紧急操作</div><h3>签名撤回</h3><p>仅用于当前生效课程。客户端将在下一次刷新时停止打开，并保留审计墓碑。</p>
-      <label>当前课程<select value={withdrawCourseId} onChange={event => setWithdrawCourseId(event.target.value)}><option value="">请选择</option>{activeCourseIds.map(id => <option key={id}>{id}</option>)}</select></label>
-      <label>撤回发布ID<input value={withdrawReleaseId} placeholder="release:withdraw-unique-id" onChange={event => setWithdrawReleaseId(event.target.value)} /></label>
-      <label>原因代码<input value={withdrawReason} onChange={event => setWithdrawReason(event.target.value)} /></label>
-      <button className="danger-button" disabled={busy || !withdrawCourseId} onClick={() => void execute(withdraw)}>紧急撤回课程</button>
+    <div className="content-grid lower-grid"><section className="content-card"><div className="step-label danger-text">{ht("紧急操作")}</div><h3>{ht("签名撤回")}</h3><p>{ht("仅用于当前生效课程。客户端将在下一次刷新时停止打开，并保留审计墓碑。")}</p>
+      <label>{ht("当前课程")}<select value={withdrawCourseId} onChange={event => setWithdrawCourseId(event.target.value)}><option value="">{ht("请选择")}</option>{activeCourseIds.map(id => <option key={id}>{id}</option>)}</select></label>
+      <label>{ht("撤回发布ID")}<input value={withdrawReleaseId} placeholder="release:withdraw-unique-id" onChange={event => setWithdrawReleaseId(event.target.value)} /></label>
+      <label>{ht("原因代码")}<input value={withdrawReason} onChange={event => setWithdrawReason(event.target.value)} /></label>
+      <button className="danger-button" disabled={busy || !withdrawCourseId} onClick={() => void execute(withdraw)}>{ht("紧急撤回课程")}</button>
     </section>
-    <section className="content-card"><div className="step-label">发布历史</div><h3>预览、回滚与审计定位</h3><div className="release-list">{releases.map(item => <article key={item.releaseId}><div><strong>{item.releaseId}</strong><small>{item.status} · {item.manifestRevision}<br />SHA {item.manifestSha256.slice(0, 16)}…</small></div>
-      <div className="release-actions"><button className="outline" disabled={busy} onClick={() => void execute(() => previewPublishedRelease(item))}>预览版本</button>
+    <section className="content-card"><div className="step-label">{ht("发布历史")}</div><h3>{ht("预览、回滚与审计定位")}</h3><div className="release-list">{releases.map(item => <article key={item.releaseId}><div><strong>{item.releaseId}</strong><small>{item.status} · {item.manifestRevision}<br />SHA {item.manifestSha256.slice(0, 16)}…</small></div>
+      <div className="release-actions"><button className="outline" disabled={busy} onClick={() => void execute(() => previewPublishedRelease(item))}>{ht("预览版本")}</button>
         <button className="outline" disabled={busy || item.status === 'active' || item.containsRevokedCourse} onClick={() => void execute(() => rollback(item))}>
-          {item.containsRevokedCourse ? '包含已撤回课程，不可回滚' : '以新发布单回滚到此版本'}</button></div></article>)}</div></section></div>
+          {item.containsRevokedCourse ? ht('包含已撤回课程，不可回滚') : ht('以新发布单回滚到此版本')}</button></div></article>)}</div></section></div>
 
     {previewCourse && <div className="course-preview-backdrop" role="presentation" onMouseDown={event => { if (event.currentTarget === event.target) setPreviewCourse(null); }}>
-      <section className="course-preview-dialog" role="dialog" aria-modal="true" aria-labelledby="course-preview-title"><button className="dialog-close" aria-label="关闭课程预览" onClick={() => setPreviewCourse(null)}>×</button>
-        <div className="step-label">已发布课程预览</div><h3 id="course-preview-title">{previewCourse.course.title}</h3><p className="preview-summary">{previewCourse.course.summary || '暂无课程简介'}</p>
-        {previewCoverUrl && <img className="course-preview-cover" src={previewCoverUrl} alt={`${previewCourse.course.title}课程封面`} referrerPolicy="no-referrer" />}
-        <dl><div><dt>稳定课程ID</dt><dd>{previewCourse.course.courseId}</dd></div><div><dt>来源修订</dt><dd>{previewCourse.sourceRevision}</dd></div>
-          <div><dt>语言 / 提供方</dt><dd>{previewCourse.course.locale} / {previewCourse.course.provider}</dd></div><div><dt>年级 / 年龄</dt><dd>{stringList(previewCourse.course.gradeBands) || '未设置'} / {previewCourse.course.ageRange || '未设置'}</dd></div>
-          <div><dt>允许域名</dt><dd>{stringList(previewCourse.course.allowedHosts) || '未设置'}</dd></div><div><dt>离线租约</dt><dd>{previewCourse.course.offlineOpenTtlSeconds} 秒</dd></div>
-          <div className="wide"><dt>账号要求</dt><dd>{previewCourse.course.accountRequirement || '无'}</dd></div><div className="wide"><dt>法律说明</dt><dd>{previewCourse.course.legalNotice || '未设置'}</dd></div></dl>
-        <div className="dialog-actions"><a className="outline" href={previewCourse.course.launchUrl} target="_blank" rel="noreferrer noopener nofollow">打开课程入口</a>
-          <button onClick={() => editPublishedCourse(previewCourse.course, previewCourse.sourceRevision, previewCourse.releaseCourses)}>载入编辑并创建修订</button></div>
+      <section className="course-preview-dialog" role="dialog" aria-modal="true" aria-labelledby="course-preview-title"><button className="dialog-close" aria-label={ht("关闭课程预览")} onClick={() => setPreviewCourse(null)}>×</button>
+        <div className="step-label">{ht("已发布课程预览")}</div><h3 id="course-preview-title">{previewCourse.course.title}</h3><p className="preview-summary">{previewCourse.course.summary || ht('暂无课程简介')}</p>
+        {previewCoverUrl && <img className="course-preview-cover" src={previewCoverUrl} alt={hf("{0}课程封面",[previewCourse.course.title])} referrerPolicy="no-referrer" />}
+        <dl><div><dt>{ht("稳定课程ID")}</dt><dd>{previewCourse.course.courseId}</dd></div><div><dt>{ht("来源修订")}</dt><dd>{previewCourse.sourceRevision}</dd></div>
+          <div><dt>{ht("语言 / 提供方")}</dt><dd>{previewCourse.course.locale} / {previewCourse.course.provider}</dd></div><div><dt>{ht("年级 / 年龄")}</dt><dd>{stringList(previewCourse.course.gradeBands) || ht('未设置')} / {previewCourse.course.ageRange || ht('未设置')}</dd></div>
+          <div><dt>{ht("允许域名")}</dt><dd>{stringList(previewCourse.course.allowedHosts) || ht('未设置')}</dd></div><div><dt>{ht("离线租约")}</dt><dd>{previewCourse.course.offlineOpenTtlSeconds} {ht("秒")}</dd></div>
+          <div className="wide"><dt>{ht("账号要求")}</dt><dd>{previewCourse.course.accountRequirement || ht('无')}</dd></div><div className="wide"><dt>{ht("法律说明")}</dt><dd>{previewCourse.course.legalNotice || ht('未设置')}</dd></div></dl>
+        <div className="dialog-actions"><a className="outline" href={previewCourse.course.launchUrl} target="_blank" rel="noreferrer noopener nofollow">{ht("打开课程入口")}</a>
+          <button onClick={() => editPublishedCourse(previewCourse.course, previewCourse.sourceRevision, previewCourse.releaseCourses)}>{ht("载入编辑并创建修订")}</button></div>
       </section></div>}
 
     {releasePreview && <div className="course-preview-backdrop" role="presentation" onMouseDown={event => { if (event.currentTarget === event.target) setReleasePreview(null); }}>
-      <section className="course-preview-dialog release-preview-dialog" role="dialog" aria-modal="true" aria-labelledby="release-preview-title"><button className="dialog-close" aria-label="关闭版本预览" onClick={() => setReleasePreview(null)}>×</button>
-        <div className="step-label">不可变发布快照</div><h3 id="release-preview-title">{releasePreview.releaseId}</h3><p className="preview-summary">{releasePreview.status} · {releasePreview.manifestRevision} · {releasePreview.manifest.courses.length} 门课程</p>
-        <div className="release-preview-courses">{releasePreview.manifest.courses.map(item => { const coverUrl = publicAssetUrl(courseCoverAsset(item, releasePreview.manifest.assets)); return <article key={item.courseId}>{coverUrl && <img src={coverUrl} alt={`${item.title}课程封面`} loading="lazy" referrerPolicy="no-referrer" />}<div><strong>{item.title}</strong><small>{item.courseId} · {item.locale} · {item.provider}</small></div>
-          <div><button className="outline" onClick={() => { setReleasePreview(null); setPreviewCourse({ course: item, sourceRevision: releasePreview.manifestRevision, releaseCourses: releasePreview.manifest.courses, releaseAssets: releasePreview.manifest.assets || [] }); }}>查看详情</button>
-            <button onClick={() => editPublishedCourse(item, releasePreview.manifestRevision, releasePreview.manifest.courses)}>载入编辑</button></div></article>; })}</div>
+      <section className="course-preview-dialog release-preview-dialog" role="dialog" aria-modal="true" aria-labelledby="release-preview-title"><button className="dialog-close" aria-label={ht("关闭版本预览")} onClick={() => setReleasePreview(null)}>×</button>
+        <div className="step-label">{ht("不可变发布快照")}</div><h3 id="release-preview-title">{releasePreview.releaseId}</h3><p className="preview-summary">{releasePreview.status} · {releasePreview.manifestRevision} · {releasePreview.manifest.courses.length} {ht("门课程")}</p>
+        <div className="release-preview-courses">{releasePreview.manifest.courses.map(item => { const coverUrl = publicAssetUrl(courseCoverAsset(item, releasePreview.manifest.assets)); return <article key={item.courseId}>{coverUrl && <img src={coverUrl} alt={hf("{0}课程封面",[item.title])} loading="lazy" referrerPolicy="no-referrer" />}<div><strong>{item.title}</strong><small>{item.courseId} · {item.locale} · {item.provider}</small></div>
+          <div><button className="outline" onClick={() => { setReleasePreview(null); setPreviewCourse({ course: item, sourceRevision: releasePreview.manifestRevision, releaseCourses: releasePreview.manifest.courses, releaseAssets: releasePreview.manifest.assets || [] }); }}>{ht("查看详情")}</button>
+            <button onClick={() => editPublishedCourse(item, releasePreview.manifestRevision, releasePreview.manifest.courses)}>{ht("载入编辑")}</button></div></article>; })}</div>
       </section></div>}
   </main>;
 }

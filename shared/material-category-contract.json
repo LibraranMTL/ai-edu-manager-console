@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "categories": [
+    {"id":"learning_report","zh":"学情报告","en":"Learning reports"},
+    {"id":"learning_material","zh":"学习资料","en":"Learning materials"},
+    {"id":"topic_suggestion","zh":"选题建议","en":"Topic suggestions"},
+    {"id":"competition_recommendation","zh":"推荐比赛","en":"Competition recommendations"},
+    {"id":"learning_card","zh":"学习卡片","en":"Learning cards"},
+    {"id":"academic_navigation_report","zh":"学业导航诊断报告","en":"Academic navigation diagnostic reports","purposes":["expert_interpretation"]},
+    {"id":"planning_overview","zh":"规划总览","en":"Planning overview","purposes":["document_sync","expert_interpretation"]},
+    {"id":"preschool_stage_report","zh":"学前成长阶段报告","en":"Preschool stage reports","purposes":["document_sync","expert_interpretation"]}
+  ]
+}

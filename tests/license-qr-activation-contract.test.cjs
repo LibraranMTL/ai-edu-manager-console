@@ -41,8 +41,8 @@ test('Android standalone supports camera and gallery QR activation without a ser
   assert.match(manifest, /\.LicenseQrScannerActivity/);
   assert.match(build, /com\.google\.mlkit:barcode-scanning/);
   assert.match(build, /androidx\.camera:camera-camera2/);
-  assert.match(main, /themedButton\("扫码激活"\)/);
-  assert.match(main, /themedButton\("从相册识别二维码"\)/);
+  assert.match(main, /themedButton\(TerminalUiLocale\.t\("扫码激活"\)\)/);
+  assert.match(main, /themedButton\(TerminalUiLocale\.t\("从相册识别二维码"\)\)/);
   assert.match(main, /InputImage\.fromFilePath/);
   assert.match(main, /确认激活 Android 单机版/);
   assert.match(main, /runProductActivation\(token\)/);

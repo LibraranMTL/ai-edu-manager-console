@@ -6,8 +6,8 @@ data class CompletedReportSections(val sections: JSONObject, val adoptedModelSec
 
 /** Makes report drafting tolerant of incomplete model JSON while keeping evidence citations strict. */
 object ReportDraftPolicy {
-    private val citationPattern = Regex("[\\[【]依据\\s*[:：]\\s*([^\\]】]+)[\\]】]")
-    private val conservativePattern = Regex("资料不足|本周期无实质变化|继续观察|暂无足够依据")
+    private val citationPattern = Regex("[\\[【](?:依据|Evidence)\\s*[:：]\\s*([^\\]】]+)[\\]】]")
+    private val conservativePattern = Regex("资料不足|本周期无实质变化|继续观察|暂无足够依据|Insufficient evidence|No substantive changes|Continue observing")
 
     fun extractModelSections(text: String, reportId: String): JSONObject {
         val cleaned = text.trim().removePrefix("```json").removePrefix("```").removeSuffix("```").trim()
@@ -20,7 +20,7 @@ object ReportDraftPolicy {
             ?: root
     }
 
-    fun complete(sectionNames: List<String>, modelSections: JSONObject?, confirmedEvidence: List<JSONObject>): CompletedReportSections {
+    fun complete(sectionNames: List<String>, modelSections: JSONObject?, confirmedEvidence: List<JSONObject>,english:Boolean=false): CompletedReportSections {
         val allowedIds = confirmedEvidence.map { it.optString("id") }.filter(String::isNotBlank).toSet()
         val candidates = sectionNames.associateWith { sectionValue(modelSections, it) }
         val providedCandidates = candidates.values.filter(String::isNotBlank)
@@ -37,7 +37,7 @@ object ReportDraftPolicy {
             if (candidate.isNotBlank() && invalidIds.isEmpty() && !needsCitation && !allConservativeDespiteEvidence) {
                 output.put(section, candidate); adopted += 1
             } else {
-                output.put(section, evidenceFallback(section, confirmedEvidence))
+                output.put(section, evidenceFallback(section, confirmedEvidence,english))
                 fallback += 1
                 when {
                     candidate.isBlank() -> warnings += "$section 缺失，已改用已确认成长证据"
@@ -87,16 +87,17 @@ object ReportDraftPolicy {
         .replace(Regex("^[（(]?\\d+[）).、．.：:]\\s*"), "")
         .replace(Regex("\\s+"), "")
 
-    private fun evidenceFallback(section: String, evidence: List<JSONObject>): String {
+    private fun evidenceFallback(section: String, evidence: List<JSONObject>,english:Boolean=false): String {
         val usable = evidence.filter { it.optString("id").isNotBlank() }.distinctBy { it.optString("id") }.take(8)
-        if (usable.isEmpty()) return "资料不足。"
+        if (usable.isEmpty()) return if(english)"Insufficient evidence." else "资料不足。"
         val rows = usable.joinToString("\n") { item ->
             val id = item.optString("id").trim()
-            val title = inlineText(item.optString("title", "成长证据")).ifBlank { "成长证据" }
+            val title = inlineText(item.optString("title", if(english)"Evidence" else "成长证据")).ifBlank { if(english)"Evidence" else "成长证据" }
             val content = inlineText(item.optString("content")).take(320)
-            if (section == "依据来源" || content.isBlank()) "- $title [依据:$id]" else "- $title：$content [依据:$id]"
+            val marker=if(english)"Evidence" else "依据"
+            if (section in setOf("依据来源","Evidence sources") || content.isBlank()) "- $title [$marker:$id]" else "- $title: $content [$marker:$id]"
         }
-        return if (section == "依据来源") rows else "以下内容直接来自已确认的成长证据，未作额外推断：\n$rows"
+        return if (section in setOf("依据来源","Evidence sources")) rows else (if(english)"The following are original evidence excerpts, without additional inference:" else "以下内容直接来自已确认的成长证据，未作额外推断：")+"\n$rows"
     }
 
     private fun inlineText(value: String) = value.trim().replace(Regex("\\s+"), " ")

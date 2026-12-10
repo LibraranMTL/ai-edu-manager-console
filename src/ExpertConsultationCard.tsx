@@ -3,7 +3,7 @@ import React from 'react';
 import { ArrowRight, BriefcaseBusiness } from 'lucide-react';
 import './learning-workbench.css';
 
-export type ExpertConsultationSource = 'windows_home' | 'windows_report';
+export type ExpertConsultationSource = 'windows_home' | 'windows_report' | 'windows_career_navigation';
 
 export function ExpertConsultationCard({ sourcePage, onAuthorize, className = '' }: {
   sourcePage: ExpertConsultationSource;

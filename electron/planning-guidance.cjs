@@ -1,3 +1,4 @@
+const {resolveReportLanguage}=require('../shared/report-language-policy.cjs');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -75,6 +76,8 @@ function deidentifyResearchInput(student, snapshot) {
   const profile = normalizePlanningProfile(student);
   return {
     schema: 'edu-manager.deidentified-planning-query.v1',
+    reportLocale:resolveReportLanguage(student).locale,
+    languagePolicy:resolveReportLanguage(student).instruction,
     grade: cleanText(student.grade, 60),
     age: profile.computedAge,
     ageBand: profile.computedAge === null ? profile.manualAgeBand : '',
@@ -194,6 +197,7 @@ function personalizedTopicSuggestions(student, snapshot) {
   const focus = [profile.interests[0], profile.careerDirections[0], profile.planningPreferences[0], student.goal, project?.name, profile.subjectStrengths[0], snapshot.confirmedGrowthSignals[0]].find(meaningful);
   if (!focus) return [];
   const focusText = cleanText(focus, 60);
+  if(resolveReportLanguage(student).locale==='en')return require('./planning-generated-language.cjs').englishLocalTopics(student,snapshot,profile,focusText);
   const strength = cleanText(profile.subjectStrengths[0], 40);
   const career = cleanText(profile.careerDirections[0], 40);
   const strengthMethod = /语文|英语|语言|历史|地理|写作/.test(strength) ? '访谈、文本分析与来源核对'
@@ -326,6 +330,8 @@ function createPlanningGuidanceService(options) {
     ];
     const payload = {
       schema: SNAPSHOT_SCHEMA,
+      reportLocale:resolveReportLanguage(student).locale,
+      reportLanguageFingerprint:resolveReportLanguage(student).fingerprint,
       studentId: String(student.id),
       profile: { grade: cleanText(student.grade, 60), goal: cleanText(student.goal, 300), ...profile },
       projects,
@@ -364,6 +370,7 @@ function createPlanningGuidanceService(options) {
       id: `topic-${createdAt.replace(/\D/g, '').slice(0, 14)}-${snapshot.inputFingerprint.slice(0, 8)}`,
       version: Number(existing?.version || 0) + 1,
       studentId: String(student.id),
+      reportLocale:resolveReportLanguage(student).locale,
       generatorVersion: TOPIC_GENERATOR_VERSION,
       inputFingerprint: snapshot.inputFingerprint,
       evidenceSnapshot: snapshot,
@@ -402,13 +409,13 @@ function createPlanningGuidanceService(options) {
     snapshot.learningSignals.forEach((text, index) => evidence.push({ ref: `L${index}`, text: redact(text, student), sourceId: snapshot.sourceIds.filter(id => id.startsWith('report:'))[index] || snapshot.sourceIds[0] }));
     const createdAt = iso(now());
     const set = { schema: TOPIC_SCHEMA, id: `topic-agent-${crypto.randomUUID()}`, version: Number(store.topicSets?.[0]?.version || 0) + 1,
-      studentId: String(student.id), inputFingerprint: snapshot.inputFingerprint, manualExecutionId: String(executionId), generatorVersion: 'agent-personalized-v1', generationMode: 'agent_evidence_based', evidenceSnapshot: snapshot, createdAt,
+      studentId: String(student.id), reportLocale:resolveReportLanguage(student).locale, inputFingerprint: snapshot.inputFingerprint, manualExecutionId: String(executionId), generatorVersion: 'agent-personalized-v1', generationMode: 'agent_evidence_based', evidenceSnapshot: snapshot, createdAt,
       candidates: generated.map((value, index) => ({ ...value, id: `topic-${hash(`${student.id}:${executionId}:${value.title}:${index}`).slice(0, 24)}`, regionScope: snapshot.profile.currentRegion || '待补充',
         studentEvidence: [...value.evidenceRefs.map(ref => { const item = evidence.find(item => item.ref === ref); return { kind: 'fact', text: item.text, sourceId: item.sourceId }; }), { kind: 'inference', text: value.inference, sourceId: '' }],
         freshness: { generatedAt: createdAt, evidenceUpdatedAt: snapshot.updatedAt, internetVerified: false } })),
       notice: '手工 Agent 结果已通过结构与依据范围校验；未联网核验具体政策，采用只准备草稿。' };
     store.topicSets = [set, ...(store.topicSets || [])].slice(0, 50);
-    store.checks = [{ id: `topic-agent-${crypto.randomUUID()}`, taskType: 'topic_suggestion_refresh', studentId: String(student.id), inputFingerprint: snapshot.inputFingerprint, executionId: String(executionId), at: createdAt, status: 'succeeded' }, ...(store.checks || [])].slice(0, 200);
+    store.checks = [{ id: `topic-agent-${crypto.randomUUID()}`, taskType: 'topic_suggestion_refresh', studentId: String(student.id), reportLocale:resolveReportLanguage(student).locale, inputFingerprint: snapshot.inputFingerprint, executionId: String(executionId), at: createdAt, status: 'succeeded' }, ...(store.checks || [])].slice(0, 200);
     writeStore(student, store);
     return { ok: true, current: set, message: '手工选题结果已校验并保存。' };
   }
@@ -421,7 +428,7 @@ function createPlanningGuidanceService(options) {
     const work = (async () => {
       const previous = readStore(student).topicSets[0];
       if (previous?.inputFingerprint === snapshot.inputFingerprint && previous.generatorVersion === 'agent-personalized-v1') return { ok: true, unchanged: true, current: previous, message: '输入没有实质变化，保留当前 Agent 建议。' };
-      const receipt = { id: `topic-agent-${crypto.randomUUID()}`, taskType: 'topic_suggestion_refresh', studentId: String(student.id), inputFingerprint: snapshot.inputFingerprint, at: iso(now()) };
+      const receipt = { id: `topic-agent-${crypto.randomUUID()}`, taskType: 'topic_suggestion_refresh', studentId: String(student.id), reportLocale:resolveReportLanguage(student).locale, inputFingerprint: snapshot.inputFingerprint, at: iso(now()) };
       try {
         const local = personalizedTopicSuggestions(student, snapshot);
         if (!local.length) throw Error('缺少个人兴趣、职业方向或可追溯学生依据，暂不生成通用选题');
@@ -430,13 +437,13 @@ function createPlanningGuidanceService(options) {
         const input = { profile: JSON.parse(redact(deidentifyResearchInput(student, snapshot), student)), evidence: evidence.map(({ sourceId, ...item }) => item),
           projects: snapshot.projects.map(item => ({ type: item.type, objective: redact(item.objective, student), status: item.status })) };
         const result = await options.topicGenerator({ input, signal: request.signal,
-          instruction: '根据兴趣、学科特长、升学路径、职业方向、报告与已确认成长证据设计 2—8 个真正个性化课题；科创和社会实践都要有。解释取舍、具体实施路径、安全伦理和待核实项。evidenceRefs 只能引用输入 ref。推断不能当档案事实。' });
+          instruction: '根据兴趣、学科特长、升学路径、职业方向、报告与已确认成长证据设计 2—8 个真正个性化课题；科创和社会实践都要有。解释取舍、具体实施路径、安全伦理和待核实项。evidenceRefs 只能引用输入 ref。推断不能当档案事实。 '+resolveReportLanguage(student).instruction });
         const generated = validateTopicOutput(result, input);
         const currentStudent = requireStudent(studentId);
         if (evidenceSnapshot(currentStudent).inputFingerprint !== snapshot.inputFingerprint) throw Error('生成期间学生资料已变化，结果未保存，请重试');
         const createdAt = iso(now()), store = readStore(student);
         const set = { schema: TOPIC_SCHEMA, id: `topic-agent-${crypto.randomUUID()}`, version: Number(store.topicSets[0]?.version || 0) + 1,
-          studentId: String(student.id), inputFingerprint: snapshot.inputFingerprint, generatorVersion: 'agent-personalized-v1', generationMode: 'agent_evidence_based', evidenceSnapshot: snapshot, createdAt,
+          studentId: String(student.id), reportLocale:resolveReportLanguage(student).locale, inputFingerprint: snapshot.inputFingerprint, generatorVersion: 'agent-personalized-v1', generationMode: 'agent_evidence_based', evidenceSnapshot: snapshot, createdAt,
           candidates: generated.map((value, index) => ({ ...value, id: `topic-${hash(`${key}:${value.title}:${index}`).slice(0, 24)}`, regionScope: snapshot.profile.currentRegion || '待补充',
             studentEvidence: [...value.evidenceRefs.map(ref => { const item = evidence.find(item => item.ref === ref); return { kind: 'fact', text: item.text, sourceId: item.sourceId }; }), { kind: 'inference', text: value.inference, sourceId: '' }],
             freshness: { generatedAt: createdAt, evidenceUpdatedAt: snapshot.updatedAt, internetVerified: false } })),
@@ -606,6 +613,7 @@ function createPlanningGuidanceService(options) {
         id: `guidance-${checkedAt.replace(/\D/g, '').slice(0, 14)}-${sourceFingerprint.slice(0, 8)}`,
         version: Number(current?.version || 0) + 1,
         studentId: String(student.id),
+        reportLocale:resolveReportLanguage(student).locale,
         inputFingerprint: guidanceInputFingerprint,
         sourceFingerprint,
         evidenceSnapshot: snapshot,
@@ -628,6 +636,7 @@ function createPlanningGuidanceService(options) {
       };
       if (request.manualProvider) version.limitations.push('主机已访问来源链接；来源是否官方及研究结论是否与网页一致仍需人工核对。');
       const receipt = { ...baseReceipt, status: 'succeeded', providerId: provider.id, sourceFingerprint, guidanceVersionId: version.id };
+      if(resolveReportLanguage(student).locale==='en')for(const key of ['conditions','limitations','alternatives','nearTermActions','changesFromPrevious'])version[key]=require('./planning-generated-language.cjs').englishDefaults(version[key]);
       store.guidanceVersions = [version, ...(store.guidanceVersions || [])].slice(0, 100);
       store.checks = [receipt, ...(store.checks || [])].slice(0, 200);
       writeStore(student, store);
@@ -687,14 +696,14 @@ function createPlanningGuidanceService(options) {
       if (evidenceSnapshot(latestStudent).inputFingerprint !== snapshot.inputFingerprint || fingerprint(store.competitionPreferences || {}) !== preferencesFingerprint) throw new Error('研究期间学生资料或比赛更新设置已变化，请重新更新');
       const research = validateResearchResult(raw, now());
       if (!research.ok) throw new Error(research.message);
-      const candidates = researchContent.competitions(research.competitions, research.sources, now());
+      const candidates = researchContent.competitions(research.competitions, research.sources, now(),resolveReportLanguage(student).locale);
       const current = store.competitionSets?.[0] || null;
       const sourceFingerprint = fingerprint(research.sources.map(x => ({ url: x.url, summary: x.summary, publishedAt: x.publishedAt })));
       let receipt, version = current;
       if (!candidates.length) receipt = { ...base, status: 'no_results', message: '本次未找到可核验且匹配的比赛，保留历史版本；历史版本不表示仍在报名。' };
       else if (current?.inputFingerprint === snapshot.inputFingerprint && current.sourceFingerprint === sourceFingerprint) receipt = { ...base, status: 'unchanged', message: '学生资料与官方来源未变，只保存检查回执。' };
       else {
-        version = { schema: 'edu-manager.competition-recommendation-set.v1', id: `competitions-${crypto.randomUUID()}`, version: Number(current?.version || 0) + 1, studentId: String(student.id), inputFingerprint: snapshot.inputFingerprint, sourceFingerprint, createdAt: checkedAt, verifiedAt: research.fetchedAt, candidates, sources: research.sources, limitations: research.limitations, providerId: provider.id };
+        version = { schema: 'edu-manager.competition-recommendation-set.v1', id: `competitions-${crypto.randomUUID()}`, version: Number(current?.version || 0) + 1, studentId: String(student.id), reportLocale:resolveReportLanguage(student).locale, inputFingerprint: snapshot.inputFingerprint, sourceFingerprint, createdAt: checkedAt, verifiedAt: research.fetchedAt, candidates, sources: research.sources, limitations: research.limitations, providerId: provider.id };
         if (request.manualProvider) { version.sourceReview = 'pending_manual_review'; version.limitations = [...version.limitations, '主机已访问来源链接；主办方身份、比赛规则和结论仍需人工核对。']; }
         store.competitionSets = [version, ...(store.competitionSets || [])];
         receipt = { ...base, status: 'succeeded', versionId: version.id, message: request.manualProvider ? '已保存手工比赛候选；主办方和规则仍需人工核对。' : '已保存个性化比赛推荐版本；不自动报名。' };

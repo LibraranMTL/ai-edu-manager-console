@@ -67,21 +67,24 @@ function projectPublishedReport(content, localStudentId, expectedType) {
   const header = String(content).match(/^---\s*\r?\n([\s\S]*?)\r?\n---\s*\r?\n/);
   const metadata = header[1].replace(/^type:[ \t]*[^\r\n]*(?:\r?\n)?/im, '');
   const canonical = `---\ntype: ${expectedType}\n${metadata.trim()}\n---\n\n${content.slice(header[0].length)}`;
-  const projected = canonical.replace(LOCAL_PATHS, '[本机来源路径已移除]');
+  const projected = canonical.replace(LOCAL_PATHS, frontmatter(content).report_locale==='en'?'[local source path removed]':'[本机来源路径已移除]');
   const removedPaths = projected !== canonical;
   const result = inspectPublishedReport(projected, localStudentId, expectedType);
   if (!result.ok) return result;
   return { ...result, content: projected, removedPaths, projectionVersion: 'cloud-report-projection.v1' };
 }
 
-async function snapshotPublishedReports({ reportDir, localStudentId, cloudStudentId }) {
+async function snapshotPublishedReports({ reportDir, localStudentId, cloudStudentId, reportLocale='zh-CN' }) {
   if (!reportDir || !localStudentId || !cloudStudentId) throw new Error('缺少学生目录或精确绑定');
   const root = path.resolve(reportDir);
   const dirStat = await fs.lstat(root);
   if (!dirStat.isDirectory() || dirStat.isSymbolicLink()) throw new Error('学情报告目录不是可信目录');
   const ready = [];
   const skipped = [];
-  for (const report of REPORTS) {
+  const english=reportLocale==='en';
+  const reports=english?REPORTS.map((row,index)=>({...row,filename:'en/'+['profile','changes','daily','stage'][index]+'.md'})):REPORTS;
+  if(english){try{const stat=await fs.lstat(path.join(root,'en'));if(!stat.isDirectory()||stat.isSymbolicLink())throw Error('Untrusted report language directory');}catch(error){if(error.code!=='ENOENT')throw error;return {ready,skipped:reports.map(row=>({filename:row.filename,reason:'文件不存在'}))};}}
+  for (const report of reports) {
     const filename = path.join(root, report.filename);
     let stat;
     try { stat = await fs.lstat(filename); }
@@ -104,11 +107,11 @@ async function snapshotPublishedReports({ reportDir, localStudentId, cloudStuden
   return { ready, skipped };
 }
 
-async function uploadPublishedReports({ serverUrl, deviceToken, reportDir, localStudentId, cloudStudentId, signal, proof, knownHashes = {} }) {
+async function uploadPublishedReports({ reportLocale, serverUrl, deviceToken, reportDir, localStudentId, cloudStudentId, signal, proof, knownHashes = {} }) {
   if (!/^https:\/\//.test(serverUrl) && !/^http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?\/?$/.test(serverUrl)) {
     throw new Error('云端地址必须使用 HTTPS；仅允许本机 HTTP 测试');
   }
-  const snapshot = await snapshotPublishedReports({ reportDir, localStudentId, cloudStudentId });
+  const snapshot = await snapshotPublishedReports({ reportDir, localStudentId, cloudStudentId, reportLocale });
   const uploaded = [];
   const unchanged = [];
   const hashes = { ...knownHashes };

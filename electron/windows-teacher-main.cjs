@@ -356,7 +356,7 @@ async function action(input) {
     case 'read': {
       if (!WORKSPACE_READS.has(input.section)) throw Error('资料类别无效。');
       const encoded = [input.studentId, input.section, input.item].filter(Boolean).map(encodeURIComponent).join('/');
-      return callHost(host(config), PREFIX + '/student/' + encoded + '?' + new URLSearchParams({ file: input.file || '', ...(input.offset === undefined ? {} : { offset: input.offset, contentHash: input.contentHash || '' }) }));
+      return callHost(host(config), PREFIX + '/student/' + encoded + '?' + new URLSearchParams({ file: input.file || '', ...(input.section==='academics-growth'?{module:input.module||'preschool',periodDays:String(input.periodDays||90),reportId:input.reportId||''}:{}), ...(input.offset === undefined ? {} : { offset: input.offset, contentHash: input.contentHash || '' }) }));
     }
     case 'open-link': {
       const url = new URL(input.url);
@@ -406,6 +406,13 @@ async function action(input) {
   }
 }
 
+require('./ui-locale-shell.cjs').installHostUiShell({dialog,ipcMain,
+  catalogue:require('../shared/secondary-ui-en.json'),
+  readLanguage:()=>{try{return JSON.parse(fs.readFileSync(path.join(root(),'ui-language.json'),'utf8')).locale;}catch{return 'zh-CN';}},
+  writeLanguage:locale=>atomicJson(path.join(root(),'ui-language.json'),{locale}),
+  broadcast:locale=>{if(window&&!window.isDestroyed()){window.webContents.send('host-ui:locale',locale);window.setTitle(locale==='en'?'AI Education Manager · Windows Teacher Terminal':'AI教育管家 · Windows 教师端');}},
+  allowedSender:event=>Boolean(window&&event.sender===window.webContents&&event.senderFrame===window.webContents.mainFrame)
+});
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => { if (window?.isMinimized()) window.restore(); window?.focus(); });

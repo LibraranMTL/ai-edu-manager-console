@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
+const fs = require('./helpers/native-ui-source.cjs').fs;
 const path = require('node:path');
 const test = require('node:test');
 
@@ -30,7 +30,7 @@ test('Android student card and hero surfaces keep rounded readable containers', 
   assert.match(source, /drawable\.setCornerRadius\(dp\(22\)\)/);
   assert.match(source, /brandRow\.setBackground\(heroBackground\(\)\)/);
   assert.match(source, /我的学习空间 · 资料、课程和成长记录都在这里/);
-  assert.match(source, /title\.setSingleLine\(true\)/);
+  assert.match(source, /title\.setSingleLine\(false\)/);
   assert.match(source, /title\.setTextSize\(TypedValue\.COMPLEX_UNIT_DIP, 22\)/);
 });
 
@@ -76,7 +76,7 @@ test('Student feature cards expose readable labels and keyboard focus states', (
   assert.match(source, /card\.setContentDescription\(title \+ "。" \+ description\)/);
   assert.match(source, /card\.setBackground\(dashboardButtonBackground\(color\)\)/);
   assert.match(source, /android\.R\.attr\.state_focused/);
-  assert.match(source, /titleView\.setSingleLine\(true\)/);
+  assert.match(source, /titleView\.setMaxLines\(2\)/);
   assert.match(source, /descriptionView\.setMaxLines\(2\)/);
   assert.match(source, /dp\(isPhoneLayout\(\) \? 118 : 126\)/);
   assert.match(source, /item\.setTextSize\(isPhoneLayout\(\) \? 12 : 14\)/);

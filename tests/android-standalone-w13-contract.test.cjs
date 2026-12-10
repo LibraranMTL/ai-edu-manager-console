@@ -29,8 +29,8 @@ test('W13 local collection supports explicit camera capture through FileProvider
   const photoTarget = main.slice(main.indexOf('private fun showPhotoImportTarget'), main.indexOf('private fun commitCapturedPhoto'));
   assert.match(photoTarget, /setSingleChoiceItems\(labels, selected\)/);
   assert.doesNotMatch(photoTarget, /setMessage\("照片尚未归档/);
-  assert.match(photoTarget, /"学生资料库 · \$\{student\.name\}"/);
-  assert.match(photoTarget, /"项目库 · \$\{target\.label\.removeSuffix/);
+  assert.match(photoTarget, /TerminalUiLocale\.f\("学生资料库 · \{0\}"\s*, student\.name\)/);
+  assert.match(photoTarget, /TerminalUiLocale\.f\("项目库 · \{0\}"\s*, target\.label\.removeSuffix/);
   assert.doesNotMatch(photoTarget, /进入学生自动整理流程|进入项目资料收件箱/);
   assert.match(main, /原始资料库/);
   assert.match(main, /项目库/);
@@ -72,7 +72,7 @@ test('W13 sidebar shows the five learning-loop destinations and keeps settings s
   const main = read('MainActivity.kt');
   assert.match(main, /primarySections\(\)\.forEach/);
   assert.match(main, /ScrollView\(this@MainActivity\).*LinearLayout\.LayoutParams\(ViewGroup\.LayoutParams\.MATCH_PARENT, 0, 1f\)/s);
-  assert.match(main, /val settings = themedButton\("⚙  设置"/);
+  assert.match(main, /val settings = themedButton\(TerminalUiLocale\.t\("⚙  设置"\)/);
 });
 
 test('W13 Agent conversations are explicit, immutable, deduplicated and shareable', () => {

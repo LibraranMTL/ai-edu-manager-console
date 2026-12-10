@@ -6,6 +6,16 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ProjectOutcomePolicyTest {
+    @Test fun englishReportsPreserveEvidenceAndHaveEnglishFallbackAdvice() {
+        val evidence = JSONArray().put(evidence("project-registry:abc", "registry", "原始登记名"))
+        val report = EnglishProjectReport.build(project(), JSONObject().put("materials",0).put("pendingMaterials",0).put("pendingDigest",0).put("unavailable",0), evidence)
+        ProjectOutcomePolicy.validateReport(report, setOf("project-registry:abc"))
+        val mentor = ProjectOutcomePolicy.fallbackMentor(report,true)
+        ProjectOutcomePolicy.validateMentor(mentor,setOf("project-registry:abc"))
+        assertFalse(Regex("[\\u3400-\\u9fff]").containsMatchIn(mentor.getString("summary")))
+        assertEquals("原始登记名", evidence.getJSONObject(0).getString("title"))
+        assertEquals("测试项目",project().name)
+    }
     @Test fun schemasUseSupportedStrictSubset() {
         ModelJsonSchema.validateDefinition(ProjectOutcomePolicy.reportSchema())
         ModelJsonSchema.validateDefinition(ProjectOutcomePolicy.mentorSchema())

@@ -17,7 +17,15 @@ test('v2 defaults keep profile fields enabled but do not silently grant four new
 
   assert.match(windows, /defaultMaterialCategories\s*=\s*\['learning_report'\]/);
   assert.match(runtime, /DEFAULT_MATERIAL_CATEGORIES\s*=\s*Object\.freeze\(\['learning_report'\]\)/);
-  assert.match(runtime, /MATERIAL_CATEGORIES\s*=\s*Object\.freeze\(\['learning_report', 'learning_material', 'topic_suggestion', 'competition_recommendation', 'learning_card'\]\)/);
+  const {MATERIAL_CATEGORIES,categoryPurposeAllowed}=require('../shared/material-category-contract.cjs');
+  assert.deepEqual(MATERIAL_CATEGORIES,['learning_report','learning_material','topic_suggestion',
+    'competition_recommendation','learning_card','academic_navigation_report','planning_overview','preschool_stage_report']);
+  for(const category of ['planning_overview','preschool_stage_report']){
+    assert.equal(categoryPurposeAllowed(category,'document_sync'),true);
+    assert.equal(categoryPurposeAllowed(category,'expert_interpretation'),true);
+  }
+  assert.equal(categoryPurposeAllowed('academic_navigation_report','document_sync'),false);
+
 
   assert.match(android, /defaultProfileFields\s*=\s*listOf\("displayName"/);
   assert.match(android, /defaultMaterialCategories\s*=\s*listOf\("learning_report"\)/);

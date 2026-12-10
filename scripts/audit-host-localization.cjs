@@ -24,7 +24,7 @@ function auditHostLocalization(){
  for(const row of manifest.changes){
   const source=fs.readFileSync(path.join(root,row.file),'utf8');
   const digest=crypto.createHash('sha256').update(JSON.stringify(businessProjection(source,row.file))).digest('hex');
-  const approved=layoutApproval.changes.some(change=>change.file===row.file&&change.beforeBusinessSha256===row.businessSha256&&change.businessSha256===digest);
+  const approved=[...layoutApproval.changes,...require('../docs/delivery/windows-academic-functional-approval-20261209.json').changes].some(change=>change.file===row.file&&change.beforeBusinessSha256===row.businessSha256&&change.businessSha256===digest);
   if(digest!==row.businessSha256&&!approved)errors.push({code:'BUSINESS_PROJECTION_CHANGED',file:row.file});
   for(const binding of protectedBindings[row.file]||[])if(source.includes(binding))errors.push({code:'USER_CONTENT_TRANSLATION',binding});
   const tree=ts.createSourceFile(row.file,source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
@@ -62,6 +62,8 @@ function auditHostLocalization(){
   const source=fs.readFileSync(path.join(root,file),'utf8'),tree=ts.createSourceFile(file,source,99,true,ts.ScriptKind.JS);
   function scan(node){if(ts.isCallExpression(node)&&/^(hut|huf)$/.test(node.expression.getText(tree))&&node.arguments[0]&&ts.isStringLiteral(node.arguments[0])&&han.test(node.arguments[0].text))keys.add(node.arguments[0].text);ts.forEachChild(node,scan)}scan(tree);
  }
+ const academicScope=require('./audit-academics-localization.cjs').academicsUiTerms();
+ for(const key of academicScope.terms)keys.add(key);
  for(const key of keys)if(!catalogue[key])errors.push({code:'MISSING_UI_RESOURCE',key});
  for(const name of ['host-ui-native.js','windows-teacher-host-ui.js','windows-teacher-connection.js'])if(!fs.readFileSync(path.join(root,'public',name)).equals(fs.readFileSync(path.join(root,'electron',name))))errors.push({code:'NATIVE_ASSET_DRIFT',file:name});
  const result={schema:'edu-manager.host-localization-audit.v1',baselineCommit:manifest.baselineCommit,hostComponents:manifest.changes.length,resources:Object.keys(catalogue).length,preservedDataResources:Object.keys(catalogue).filter(key=>preserved.has(key)).length,requiredKeys:keys.size,errors};

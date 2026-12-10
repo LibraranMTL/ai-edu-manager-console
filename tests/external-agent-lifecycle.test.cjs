@@ -151,6 +151,13 @@ test('desktop platform preparation verifies local MCP, reuses identity and revok
     if (hostType === 'kimiwork') {
       const plugin = JSON.parse(fs.readFileSync(path.join(first.pluginPath, 'kimi.plugin.json'), 'utf8'));
       assert.equal(plugin.mcpServers['edu-manager-knowledge'].command, './run-mcp.cmd');
+      assert.equal(plugin.interface.category, 'PRODUCTIVITY');
+      assert.equal(plugin.interface.mcpOverrides['edu-manager-knowledge'].displayName, 'AI Education Manager');
+      assert.equal(plugin.interface.locales, './locales/');
+      for (const locale of ['zh-CN', 'en-US']) {
+        const translations = JSON.parse(fs.readFileSync(path.join(first.pluginPath, 'locales', `${locale}.json`), 'utf8'));
+        assert.ok(translations.mcpOverrides['edu-manager-knowledge'].displayName);
+      }
       assert.ok(fs.existsSync(path.join(first.pluginPath, 'run-mcp.cmd')));
     }
     const again = await ctx.externalConnectorAction('preparePlatform', input);

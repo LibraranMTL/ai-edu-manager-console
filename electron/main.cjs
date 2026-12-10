@@ -29767,7 +29767,37 @@ function writeExternalConnectionRuntimeConfig(connectionId, token = '') {
     const command = ['@echo off', 'setlocal DisableDelayedExpansion', `set "ELECTRON_RUN_AS_NODE=${runtime.useElectronNode ? '1' : ''}"`, `"${batchPath(runtime.executable)}" "${batchPath(path.join(directory, 'external-agent-mcp.cjs'))}" "${batchPath(path.join(directory, 'connection.json'))}"`, 'exit /b %errorlevel%', ''].join('\r\n');
     const launcher = path.join(pluginDir, 'run-mcp.cmd');
     if (!fs.existsSync(launcher) || fs.readFileSync(launcher, 'utf8') !== command) fs.writeFileSync(launcher, command);
-    writeJsonIfChanged(path.join(pluginDir, 'kimi.plugin.json'), { name: 'edu-manager-local', version: '0.1.0', description: 'Authorized local Education Manager MCP bridge', mcpServers: { 'edu-manager-knowledge': { command: './run-mcp.cmd', args: [] } } });
+    writeJsonIfChanged(path.join(pluginDir, 'kimi.plugin.json'), {
+      name: 'edu-manager-local',
+      version: '0.1.0',
+      description: 'Authorized local Education Manager MCP bridge',
+      interface: {
+        category: 'PRODUCTIVITY',
+        displayName: 'AI Education Manager',
+        shortDescription: 'Authorized student archive on this computer',
+        longDescription: 'Query and update the student archive authorized for this connection through the local Windows host.',
+        developerName: 'AI Education Manager',
+        defaultLocale: 'zh-CN',
+        locales: './locales/',
+        tryPrompts: ['查询已授权学生的学习资料，并给出来源'],
+        mcpOverrides: { 'edu-manager-knowledge': { displayName: 'AI Education Manager', description: 'Read or update the authorized student archive through the local host' } }
+      },
+      mcpServers: { 'edu-manager-knowledge': { command: './run-mcp.cmd', args: [] } }
+    });
+    const localesDir = path.join(pluginDir, 'locales');
+    fs.mkdirSync(localesDir, { recursive: true });
+    writeJsonIfChanged(path.join(localesDir, 'zh-CN.json'), {
+      displayName: 'AI 教育管家', shortDescription: '查询获授权的学生档案',
+      longDescription: '通过本机 Windows 主机查询或更新此连接获授权的学生档案。',
+      developerName: 'AI 教育管家', tryPrompts: ['查询已授权学生的学习资料，并给出来源'],
+      mcpOverrides: { 'edu-manager-knowledge': { displayName: 'AI 教育管家', description: '查询或更新获授权的学生档案' } }
+    });
+    writeJsonIfChanged(path.join(localesDir, 'en-US.json'), {
+      displayName: 'AI Education Manager', shortDescription: 'Query an authorized student archive',
+      longDescription: 'Query or update the student archive authorized for this connection through the local Windows host.',
+      developerName: 'AI Education Manager', tryPrompts: ['Query authorized student learning records and cite their sources'],
+      mcpOverrides: { 'edu-manager-knowledge': { displayName: 'AI Education Manager', description: 'Query or update the authorized student archive' } }
+    });
   }
   return configPath;
 }

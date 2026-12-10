@@ -20,7 +20,12 @@ public final class UiSystemMessageTranslator {
             String source = entry.getKey();
             // Generic layout templates must not match arbitrary source content.
             boolean shortOwnedCounter = source.equals("处理 {0} 份");
-            if (source.length() > 1000 || (!shortOwnedCounter && source.codePoints().filter(c -> c >= 0x4e00 && c <= 0x9fff).count() < 4)) continue;
+            int hanCount = 0;
+            for (int i = 0; i < source.length(); i++) {
+                char value = source.charAt(i);
+                if (value >= 0x4e00 && value <= 0x9fff) hanCount++;
+            }
+            if (source.length() > 1000 || (!shortOwnedCounter && hanCount < 4)) continue;
             Matcher slots = SLOT.matcher(source);
             StringBuilder regex = new StringBuilder("\\A");
             List<Integer> indices = new ArrayList<>();
@@ -34,11 +39,21 @@ public final class UiSystemMessageTranslator {
             regex.append(Pattern.quote(source.substring(position))).append("\\z");
             rules.add(new Rule(Pattern.compile(regex.toString(), Pattern.DOTALL), entry.getValue(), indices, source.length()));
         }
-        rules.sort(Comparator.comparingInt((Rule rule) -> rule.length).reversed());
+        java.util.Collections.sort(rules, new Comparator<Rule>() {
+            @Override public int compare(Rule left, Rule right) { return Integer.compare(right.length, left.length); }
+        });
     }
 
     public String translate(String source) {
         if (source == null) return null;
+        // HTTP is a transport wrapper around an owned host receipt. Unknown
+        // provider details still pass through unchanged.
+        Matcher http = Pattern.compile("\\A(HTTP [0-9]{3}:\\s*)(.*)\\z", Pattern.DOTALL).matcher(source);
+        if (http.matches()) return http.group(1) + translateReceipt(http.group(2));
+        return translateReceipt(source);
+    }
+
+    private String translateReceipt(String source) {
         String direct = exact.get(source);
         if (direct != null) return direct;
         if (source.length() > 16000) return source;

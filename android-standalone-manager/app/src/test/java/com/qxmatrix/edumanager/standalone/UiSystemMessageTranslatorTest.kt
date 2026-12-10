@@ -12,6 +12,14 @@ class UiSystemMessageTranslatorTest {
     }
     private val translator = UiSystemMessageTranslator(catalog)
 
+    @Test fun httpStudentSessionReceiptsTranslateOnlyKnownHostMessages() {
+        assertEquals("HTTP 400: The student ID format or check digit is invalid. Enter it again or scan the code.",
+            translator.translate("HTTP 400: 学生 ID 格式或校验位不正确，请重新输入或扫码。"))
+        assertEquals("HTTP 502: provider 原始细节", translator.translate("HTTP 502: provider 原始细节"))
+        assertEquals("Host activated: Platform edition", UiSystemMessageTranslator.format(
+            catalog.getValue("主机已激活：{0}"), catalog.getValue("平台版")))
+    }
+
     @Test fun persistedSystemErrorsAreLocalizedWithoutRewritingTheReceipt() {
         val receipt = JSONObject().put("message", "来源未在输入或检索回执中出现").put("state", "failed")
         val original = receipt.toString()

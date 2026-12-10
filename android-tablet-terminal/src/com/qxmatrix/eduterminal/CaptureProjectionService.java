@@ -112,11 +112,11 @@ public class CaptureProjectionService extends Service {
         } else if (ACTION_PAUSE.equals(action)) {
             paused = true;
             saveState("paused");
-            updateNotification("采集已暂停");
+            updateNotification(com.qxmatrix.terminallearning.TerminalUiLocale.t("采集已暂停"));
         } else if (ACTION_RESUME.equals(action)) {
             paused = false;
             saveState("capturing");
-            updateNotification("正在采集屏幕资料");
+            updateNotification(com.qxmatrix.terminallearning.TerminalUiLocale.t("正在采集屏幕资料"));
         } else if (ACTION_HIGHLIGHT.equals(action)) {
             saveHighlightedFrame();
         } else if (ACTION_STOP.equals(action)) {
@@ -190,7 +190,7 @@ public class CaptureProjectionService extends Service {
             captureHandler
         );
         saveState("capturing");
-        updateNotification("正在采集屏幕资料");
+        updateNotification(com.qxmatrix.terminallearning.TerminalUiLocale.t("正在采集屏幕资料"));
         mainHandler.postDelayed(new Runnable() {
             @Override public void run() { stopCapture("duration_complete"); }
         }, durationMs);
@@ -298,7 +298,7 @@ public class CaptureProjectionService extends Service {
         highlightedCount += 1;
         lastSavedAt = System.currentTimeMillis();
         lastSignature = signature(lastFrame);
-        updateNotification(paused ? "采集已暂停，已保存重点页面" : "正在采集，已保存重点页面");
+        updateNotification(paused ? com.qxmatrix.terminallearning.TerminalUiLocale.t("采集已暂停，已保存重点页面") : com.qxmatrix.terminallearning.TerminalUiLocale.t("正在采集，已保存重点页面"));
     }
 
     private synchronized void saveBitmap(Bitmap bitmap, boolean highlighted, double difference) {
@@ -332,7 +332,7 @@ public class CaptureProjectionService extends Service {
             metadataOutput.write(metadata.toString(2).getBytes("UTF-8"));
             metadataOutput.close();
             saveState(paused ? "paused" : "capturing");
-            updateNotification((paused ? "采集已暂停" : "正在采集") + " · 已保留 " + savedCount + " 张");
+            updateNotification(com.qxmatrix.terminallearning.TerminalUiLocale.f("{0} · 已保留 {1} 张", (paused ? com.qxmatrix.terminallearning.TerminalUiLocale.t("采集已暂停") : com.qxmatrix.terminallearning.TerminalUiLocale.t("正在采集")), savedCount));
         } catch (Exception ignored) {
             saveState("error");
         }
@@ -422,9 +422,9 @@ public class CaptureProjectionService extends Service {
             .setContentIntent(openPending)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .addAction(notificationAction(android.R.drawable.btn_star_big_on, "重点", ACTION_HIGHLIGHT, 1))
-            .addAction(notificationAction(android.R.drawable.ic_media_pause, paused ? "继续" : "暂停", paused ? ACTION_RESUME : ACTION_PAUSE, 2))
-            .addAction(notificationAction(android.R.drawable.ic_menu_close_clear_cancel, "结束", ACTION_STOP, 3));
+            .addAction(notificationAction(android.R.drawable.btn_star_big_on, com.qxmatrix.terminallearning.TerminalUiLocale.t("重点"), ACTION_HIGHLIGHT, 1))
+            .addAction(notificationAction(android.R.drawable.ic_media_pause, paused ? com.qxmatrix.terminallearning.TerminalUiLocale.t("继续") : com.qxmatrix.terminallearning.TerminalUiLocale.t("暂停"), paused ? ACTION_RESUME : ACTION_PAUSE, 2))
+            .addAction(notificationAction(android.R.drawable.ic_menu_close_clear_cancel, com.qxmatrix.terminallearning.TerminalUiLocale.t("结束"), ACTION_STOP, 3));
         return builder.build();
     }
 

@@ -7,7 +7,7 @@ $studentKeystorePassword = [Environment]::GetEnvironmentVariable('EDU_ANDROID_ST
 $studentKeyAlias = [Environment]::GetEnvironmentVariable('EDU_ANDROID_STUDENT_KEY_ALIAS', 'Process')
 $studentKeyPassword = [Environment]::GetEnvironmentVariable('EDU_ANDROID_STUDENT_KEY_PASSWORD', 'Process')
 $expectedCertificateSha256 = '42FF27472C21FD214C17A9DFB153DA0454489D4E2AD70CE823F3369118A5F1CB'
-$versionName = '0.6.41'
+$versionName = '0.6.42'
 $candidateTag = [Environment]::GetEnvironmentVariable('EDU_ANDROID_STUDENT_CANDIDATE_TAG', 'Process')
 if (-not [string]::IsNullOrWhiteSpace($candidateTag)) {
   $candidateTag = ($candidateTag.Trim() -replace '[^A-Za-z0-9._-]+', '-').Trim('-')
@@ -109,6 +109,7 @@ try {
     (Join-Path $projectRoot 'android-shared\src\com\qxmatrix\terminallearning\TerminalLearningDialog.java'),
     (Join-Path $projectRoot 'android-shared\src\com\qxmatrix\terminallearning\AcademicsGrowthDialog.java'),
     (Join-Path $projectRoot 'android-shared\src\com\qxmatrix\terminallearning\TerminalUiLocale.java'),
+    (Join-Path $projectRoot 'android-shared\src\com\qxmatrix\terminallearning\UiSystemMessageTranslator.java'),
     (Join-Path $projectRoot 'android-shared\src\com\qxmatrix\markdown\MarkdownReadOnlyDialog.java'),
     (Join-Path $scriptRoot 'src\com\qxmatrix\eduterminal\ProjectMaterialUploadQueue.java'),
     (Join-Path $scriptRoot 'src\com\qxmatrix\eduterminal\StudentCollectionInbox.java'),

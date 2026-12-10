@@ -328,11 +328,11 @@ public final class TerminalLearningDialog {
         if (pending == null) return true;
         if (resultCode != Activity.RESULT_OK) {
             if (pending.cameraUri != null) try { activity.getContentResolver().delete(pending.cameraUri, null, null); } catch (Exception ignored) {}
-            pending.callback.failed("已取消选择作答原件");
+            pending.callback.failed(com.qxmatrix.terminallearning.TerminalUiLocale.t("已取消选择作答原件"));
             return true;
         }
         Uri uri = requestCode == REQUEST_PRACTICE_CAMERA ? pending.cameraUri : (data == null ? null : data.getData());
-        if (uri == null) { pending.callback.failed("没有取得作答原件"); return true; }
+        if (uri == null) { pending.callback.failed(com.qxmatrix.terminallearning.TerminalUiLocale.t("没有取得作答原件")); return true; }
         new Thread(new Runnable() { @Override public void run() {
             try {
                 JSONObject attachment = persistPracticeAttachment(activity, uri);
@@ -379,7 +379,7 @@ public final class TerminalLearningDialog {
         JSONObject dashboard = payload == null ? null : payload.optJSONObject("dashboard");
         JSONObject card = dashboard == null ? null : dashboard.optJSONObject("current");
         if (card == null || card.optString("id").isEmpty()) {
-            showText(activity, com.qxmatrix.terminallearning.TerminalUiLocale.t("学习卡片"), warning.isEmpty() ? com.qxmatrix.terminallearning.TerminalUiLocale.t("当前没有已投递的卡片。") : com.qxmatrix.terminallearning.TerminalUiLocale.t("当前无法读取主机：") + warning);
+            showText(activity, com.qxmatrix.terminallearning.TerminalUiLocale.t("学习卡片"), warning.isEmpty() ? com.qxmatrix.terminallearning.TerminalUiLocale.t("当前没有已投递的卡片。") : com.qxmatrix.terminallearning.TerminalUiLocale.f("当前无法读取主机：{0}", warning));
             return;
         }
         JSONObject content = card.optJSONObject("content");
@@ -387,15 +387,15 @@ public final class TerminalLearningDialog {
         final JSONObject cardContent = content;
         String cardId = card.optString("id"), state = card.optString("status");
         String text = content.optString("title") + "\n" + content.optString("subject") + " · " + content.optString("knowledgePoint")
-                + "\n\n" + content.optString("prompt") + "\n\n" + (warning.isEmpty() ? "" : "离线缓存；提交后会在下次打开时重试。\n")
-                + (prefs(activity).contains(key + ":pending") ? "上一份作答待主机确认，请勿重复填写。\n" : "")
-                + ("completed".equals(state) ? "参考答案：" + content.optString("answer") + "\n" + content.optString("explanation") : "");
+                + "\n\n" + content.optString("prompt") + "\n\n" + (warning.isEmpty() ? "" : com.qxmatrix.terminallearning.TerminalUiLocale.t("离线缓存；提交后会在下次打开时重试。\n"))
+                + (prefs(activity).contains(key + ":pending") ? com.qxmatrix.terminallearning.TerminalUiLocale.t("上一份作答待主机确认，请勿重复填写。\n") : "")
+                + ("completed".equals(state) ? com.qxmatrix.terminallearning.TerminalUiLocale.f("参考答案：{0}\n{1}", content.optString("answer"), content.optString("explanation")) : "");
         AlertDialog.Builder builder = new AlertDialog.Builder(activity).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("学习卡片")).setMessage(text).setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.dialogClose(), null);
         if ("ready".equals(state) && warning.isEmpty()) builder.setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("开始练习"), new DialogInterface.OnClickListener() {
             @Override public void onClick(DialogInterface dialog, int which) {
                 new Thread(new Runnable() { @Override public void run() {
                     try { transport.post("/api/student-session/practice/" + cardId + "/start", new JSONObject()); showPractice(activity, transport, studentId); }
-                    catch (Exception error) { final String message = error.getMessage(); activity.runOnUiThread(new Runnable() { @Override public void run() { showText(activity, "开始失败", message); } }); }
+                    catch (Exception error) { final String message = error.getMessage(); activity.runOnUiThread(new Runnable() { @Override public void run() { showText(activity, com.qxmatrix.terminallearning.TerminalUiLocale.t("开始失败"), message); } }); }
                 }}).start();
             }
         });
@@ -409,8 +409,7 @@ public final class TerminalLearningDialog {
                     JSONObject storedAttempt = record.getJSONObject("attempt");
                     String original = storedAttempt.optString("answer");
                     JSONObject storedAttachment = storedAttempt.optJSONObject("attachment");
-                    if (storedAttachment != null) original += (original.isEmpty() ? "" : "\n\n") + "作答原件：" + storedAttachment.optString("name")
-                            + "\n主机接收后将先进行 OCR/视觉理解，再进入评阅与反馈。";
+                    if (storedAttachment != null) original += com.qxmatrix.terminallearning.TerminalUiLocale.f("{0}作答原件：{1}\n主机接收后将先进行 OCR/视觉理解，再进入评阅与反馈。", (original.isEmpty() ? "" : "\n\n"), storedAttachment.optString("name"));
                     new AlertDialog.Builder(activity).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("未确认作答原文")).setMessage(original)
                             .setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("保留"), null)
                             .setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("按原编号重试"), new DialogInterface.OnClickListener() {
@@ -426,7 +425,7 @@ public final class TerminalLearningDialog {
                                             }).show();
                                 }
                             }).show();
-                } catch (Exception error) { showText(activity, "暂存异常", "本机作答暂存无法读取，请保留应用数据并联系管理员。"); }
+                } catch (Exception error) { showText(activity, com.qxmatrix.terminallearning.TerminalUiLocale.t("暂存异常"), com.qxmatrix.terminallearning.TerminalUiLocale.t("本机作答暂存无法读取，请保留应用数据并联系管理员。")); }
             }
         });
         builder.show();
@@ -435,7 +434,7 @@ public final class TerminalLearningDialog {
     private static void answer(Activity activity, Transport transport, String studentId, String key, String cardId, String hint) {
         LinearLayout form = new LinearLayout(activity); form.setOrientation(LinearLayout.VERTICAL); form.setPadding(24, 8, 24, 8);
         ScrollView formScroll = new ScrollView(activity); formScroll.setFillViewport(false); formScroll.addView(form);
-        TextView hintView = new TextView(activity); hintView.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("提示：") + (hint.isEmpty() ? com.qxmatrix.terminallearning.TerminalUiLocale.t("暂无") : hint)); form.addView(hintView);
+        TextView hintView = new TextView(activity); hintView.setText(com.qxmatrix.terminallearning.TerminalUiLocale.f("提示：{0}", (hint.isEmpty() ? com.qxmatrix.terminallearning.TerminalUiLocale.t("暂无") : hint))); form.addView(hintView);
         EditText answer = new EditText(activity); answer.setHint(com.qxmatrix.terminallearning.TerminalUiLocale.t("填写我的作答（可与图片/文件一起提交）")); answer.setMinLines(4); form.addView(answer);
         final JSONObject[] selectedAttachment = new JSONObject[] { null };
         TextView attachmentStatus = new TextView(activity);
@@ -453,17 +452,16 @@ public final class TerminalLearningDialog {
                             try { practiceDraftFile(activity, selectedAttachment[0]).delete(); } catch (Exception ignored) {}
                         }
                         selectedAttachment[0] = attachment;
-                        attachmentStatus.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("已选择：") + attachment.optString("name") + "（" + Math.max(1L, attachment.optLong("bytes") / 1024L) + " KiB）\n"
-                                + (attachment.optBoolean("visualReview")
+                        attachmentStatus.setText(com.qxmatrix.terminallearning.TerminalUiLocale.f("已选择：{0}（{1} KiB）\n{2}", attachment.optString("name"), Math.max(1L, attachment.optLong("bytes") / 1024L), (attachment.optBoolean("visualReview")
                                 ? com.qxmatrix.terminallearning.TerminalUiLocale.t("提交后先进行 OCR 与视觉理解，再进入评阅和反馈。")
-                                : com.qxmatrix.terminallearning.TerminalUiLocale.t("提交后先提取文件文字，再进入评阅和反馈。")));
+                                : com.qxmatrix.terminallearning.TerminalUiLocale.t("提交后先提取文件文字，再进入评阅和反馈。"))));
                         attachmentButton.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("更换作答原件"));
                     }
-                    @Override public void failed(String message) { attachmentStatus.setText(message); }
+                    @Override public void failed(String message) { attachmentStatus.setText(com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(message)); }
                 });
             }
         });
-        String[] difficulty = {"太简单", "正合适", "有点难"};
+        String[] difficulty = {com.qxmatrix.terminallearning.TerminalUiLocale.t("太简单"), com.qxmatrix.terminallearning.TerminalUiLocale.t("正合适"), com.qxmatrix.terminallearning.TerminalUiLocale.t("有点难")};
         Spinner difficultyPicker = new Spinner(activity);
         difficultyPicker.setAdapter(new ArrayAdapter<String>(activity, android.R.layout.simple_spinner_dropdown_item, difficulty));
         difficultyPicker.setSelection(1); form.addView(difficultyPicker);
@@ -484,7 +482,7 @@ public final class TerminalLearningDialog {
                 }).setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("提交"), new DialogInterface.OnClickListener() {
                 @Override public void onClick(DialogInterface dialog, int which) {
                     String value = answer.getText().toString().trim();
-                    if (value.isEmpty() && selectedAttachment[0] == null) { showText(activity, "未提交", "请填写文字作答，或拍照/选择一个作答文件。"); return; }
+                    if (value.isEmpty() && selectedAttachment[0] == null) { showText(activity, com.qxmatrix.terminallearning.TerminalUiLocale.t("未提交"), com.qxmatrix.terminallearning.TerminalUiLocale.t("请填写文字作答，或拍照/选择一个作答文件。")); return; }
                     try {
                         JSONObject attempt = new JSONObject().put("attemptId", UUID.randomUUID().toString())
                                 .put("difficulty", difficultyPicker.getSelectedItemPosition() == 0 ? "easy" : difficultyPicker.getSelectedItemPosition() == 2 ? "hard" : "right").put("confidence", 3);
@@ -492,7 +490,7 @@ public final class TerminalLearningDialog {
                         if (selectedAttachment[0] != null) attempt.put("attachment", selectedAttachment[0]);
                         prefs(activity).edit().putString(key + ":pending", new JSONObject().put("cardId", cardId).put("attempt", attempt).toString()).apply();
                         showPractice(activity, transport, studentId);
-                    } catch (Exception error) { showText(activity, "暂存失败", error.getMessage()); }
+                    } catch (Exception error) { showText(activity, com.qxmatrix.terminallearning.TerminalUiLocale.t("暂存失败"), com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(error.getMessage())); }
                 }}).show();
     }
 
@@ -505,38 +503,38 @@ public final class TerminalLearningDialog {
                 payload = transport.get("/api/student-session/learning-trajectory");
                 prefs(activity).edit().putString(key, payload.toString()).apply();
             } catch (Exception error) {
-                warning = error.getMessage();
+                warning = com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(error.getMessage());
                 try { payload = new JSONObject(prefs(activity).getString(key, "{}")); }
                 catch (Exception ignored) { payload = new JSONObject(); }
             }
             StringBuilder out = new StringBuilder();
-            if (!warning.isEmpty()) out.append("当前显示按本主机、资料代次和学生隔离的离线缓存。\n读取提示：").append(warning).append("\n\n");
+            if (!warning.isEmpty()) out.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("当前显示按本主机、资料代次和学生隔离的离线缓存。\n读取提示：")).append(warning).append("\n\n");
             JSONArray states = payload.optJSONArray("states");
             if (states == null || states.length() == 0) {
-                out.append(payload.optString("message", warning.isEmpty() ? "当前还没有可用于知识点跟踪的已核验学习证据。" : "当前没有可用缓存。"));
+                out.append(payload.optString("message", warning.isEmpty() ? com.qxmatrix.terminallearning.TerminalUiLocale.t("当前还没有可用于知识点跟踪的已核验学习证据。") : com.qxmatrix.terminallearning.TerminalUiLocale.t("当前没有可用缓存。")));
             } else {
                 String currentSubject = "";
                 for (int index = 0; index < states.length(); index++) {
                     JSONObject state = states.optJSONObject(index);
                     if (state == null) continue;
                     JSONObject point = state.optJSONObject("knowledgePoint");
-                    String subject = point == null ? "其他" : point.optString("subject", "其他");
+                    String subject = point == null ? com.qxmatrix.terminallearning.TerminalUiLocale.t("其他") : point.optString("subject", com.qxmatrix.terminallearning.TerminalUiLocale.t("其他"));
                     if (!subject.equals(currentSubject)) {
                         currentSubject = subject;
                         out.append(index == 0 ? "" : "\n").append("【").append(subject).append("】\n");
                     }
-                    String label = point == null ? "未命名知识点" : point.optString("label", point.optString("id", "未命名知识点"));
+                    String label = point == null ? com.qxmatrix.terminallearning.TerminalUiLocale.t("未命名知识点") : point.optString("label", point.optString("id", com.qxmatrix.terminallearning.TerminalUiLocale.t("未命名知识点")));
                     out.append("• ").append(label).append("：").append(stateLabel(state.optString("state")))
-                            .append("\n  证据 ").append(state.optInt("evidenceCount", 0)).append(" 条")
-                            .append(" · 复习优先级 ").append(priorityLabel(state.optString("reviewPriority")));
+                            .append(com.qxmatrix.terminallearning.TerminalUiLocale.t("\n  证据 ")).append(state.optInt("evidenceCount", 0)).append(com.qxmatrix.terminallearning.TerminalUiLocale.t(" 条"))
+                            .append(com.qxmatrix.terminallearning.TerminalUiLocale.t(" · 复习优先级 ")).append(priorityLabel(state.optString("reviewPriority")));
                     String last = state.optString("lastPracticedAt");
-                    if (!last.isEmpty()) out.append("\n  最近练习：").append(shortDate(last));
+                    if (!last.isEmpty()) out.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("\n  最近练习：")).append(shortDate(last));
                     String reviewAt = state.optString("recommendedReviewAt");
-                    if (!reviewAt.isEmpty()) out.append(" · 建议复习：").append(shortDate(reviewAt));
+                    if (!reviewAt.isEmpty()) out.append(com.qxmatrix.terminallearning.TerminalUiLocale.t(" · 建议复习：")).append(shortDate(reviewAt));
                     if (!state.optString("retentionNote").isEmpty()) out.append("\n  ").append(state.optString("retentionNote"));
                     out.append("\n");
                 }
-                out.append("\n以上为学习证据的只读投影，不等于考试成绩、确定性掌握结论或已确认遗忘。");
+                out.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("\n以上为学习证据的只读投影，不等于考试成绩、确定性掌握结论或已确认遗忘。"));
             }
             final String content = out.toString();
             activity.runOnUiThread(new Runnable() { @Override public void run() { showText(activity, com.qxmatrix.terminallearning.TerminalUiLocale.t("知识点跟踪"), content); } });
@@ -598,7 +596,7 @@ public final class TerminalLearningDialog {
 
     private static void choosePlanningFavorite(Activity activity, Transport transport, String kind, JSONObject version) {
         JSONArray candidates = version.optJSONArray("candidates");
-        if (candidates == null || candidates.length() == 0) { showText(activity, "收藏", "当前没有可收藏的建议。"); return; }
+        if (candidates == null || candidates.length() == 0) { showText(activity, com.qxmatrix.terminallearning.TerminalUiLocale.t("收藏"), com.qxmatrix.terminallearning.TerminalUiLocale.t("当前没有可收藏的建议。")); return; }
         new Thread(new Runnable() { @Override public void run() {
             try {
                 JSONObject result = transport.get("/api/student-session/planning-favorites/" + kind);
@@ -612,7 +610,7 @@ public final class TerminalLearningDialog {
                         JSONObject item = favorites.optJSONObject(j);
                         if (item != null && id.equals(item.optString("candidateId"))) { saved[index] = true; break; }
                     }
-                    labels[index] = (saved[index] ? "★ " : "☆ ") + (candidate == null ? "建议" : candidate.optString("title", candidate.optString("name", "建议")));
+                    labels[index] = (saved[index] ? "★ " : "☆ ") + (candidate == null ? com.qxmatrix.terminallearning.TerminalUiLocale.t("建议") : candidate.optString("title", candidate.optString("name", com.qxmatrix.terminallearning.TerminalUiLocale.t("建议"))));
                 }
                 activity.runOnUiThread(new Runnable() { @Override public void run() {
                     new AlertDialog.Builder(activity).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("选择要收藏或取消的建议")).setItems(labels, new DialogInterface.OnClickListener() {
@@ -625,17 +623,17 @@ public final class TerminalLearningDialog {
                                     transport.post("/api/student-session/planning-favorites/" + kind,
                                             new JSONObject().put("versionId", version.optString("id"))
                                                     .put("candidateId", candidate.optString("id")).put("saved", !saved[which]));
-                                    message = saved[which] ? "已取消收藏。" : "已收藏当前建议版本。";
-                                } catch (Exception error) { message = "收藏未更新：" + error.getMessage(); }
+                                    message = saved[which] ? com.qxmatrix.terminallearning.TerminalUiLocale.t("已取消收藏。") : com.qxmatrix.terminallearning.TerminalUiLocale.t("已收藏当前建议版本。");
+                                } catch (Exception error) { message = com.qxmatrix.terminallearning.TerminalUiLocale.f("收藏未更新：{0}", com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(error.getMessage())); }
                                 final String feedback = message;
-                                activity.runOnUiThread(new Runnable() { @Override public void run() { showText(activity, "收藏", feedback); } });
+                                activity.runOnUiThread(new Runnable() { @Override public void run() { showText(activity, com.qxmatrix.terminallearning.TerminalUiLocale.t("收藏"), feedback); } });
                             }}).start();
                         }
                     }).setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.dialogClose(), null).show();
                 }});
             } catch (Exception error) {
                 final String message = error.getMessage();
-                activity.runOnUiThread(new Runnable() { @Override public void run() { showText(activity, "收藏暂不可用", message); } });
+                activity.runOnUiThread(new Runnable() { @Override public void run() { showText(activity, com.qxmatrix.terminallearning.TerminalUiLocale.t("收藏暂不可用"), message); } });
             }
         }}).start();
     }
@@ -647,11 +645,11 @@ public final class TerminalLearningDialog {
                 for (String kind : new String[]{"topics", "competitions"}) {
                     JSONObject result = transport.get("/api/student-session/planning-favorites/" + kind);
                     JSONArray favorites = result.optJSONArray("favorites");
-                    text.append("topics".equals(kind) ? "选题\n" : "\n比赛\n");
-                    if (favorites == null || favorites.length() == 0) text.append("暂无收藏\n");
+                    text.append("topics".equals(kind) ? com.qxmatrix.terminallearning.TerminalUiLocale.t("选题\n") : com.qxmatrix.terminallearning.TerminalUiLocale.t("\n比赛\n"));
+                    if (favorites == null || favorites.length() == 0) text.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("暂无收藏\n"));
                     else for (int i = 0; i < favorites.length(); i++) {
                         JSONObject item = favorites.optJSONObject(i), candidate = item == null ? null : item.optJSONObject("candidate");
-                        if (candidate != null) text.append("• ").append(candidate.optString("title", candidate.optString("name", "建议")))
+                        if (candidate != null) text.append("• ").append(candidate.optString("title", candidate.optString("name", com.qxmatrix.terminallearning.TerminalUiLocale.t("建议"))))
                                 .append(" · ").append(item.optString("savedAt")).append("\n");
                     }
                 }
@@ -682,19 +680,19 @@ public final class TerminalLearningDialog {
                                         }).show();
                             }
                         }).show();
-            } catch (Exception error) { showText(activity, "暂存异常", "本机分享草稿无法读取，请保留应用数据并联系管理员。"); }
+            } catch (Exception error) { showText(activity, com.qxmatrix.terminallearning.TerminalUiLocale.t("暂存异常"), com.qxmatrix.terminallearning.TerminalUiLocale.t("本机分享草稿无法读取，请保留应用数据并联系管理员。")); }
             return;
         }
         new Thread(new Runnable() { @Override public void run() {
-            StringBuilder summary = new StringBuilder("分享文字资料会进入当前学生的主机待整理收件箱，不自动成为已确认成长证据。\n\n最近接收：\n");
+            StringBuilder summary = new StringBuilder(com.qxmatrix.terminallearning.TerminalUiLocale.t("分享文字资料会进入当前学生的主机待整理收件箱，不自动成为已确认成长证据。\n\n最近接收：\n"));
             try {
                 JSONArray items = transport.get("/api/student-session/inbox").optJSONArray("items");
-                if (items == null || items.length() == 0) summary.append("暂无\n");
+                if (items == null || items.length() == 0) summary.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("暂无\n"));
                 else for (int i = 0; i < Math.min(items.length(), 10); i++) {
                     JSONObject item = items.optJSONObject(i);
                     if (item != null) summary.append("• ").append(item.optString("originalName")).append(" · ").append(item.optString("status")).append("\n");
                 }
-            } catch (Exception error) { summary.append("暂无法读取：").append(error.getMessage()).append("\n"); }
+            } catch (Exception error) { summary.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("暂无法读取：")).append(error.getMessage()).append("\n"); }
             final String content = summary.toString();
             activity.runOnUiThread(new Runnable() { @Override public void run() {
                 new AlertDialog.Builder(activity).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("文字分享收件箱")).setMessage(content).setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.dialogClose(), null)
@@ -713,13 +711,13 @@ public final class TerminalLearningDialog {
                 .setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("发送"), new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface dialog, int which) {
                         String text = body.getText().toString().trim();
-                        if (text.isEmpty()) { showText(activity, "未发送", "请先填写分享内容。"); return; }
+                        if (text.isEmpty()) { showText(activity, com.qxmatrix.terminallearning.TerminalUiLocale.t("未发送"), com.qxmatrix.terminallearning.TerminalUiLocale.t("请先填写分享内容。")); return; }
                         try {
                             JSONObject record = new JSONObject().put("eventId", UUID.randomUUID().toString())
                                     .put("title", title.getText().toString().trim()).put("text", text);
                             if (!prefs(activity).edit().putString(key, record.toString()).commit()) throw new IllegalStateException("本机暂存失败");
                             sendInbox(activity, transport, studentId, key, record);
-                        } catch (Exception error) { showText(activity, "未发送", error.getMessage()); }
+                        } catch (Exception error) { showText(activity, com.qxmatrix.terminallearning.TerminalUiLocale.t("未发送"), com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(error.getMessage())); }
                     }
                 }).show();
     }
@@ -731,10 +729,10 @@ public final class TerminalLearningDialog {
                 JSONObject result = transport.post("/api/student-session/inbox", record);
                 if (!studentId.equals(result.optString("studentId"))) throw new IllegalStateException("主机回执的学生范围不一致");
                 prefs(activity).edit().remove(key).apply();
-                message = result.optBoolean("duplicate") ? "主机已确认先前的分享回执。" : "已送入主机收件箱，等待整理。";
-            } catch (Exception error) { message = "发送结果未确认，原文已留在本机。下次打开可按同一编号重试：" + error.getMessage(); }
+                message = result.optBoolean("duplicate") ? com.qxmatrix.terminallearning.TerminalUiLocale.t("主机已确认先前的分享回执。") : com.qxmatrix.terminallearning.TerminalUiLocale.t("已送入主机收件箱，等待整理。");
+            } catch (Exception error) { message = com.qxmatrix.terminallearning.TerminalUiLocale.f("发送结果未确认，原文已留在本机。下次打开可按同一编号重试：{0}", com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(error.getMessage())); }
             final String feedback = message;
-            activity.runOnUiThread(new Runnable() { @Override public void run() { showText(activity, "分享回执", feedback); } });
+            activity.runOnUiThread(new Runnable() { @Override public void run() { showText(activity, com.qxmatrix.terminallearning.TerminalUiLocale.t("分享回执"), feedback); } });
         }}).start();
     }
 
@@ -764,20 +762,20 @@ public final class TerminalLearningDialog {
     }
 
     private static String stateLabel(String value) {
-        if ("mastered".equals(value)) return "近期证据较稳定";
-        if ("mostly_mastered".equals(value)) return "多数近期证据稳定";
-        if ("practiced".equals(value)) return "已有练习证据";
-        if ("developing".equals(value)) return "持续练习中";
-        if ("unstable".equals(value)) return "表现波动";
-        if ("needs_review".equals(value)) return "建议复习";
-        return "证据不足";
+        if ("mastered".equals(value)) return com.qxmatrix.terminallearning.TerminalUiLocale.t("近期证据较稳定");
+        if ("mostly_mastered".equals(value)) return com.qxmatrix.terminallearning.TerminalUiLocale.t("多数近期证据稳定");
+        if ("practiced".equals(value)) return com.qxmatrix.terminallearning.TerminalUiLocale.t("已有练习证据");
+        if ("developing".equals(value)) return com.qxmatrix.terminallearning.TerminalUiLocale.t("持续练习中");
+        if ("unstable".equals(value)) return com.qxmatrix.terminallearning.TerminalUiLocale.t("表现波动");
+        if ("needs_review".equals(value)) return com.qxmatrix.terminallearning.TerminalUiLocale.t("建议复习");
+        return com.qxmatrix.terminallearning.TerminalUiLocale.t("证据不足");
     }
 
     private static String priorityLabel(String value) {
-        if ("high".equals(value)) return "高";
-        if ("medium".equals(value)) return "中";
-        if ("low".equals(value)) return "低";
-        return "待判断";
+        if ("high".equals(value)) return com.qxmatrix.terminallearning.TerminalUiLocale.t("高");
+        if ("medium".equals(value)) return com.qxmatrix.terminallearning.TerminalUiLocale.t("中");
+        if ("low".equals(value)) return com.qxmatrix.terminallearning.TerminalUiLocale.t("低");
+        return com.qxmatrix.terminallearning.TerminalUiLocale.t("待判断");
     }
 
     private static String shortDate(String value) {

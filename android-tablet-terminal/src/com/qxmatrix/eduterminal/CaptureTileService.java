@@ -45,13 +45,13 @@ public class CaptureTileService extends TileService {
             .getString(CaptureProjectionService.KEY_STATUS, "idle");
         if ("capturing".equals(status)) {
             tile.setState(Tile.STATE_ACTIVE);
-            tile.setLabel("采集中 · 点按暂停");
+            tile.setLabel(com.qxmatrix.terminallearning.TerminalUiLocale.t("采集中 · 点按暂停"));
         } else if ("paused".equals(status)) {
             tile.setState(Tile.STATE_INACTIVE);
-            tile.setLabel("采集已暂停");
+            tile.setLabel(com.qxmatrix.terminallearning.TerminalUiLocale.t("采集已暂停"));
         } else {
             tile.setState(Tile.STATE_INACTIVE);
-            tile.setLabel("屏幕资料采集");
+            tile.setLabel(com.qxmatrix.terminallearning.TerminalUiLocale.t("屏幕资料采集"));
         }
         tile.updateTile();
     }

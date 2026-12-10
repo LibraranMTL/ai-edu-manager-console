@@ -48,6 +48,7 @@ public final class MarkdownReadOnlyDialog {
 
     public static void show(Activity activity, String title, String metadata, String markdown, boolean teacherTheme,
                             String secondaryLabel, DialogInterface.OnClickListener secondaryAction) {
+        com.qxmatrix.terminallearning.TerminalUiLocale.initialize(activity);
         final int accent = teacherTheme ? TEACHER_ACCENT : STUDENT_ACCENT;
         final int soft = teacherTheme ? TEACHER_SOFT : STUDENT_SOFT;
         final String source = markdown == null || markdown.trim().length() == 0 ? com.qxmatrix.terminallearning.TerminalUiLocale.t("暂无内容。") : markdown;

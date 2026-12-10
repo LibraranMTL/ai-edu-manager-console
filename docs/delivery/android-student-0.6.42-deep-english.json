@@ -1,0 +1,43 @@
+{
+  "status": "signed-candidate-verified-on-one-phone",
+  "platform": "Android student terminal",
+  "versionName": "0.6.42",
+  "versionCode": 112,
+  "packageName": "com.qxmatrix.eduterminal",
+  "candidateTag": "deep-en-0642-20261210-r5",
+  "bytes": 3474561,
+  "sha256": "9DBA4F549F7EE9982139A81DDBEE2DC1A5A90B939359092EC370E20BCB9E8B9B",
+  "certificateSha256": "42FF27472C21FD214C17A9DFB153DA0454489D4E2AD70CE823F3369118A5F1CB",
+  "signatures": [
+    "v1",
+    "v2",
+    "v3"
+  ],
+  "englishResourceCount": 5551,
+  "mentorPromptsChecked": 42,
+  "nodeTests": {
+    "tests": 453,
+    "passed": 453,
+    "failed": 0
+  },
+  "sharedJvmTests": {
+    "tests": 644,
+    "passed": 644,
+    "failed": 0
+  },
+  "realDevice": "HUAWEI TAS-AL00 / Android 12 / 1080x2340",
+  "hostVersion": "0.24.10",
+  "installedHashMatchesCandidate": true,
+  "userIdPreserved": "10137",
+  "firstInstallTimePreserved": "2026-10-26 08:18:01",
+  "dataDirectoryPreserved": "/data/user/0/com.qxmatrix.eduterminal",
+  "backup": "D:/AI-Education-Manager/backups/android-student0642-20261210-r1",
+  "evidenceDirectory": "D:\\AI-Education-Manager\\acceptance\\android-student0642-TAS_AL00-20261210-r1",
+  "publicReleaseUnchanged": "0.6.41 /111",
+  "limitations": [
+    "NAM-AL00 and wide tablets were not connected for this run",
+    "Current test student has no saved competition suggestions or linked project; populated favorite management and live project mentoring not verified",
+    "No model generation, real upload, camera capture or screen recording was started",
+    "Private data byte comparison is unavailable without privileged backup; identity, pairing, existing session entry and pending count were verified"
+  ]
+}

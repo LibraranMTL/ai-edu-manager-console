@@ -55,7 +55,7 @@ test('learning reports and growth details use read-only dialogs instead of the h
   assert.match(activity, /void applyLearningReport\(/u);
   assert.match(activity, /showReadOnlyDetailDialog\(title, metadata, body\)/u);
   assert.match(activity, /new LearningReportResultTask/u);
-  assert.match(activity, /showReadOnlyDetailDialog\("成长模型"/u);
+  assert.match(activity, /showReadOnlyDetailDialog\(com\.qxmatrix\.terminallearning\.TerminalUiLocale\.t\("成长模型"\)/u);
   assert.match(activity, /点击“查看成长模型”阅读详情/u);
 });
 

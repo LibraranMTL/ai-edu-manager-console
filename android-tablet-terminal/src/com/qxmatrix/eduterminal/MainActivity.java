@@ -127,8 +127,8 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     static final int REQUEST_DIRECT_UPLOAD = 8112;
     static final int REQUEST_DIRECT_IMAGE_UPLOAD = 8113;
     static final int REQUEST_IMPORT_CONVERSATION_FILE = 8114;
-    static final String VERSION_NAME = "0.6.41";
-    static final int VERSION_CODE = 111;
+    static final String VERSION_NAME = "0.6.42";
+    static final int VERSION_CODE = 112;
     static final String CONNECTION_BACKUP_KIND = "ai-edu-manager-tablet-connection-backup";
     static final int CONNECTION_BACKUP_VERSION = 1;
     static final String UPDATE_MANIFEST_URL = "https://www.greatbg.com/download/edu-manager-version.json";
@@ -577,7 +577,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         brandCopy.addView(title);
 
         TextView subtitle = new TextView(this);
-        subtitle.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("我的学习空间 · 资料、课程和成长记录都在这里  v") + VERSION_NAME);
+        subtitle.setText(com.qxmatrix.terminallearning.TerminalUiLocale.f("我的学习空间 · 资料、课程和成长记录都在这里  v{0}", VERSION_NAME));
         subtitle.setTextSize(isPhoneLayout() ? 13 : 15);
         subtitle.setTextColor(Color.rgb(87, 107, 103));
         subtitle.setPadding(0, dp(4), 0, dp(2));
@@ -632,9 +632,9 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         connectionModeSpinner = new Spinner(this);
         connectionModeAdapter = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, new ArrayList<String>());
         connectionModeAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        connectionModeAdapter.add("仅局域网");
-        connectionModeAdapter.add("局域网 + Tailscale");
-        connectionModeAdapter.add("手动输入远程主机地址");
+        connectionModeAdapter.add(com.qxmatrix.terminallearning.TerminalUiLocale.t("仅局域网"));
+        connectionModeAdapter.add(com.qxmatrix.terminallearning.TerminalUiLocale.t("局域网 + Tailscale"));
+        connectionModeAdapter.add(com.qxmatrix.terminallearning.TerminalUiLocale.t("手动输入远程主机地址"));
         connectionModeSpinner.setAdapter(connectionModeAdapter);
         connectionModeSpinner.setSelection(1);
         connectionConfigCard.addView(connectionModeSpinner);
@@ -725,9 +725,9 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         layoutModeSpinner = new Spinner(this);
         layoutModeAdapter = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, new ArrayList<String>());
         layoutModeAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        layoutModeAdapter.add("自适应");
-        layoutModeAdapter.add("平板横屏");
-        layoutModeAdapter.add("手机竖屏");
+        layoutModeAdapter.add(com.qxmatrix.terminallearning.TerminalUiLocale.t("自适应"));
+        layoutModeAdapter.add(com.qxmatrix.terminallearning.TerminalUiLocale.t("平板横屏"));
+        layoutModeAdapter.add(com.qxmatrix.terminallearning.TerminalUiLocale.t("手机竖屏"));
         layoutModeSpinner.setAdapter(layoutModeAdapter);
         layoutModeSpinner.setSelection(layoutMode);
         layoutModeSpinner.setOnItemSelectedListener(this);
@@ -737,11 +737,11 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         skinSpinner = new Spinner(this);
         skinAdapter = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, new ArrayList<String>());
         skinAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        skinAdapter.add("蓝色系");
-        skinAdapter.add("粉色系");
-        skinAdapter.add("绿色系");
-        skinAdapter.add("紫色系");
-        skinAdapter.add("橙色系");
+        skinAdapter.add(com.qxmatrix.terminallearning.TerminalUiLocale.t("蓝色系"));
+        skinAdapter.add(com.qxmatrix.terminallearning.TerminalUiLocale.t("粉色系"));
+        skinAdapter.add(com.qxmatrix.terminallearning.TerminalUiLocale.t("绿色系"));
+        skinAdapter.add(com.qxmatrix.terminallearning.TerminalUiLocale.t("紫色系"));
+        skinAdapter.add(com.qxmatrix.terminallearning.TerminalUiLocale.t("橙色系"));
         skinSpinner.setAdapter(skinAdapter);
         skinSpinner.setSelection(skinIndex);
         skinSpinner.setOnItemSelectedListener(this);
@@ -782,7 +782,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         studentSessionText.setTextColor(Color.rgb(50, 76, 70));
         studentLoginPanel.addView(studentSessionText);
         studentLoginInput = input(com.qxmatrix.terminallearning.TerminalUiLocale.t("\u8f93\u5165\u5b66\u751f ID\uff0c\u4f8b\u5982 S-ABCD-X"));
-        studentLoginInput.setAllCaps(true);
+        studentLoginInput.setFilters(new android.text.InputFilter[] { new android.text.InputFilter.AllCaps() });
         studentLoginPanel.addView(studentLoginInput);
         LinearLayout studentLoginRow = row();
         studentLoginButton = button(com.qxmatrix.terminallearning.TerminalUiLocale.t("\u8fdb\u5165\u6211\u7684\u8d44\u6599"), true);
@@ -1034,11 +1034,11 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         archiveCategorySpinner = new Spinner(this);
         archiveCategoryAdapter = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, new ArrayList<String>());
         archiveCategoryAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        archiveCategoryAdapter.add("资料摘要");
-        archiveCategoryAdapter.add("综合汇总");
-        archiveCategoryAdapter.add("问答精华");
-        archiveCategoryAdapter.add("其他");
-        archiveCategoryAdapter.add("所有文档");
+        archiveCategoryAdapter.add(com.qxmatrix.terminallearning.TerminalUiLocale.t("资料摘要"));
+        archiveCategoryAdapter.add(com.qxmatrix.terminallearning.TerminalUiLocale.t("综合汇总"));
+        archiveCategoryAdapter.add(com.qxmatrix.terminallearning.TerminalUiLocale.t("问答精华"));
+        archiveCategoryAdapter.add(com.qxmatrix.terminallearning.TerminalUiLocale.t("其他"));
+        archiveCategoryAdapter.add(com.qxmatrix.terminallearning.TerminalUiLocale.t("所有文档"));
         archiveCategorySpinner.setAdapter(archiveCategoryAdapter);
         archiveCategorySpinner.setSelection(selectedArchiveCategory);
         archiveCategorySpinner.setOnItemSelectedListener(this);
@@ -1116,7 +1116,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         markdownView.setBackgroundColor(Color.WHITE);
         markdownView.setVisibility(View.GONE);
         archiveCard.addView(markdownView);
-        updateMarkdownDisplay("连接主机服务后，可在这里查看 Windows 主机中的 Markdown 学情档案。");
+        updateMarkdownDisplay(com.qxmatrix.terminallearning.TerminalUiLocale.t("连接主机服务后，可在这里查看 Windows 主机中的 Markdown 学情档案。"));
         archiveSourceSpinner.setOnItemSelectedListener(this);
         refreshArchiveSources();
 
@@ -1405,7 +1405,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             @Override
             public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
                 if (handler != null) handler.cancel();
-                toast("课程页面证书校验失败，已停止访问。");
+                toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("课程页面证书校验失败，已停止访问。"));
             }
 
             @Override
@@ -1430,14 +1430,14 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         courseWebView.setDownloadListener(new android.webkit.DownloadListener() {
             @Override
             public void onDownloadStart(String url, String userAgent, String contentDisposition, String mimeType, long contentLength) {
-                toast("课程浏览器不允许直接下载文件。");
+                toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("课程浏览器不允许直接下载文件。"));
             }
         });
     }
 
     boolean blockDisallowedCourseUrl(String url) {
         boolean blocked = !isAllowedCourseUrl(url);
-        if (blocked) toast("已阻止课程白名单之外的链接。");
+        if (blocked) toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("已阻止课程白名单之外的链接。"));
         return blocked;
     }
 
@@ -1456,7 +1456,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
 
     void openCourseBrowser(Course course) {
         if (course == null || !course.isSafe() || !course.leaseValid(System.currentTimeMillis())) {
-            toast("课程链接或白名单无效，已停止打开。");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("课程链接或白名单无效，已停止打开。"));
             return;
         }
         activeCourse = course;
@@ -1464,7 +1464,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         activeCourseStartedAt = System.currentTimeMillis();
         activeCourseAllowedHosts.clear();
         activeCourseAllowedHosts.addAll(course.allowedHosts);
-        courseStatusText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("正在打开 ") + course.name + com.qxmatrix.terminallearning.TerminalUiLocale.t("。资料采集尚未开始。"));
+        courseStatusText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.f("正在打开 {0}。资料采集尚未开始。", course.name));
         courseOverlay.setVisibility(View.VISIBLE);
         refreshCaptureUi();
         courseWebView.loadUrl(course.url);
@@ -1501,7 +1501,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     public void onClick(View view) {
         if (view == saveButton) {
             savePrefs();
-            toast("已保存连接信息。");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("已保存连接信息。"));
         } else if (view == testButton) {
             savePrefs();
             connectAndLoadStudents();
@@ -1537,7 +1537,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             openPanelPath("教育档案", "学情报告");
             loadLearningReport("profile");
             scrollToView(reportCard);
-            status("正在读取学情报告。");
+            status(com.qxmatrix.terminallearning.TerminalUiLocale.t("正在读取学情报告。"));
         } else if (view == quickArchiveButton) {
             openStudentArchiveDialog();
         } else if (view == quickProjectKnowledgeButton) {
@@ -1546,7 +1546,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             openPanelPath("教育管家对话", "QQ / 企业微信");
             updateContactCard();
             scrollToView(contactCard);
-            status("请在“联系教育管家”区域打开企业微信或 QQ，并复制咨询提示。");
+            status(com.qxmatrix.terminallearning.TerminalUiLocale.t("请在“联系教育管家”区域打开企业微信或 QQ，并复制咨询提示。"));
         } else if (view == connectionSettingsButton) {
             toggleConnectionSettings();
         } else if (view == settingsToggleButton) {
@@ -1614,7 +1614,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         } else if (view == markdownModeButton) {
             markdownRendered = !markdownRendered;
             markdownModeButton.setText(markdownRendered ? com.qxmatrix.terminallearning.TerminalUiLocale.t("查看原文") : com.qxmatrix.terminallearning.TerminalUiLocale.t("阅读模式"));
-            updateMarkdownDisplay(currentMarkdown.length() == 0 ? "选择一个 Markdown 文件后，可在这里查看阅读版或原文。" : currentMarkdown);
+            updateMarkdownDisplay(currentMarkdown.length() == 0 ? com.qxmatrix.terminallearning.TerminalUiLocale.t("选择一个 Markdown 文件后，可在这里查看阅读版或原文。") : currentMarkdown);
         } else if (view == searchArchiveButton) {
             applyArchiveCategoryFilter();
         } else if (view == topButton) {
@@ -1623,12 +1623,12 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             markdownFontSize = Math.max(13, markdownFontSize - 1);
             markdownView.setTextSize(markdownFontSize);
             updateMarkdownDisplay(currentMarkdown);
-            toast("字号：" + markdownFontSize);
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.f("字号：{0}", markdownFontSize));
         } else if (view == fontLargeButton) {
             markdownFontSize = Math.min(24, markdownFontSize + 1);
             markdownView.setTextSize(markdownFontSize);
             updateMarkdownDisplay(currentMarkdown);
-            toast("字号：" + markdownFontSize);
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.f("字号：{0}", markdownFontSize));
         } else if (view == openWeComButton) {
             openWeCom();
         } else if (view == openQQButton) {
@@ -1668,7 +1668,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         if (largeMigration) {
             new AlertDialog.Builder(this)
                 .setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("资料较多，建议使用 U 盘迁移"))
-                .setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("当前学生约有 ") + student.rawFileCount + com.qxmatrix.terminallearning.TerminalUiLocale.t(" 份资料（") + formatCaptureBytes(student.rawTotalBytes) + com.qxmatrix.terminallearning.TerminalUiLocale.t("）。为避免网络快照长时间等待或大型 ZIP 失败，请在 Windows 主机端打开该学生的“教育档案”，点击“导出到 Android 单机版（U盘）”；然后在单机版选择“从 U 盘迁移并接管”。\n\n该方式会逐文件校验、支持中断后继续，并同时带入关联学习项目及有效的平台/机构课程。"))
+                .setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.f("当前学生约有 {0} 份资料（{1}）。为避免网络快照长时间等待或大型 ZIP 失败，请在 Windows 主机端打开该学生的“教育档案”，点击“导出到 Android 单机版（U盘）”；然后在单机版选择“从 U 盘迁移并接管”。\n\n该方式会逐文件校验、支持中断后继续，并同时带入关联学习项目及有效的平台/机构课程。", student.rawFileCount, formatCaptureBytes(student.rawTotalBytes)))
                 .setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("取消"), null)
                 .setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("知道了"), null)
                 .show();
@@ -1676,11 +1676,11 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         }
         new AlertDialog.Builder(this)
             .setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("升级为 Android 单机版"))
-            .setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("将从 Windows 主机固定快照并迁移：\n\n") + student.name + com.qxmatrix.terminallearning.TerminalUiLocale.t("\n学生 ID：") + student.id + com.qxmatrix.terminallearning.TerminalUiLocale.t("\n教育档案、资料、学情报告、成长记录和关联学习项目。\n\n这是一次性迁移，不建立后续同步。"))
+            .setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.f("将从 Windows 主机固定快照并迁移：\n\n{0}\n学生 ID：{1}\n教育档案、资料、学情报告、成长记录和关联学习项目。\n\n这是一次性迁移，不建立后续同步。", student.name, student.id))
             .setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("取消"), null)
             .setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("开始升级"), new DialogInterface.OnClickListener() {
                 @Override public void onClick(DialogInterface dialog, int which) {
-                    status("正在请求 Windows 主机固定迁移快照…");
+                    status(com.qxmatrix.terminallearning.TerminalUiLocale.t("正在请求 Windows 主机固定迁移快照…"));
                     new Thread(new StandaloneUpgradeTask(MainActivity.this, normalizedBaseUrl(), migrationToken, student.id)).start();
                 }
             }).show();
@@ -1698,7 +1698,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         launch.putExtra("bytes", session.optLong("bytes", 0L));
         if (launch.resolveActivity(getPackageManager()) != null) {
             startActivity(launch);
-            status("迁移快照已就绪，已打开 Android 单机版。");
+            status(com.qxmatrix.terminallearning.TerminalUiLocale.t("迁移快照已就绪，已打开 Android 单机版。"));
             return;
         }
         new AlertDialog.Builder(this)
@@ -1708,7 +1708,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             .setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("打开下载页"), new DialogInterface.OnClickListener() {
                 @Override public void onClick(DialogInterface dialog, int which) {
                     try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(STANDALONE_DOWNLOAD_URL))); }
-                    catch (Exception error) { copyPlainText("android-standalone-download", STANDALONE_DOWNLOAD_URL); toast("已复制 Android 单机版下载页地址。"); }
+                    catch (Exception error) { copyPlainText("android-standalone-download", STANDALONE_DOWNLOAD_URL); toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("已复制 Android 单机版下载页地址。")); }
                 }
             }).show();
     }
@@ -1813,10 +1813,10 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     void connectAndLoadStudents() {
         List<String> candidates = connectionCandidates();
         if (candidates.size() == 0) {
-            status("请先填写主机服务地址。");
+            status(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先填写主机服务地址。"));
             return;
         }
-        status(candidates.size() > 1 ? "正在自动尝试局域网和 Tailscale 主机地址..." : "正在连接主机服务...");
+        status(candidates.size() > 1 ? com.qxmatrix.terminallearning.TerminalUiLocale.t("正在自动尝试局域网和 Tailscale 主机地址...") : com.qxmatrix.terminallearning.TerminalUiLocale.t("正在连接主机服务..."));
         new Thread(new ConnectTask(this, candidates)).start();
     }
 
@@ -1824,10 +1824,10 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         String base = normalizedBaseUrl();
         String token = apiToken();
         if (base.length() == 0 || token.length() == 0) {
-            status("请填写主机服务地址和 API Token。");
+            status(com.qxmatrix.terminallearning.TerminalUiLocale.t("请填写主机服务地址和 API Token。"));
             return;
         }
-        status("正在读取学生列表...");
+        status(com.qxmatrix.terminallearning.TerminalUiLocale.t("正在读取学生列表..."));
         new Thread(new BootstrapStudentSessionTask(this, base, token, studentSessionToken)).start();
     }
 
@@ -1847,25 +1847,25 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     void loginStudent(String loginIdOrQr) {
         String value = loginIdOrQr == null ? "" : loginIdOrQr.trim();
         if (value.length() == 0) {
-            toast("\u8bf7\u8f93\u5165\u5b66\u751f ID \u6216\u626b\u7801\u3002");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请输入学生 ID 或扫码。"));
             return;
         }
         if (normalizedBaseUrl().length() == 0 || apiToken().length() == 0) {
-            toast("\u8bf7\u5148\u8fde\u63a5 Windows \u4e3b\u673a\u3002");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先连接 Windows 主机。"));
             return;
         }
-        status("\u6b63\u5728\u8fdb\u5165\u5b66\u751f\u7a7a\u95f4...");
+        status(com.qxmatrix.terminallearning.TerminalUiLocale.t("正在进入学生空间..."));
         new Thread(new StudentLoginTask(this, normalizedBaseUrl(), apiToken(), value)).start();
     }
 
     void logoutStudent() {
         String captureState = captureStatus();
         if ("capturing".equals(captureState) || "paused".equals(captureState)) {
-            toast("\u8bf7\u5148\u7ed3\u675f\u5f53\u524d\u5c4f\u5e55\u91c7\u96c6\uff0c\u518d\u9000\u51fa\u5b66\u751f\u3002");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先结束当前屏幕采集，再退出学生。"));
             return;
         }
         if (dataToken().length() == 0) {
-            clearStudentSession("\u5df2\u7ecf\u9000\u51fa\u5b66\u751f\u7a7a\u95f4\u3002");
+            clearStudentSession(com.qxmatrix.terminallearning.TerminalUiLocale.t("已经退出学生空间。"));
             return;
         }
         new Thread(new StudentLogoutTask(this, normalizedBaseUrl(), dataToken())).start();
@@ -1945,7 +1945,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         if (studentAdapter != null) { studentAdapter.clear(); studentAdapter.notifyDataSetChanged(); }
         if (archiveAdapter != null) { archiveAdapter.clear(); archiveAdapter.notifyDataSetChanged(); }
         currentMarkdown = "";
-        updateMarkdownDisplay("\u8bf7\u5148\u626b\u7801\u6216\u8f93\u5165\u5b66\u751f ID\u3002");
+        updateMarkdownDisplay(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先扫码或输入学生 ID。"));
         if (growthSummaryText != null) growthSummaryText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("进入学生空间后，可从 Windows 主机读取自己的成长模型。"));
         getSharedPreferences(PREFS, MODE_PRIVATE).edit()
             .remove(PREF_STUDENT_SESSION_TOKEN)
@@ -1955,7 +1955,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         updateSharedUploadButton();
         refreshCaptureUi();
         updateStudentProgressCard();
-        if (message != null && message.length() > 0 && studentSessionText != null) studentSessionText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t(message));
+        if (message != null && message.length() > 0 && studentSessionText != null) studentSessionText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(message));
         if (!pendingShareBatches.isEmpty()) showPendingShareDestination();
     }
 
@@ -1969,14 +1969,14 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         if (studentScanButton != null) studentScanButton.setVisibility(canEnterStudent ? View.VISIBLE : View.GONE);
         if (studentLogoutButton != null) studentLogoutButton.setVisibility(active ? View.VISIBLE : View.GONE);
         if (studentSessionText != null) {
-            if (active) studentSessionText.setText(("personal".equals(terminalMode) ? com.qxmatrix.terminallearning.TerminalUiLocale.t("\u4e2a\u4eba\u7ec8\u7aef") : com.qxmatrix.terminallearning.TerminalUiLocale.t("\u5171\u4eab\u7ec8\u7aef")) + com.qxmatrix.terminallearning.TerminalUiLocale.t(" \u00b7 \u5f53\u524d\u5b66\u751f\uff1a") + selectedStudent.name);
+            if (active) studentSessionText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.f("{0} · 当前学生：{1}", ("personal".equals(terminalMode) ? com.qxmatrix.terminallearning.TerminalUiLocale.t("\u4e2a\u4eba\u7ec8\u7aef") : com.qxmatrix.terminallearning.TerminalUiLocale.t("\u5171\u4eab\u7ec8\u7aef")), selectedStudent.name));
             else if ("personal".equals(terminalMode) && personalRequiresBinding) studentSessionText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("个人终端：请输入本人学生 ID 或扫码完成首次绑定。"));
             else if ("personal".equals(terminalMode)) studentSessionText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("\u4e2a\u4eba\u7ec8\u7aef\uff1a\u6b63\u5728\u4ece\u4e3b\u673a\u8bfb\u53d6\u7ed1\u5b9a\u5b66\u751f\u3002"));
             else studentSessionText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("\u5171\u4eab\u7ec8\u7aef\uff1a\u8bf7\u626b\u7801\u6216\u8f93\u5165\u4e2a\u4eba ID\u3002"));
         }
         if (navigationStudentText != null) {
             navigationStudentText.setText(active
-                ? com.qxmatrix.terminallearning.TerminalUiLocale.t("当前学生\n") + selectedStudent.name
+                ? com.qxmatrix.terminallearning.TerminalUiLocale.f("当前学生\n{0}", selectedStudent.name)
                 : ("personal".equals(terminalMode) ? (personalRequiresBinding ? com.qxmatrix.terminallearning.TerminalUiLocale.t("等待首次绑定学生") : com.qxmatrix.terminallearning.TerminalUiLocale.t("正在读取绑定学生…")) : com.qxmatrix.terminallearning.TerminalUiLocale.t("尚未进入学生空间")));
         }
         if (uploadButton != null) uploadButton.setEnabled(active && collectionReadyCount() > 0);
@@ -1992,7 +1992,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
 
     void chooseAutoDeliveryFolder() {
         if (!"personal".equals(terminalMode)) {
-            toast("共享终端不启用文件夹自动投递，请先在主机连接页切换为个人终端。");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("共享终端不启用文件夹自动投递，请先在主机连接页切换为个人终端。"));
             return;
         }
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
@@ -2002,7 +2002,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
 
     void chooseAutoDeliveryTarget() {
         if (!"personal".equals(terminalMode) || selectedStudent == null) {
-            toast("请先使用个人终端进入已绑定学生。");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先使用个人终端进入已绑定学生。"));
             return;
         }
         final ArrayList<UploadTarget> targets = new ArrayList<UploadTarget>();
@@ -2046,13 +2046,13 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
 
     void toggleAutoDelivery() {
         if (!"personal".equals(terminalMode) || selectedStudent == null || dataToken().length() == 0) {
-            toast("自动投递只适用于已连接学生的个人终端。");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("自动投递只适用于已连接学生的个人终端。"));
             return;
         }
         SharedPreferences prefs = getSharedPreferences(AutoDeliveryJobService.PREFS, MODE_PRIVATE);
         boolean enabled = prefs.getBoolean(AutoDeliveryJobService.KEY_ENABLED, false);
         if (!enabled && prefs.getString(AutoDeliveryJobService.KEY_TREE_URI, "").length() == 0) {
-            toast("请先选择并授权自动投递文件夹。");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先选择并授权自动投递文件夹。"));
             return;
         }
         SharedPreferences.Editor editor = prefs.edit().putBoolean(AutoDeliveryJobService.KEY_ENABLED, !enabled);
@@ -2078,7 +2078,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     void runAutoDeliveryNow() {
         SharedPreferences prefs = getSharedPreferences(AutoDeliveryJobService.PREFS, MODE_PRIVATE);
         if (!"personal".equals(terminalMode) || !prefs.getBoolean(AutoDeliveryJobService.KEY_ENABLED, false)) {
-            toast("请先在个人终端中启用自动投递。");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先在个人终端中启用自动投递。"));
             return;
         }
         prefs.edit().putString(AutoDeliveryJobService.KEY_LAST_RESULT, "正在检查文件夹…").apply();
@@ -2097,20 +2097,20 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         SharedPreferences prefs = getSharedPreferences(AutoDeliveryJobService.PREFS, MODE_PRIVATE);
         boolean personal = "personal".equals(terminalMode);
         boolean enabled = prefs.getBoolean(AutoDeliveryJobService.KEY_ENABLED, false);
-        String folder = prefs.getString(AutoDeliveryJobService.KEY_TREE_NAME, "尚未选择文件夹");
-        String target = prefs.getString(AutoDeliveryJobService.KEY_TARGET_NAME, selectedStudent == null ? "尚未选择投递位置" : selectedStudent.name + "原始资料库");
+        String folder = prefs.getString(AutoDeliveryJobService.KEY_TREE_NAME, com.qxmatrix.terminallearning.TerminalUiLocale.t("尚未选择文件夹"));
+        String target = prefs.getString(AutoDeliveryJobService.KEY_TARGET_NAME, selectedStudent == null ? com.qxmatrix.terminallearning.TerminalUiLocale.t("尚未选择投递位置") : selectedStudent.name);
         if ("project".equals(prefs.getString(AutoDeliveryJobService.KEY_TARGET_TYPE, "student"))) {
-            target = "项目资料 · " + target.replace("项目原始资料库", "");
-        } else if (!"尚未选择投递位置".equals(target)) {
-            target = "学生原始资料库 · " + target.replace("原始资料库", "");
+            target = com.qxmatrix.terminallearning.TerminalUiLocale.f("项目资料 · {0}", target.replace("项目原始资料库", ""));
+        } else if (!com.qxmatrix.terminallearning.TerminalUiLocale.t("尚未选择投递位置").equals(target)) {
+            target = com.qxmatrix.terminallearning.TerminalUiLocale.f("学生原始资料库 · {0}", target.replace("原始资料库", ""));
         }
-        String result = prefs.getString(AutoDeliveryJobService.KEY_LAST_RESULT, "尚未执行检查。");
+        String result = prefs.getString(AutoDeliveryJobService.KEY_LAST_RESULT, com.qxmatrix.terminallearning.TerminalUiLocale.t("尚未执行检查。"));
         long checkedAt = prefs.getLong(AutoDeliveryJobService.KEY_LAST_CHECKED_AT, 0L);
-        String checked = checkedAt > 0L ? android.text.format.DateFormat.format("yyyy-MM-dd HH:mm", new java.util.Date(checkedAt)).toString() : "尚未检查";
+        String checked = checkedAt > 0L ? android.text.format.DateFormat.format("yyyy-MM-dd HH:mm", new java.util.Date(checkedAt)).toString() : com.qxmatrix.terminallearning.TerminalUiLocale.t("尚未检查");
         if (!personal) {
             autoDeliveryStatusText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("共享终端不启用文件夹自动投递，避免下一位学生沿用上一人的资料归属。仍可手动选择资料上传。"));
         } else {
-            autoDeliveryStatusText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("文件夹：") + folder + com.qxmatrix.terminallearning.TerminalUiLocale.t("\n投递到：") + target + com.qxmatrix.terminallearning.TerminalUiLocale.t("\n状态：") + (enabled ? com.qxmatrix.terminallearning.TerminalUiLocale.t("已启用") : com.qxmatrix.terminallearning.TerminalUiLocale.t("已关闭")) + com.qxmatrix.terminallearning.TerminalUiLocale.t(" · 最近检查：") + checked + "\n" + result);
+            autoDeliveryStatusText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.f("文件夹：{0}\n投递到：{1}\n状态：{2} · 最近检查：{3}\n{4}", folder, target, (enabled ? com.qxmatrix.terminallearning.TerminalUiLocale.t("已启用") : com.qxmatrix.terminallearning.TerminalUiLocale.t("已关闭")), checked, com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(result)));
         }
         autoDeliveryFolderButton.setEnabled(personal);
         autoDeliveryTargetButton.setEnabled(personal && selectedStudent != null);
@@ -2140,7 +2140,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             renderArchiveFileList();
             archiveTitle.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("请选择学生。"));
             currentMarkdown = "";
-            updateMarkdownDisplay("选择学生后可查看该学生的学情档案。");
+            updateMarkdownDisplay(com.qxmatrix.terminallearning.TerminalUiLocale.t("选择学生后可查看该学生的学情档案。"));
             return;
         }
         String base = normalizedBaseUrl();
@@ -2154,12 +2154,12 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         updatingArchiveSources = true;
         archiveSourceProjects.clear();
         archiveSourceAdapter.clear();
-        archiveSourceAdapter.add("我的学情档案");
+        archiveSourceAdapter.add(com.qxmatrix.terminallearning.TerminalUiLocale.t("我的学情档案"));
         if (selectedStudent != null) {
             for (LearningProject project : projects) {
                 if (!project.studentIds.contains(selectedStudent.id)) continue;
                 archiveSourceProjects.add(project);
-                archiveSourceAdapter.add("项目知识：" + project.name + ("sealed".equals(project.status) ? "（已封存）" : ""));
+                archiveSourceAdapter.add(com.qxmatrix.terminallearning.TerminalUiLocale.f("项目知识：{0}{1}", project.name, ("sealed".equals(project.status) ? com.qxmatrix.terminallearning.TerminalUiLocale.t("（已封存）") : "")));
             }
         }
         archiveSourceAdapter.notifyDataSetChanged();
@@ -2176,7 +2176,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     void openProjectMaterialsCenter() {
         refreshArchiveSources();
         if (archiveSourceProjects.isEmpty()) {
-            status("当前学生还没有关联项目资料。");
+            status(com.qxmatrix.terminallearning.TerminalUiLocale.t("当前学生还没有关联项目资料。"));
             return;
         }
         final List<LearningProject> available = new ArrayList<LearningProject>(archiveSourceProjects);
@@ -2204,13 +2204,13 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     }
 
     void openStudentArchiveDialog() {
-        if (selectedStudent == null) { toast("请先进入学生空间。"); return; }
+        if (selectedStudent == null) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先进入学生空间。")); return; }
         final String studentId = selectedStudent.id;
         final String studentName = selectedStudent.name;
         final String base = normalizedBaseUrl();
         final String token = dataToken();
-        if (base.length() == 0 || token.length() == 0) { toast("请先连接主机并进入学生空间。"); return; }
-        status("正在读取学情档案目录...");
+        if (base.length() == 0 || token.length() == 0) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先连接主机并进入学生空间。")); return; }
+        status(com.qxmatrix.terminallearning.TerminalUiLocale.t("正在读取学情档案目录..."));
         new Thread(new Runnable() { @Override public void run() {
             List<ArchiveFile> files = new ArrayList<ArchiveFile>(); String error = null;
             try {
@@ -2220,7 +2220,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             final List<ArchiveFile> result = files; final String failure = error;
             runOnUiThread(new Runnable() { @Override public void run() {
                 if (selectedStudent == null || !studentId.equals(selectedStudent.id)) return;
-                if (failure != null) { toast("学情档案读取失败：" + failure); return; }
+                if (failure != null) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.f("学情档案读取失败：{0}", failure)); return; }
                 showReadOnlyFilePicker(studentName + com.qxmatrix.terminallearning.TerminalUiLocale.t(" · 学情档案"), result, new ReadOnlyFileSelection() {
                     @Override public void open(ArchiveFile file) {
                         loadReadOnlyFileDialog(studentName + " · " + file.name,
@@ -2233,13 +2233,13 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
 
     void openProjectKnowledgeDialog(final LearningProject project) {
         if (selectedStudent == null || project == null || !project.studentIds.contains(selectedStudent.id)) {
-            toast("当前学生没有关联该项目。"); return;
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("当前学生没有关联该项目。")); return;
         }
         final String expectedStudentId = selectedStudent.id;
         final String base = normalizedBaseUrl();
         final String token = dataToken();
-        if (base.length() == 0 || token.length() == 0) { toast("请先连接主机并进入学生空间。"); return; }
-        status("正在读取“" + project.name + "”项目资料...");
+        if (base.length() == 0 || token.length() == 0) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先连接主机并进入学生空间。")); return; }
+        status(com.qxmatrix.terminallearning.TerminalUiLocale.f("正在读取“{0}”项目资料...", project.name));
         new Thread(new Runnable() { @Override public void run() {
             List<ArchiveFile> files = new ArrayList<ArchiveFile>(); String error = null;
             try {
@@ -2249,7 +2249,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             final List<ArchiveFile> result = files; final String failure = error;
             runOnUiThread(new Runnable() { @Override public void run() {
                 if (selectedStudent == null || !expectedStudentId.equals(selectedStudent.id)) return;
-                if (failure != null) { toast("项目资料读取失败：" + failure); return; }
+                if (failure != null) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.f("项目资料读取失败：{0}", failure)); return; }
                 showReadOnlyFilePicker(project.name + com.qxmatrix.terminallearning.TerminalUiLocale.t(" · 项目资料"), result, new ReadOnlyFileSelection() {
                     @Override public void open(ArchiveFile file) {
                         loadReadOnlyFileDialog(project.name + " · " + file.name,
@@ -2276,7 +2276,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     }
 
     void showReadOnlyFilePicker(String title, final List<ArchiveFile> files, final ReadOnlyFileSelection selection) {
-        if (files == null || files.size() == 0) { toast("当前没有可查看的资料文件。"); return; }
+        if (files == null || files.size() == 0) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("当前没有可查看的资料文件。")); return; }
         String[] labels = new String[files.size()];
         for (int i = 0; i < files.size(); i++) labels[i] = fileListLabel(files.get(i));
         new AlertDialog.Builder(this).setTitle(title).setItems(labels, new DialogInterface.OnClickListener() {
@@ -2287,15 +2287,15 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     }
 
     void loadReadOnlyFileDialog(final String title, final String url, final String token) {
-        status("正在读取“" + title + "”...");
+        status(com.qxmatrix.terminallearning.TerminalUiLocale.f("正在读取“{0}”...", title));
         new Thread(new Runnable() { @Override public void run() {
             String content = ""; String error = null;
             try { content = getJson(url, token).optString("content", ""); }
             catch (Exception failure) { error = collaborationFeatureError(failure.getMessage()); }
             final String body = content; final String failure = error;
             runOnUiThread(new Runnable() { @Override public void run() {
-                if (failure != null) { toast("文件读取失败：" + failure); return; }
-                showCollaborationTextDialog(title, "只读内容 · 来自 Windows 主机", body.length() == 0 ? "该文件暂无正文。" : body);
+                if (failure != null) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.f("文件读取失败：{0}", failure)); return; }
+                showCollaborationTextDialog(title, com.qxmatrix.terminallearning.TerminalUiLocale.t("只读内容 · 来自 Windows 主机"), body.length() == 0 ? com.qxmatrix.terminallearning.TerminalUiLocale.t("该文件暂无正文。") : body);
             }});
         }}).start();
     }
@@ -2309,20 +2309,20 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
 
     void loadProjectKnowledgeFiles(LearningProject project) {
         if (selectedStudent == null || project == null || !project.studentIds.contains(selectedStudent.id)) {
-            status("当前学生没有关联该项目。");
+            status(com.qxmatrix.terminallearning.TerminalUiLocale.t("当前学生没有关联该项目。"));
             return;
         }
         String base = normalizedBaseUrl();
         String token = dataToken();
         if (base.length() == 0 || token.length() == 0) {
-            status("请先进入学生空间。");
+            status(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先进入学生空间。"));
             return;
         }
         showingProjectKnowledge = true;
         final long requestGeneration = ++archiveRequestGeneration;
         selectedKnowledgeProjectId = project.id;
         selectedKnowledgeProjectName = project.name;
-        archiveTitle.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("正在读取“") + project.name + com.qxmatrix.terminallearning.TerminalUiLocale.t("”项目知识..."));
+        archiveTitle.setText(com.qxmatrix.terminallearning.TerminalUiLocale.f("正在读取“{0}”项目知识...", project.name));
         new Thread(new LoadProjectKnowledgeFilesTask(this, base, token, selectedStudent.id, project, requestGeneration)).start();
     }
 
@@ -2330,7 +2330,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         if (!showingProjectKnowledge || !projectId.equals(selectedKnowledgeProjectId)) return;
         for (LearningProject project : projects) {
             if (project.id.equals(projectId)) {
-                status("项目知识已变化，正在刷新列表，请重新选择。");
+                status(com.qxmatrix.terminallearning.TerminalUiLocale.t("项目知识已变化，正在刷新列表，请重新选择。"));
                 loadProjectKnowledgeFiles(project);
                 return;
             }
@@ -2354,47 +2354,47 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
 
     void loadLearningReports() {
         if (selectedStudent == null) {
-            status("请先选择学生。");
+            status(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先选择学生。"));
             return;
         }
         String base = normalizedBaseUrl();
         String token = dataToken();
         if (base.length() == 0 || token.length() == 0) {
-            status("请先进入学生空间。");
+            status(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先进入学生空间。"));
             return;
         }
-        status("正在同步学情报告...");
+        status(com.qxmatrix.terminallearning.TerminalUiLocale.t("正在同步学情报告..."));
         new Thread(new LoadLearningReportsTask(this, base, token, selectedStudent.id)).start();
     }
 
     void loadGrowthSummary() {
         if (selectedStudent == null) {
-            status("请先进入学生空间。");
+            status(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先进入学生空间。"));
             return;
         }
         String base = normalizedBaseUrl();
         String token = dataToken();
         if (base.length() == 0 || token.length() == 0) {
-            status("请先进入学生空间。");
+            status(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先进入学生空间。"));
             return;
         }
-        status("正在读取成长模型...");
+        status(com.qxmatrix.terminallearning.TerminalUiLocale.t("正在读取成长模型..."));
         new Thread(new LoadGrowthSummaryTask(this, base, token, selectedStudent.id)).start();
     }
 
     void applyGrowthSummary(JSONObject payload, String error) {
         if (growthSummaryText == null) return;
         if (error != null) {
-            growthSummaryText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("成长模型读取失败：") + error);
-            status("成长模型读取失败：" + error);
+            growthSummaryText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.f("成长模型读取失败：{0}", error));
+            status(com.qxmatrix.terminallearning.TerminalUiLocale.f("成长模型读取失败：{0}", error));
             return;
         }
         String fallbackMarkdown = payload == null ? "" : payload.optString("fallbackMarkdown", "");
         if (fallbackMarkdown.length() > 0) {
             String readable = readableGrowthMarkdown(fallbackMarkdown);
             growthSummaryText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("成长模型已同步 · 点击“查看成长模型”阅读详情"));
-            showReadOnlyDetailDialog("成长模型", "主机兼容模式", readable);
-            status("成长模型已更新（兼容模式）。");
+            showReadOnlyDetailDialog(com.qxmatrix.terminallearning.TerminalUiLocale.t("成长模型"), com.qxmatrix.terminallearning.TerminalUiLocale.t("主机兼容模式"), readable);
+            status(com.qxmatrix.terminallearning.TerminalUiLocale.t("成长模型已更新（兼容模式）。"));
             return;
         }
         JSONObject summary = payload == null ? null : payload.optJSONObject("summary");
@@ -2402,58 +2402,56 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         JSONArray projectItems = payload == null ? null : payload.optJSONArray("projects");
         JSONArray evidence = payload == null ? null : payload.optJSONArray("recentEvidence");
         StringBuilder text = new StringBuilder();
-        text.append("成长证据 ").append(summary == null ? 0 : summary.optInt("evidenceCount", 0))
-            .append(" 条 · 已确认 ").append(summary == null ? 0 : summary.optInt("confirmedCount", 0))
-            .append(" 条 · 观察中 ").append(summary == null ? 0 : summary.optInt("watchingCount", 0)).append(" 条\n");
-        text.append("能力维度 ").append(summary == null ? 0 : summary.optInt("abilityCount", 0))
-            .append(" 个 · 关联项目 ").append(summary == null ? 0 : summary.optInt("projectCount", 0)).append(" 个\n\n");
-        text.append("## 能力画像\n");
+        text.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("成长证据 ")).append(summary == null ? 0 : summary.optInt("evidenceCount", 0))
+            .append(com.qxmatrix.terminallearning.TerminalUiLocale.t(" 条 · 已确认 ")).append(summary == null ? 0 : summary.optInt("confirmedCount", 0))
+            .append(com.qxmatrix.terminallearning.TerminalUiLocale.t(" 条 · 观察中 ")).append(summary == null ? 0 : summary.optInt("watchingCount", 0)).append(com.qxmatrix.terminallearning.TerminalUiLocale.t(" 条\n"));
+        text.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("能力维度 ")).append(summary == null ? 0 : summary.optInt("abilityCount", 0))
+            .append(com.qxmatrix.terminallearning.TerminalUiLocale.t(" 个 · 关联项目 ")).append(summary == null ? 0 : summary.optInt("projectCount", 0)).append(com.qxmatrix.terminallearning.TerminalUiLocale.t(" 个\n\n"));
+        text.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("## 能力画像\n"));
         if (abilities == null || abilities.length() == 0) {
-            text.append("- 暂无已形成的能力画像。\n");
+            text.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("- 暂无已形成的能力画像。\n"));
         } else {
             for (int i = 0; i < abilities.length() && i < 8; i++) {
                 JSONObject item = abilities.optJSONObject(i);
                 if (item == null) continue;
-                text.append("- ").append(item.optString("name", "待标注"))
-                    .append("：").append(item.optString("maturityLabel", "证据不足"))
-                    .append("，").append(item.optString("trendLabel", "尚不足以判断"))
-                    .append("；证据 ").append(item.optInt("evidenceCount", 0)).append(" 条\n");
+                text.append("- ").append(item.optString("name", com.qxmatrix.terminallearning.TerminalUiLocale.t("待标注")))
+                    .append("：").append(item.optString("maturityLabel", com.qxmatrix.terminallearning.TerminalUiLocale.t("证据不足")))
+                    .append("，").append(item.optString("trendLabel", com.qxmatrix.terminallearning.TerminalUiLocale.t("尚不足以判断")))
+                    .append(com.qxmatrix.terminallearning.TerminalUiLocale.t("；证据 ")).append(item.optInt("evidenceCount", 0)).append(com.qxmatrix.terminallearning.TerminalUiLocale.t(" 条\n"));
             }
         }
-        text.append("\n## 项目贡献\n");
+        text.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("\n## 项目贡献\n"));
         if (projectItems == null || projectItems.length() == 0) {
-            text.append("- 暂无项目贡献记录。\n");
+            text.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("- 暂无项目贡献记录。\n"));
         } else {
             for (int i = 0; i < projectItems.length() && i < 6; i++) {
                 JSONObject item = projectItems.optJSONObject(i);
                 if (item == null) continue;
-                text.append("- ").append(item.optString("projectName", "未命名项目"))
-                    .append("：").append(item.optString("reviewStatusLabel", "积累中"))
-                    .append("；已确认 ").append(item.optInt("confirmedEvidenceCount", 0))
-                    .append("/").append(item.optInt("evidenceCount", 0)).append(" 条\n");
+                text.append("- ").append(item.optString("projectName", com.qxmatrix.terminallearning.TerminalUiLocale.t("未命名项目")))
+                    .append("：").append(item.optString("reviewStatusLabel", com.qxmatrix.terminallearning.TerminalUiLocale.t("积累中")))
+                    .append(com.qxmatrix.terminallearning.TerminalUiLocale.t("；已确认 ")).append(item.optInt("confirmedEvidenceCount", 0))
+                    .append("/").append(item.optInt("evidenceCount", 0)).append(com.qxmatrix.terminallearning.TerminalUiLocale.t(" 条\n"));
             }
         }
-        text.append("\n## 近期成长证据\n");
+        text.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("\n## 近期成长证据\n"));
         if (evidence == null || evidence.length() == 0) {
-            text.append("- 暂无已确认或观察中的成长证据。");
+            text.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("- 暂无已确认或观察中的成长证据。"));
         } else {
             for (int i = 0; i < evidence.length() && i < 6; i++) {
                 JSONObject item = evidence.optJSONObject(i);
                 if (item == null) continue;
-                text.append("- ").append(item.optString("title", "成长证据"))
-                    .append("（").append(item.optString("statusLabel", "观察中"));
+                text.append("- ").append(item.optString("title", com.qxmatrix.terminallearning.TerminalUiLocale.t("成长证据")))
+                    .append("（").append(item.optString("statusLabel", com.qxmatrix.terminallearning.TerminalUiLocale.t("观察中")));
                 String ability = item.optString("ability", "");
                 if (ability.length() > 0) text.append(" · ").append(ability);
                 text.append("）");
                 if (i + 1 < evidence.length() && i < 5) text.append("\n");
             }
         }
-        String summaryLine = "成长证据 " + (summary == null ? 0 : summary.optInt("evidenceCount", 0))
-            + " 条 · 能力维度 " + (summary == null ? 0 : summary.optInt("abilityCount", 0))
-            + " 个 · 关联项目 " + (summary == null ? 0 : summary.optInt("projectCount", 0)) + " 个";
-        growthSummaryText.setText(summaryLine + com.qxmatrix.terminallearning.TerminalUiLocale.t("\n点击“查看成长模型”阅读详情。"));
-        showReadOnlyDetailDialog("成长模型", summaryLine, text.toString());
-        status("成长模型已更新。");
+        String summaryLine = com.qxmatrix.terminallearning.TerminalUiLocale.f("成长证据 {0} 条 · 能力维度 {1} 个 · 关联项目 {2} 个", (summary == null ? 0 : summary.optInt("evidenceCount", 0)), (summary == null ? 0 : summary.optInt("abilityCount", 0)), (summary == null ? 0 : summary.optInt("projectCount", 0)));
+        growthSummaryText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.f("{0}\n点击“查看成长模型”阅读详情。", summaryLine));
+        showReadOnlyDetailDialog(com.qxmatrix.terminallearning.TerminalUiLocale.t("成长模型"), summaryLine, text.toString());
+        status(com.qxmatrix.terminallearning.TerminalUiLocale.t("成长模型已更新。"));
     }
 
     String readableGrowthMarkdown(String markdown) {
@@ -2473,7 +2471,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             String line = sourceLine == null ? "" : sourceLine.trim();
             if (line.length() == 0) continue;
             if (line.startsWith("生成时间：")) {
-                updatedAt = line.substring("生成时间：".length()).trim();
+                updatedAt = line.substring(com.qxmatrix.terminallearning.TerminalUiLocale.t("生成时间：").length()).trim();
                 continue;
             }
             if (line.matches("^##\\s+总览.*")) { section = "summary"; continue; }
@@ -2491,31 +2489,31 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
                 else if ("关联项目".equals(cells[0])) projectCount = cells[1];
             } else if ("abilities".equals(section) && cells.length >= 5 && !"能力".equals(cells[0]) && abilityRows < 8) {
                 if (abilities.length() > 0) abilities.append("\n");
-                abilities.append("- ").append(cells[0].length() == 0 ? "待标注" : cells[0])
+                abilities.append("- ").append(cells[0].length() == 0 ? com.qxmatrix.terminallearning.TerminalUiLocale.t("待标注") : cells[0])
                     .append("：").append(growthMaturityLabel(cells[1]))
                     .append("，").append(growthTrendLabel(cells[2]))
-                    .append("；证据 ").append(cells[3]).append(" 条")
-                    .append("，已确认 ").append(cells[4]).append(" 条");
+                    .append(com.qxmatrix.terminallearning.TerminalUiLocale.t("；证据 ")).append(cells[3]).append(com.qxmatrix.terminallearning.TerminalUiLocale.t(" 条"))
+                    .append(com.qxmatrix.terminallearning.TerminalUiLocale.t("，已确认 ")).append(cells[4]).append(com.qxmatrix.terminallearning.TerminalUiLocale.t(" 条"));
                 if (cells.length > 5) {
                     String names = safeGrowthNames(cells[5]);
-                    if (names.length() > 0) abilities.append("；项目 ").append(names);
+                    if (names.length() > 0) abilities.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("；项目 ")).append(names);
                 }
                 abilityRows++;
             } else if ("projects".equals(section) && cells.length >= 4 && !"项目".equals(cells[0]) && projectRows < 6) {
                 if (projects.length() > 0) projects.append("\n");
-                projects.append("- ").append(cells[0].length() == 0 ? "未命名项目" : cells[0])
+                projects.append("- ").append(cells[0].length() == 0 ? com.qxmatrix.terminallearning.TerminalUiLocale.t("未命名项目") : cells[0])
                     .append("：").append(growthProjectStatusLabel(cells[1]))
-                    .append("；已确认 ").append(cells[3]).append("/").append(cells[2]).append(" 条");
+                    .append(com.qxmatrix.terminallearning.TerminalUiLocale.t("；已确认 ")).append(cells[3]).append("/").append(cells[2]).append(com.qxmatrix.terminallearning.TerminalUiLocale.t(" 条"));
                 projectRows++;
             }
         }
         StringBuilder text = new StringBuilder();
-        if (updatedAt.length() > 0) text.append("更新时间：").append(updatedAt).append("\n");
-        text.append("成长证据 ").append(evidenceCount).append(" 条 · 已确认 ").append(confirmedCount)
-            .append(" 条 · 观察中 ").append(watchingCount).append(" 条\n")
-            .append("能力维度 ").append(abilityCount).append(" 个 · 关联项目 ").append(projectCount).append(" 个\n\n")
-            .append("## 能力画像\n").append(abilities.length() == 0 ? "- 暂无已形成的能力画像。" : abilities.toString())
-            .append("\n\n## 项目贡献\n").append(projects.length() == 0 ? "- 暂无项目贡献记录。" : projects.toString());
+        if (updatedAt.length() > 0) text.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("更新时间：")).append(updatedAt).append("\n");
+        text.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("成长证据 ")).append(evidenceCount).append(com.qxmatrix.terminallearning.TerminalUiLocale.t(" 条 · 已确认 ")).append(confirmedCount)
+            .append(com.qxmatrix.terminallearning.TerminalUiLocale.t(" 条 · 观察中 ")).append(watchingCount).append(com.qxmatrix.terminallearning.TerminalUiLocale.t(" 条\n"))
+            .append(com.qxmatrix.terminallearning.TerminalUiLocale.t("能力维度 ")).append(abilityCount).append(com.qxmatrix.terminallearning.TerminalUiLocale.t(" 个 · 关联项目 ")).append(projectCount).append(com.qxmatrix.terminallearning.TerminalUiLocale.t(" 个\n\n"))
+            .append(com.qxmatrix.terminallearning.TerminalUiLocale.t("## 能力画像\n")).append(abilities.length() == 0 ? com.qxmatrix.terminallearning.TerminalUiLocale.t("- 暂无已形成的能力画像。") : abilities.toString())
+            .append(com.qxmatrix.terminallearning.TerminalUiLocale.t("\n\n## 项目贡献\n")).append(projects.length() == 0 ? com.qxmatrix.terminallearning.TerminalUiLocale.t("- 暂无项目贡献记录。") : projects.toString());
         return text.toString();
     }
 
@@ -2528,22 +2526,22 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     }
 
     String growthMaturityLabel(String value) {
-        if ("established".equals(value)) return "已形成";
-        if ("emerging".equals(value)) return "正在形成";
-        if ("observing".equals(value)) return "观察中";
-        return "证据不足";
+        if ("established".equals(value)) return com.qxmatrix.terminallearning.TerminalUiLocale.t("已形成");
+        if ("emerging".equals(value)) return com.qxmatrix.terminallearning.TerminalUiLocale.t("正在形成");
+        if ("observing".equals(value)) return com.qxmatrix.terminallearning.TerminalUiLocale.t("观察中");
+        return com.qxmatrix.terminallearning.TerminalUiLocale.t("证据不足");
     }
 
     String growthTrendLabel(String value) {
-        if ("improving".equals(value)) return "持续增强";
-        if ("stable".equals(value)) return "保持稳定";
-        return "尚不足以判断";
+        if ("improving".equals(value)) return com.qxmatrix.terminallearning.TerminalUiLocale.t("持续增强");
+        if ("stable".equals(value)) return com.qxmatrix.terminallearning.TerminalUiLocale.t("保持稳定");
+        return com.qxmatrix.terminallearning.TerminalUiLocale.t("尚不足以判断");
     }
 
     String growthProjectStatusLabel(String value) {
-        if ("published".equals(value)) return "已发布";
-        if ("not_started".equals(value)) return "尚无成长证据";
-        return "积累中";
+        if ("published".equals(value)) return com.qxmatrix.terminallearning.TerminalUiLocale.t("已发布");
+        if ("not_started".equals(value)) return com.qxmatrix.terminallearning.TerminalUiLocale.t("尚无成长证据");
+        return com.qxmatrix.terminallearning.TerminalUiLocale.t("积累中");
     }
 
     String safeGrowthNames(String value) {
@@ -2561,18 +2559,18 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
 
     void loadLearningReport(String reportId) {
         if (selectedStudent == null) {
-            status("请先选择学生。");
+            status(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先选择学生。"));
             return;
         }
         String base = normalizedBaseUrl();
         String token = dataToken();
         if (base.length() == 0 || token.length() == 0) {
-            status("请先进入学生空间。");
+            status(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先进入学生空间。"));
             return;
         }
         selectedReportId = reportId;
         updateReportButtonSelection();
-        status("正在读取" + reportTitleForId(reportId) + "...");
+        status(com.qxmatrix.terminallearning.TerminalUiLocale.f("正在读取{0}...", reportTitleForId(reportId)));
         new Thread(new LoadLearningReportTask(this, base, token, selectedStudent.id, reportId)).start();
     }
 
@@ -2604,10 +2602,10 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     }
 
     String reportTitleForId(String reportId) {
-        if ("changes".equals(reportId)) return "历史变化";
-        if ("daily".equals(reportId)) return "每日行动建议";
-        if ("stage".equals(reportId)) return "阶段总结";
-        return "整体画像";
+        if ("changes".equals(reportId)) return com.qxmatrix.terminallearning.TerminalUiLocale.t("历史变化");
+        if ("daily".equals(reportId)) return com.qxmatrix.terminallearning.TerminalUiLocale.t("每日行动建议");
+        if ("stage".equals(reportId)) return com.qxmatrix.terminallearning.TerminalUiLocale.t("阶段总结");
+        return com.qxmatrix.terminallearning.TerminalUiLocale.t("整体画像");
     }
 
     String reportFileNameForId(String reportId) {
@@ -2623,11 +2621,11 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             selectedStudent = students.get(Math.min(position, students.size() - 1));
         }
         if (currentStudentScopeId().length() == 0) {
-            status("尚未进入学生空间，无法固定资料归属。连接主机并进入学生空间后，可在离线状态继续收集。 ");
-            toast("请先进入学生空间。 ");
+            status(com.qxmatrix.terminallearning.TerminalUiLocale.t("尚未进入学生空间，无法固定资料归属。连接主机并进入学生空间后，可在离线状态继续收集。 "));
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先进入学生空间。 "));
             return;
         }
-        String[] options = new String[] {"选择文件", "选择图片/截图", "拍照收集", "扫描 Downloads 最近文件"};
+        String[] options = new String[] {com.qxmatrix.terminallearning.TerminalUiLocale.t("选择文件"), com.qxmatrix.terminallearning.TerminalUiLocale.t("选择图片/截图"), com.qxmatrix.terminallearning.TerminalUiLocale.t("拍照收集"), com.qxmatrix.terminallearning.TerminalUiLocale.t("扫描 Downloads 最近文件")};
         new AlertDialog.Builder(this)
             .setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("保存资料到当前学生本机"))
             .setItems(options, new UploadOptionClickListener(this))
@@ -2636,32 +2634,32 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
 
     void startPickFiles() {
         Intent openDocument = buildFilePickIntent(Intent.ACTION_OPEN_DOCUMENT);
-        if (launchPicker(openDocument, REQUEST_PICK_MATERIAL, "选择要保存在本机的学习资料")) return;
+        if (launchPicker(openDocument, REQUEST_PICK_MATERIAL, com.qxmatrix.terminallearning.TerminalUiLocale.t("选择要保存在本机的学习资料"))) return;
 
         Intent getContent = buildFilePickIntent(Intent.ACTION_GET_CONTENT);
-        if (launchPicker(getContent, REQUEST_PICK_MATERIAL, "选择要保存在本机的学习资料")) return;
+        if (launchPicker(getContent, REQUEST_PICK_MATERIAL, com.qxmatrix.terminallearning.TerminalUiLocale.t("选择要保存在本机的学习资料"))) return;
 
-        status("当前平板的系统文件选择器不可用。可改用“选择图片/截图”“拍照上传”“扫描 Downloads 最近文件”，或从文件管理器分享文件到教育管家。");
-        toast("系统文件选择器不可用，请改用其他上传方式。");
+        status(com.qxmatrix.terminallearning.TerminalUiLocale.t("当前平板的系统文件选择器不可用。可改用“选择图片/截图”“拍照上传”“扫描 Downloads 最近文件”，或从文件管理器分享文件到教育管家。"));
+        toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("系统文件选择器不可用，请改用其他上传方式。"));
     }
 
     void startDirectUploadPicker() {
         if (selectedStudent == null) {
-            toast("请先在主机连接页进入学生空间。 ");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先在主机连接页进入学生空间。 "));
             openPanelPath("主机连接", "终端与学生空间");
             return;
         }
         Intent openDocument = buildFilePickIntent(Intent.ACTION_OPEN_DOCUMENT);
-        if (launchPicker(openDocument, REQUEST_DIRECT_UPLOAD, "选择要上传的学习资料")) return;
+        if (launchPicker(openDocument, REQUEST_DIRECT_UPLOAD, com.qxmatrix.terminallearning.TerminalUiLocale.t("选择要上传的学习资料"))) return;
         Intent getContent = buildFilePickIntent(Intent.ACTION_GET_CONTENT);
-        if (launchPicker(getContent, REQUEST_DIRECT_UPLOAD, "选择要上传的学习资料")) return;
-        status("当前平板的系统文件选择器不可用。可从文件管理器分享资料到教育管家，或先在资料收集页保存到本机。");
-        toast("系统文件选择器不可用。 ");
+        if (launchPicker(getContent, REQUEST_DIRECT_UPLOAD, com.qxmatrix.terminallearning.TerminalUiLocale.t("选择要上传的学习资料"))) return;
+        status(com.qxmatrix.terminallearning.TerminalUiLocale.t("当前平板的系统文件选择器不可用。可从文件管理器分享资料到教育管家，或先在资料收集页保存到本机。"));
+        toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("系统文件选择器不可用。 "));
     }
 
     void startDirectImageUploadPicker() {
         if (selectedStudent == null) {
-            toast("请先在主机连接页进入学生空间。 ");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先在主机连接页进入学生空间。 "));
             openPanelPath("主机连接", "终端与学生空间");
             return;
         }
@@ -2669,13 +2667,13 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         openDocument.addCategory(Intent.CATEGORY_OPENABLE);
         openDocument.setType("image/*");
         openDocument.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-        if (launchPicker(openDocument, REQUEST_DIRECT_IMAGE_UPLOAD, "选择一张或多张图片")) return;
+        if (launchPicker(openDocument, REQUEST_DIRECT_IMAGE_UPLOAD, com.qxmatrix.terminallearning.TerminalUiLocale.t("选择一张或多张图片"))) return;
         Intent getContent = new Intent(Intent.ACTION_GET_CONTENT);
         getContent.addCategory(Intent.CATEGORY_OPENABLE);
         getContent.setType("image/*");
         getContent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-        if (!launchPicker(getContent, REQUEST_DIRECT_IMAGE_UPLOAD, "选择一张或多张图片")) {
-            toast("无法打开多选图片选择器，请尝试拍照或从相册分享图片到教育管家。 ");
+        if (!launchPicker(getContent, REQUEST_DIRECT_IMAGE_UPLOAD, com.qxmatrix.terminallearning.TerminalUiLocale.t("选择一张或多张图片"))) {
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("无法打开多选图片选择器，请尝试拍照或从相册分享图片到教育管家。 "));
         }
     }
 
@@ -2693,21 +2691,21 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             startActivityForResult(Intent.createChooser(intent, title), requestCode);
             return true;
         } catch (Exception error) {
-            status("打开系统文件选择器失败：" + safeErrorMessage(error));
+            status(com.qxmatrix.terminallearning.TerminalUiLocale.f("打开系统文件选择器失败：{0}", safeErrorMessage(error)));
             return false;
         }
     }
 
     String safeErrorMessage(Exception error) {
-        if (error == null) return "未知错误";
+        if (error == null) return com.qxmatrix.terminallearning.TerminalUiLocale.t("未知错误");
         String message = error.getMessage();
         return message == null || message.trim().length() == 0
             ? error.getClass().getSimpleName()
-            : message.trim();
+            : com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(message.trim());
     }
 
     void discoverNearbyHosts() {
-        status("正在查找同一局域网内的 AI 教育管家主机...");
+        status(com.qxmatrix.terminallearning.TerminalUiLocale.t("正在查找同一局域网内的 AI 教育管家主机..."));
         nearbyHostButton.setEnabled(false);
         new Thread(new NearbyHostDiscoveryTask(this)).start();
     }
@@ -2715,13 +2713,13 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     void toggleWaitForHostInvite() {
         if (waitingForHostInvite) {
             stopWaitingForHostInvite();
-            status("已停止等待主机连接。");
+            status(com.qxmatrix.terminallearning.TerminalUiLocale.t("已停止等待主机连接。"));
             return;
         }
         waitingForHostInvite = true;
         acquireTabletDiscoveryMulticastLock();
         waitHostButton.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("停止等待主机"));
-        status("正在等待 Windows 主机发现本平板。固定平板码：" + tabletMachineCode());
+        status(com.qxmatrix.terminallearning.TerminalUiLocale.f("正在等待 Windows 主机发现本平板。固定平板码：{0}", tabletMachineCode()));
         new Thread(new Runnable() {
             @Override public void run() { runTabletDiscoveryListener(); }
         }).start();
@@ -2813,7 +2811,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             }
         } catch (final Exception error) {
             if (waitingForHostInvite) runOnUiThread(new Runnable() {
-                @Override public void run() { status("等待主机连接失败：" + safeErrorMessage(error)); }
+                @Override public void run() { status(com.qxmatrix.terminallearning.TerminalUiLocale.f("等待主机连接失败：{0}", safeErrorMessage(error))); }
             });
         } finally {
             if (socket != null) socket.close();
@@ -2847,17 +2845,17 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
 
     void showHostPairInvite(final JSONObject invite, String senderAddress) {
         if (!waitingForHostInvite) return;
-        final String hostName = invite.optString("hostName", "AI教育管家主机");
+        final String hostName = invite.optString("hostName", com.qxmatrix.terminallearning.TerminalUiLocale.t("AI教育管家主机"));
         final String hostCode = invite.optString("hostMachineCode", "");
         rememberHostIdentity(invite.optString("hostId", ""), hostCode, hostName);
         final int port = invite.optInt("port", 18777);
         final String base = "http://" + senderAddress + ":" + port;
         new AlertDialog.Builder(this)
             .setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("主机请求连接"))
-            .setMessage(hostName + com.qxmatrix.terminallearning.TerminalUiLocale.t("\n固定主机码：") + hostCode + com.qxmatrix.terminallearning.TerminalUiLocale.t("\n地址：") + senderAddress + com.qxmatrix.terminallearning.TerminalUiLocale.t("\n\n确认是您正在操作的主机后再接受。"))
+            .setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.f("{0}\n固定主机码：{1}\n地址：{2}\n\n确认是您正在操作的主机后再接受。", hostName, hostCode, senderAddress))
             .setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("接受"), new DialogInterface.OnClickListener() {
                 @Override public void onClick(DialogInterface dialog, int which) {
-                    status("正在接受 " + hostName + " 的连接邀请...");
+                    status(com.qxmatrix.terminallearning.TerminalUiLocale.f("正在接受 {0} 的连接邀请...", hostName));
                     new Thread(new PairInviteDecisionTask(MainActivity.this, base, invite, true)).start();
                 }
             })
@@ -2872,14 +2870,14 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     void showNearbyHosts(List<NearbyHost> hosts, String error) {
         nearbyHostButton.setEnabled(true);
         if (error != null && error.length() > 0) {
-            status("查找附近主机失败：" + error);
-            toast("未能完成附近主机搜索。");
+            status(com.qxmatrix.terminallearning.TerminalUiLocale.f("查找附近主机失败：{0}", error));
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("未能完成附近主机搜索。"));
             return;
         }
         if (hosts == null || hosts.size() == 0) {
             lastNearbyHosts.clear();
-            status("未发现局域网主机。请确认 Windows 主机服务已启动、平板与电脑连接同一 Wi-Fi；当前网络也可能禁止局域网广播。");
-            toast("未发现附近主机。");
+            status(com.qxmatrix.terminallearning.TerminalUiLocale.t("未发现局域网主机。请确认 Windows 主机服务已启动、平板与电脑连接同一 Wi-Fi；当前网络也可能禁止局域网广播。"));
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("未发现附近主机。"));
             return;
         }
         lastNearbyHosts.clear();
@@ -2888,12 +2886,12 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         String[] labels = new String[found.size()];
         for (int i = 0; i < found.size(); i++) {
             NearbyHost host = found.get(i);
-            labels[i] = host.name + " · 在线" + (host.version.length() > 0 ? " · Windows " + host.version : "") + "\n" + host.primaryUrl();
+            labels[i] = com.qxmatrix.terminallearning.TerminalUiLocale.f("{0} · 在线{1}\n{2}", host.name, (host.version.length() > 0 ? " · Windows " + host.version : ""), host.primaryUrl());
             if (host.protocolVersion >= 2 && host.machineCode.length() > 0) {
-                labels[i] = host.name + " · " + host.machineCode + " · 在线" + (host.version.length() > 0 ? " · Windows " + host.version : "") + "\n" + host.primaryUrl();
+                labels[i] = com.qxmatrix.terminallearning.TerminalUiLocale.f("{0} · {1} · 在线{2}\n{3}", host.name, host.machineCode, (host.version.length() > 0 ? " · Windows " + host.version : ""), host.primaryUrl());
             }
         }
-        status("发现 " + found.size() + " 台附近主机，请选择要连接的电脑。");
+        status(com.qxmatrix.terminallearning.TerminalUiLocale.f("发现 {0} 台附近主机，请选择要连接的电脑。", found.size()));
         new AlertDialog.Builder(this)
             .setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("选择附近主机"))
             .setItems(labels, new DialogInterface.OnClickListener() {
@@ -2910,7 +2908,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         if (host.protocolVersion >= 2 && host.deviceId.length() > 0 && host.machineCode.startsWith("H-")) {
             rememberHostIdentity(host.deviceId, host.machineCode, host.name);
             serverInput.setText(host.primaryUrl());
-            status("已向 " + host.name + " 发送连接请求，请在 Windows 主机端点击接受。");
+            status(com.qxmatrix.terminallearning.TerminalUiLocale.f("已向 {0} 发送连接请求，请在 Windows 主机端点击接受。", host.name));
             new Thread(new PairRequestV2Task(MainActivity.this, host)).start();
         } else {
             promptNearbyHostPairCode(host);
@@ -2932,7 +2930,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
                 @Override public void onClick(DialogInterface dialog, int which) {
                     String query = codeInput.getText().toString().trim().toUpperCase();
                     if (query.length() == 0) {
-                        toast("请输入固定主机码。");
+                        toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请输入固定主机码。"));
                         return;
                     }
                     ArrayList<NearbyHost> matches = new ArrayList<NearbyHost>();
@@ -2946,8 +2944,8 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
                     } else if (matches.size() > 1) {
                         showNearbyHosts(matches, "");
                     } else {
-                        status("本次发现结果中没有主机码 " + query + "。请重新查找或使用其他连接方式。");
-                        toast("未找到匹配主机。");
+                        status(com.qxmatrix.terminallearning.TerminalUiLocale.f("本次发现结果中没有主机码 {0}。请重新查找或使用其他连接方式。", query));
+                        toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("未找到匹配主机。"));
                     }
                 }
             })
@@ -2962,18 +2960,18 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         codeInput.setSingleLine(true);
         codeInput.setPadding(dp(16), dp(8), dp(16), dp(8));
         new AlertDialog.Builder(this)
-            .setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("连接 ") + host.name)
+            .setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.f("连接 {0}", host.name))
             .setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("请在 Windows 主机的“平板配对码”区域查看6位短码。"))
             .setView(codeInput)
             .setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("连接"), new DialogInterface.OnClickListener() {
                 @Override public void onClick(DialogInterface dialog, int which) {
                     String code = codeInput.getText().toString().trim();
                     if (!code.matches("\\d{6}")) {
-                        toast("请输入6位配对码。");
+                        toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请输入6位配对码。"));
                         return;
                     }
                     serverInput.setText(host.primaryUrl());
-                    status("正在向 " + host.name + " 确认配对...");
+                    status(com.qxmatrix.terminallearning.TerminalUiLocale.f("正在向 {0} 确认配对...", host.name));
                     new Thread(new PairConfirmTask(MainActivity.this, host.urls, code)).start();
                 }
             })
@@ -2991,7 +2989,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             }
             pendingPairQrUri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
             if (pendingPairQrUri == null) {
-                toast("无法创建扫码照片文件，请改用粘贴连接信息。");
+                toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("无法创建扫码照片文件，请改用粘贴连接信息。"));
                 return;
             }
             Intent intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
@@ -3000,8 +2998,8 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             startActivityForResult(intent, REQUEST_CAPTURE_PAIR_QR);
         } catch (Exception error) {
             pendingPairQrUri = null;
-            toast("无法打开相机识别二维码，请点击“粘贴连接信息”粘贴 Windows 主机二维码内容。");
-            status("二维码拍照识别不可用：请在 Windows 主机端点击“复制扫码内容”，再回到平板点击“粘贴连接信息”。");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("无法打开相机识别二维码，请点击“粘贴连接信息”粘贴 Windows 主机二维码内容。"));
+            status(com.qxmatrix.terminallearning.TerminalUiLocale.t("二维码拍照识别不可用：请在 Windows 主机端点击“复制扫码内容”，再回到平板点击“粘贴连接信息”。"));
         }
     }
 
@@ -3015,7 +3013,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             }
             pendingPairQrUri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
             if (pendingPairQrUri == null) {
-                toast("\u65e0\u6cd5\u521b\u5efa\u626b\u7801\u7167\u7247\uff0c\u8bf7\u76f4\u63a5\u8f93\u5165\u5b66\u751f ID\u3002");
+                toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("无法创建扫码照片，请直接输入学生 ID。"));
                 return;
             }
             Intent intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
@@ -3024,7 +3022,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             startActivityForResult(intent, REQUEST_CAPTURE_STUDENT_QR);
         } catch (Exception error) {
             pendingPairQrUri = null;
-            toast("\u65e0\u6cd5\u6253\u5f00\u76f8\u673a\uff0c\u8bf7\u76f4\u63a5\u8f93\u5165\u5b66\u751f ID\u3002");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("无法打开相机，请直接输入学生 ID。"));
         }
     }
 
@@ -3158,19 +3156,19 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         openDocument.addCategory(Intent.CATEGORY_OPENABLE);
         openDocument.setType("image/*");
         openDocument.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-        if (launchPicker(openDocument, REQUEST_PICK_IMAGE, "选择一张或多张图片")) return;
+        if (launchPicker(openDocument, REQUEST_PICK_IMAGE, com.qxmatrix.terminallearning.TerminalUiLocale.t("选择一张或多张图片"))) return;
         Intent getContent = new Intent(Intent.ACTION_GET_CONTENT);
         getContent.addCategory(Intent.CATEGORY_OPENABLE);
         getContent.setType("image/*");
         getContent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-        if (!launchPicker(getContent, REQUEST_PICK_IMAGE, "选择一张或多张图片")) {
-            toast("无法打开图片选择器，请尝试拍照或从相册分享图片到教育管家。");
+        if (!launchPicker(getContent, REQUEST_PICK_IMAGE, com.qxmatrix.terminallearning.TerminalUiLocale.t("选择一张或多张图片"))) {
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("无法打开图片选择器，请尝试拍照或从相册分享图片到教育管家。"));
         }
     }
 
     void startTakePhotoForUpload() {
         if (selectedStudent == null) {
-            toast("请先在主机连接页进入学生空间。 ");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先在主机连接页进入学生空间。 "));
             openPanelPath("主机连接", "终端与学生空间");
             return;
         }
@@ -3188,7 +3186,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             }
             pendingCameraUri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
             if (pendingCameraUri == null) {
-                toast("无法创建拍照文件。");
+                toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("无法创建拍照文件。"));
                 return;
             }
             Intent intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
@@ -3198,7 +3196,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         } catch (Exception error) {
             pendingCameraUri = null;
             pendingCameraDirectUpload = false;
-            toast("无法打开相机：" + error.getMessage() + "。请改用“选择图片/截图”或从相册分享图片。");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.f("无法打开相机：{0}。请改用“选择图片/截图”或从相册分享图片。", com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(error.getMessage())));
         }
     }
 
@@ -3235,12 +3233,12 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
                     .apply();
                 if (Build.VERSION.SDK_INT >= 26) startForegroundService(serviceIntent);
                 else startService(serviceIntent);
-                toast("屏幕资料采集已启动，通知栏可暂停、重点截取或结束。");
+                toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("屏幕资料采集已启动，通知栏可暂停、重点截取或结束。"));
                 captureStatusText.postDelayed(new Runnable() {
                     @Override public void run() { refreshCaptureUi(); }
                 }, 800L);
             } else {
-                toast("未授权屏幕采集。");
+                toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("未授权屏幕采集。"));
             }
             return;
         }
@@ -3256,12 +3254,12 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
                         .putString(AutoDeliveryJobService.KEY_TREE_URI, treeUri.toString())
                         .putString(AutoDeliveryJobService.KEY_TREE_NAME, Uri.decode(folderName))
                         .apply();
-                    toast("自动投递文件夹已授权，请确认投递位置后启用。");
+                    toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("自动投递文件夹已授权，请确认投递位置后启用。"));
                 } catch (Exception error) {
-                    toast("无法保留文件夹授权：" + error.getMessage());
+                    toast(com.qxmatrix.terminallearning.TerminalUiLocale.f("无法保留文件夹授权：{0}", com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(error.getMessage())));
                 }
             } else {
-                toast("已取消文件夹授权。");
+                toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("已取消文件夹授权。"));
             }
             updateAutoDeliveryUi();
             return;
@@ -3270,7 +3268,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             if (resultCode == RESULT_OK && data != null && data.getData() != null) {
                 writeConnectionBackup(data.getData());
             } else {
-                toast("已取消导出连接备份。");
+                toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("已取消导出连接备份。"));
             }
             return;
         }
@@ -3278,7 +3276,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             if (resultCode == RESULT_OK && data != null && data.getData() != null) {
                 importConnectionBackup(data.getData());
             } else {
-                toast("已取消导入连接备份。");
+                toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("已取消导入连接备份。"));
             }
             return;
         }
@@ -3288,7 +3286,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
                 if (payload == null || payload.trim().length() == 0) payload = data.getDataString();
                 handlePairPayload(payload);
             } else {
-                toast("未完成扫码绑定。");
+                toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("未完成扫码绑定。"));
             }
             return;
         }
@@ -3297,13 +3295,13 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
                 try {
                     String payload = decodeQrFromUri(pendingPairQrUri);
                     if (!handlePairPayload(payload)) {
-                        toast("未识别到主机配对二维码，请靠近二维码并保持画面清晰。");
+                        toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("未识别到主机配对二维码，请靠近二维码并保持画面清晰。"));
                     }
                 } catch (Exception error) {
-                    toast("二维码识别失败：" + error.getMessage() + "。可改用粘贴连接信息。");
+                    toast(com.qxmatrix.terminallearning.TerminalUiLocale.f("二维码识别失败：{0}。可改用粘贴连接信息。", com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(error.getMessage())));
                 }
             } else {
-                toast("未完成扫码绑定。");
+                toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("未完成扫码绑定。"));
             }
             pendingPairQrUri = null;
             return;
@@ -3313,17 +3311,17 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
                 try {
                     loginStudent(decodeQrFromUri(pendingPairQrUri));
                 } catch (Exception error) {
-                    toast("\u672a\u8bc6\u522b\u5230\u5b66\u751f\u767b\u5f55\u4e8c\u7ef4\u7801\uff0c\u8bf7\u91cd\u65b0\u626b\u7801\u6216\u8f93\u5165 ID\u3002");
+                    toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("未识别到学生登录二维码，请重新扫码或输入 ID。"));
                 }
             } else {
-                toast("\u5df2\u53d6\u6d88\u5b66\u751f\u626b\u7801\u3002");
+                toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("已取消学生扫码。"));
             }
             pendingPairQrUri = null;
             return;
         }
         if (requestCode == REQUEST_IMPORT_CONVERSATION_FILE) {
             if (resultCode == RESULT_OK && data != null && data.getData() != null) importConversationFile(data.getData());
-            else toast("已取消导入对话文件。");
+            else toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("已取消导入对话文件。"));
             return;
         }
         if ((requestCode == REQUEST_DIRECT_UPLOAD || requestCode == REQUEST_DIRECT_IMAGE_UPLOAD) && resultCode == RESULT_OK && data != null) {
@@ -3343,7 +3341,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
                 if (pendingCameraDirectUpload) chooseUploadTarget(uris, true, false);
                 else collectMaterials(uris, "android_camera_collection");
             } else {
-                toast("未拍照上传资料。");
+                toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("未拍照上传资料。"));
             }
             pendingCameraUri = null;
             pendingCameraDirectUpload = false;
@@ -3353,8 +3351,8 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     void showDownloadsDialog() {
         final List<DownloadEntry> entries = scanDownloadEntries();
         if (entries.size() == 0) {
-            status("没有在 Downloads 中找到可上传的图片、PDF、Word、Excel、PPT、TXT 或 Markdown 文件。");
-            toast("Downloads 中暂无可上传资料。");
+            status(com.qxmatrix.terminallearning.TerminalUiLocale.t("没有在 Downloads 中找到可上传的图片、PDF、Word、Excel、PPT、TXT 或 Markdown 文件。"));
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("Downloads 中暂无可上传资料。"));
             return;
         }
         final boolean[] checked = new boolean[entries.size()];
@@ -3523,7 +3521,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         ConversationDraftStore.Draft draft = ConversationDraftStore.capture(this, intent);
         if (draft != null) {
             if (pendingConversationText.length() == 0) acceptConversationDraft(draft.text, draft.source, draft.reference, draft.id);
-            else status("已保存新的对话草稿；完成当前草稿后可继续导入。");
+            else status(com.qxmatrix.terminallearning.TerminalUiLocale.t("已保存新的对话草稿；完成当前草稿后可继续导入。"));
             return;
         }
         CharSequence sharedText = intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
@@ -3532,7 +3530,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             return;
         }
         if (uris.size() == 0) {
-            toast("未发现可接收的分享文件或对话正文。");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("未发现可接收的分享文件或对话正文。"));
             return;
         }
     }
@@ -3540,7 +3538,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     void updateSharedUploadButton() {
         if (sharedUploadButton == null) return;
         int stagedCount = collectionReadyCount();
-        sharedUploadButton.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("管理待上传暂存(") + stagedCount + ")");
+        sharedUploadButton.setText(com.qxmatrix.terminallearning.TerminalUiLocale.f("管理待上传暂存({0})", stagedCount));
         sharedUploadButton.setVisibility(View.VISIBLE);
         sharedUploadButton.setEnabled(currentStudentScopeId().length() > 0 && stagedCount > 0);
         if (retryFailedUploadButton != null) {
@@ -3548,7 +3546,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             int durableCount = queuePrefs.getInt(ProjectMaterialUploadJobService.KEY_PENDING_COUNT, 0)
                 + queuePrefs.getInt(ProjectMaterialUploadJobService.KEY_PAUSED_COUNT, 0);
             int actionCount = Math.max(failedUploadUris.size(), durableCount);
-            retryFailedUploadButton.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("核对待处理资料(") + actionCount + ")");
+            retryFailedUploadButton.setText(com.qxmatrix.terminallearning.TerminalUiLocale.f("核对待处理资料({0})", actionCount));
             retryFailedUploadButton.setVisibility(actionCount > 0 ? View.VISIBLE : View.GONE);
             retryFailedUploadButton.setEnabled(selectedStudent != null && actionCount > 0);
         }
@@ -3559,10 +3557,19 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             showConversationConfirmDialog();
             return;
         }
-        final String[] actions = new String[] { "粘贴对话文字", "导入 .md / .txt / .json 文件", "导入公开 HTTPS 对话链接" };
+        final String[] actions = new String[] { com.qxmatrix.terminallearning.TerminalUiLocale.t("粘贴对话文字"), com.qxmatrix.terminallearning.TerminalUiLocale.t("导入 .md / .txt / .json 文件"), com.qxmatrix.terminallearning.TerminalUiLocale.t("导入公开 HTTPS 对话链接") };
+        LinearLayout heading = new LinearLayout(this);
+        heading.setOrientation(LinearLayout.VERTICAL);
+        heading.setPadding(dp(24), dp(16), dp(24), dp(8));
+        TextView headingTitle = label(com.qxmatrix.terminallearning.TerminalUiLocale.t("导入对话"));
+        headingTitle.setTextSize(20);
+        heading.addView(headingTitle);
+        TextView explanation = new TextView(this);
+        explanation.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("只读取你主动粘贴、选择或输入的公开内容；不会读取其他应用的私有聊天数据库。"));
+        explanation.setTextSize(14);
+        heading.addView(explanation);
         new AlertDialog.Builder(this)
-            .setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("导入对话"))
-            .setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("只读取你主动粘贴、选择或输入的公开内容；不会读取其他应用的私有聊天数据库。"))
+            .setCustomTitle(heading)
             .setItems(actions, new DialogInterface.OnClickListener() {
                 @Override public void onClick(DialogInterface dialog, int which) {
                     if (which == 0) showConversationPasteDialog();
@@ -3596,7 +3603,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener() {
                     @Override public void onClick(View view) {
                         String text = input.getText().toString().trim();
-                        if (text.length() == 0) { input.setError("对话文字不能为空"); return; }
+                        if (text.length() == 0) { input.setError(com.qxmatrix.terminallearning.TerminalUiLocale.t("对话文字不能为空")); return; }
                         dialog.dismiss();
                         acceptConversationDraft(text, "粘贴文字", "manual-paste");
                     }
@@ -3612,7 +3619,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         intent.setType("text/*");
         intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[] { "text/plain", "text/markdown", "application/json" });
         try { startActivityForResult(intent, REQUEST_IMPORT_CONVERSATION_FILE); }
-        catch (Exception error) { toast("无法打开对话文件选择器：" + error.getMessage()); }
+        catch (Exception error) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.f("无法打开对话文件选择器：{0}", com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(error.getMessage()))); }
     }
 
     void showConversationLinkDialog() {
@@ -3632,7 +3639,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener() {
                     @Override public void onClick(View view) {
                         final String url = input.getText().toString().trim();
-                        if (!url.toLowerCase(Locale.ROOT).startsWith("https://")) { input.setError("请输入公开 HTTPS 链接"); return; }
+                        if (!url.toLowerCase(Locale.ROOT).startsWith("https://")) { input.setError(com.qxmatrix.terminallearning.TerminalUiLocale.t("请输入公开 HTTPS 链接")); return; }
                         dialog.dismiss();
                         previewConversationLink(url);
                     }
@@ -3667,14 +3674,14 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             finally { if (input != null) try { input.close(); } catch (Exception ignored) {} }
             final String text = content, failure = error, sourceName = name;
             runOnUiThread(new Runnable() { @Override public void run() {
-                if (failure != null) { toast("导入对话文件失败：" + failure); return; }
+                if (failure != null) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.f("导入对话文件失败：{0}", failure)); return; }
                 acceptConversationDraft(text, "对话文件", sourceName);
             }});
         }}).start();
     }
 
     void previewConversationLink(final String url) {
-        if (selectedStudent == null || dataToken().length() == 0) { toast("请先进入学生空间并连接主机。"); return; }
+        if (selectedStudent == null || dataToken().length() == 0) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先进入学生空间并连接主机。")); return; }
         conversationLastResult = "正在由主机读取公开对话链接…";
         updateConversationImportUi();
         final String base = normalizedBaseUrl(), token = dataToken(), expectedStudentId = selectedStudent.id;
@@ -3685,7 +3692,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             final JSONObject payload = result; final String failure = error;
             runOnUiThread(new Runnable() { @Override public void run() {
                 if (failure != null) { conversationLastResult = "链接读取失败：" + failure; updateConversationImportUi(); toast(conversationLastResult); return; }
-                if (selectedStudent == null || !expectedStudentId.equals(selectedStudent.id)) { toast("学生已切换，已丢弃链接预览。"); return; }
+                if (selectedStudent == null || !expectedStudentId.equals(selectedStudent.id)) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("学生已切换，已丢弃链接预览。")); return; }
                 acceptConversationDraft(payload == null ? "" : payload.optString("content", ""), "公开 HTTPS 链接",
                     payload == null ? url : payload.optString("finalUrl", url));
             }});
@@ -3703,7 +3710,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     void acceptConversationDraft(String rawText, String source, String reference, String draftId) {
         String text = rawText == null ? "" : rawText.trim();
         if (text.length() == 0) {
-            toast("对话正文不能为空。");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("对话正文不能为空。"));
             return;
         }
         if (text.matches("(?i)^https://\\S+$")) {
@@ -3711,7 +3718,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             return;
         }
         if (text.length() > MAX_CONVERSATION_CHARS) {
-            toast("对话超过 60000 字，请只发送当前对话或选定片段。");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("对话超过 60000 字，请只发送当前对话或选定片段。"));
             return;
         }
         pendingConversationText = text;
@@ -3728,7 +3735,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             .apply();
         updateConversationImportUi();
         if (selectedStudent == null) {
-            status("已收到智能体对话，请先进入当前学生空间。 ");
+            status(com.qxmatrix.terminallearning.TerminalUiLocale.t("已收到智能体对话，请先进入当前学生空间。 "));
             return;
         }
         showConversationConfirmDialog();
@@ -3751,7 +3758,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             }
             conversationImportStatusText.setText(selectedStudent == null
                 ? com.qxmatrix.terminallearning.TerminalUiLocale.t("已保留对话草稿；进入学生空间后即可发送。")
-                : com.qxmatrix.terminallearning.TerminalUiLocale.t("已准备“") + pendingConversationSource + com.qxmatrix.terminallearning.TerminalUiLocale.t("”；默认存入“") + selectedStudent.name + com.qxmatrix.terminallearning.TerminalUiLocale.t("”的教育档案。 "));
+                : com.qxmatrix.terminallearning.TerminalUiLocale.f("已准备“{0}”；默认存入“{1}”的教育档案。 ", com.qxmatrix.terminallearning.TerminalUiLocale.t(pendingConversationSource), selectedStudent.name));
             return;
         }
         if (conversationImportButton != null) {
@@ -3769,14 +3776,14 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             return;
         }
         if (selectedStudent == null) {
-            toast("请先进入当前学生空间。 ");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先进入当前学生空间。 "));
             return;
         }
         final String expectedStudentId = selectedStudent.id;
         final ArrayList<UploadTarget> targets = new ArrayList<UploadTarget>();
-        targets.add(new UploadTarget("student", selectedStudent.id, selectedStudent.name + "的教育档案", selectedStudent.id));
+        targets.add(new UploadTarget("student", selectedStudent.id, com.qxmatrix.terminallearning.TerminalUiLocale.f("{0}的教育档案", selectedStudent.name), selectedStudent.id));
         for (LearningProject project : projectsForSelectedStudent()) {
-            targets.add(new UploadTarget("project", project.id, "关联项目：" + project.name, selectedStudent.id));
+            targets.add(new UploadTarget("project", project.id, com.qxmatrix.terminallearning.TerminalUiLocale.f("关联项目：{0}", project.name), selectedStudent.id));
         }
         ArrayList<String> labels = new ArrayList<String>();
         for (UploadTarget target : targets) labels.add(target.name);
@@ -3785,9 +3792,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         panel.setPadding(dp(20), dp(8), dp(20), 0);
         TextView preview = new TextView(this);
         String body = pendingConversationText.length() > 800 ? pendingConversationText.substring(0, 800) + "…" : pendingConversationText;
-        preview.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("来源：") + pendingConversationSource
-            + (pendingConversationReference.length() > 0 ? com.qxmatrix.terminallearning.TerminalUiLocale.t("\n引用：") + pendingConversationReference : "")
-            + com.qxmatrix.terminallearning.TerminalUiLocale.t("\n当前学生：") + selectedStudent.name + com.qxmatrix.terminallearning.TerminalUiLocale.t("\n\n对话预览\n") + body);
+        preview.setText(com.qxmatrix.terminallearning.TerminalUiLocale.f("来源：{0}{1}\n当前学生：{2}\n\n对话预览\n{3}", com.qxmatrix.terminallearning.TerminalUiLocale.t(pendingConversationSource), (pendingConversationReference.length() > 0 ? com.qxmatrix.terminallearning.TerminalUiLocale.f("\n引用：{0}", pendingConversationReference) : ""), selectedStudent.name, body));
         preview.setTextSize(13);
         preview.setTextColor(Color.rgb(50, 76, 70));
         preview.setMaxLines(8);
@@ -3808,7 +3813,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
                     int position = targetSpinner.getSelectedItemPosition();
                     if (position < 0 || position >= targets.size()) position = 0;
                     if (selectedStudent == null || !expectedStudentId.equals(selectedStudent.id)) {
-                        toast("学生已切换，请重新确认。 ");
+                        toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("学生已切换，请重新确认。 "));
                         return;
                     }
                     submitConversation(targets.get(position));
@@ -3821,21 +3826,21 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     void submitConversation(final UploadTarget target) {
         if (conversationSubmitInProgress || pendingConversationText.length() == 0) return;
         if (selectedStudent == null || !selectedStudent.id.equals(target.studentId)) {
-            toast("对话目标学生已变化，请重新确认。 ");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("对话目标学生已变化，请重新确认。 "));
             return;
         }
         if ("project".equals(target.type)) {
             boolean linked = false;
             for (LearningProject project : projectsForSelectedStudent()) if (project.id.equals(target.id)) linked = true;
             if (!linked) {
-                toast("该项目已不再关联当前学生，请重新选择。 ");
+                toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("该项目已不再关联当前学生，请重新选择。 "));
                 return;
             }
         }
         final String base = normalizedBaseUrl();
         final String token = dataToken();
         if (base.length() == 0 || token.length() == 0) {
-            toast("请先连接 Windows 主机。 ");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先连接 Windows 主机。 "));
             return;
         }
         final String text = pendingConversationText;
@@ -3865,7 +3870,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             payload.put("idempotencyKey", "android-conversation-" + sha256Text(deviceId() + "|" + pendingConversationDraftId + "|" + digest + "|" + target.type + "|" + target.id).substring(0, 32));
             conversationSubmitInProgress = true;
             updateConversationImportUi();
-            status("正在将智能体对话发送到主机...");
+            status(com.qxmatrix.terminallearning.TerminalUiLocale.t("正在将智能体对话发送到主机..."));
             final JSONObject requestBody = payload;
             new Thread(new Runnable() {
                 @Override public void run() {
@@ -3888,7 +3893,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         } catch (Exception error) {
             conversationSubmitInProgress = false;
             updateConversationImportUi();
-            toast("无法准备对话：" + error.getMessage());
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.f("无法准备对话：{0}", com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(error.getMessage())));
         }
     }
 
@@ -3903,21 +3908,21 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     void applyConversationSubmissionResult(JSONObject result, String error, UploadTarget target, String submittedDigest) {
         conversationSubmitInProgress = false;
         if (error != null) {
-            conversationImportStatusText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("发送失败：") + error + com.qxmatrix.terminallearning.TerminalUiLocale.t("\n对话草稿已保留，可点击重试。 "));
+            conversationImportStatusText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.f("发送失败：{0}\n对话草稿已保留，可点击重试。 ", error));
             conversationImportButton.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("重试发送对话"));
             conversationImportButton.setEnabled(selectedStudent != null);
-            status("智能体对话发送失败，草稿已保留。 ");
+            status(com.qxmatrix.terminallearning.TerminalUiLocale.t("智能体对话发送失败，草稿已保留。 "));
             return;
         }
         JSONObject receipt = result == null ? null : result.optJSONObject("receipt");
         String receiptStatus = receipt == null ? "" : receipt.optString("status", "");
         String friendly;
         if ((result != null && result.optBoolean("deduplicated", false)) || "deduplicated".equals(receiptStatus)) {
-            friendly = "该对话已经存入“" + target.name + "”，无需重复上传。 ";
+            friendly = com.qxmatrix.terminallearning.TerminalUiLocale.f("该对话已经存入“{0}”，无需重复上传。 ", target.name);
         } else if ((result != null && result.optBoolean("awaitingAttribution", false)) || "awaiting_attribution".equals(receiptStatus)) {
-            friendly = "对话已发送，正在等待主机确认归属。 ";
+            friendly = com.qxmatrix.terminallearning.TerminalUiLocale.t("对话已发送，正在等待主机确认归属。 ");
         } else {
-            friendly = "已存入“" + target.name + "”。 ";
+            friendly = com.qxmatrix.terminallearning.TerminalUiLocale.f("已存入“{0}”。 ", target.name);
         }
         if (sha256Text(pendingConversationText).equals(submittedDigest)) {
             if (pendingConversationDraftId.length() > 0) ConversationDraftStore.complete(this, pendingConversationDraftId);
@@ -3951,20 +3956,20 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     }
 
     void showLearningStatusDialog(final boolean teacher) {
-        if (selectedStudent == null) { toast(teacher ? "请先选择学生。" : "请先进入学生空间。"); return; }
+        if (selectedStudent == null) { toast(teacher ? com.qxmatrix.terminallearning.TerminalUiLocale.t("请先选择学生。") : com.qxmatrix.terminallearning.TerminalUiLocale.t("请先进入学生空间。")); return; }
         final String expectedStudentId = selectedStudent.id;
         LinearLayout panel = new LinearLayout(this); panel.setOrientation(LinearLayout.VERTICAL); panel.setPadding(dp(18), dp(8), dp(18), 0);
-        TextView note = label(teacher ? "教师根据与学生的谈话代为记录。表单内容与学生端完全一致。" : "记录当前学习状态，提交后可在历史记录中查看。");
+        TextView note = label(teacher ? com.qxmatrix.terminallearning.TerminalUiLocale.t("教师根据与学生的谈话代为记录。表单内容与学生端完全一致。") : com.qxmatrix.terminallearning.TerminalUiLocale.t("记录当前学习状态，提交后可在历史记录中查看。"));
         panel.addView(note);
         final Spinner state = new Spinner(this);
-        ArrayAdapter<String> states = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, new String[] { "顺利", "一般", "遇到困难" });
+        ArrayAdapter<String> states = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, new String[] { com.qxmatrix.terminallearning.TerminalUiLocale.t("顺利"), com.qxmatrix.terminallearning.TerminalUiLocale.t("一般"), com.qxmatrix.terminallearning.TerminalUiLocale.t("遇到困难") });
         states.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item); state.setAdapter(states); panel.addView(state);
-        final EditText current = collaborationField("当前在学内容");
-        final EditText completed = collaborationField("已完成事项");
-        final EditText difficulties = collaborationField("遇到的困难");
-        final EditText next = collaborationField("下一步计划");
-        final EditText help = collaborationField("需要的帮助");
-        final EditText notes = collaborationField("补充说明");
+        final EditText current = collaborationField(com.qxmatrix.terminallearning.TerminalUiLocale.t("当前在学内容"));
+        final EditText completed = collaborationField(com.qxmatrix.terminallearning.TerminalUiLocale.t("已完成事项"));
+        final EditText difficulties = collaborationField(com.qxmatrix.terminallearning.TerminalUiLocale.t("遇到的困难"));
+        final EditText next = collaborationField(com.qxmatrix.terminallearning.TerminalUiLocale.t("下一步计划"));
+        final EditText help = collaborationField(com.qxmatrix.terminallearning.TerminalUiLocale.t("需要的帮助"));
+        final EditText notes = collaborationField(com.qxmatrix.terminallearning.TerminalUiLocale.t("补充说明"));
         JSONObject restoredStatus = null;
         SharedPreferences statusPrefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         if (expectedStudentId.equals(statusPrefs.getString("pending_learning_status_student", ""))
@@ -3983,13 +3988,13 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         panel.addView(current); panel.addView(completed); panel.addView(difficulties); panel.addView(next); panel.addView(help); panel.addView(notes);
         final TextView history = label(com.qxmatrix.terminallearning.TerminalUiLocale.t("正在读取最近记录…")); panel.addView(history);
         ScrollView scroll = new ScrollView(this); scroll.addView(panel);
-        final AlertDialog dialog = new AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("学习状态 · ") + selectedStudent.name).setView(scroll)
+        final AlertDialog dialog = new AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.f("学习状态 · {0}", selectedStudent.name)).setView(scroll)
             .setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("提交"), null).setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("取消"), null).create();
         dialog.setOnShowListener(new DialogInterface.OnShowListener() {
             @Override public void onShow(DialogInterface ignored) {
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener() {
                     @Override public void onClick(View view) {
-                        if (selectedStudent == null || !expectedStudentId.equals(selectedStudent.id)) { toast("学生已切换，请重新填写。"); dialog.dismiss(); return; }
+                        if (selectedStudent == null || !expectedStudentId.equals(selectedStudent.id)) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("学生已切换，请重新填写。")); dialog.dismiss(); return; }
                         try {
                             JSONObject body = new JSONObject();
                             body.put("submissionId", statusSubmissionId);
@@ -3998,7 +4003,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
                             body.put("difficulties", difficulties.getText().toString()); body.put("nextPlan", next.getText().toString());
                             body.put("helpNeeded", help.getText().toString()); body.put("notes", notes.getText().toString());
                             submitLearningStatus(teacher, expectedStudentId, body, dialog);
-                        } catch (Exception error) { toast("无法准备学习状态：" + error.getMessage()); }
+                        } catch (Exception error) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.f("无法准备学习状态：{0}", com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(error.getMessage()))); }
                     }
                 });
                 loadLearningStatusHistory(teacher, expectedStudentId, history);
@@ -4012,9 +4017,9 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     }
 
     String collaborationFeatureError(String message) {
-        String value = message == null ? "请求失败" : message;
+        String value = message == null ? com.qxmatrix.terminallearning.TerminalUiLocale.t("请求失败") : message;
         if (value.contains("HTTP 404") || value.contains("Not Found")) {
-            return "当前 Windows 主机未包含此功能，请启动与本客户端匹配的新版主机候选。";
+            return com.qxmatrix.terminallearning.TerminalUiLocale.t("当前 Windows 主机未包含此功能，请启动与本客户端匹配的新版主机候选。");
         }
         return value;
     }
@@ -4026,16 +4031,16 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             String text;
             try {
                 JSONObject result = getJson(base + learningStatusPath(teacher, studentId), token);
-                JSONArray entries = result.optJSONArray("entries"); StringBuilder lines = new StringBuilder("最近记录");
+                JSONArray entries = result.optJSONArray("entries"); StringBuilder lines = new StringBuilder(com.qxmatrix.terminallearning.TerminalUiLocale.t("最近记录"));
                 int count = entries == null ? 0 : Math.min(3, entries.length());
                 for (int i = 0; i < count; i++) {
                     JSONObject item = entries.optJSONObject(i); if (item == null) continue;
-                    lines.append("\n").append(i + 1).append(". ").append("teacher".equals(item.optString("recordedByRole")) ? "教师谈话代填" : "学生自填")
+                    lines.append("\n").append(i + 1).append(". ").append("teacher".equals(item.optString("recordedByRole")) ? com.qxmatrix.terminallearning.TerminalUiLocale.t("教师谈话代填") : com.qxmatrix.terminallearning.TerminalUiLocale.t("学生自填"))
                         .append(" · ").append(item.optString("createdAt")).append("\n   ").append(item.optString("currentContent", item.optString("notes", "")));
                 }
-                if (count == 0) lines.append("\n暂无记录");
+                if (count == 0) lines.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("\n暂无记录"));
                 text = lines.toString();
-            } catch (Exception error) { text = "历史记录读取失败：" + collaborationFeatureError(error.getMessage()); }
+            } catch (Exception error) { text = com.qxmatrix.terminallearning.TerminalUiLocale.f("历史记录读取失败：{0}", collaborationFeatureError(error.getMessage())); }
             final String value = text; runOnUiThread(new Runnable() { @Override public void run() { view.setText(value); }});
         }}).start();
     }
@@ -4046,7 +4051,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             .putString("pending_learning_status_student", studentId)
             .putBoolean("pending_learning_status_teacher", teacher)
             .putString("pending_learning_status_json", body.toString()).apply();
-        if (base.length() == 0 || token.length() == 0) { toast("学习状态已在本机暂存；连接主机后重新打开即可按原提交号发送。"); dialog.dismiss(); return; }
+        if (base.length() == 0 || token.length() == 0) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("学习状态已在本机暂存；连接主机后重新打开即可按原提交号发送。")); dialog.dismiss(); return; }
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
         new Thread(new Runnable() { @Override public void run() {
             String error = null;
@@ -4056,17 +4061,17 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
                 if (failure == null) {
                     getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove("pending_learning_status_student")
                         .remove("pending_learning_status_teacher").remove("pending_learning_status_json").apply();
-                    dialog.dismiss(); toast(teacher ? "已按谈话内容代填学习状态。" : "学习状态已提交。");
+                    dialog.dismiss(); toast(teacher ? com.qxmatrix.terminallearning.TerminalUiLocale.t("已按谈话内容代填学习状态。") : com.qxmatrix.terminallearning.TerminalUiLocale.t("学习状态已提交。"));
                 }
-                else { dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true); toast("提交失败：" + failure); }
+                else { dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true); toast(com.qxmatrix.terminallearning.TerminalUiLocale.f("提交失败：{0}", failure)); }
             }});
         }}).start();
     }
 
     void chooseProjectComprehensiveReport(final boolean teacher) {
-        if (selectedStudent == null) { toast(teacher ? "请先选择学生。" : "请先进入学生空间。"); return; }
+        if (selectedStudent == null) { toast(teacher ? com.qxmatrix.terminallearning.TerminalUiLocale.t("请先选择学生。") : com.qxmatrix.terminallearning.TerminalUiLocale.t("请先进入学生空间。")); return; }
         final ArrayList<LearningProject> available = new ArrayList<LearningProject>(projectsForSelectedStudent());
-        if (available.size() == 0) { toast("当前学生没有关联项目。"); return; }
+        if (available.size() == 0) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("当前学生没有关联项目。")); return; }
         String[] labels = new String[available.size()]; for (int i = 0; i < available.size(); i++) labels[i] = available.get(i).name;
         new AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("选择项目综合报告")).setItems(labels, new DialogInterface.OnClickListener() {
             @Override public void onClick(DialogInterface dialog, int which) { loadProjectComprehensiveReport(teacher, selectedStudent.id, available.get(which)); }
@@ -4083,10 +4088,10 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             try { result = getJson(base + path, token); } catch (Exception failure) { error = collaborationFeatureError(failure.getMessage()); }
             final JSONObject payload = result; final String failure = error;
             runOnUiThread(new Runnable() { @Override public void run() {
-                if (failure != null) { toast("报告读取失败：" + failure); return; }
+                if (failure != null) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.f("报告读取失败：{0}", failure)); return; }
                 String statusValue = payload.optString("status", "empty");
                 String content = payload.optString("content", "");
-                showCollaborationTextDialog(project.name + com.qxmatrix.terminallearning.TerminalUiLocale.t("综合报告"), "状态：" + statusValue + "\n更新时间：" + payload.optString("updatedAt", ""), content.length() == 0 ? "主机尚未生成该项目综合报告。" : content);
+                showCollaborationTextDialog(com.qxmatrix.terminallearning.TerminalUiLocale.f("{0}综合报告", project.name), com.qxmatrix.terminallearning.TerminalUiLocale.f("状态：{0}\n更新时间：{1}", statusValue, payload.optString("updatedAt", "")), content.length() == 0 ? com.qxmatrix.terminallearning.TerminalUiLocale.t("主机尚未生成该项目综合报告。") : content);
             }});
         }}).start();
     }
@@ -4096,7 +4101,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     }
 
     void openWeeklyKnowledgeGrowth(final boolean teacher) {
-        if (selectedStudent == null) { toast(teacher ? "请先选择学生。" : "请先进入学生空间。"); return; }
+        if (selectedStudent == null) { toast(teacher ? com.qxmatrix.terminallearning.TerminalUiLocale.t("请先选择学生。") : com.qxmatrix.terminallearning.TerminalUiLocale.t("请先进入学生空间。")); return; }
         final String base = normalizedBaseUrl(), token = dataToken();
         new Thread(new Runnable() { @Override public void run() {
             JSONObject result = null; String error = null;
@@ -4133,25 +4138,21 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     }
 
     void showWeeklyStatsEmptyDialog() {
-        MarkdownReadOnlyDialog.show(this, "最近7天资料统计图", "主机没有可计入的完整七日资料统计。",
-            "# 最近7天暂无可统计资料\n\n主机目前没有可计入七日趋势的资料记录，因此未生成图片。\n\n"
-                + "这不代表没有学习进展，也不表示知识、能力或掌握度发生了变化。上传或整理资料后，可重新打开本页读取主机统计。", false);
+        MarkdownReadOnlyDialog.show(this, com.qxmatrix.terminallearning.TerminalUiLocale.t("最近7天资料统计图"), com.qxmatrix.terminallearning.TerminalUiLocale.t("主机没有可计入的完整七日资料统计。"),
+            com.qxmatrix.terminallearning.TerminalUiLocale.t("# 最近7天暂无可统计资料\n\n主机目前没有可计入七日趋势的资料记录，因此未生成图片。\n\n这不代表没有学习进展，也不表示知识、能力或掌握度发生了变化。上传或整理资料后，可重新打开本页读取主机统计。"), false);
     }
 
     void showWeeklyStatsReadErrorDialog(String error) {
         String detail = conciseDashboardError(error);
-        String message = "# 单学生资料统计读取失败\n\n"
-            + "学生端读取主机已经生成的当前学生完整七日资料统计 PNG，不会把总数拆分或自行推测逐日数据。"
-            + "请确认主机连接、学生空间和主机统计服务仍然有效后重试。\n\n"
-            + "资料统计只反映文件流转数量，不代表学习掌握度。";
-        if (detail.length() > 0 && !detail.contains("HTTP 404")) message += "\n\n读取说明：" + detail;
-        MarkdownReadOnlyDialog.show(this, "最近7天资料统计图", "仅使用当前学生会话的主机生成图片。", message, false);
+        String message = com.qxmatrix.terminallearning.TerminalUiLocale.t("# 单学生资料统计读取失败\n\n学生端读取主机已经生成的当前学生完整七日资料统计 PNG，不会把总数拆分或自行推测逐日数据。请确认主机连接、学生空间和主机统计服务仍然有效后重试。\n\n资料统计只反映文件流转数量，不代表学习掌握度。");
+        if (detail.length() > 0 && !detail.contains("HTTP 404")) message += com.qxmatrix.terminallearning.TerminalUiLocale.f("\n\n读取说明：{0}", detail);
+        MarkdownReadOnlyDialog.show(this, com.qxmatrix.terminallearning.TerminalUiLocale.t("最近7天资料统计图"), com.qxmatrix.terminallearning.TerminalUiLocale.t("仅使用当前学生会话的主机生成图片。"), message, false);
     }
 
     void showWeeklyKnowledgeGrowthImage(final String week, final String imageBase64, final String mimeType) {
         WebView preview = new WebView(this); preview.getSettings().setJavaScriptEnabled(false); preview.setBackgroundColor(Color.WHITE);
         preview.loadDataWithBaseURL(null, "<html><body style='margin:0'><img style='width:100%;height:auto' src='data:" + mimeType + ";base64," + imageBase64 + "'/></body></html>", "text/html", "UTF-8", null);
-        final AlertDialog dialog = new AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("最近7天资料统计 · ") + week).setView(preview)
+        final AlertDialog dialog = new AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.f("最近7天资料统计 · {0}", week)).setView(preview)
             .setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("关闭"), null).setNeutralButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("分享"), null).create();
         dialog.setOnShowListener(new DialogInterface.OnShowListener() { @Override public void onShow(DialogInterface ignored) {
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(new View.OnClickListener() { @Override public void onClick(View view) { shareKnowledgeGrowthImage(week, imageBase64, mimeType); }});
@@ -4167,14 +4168,14 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             FileOutputStream output = new FileOutputStream(file); output.write(android.util.Base64.decode(imageBase64, android.util.Base64.DEFAULT)); output.close();
             Uri uri = Uri.parse("content://" + APK_PROVIDER_AUTHORITY + "/" + file.getName());
             Intent share = new Intent(Intent.ACTION_SEND).setType(png ? "image/png" : "image/svg+xml").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            startActivity(Intent.createChooser(share, "分享最近7天资料统计图"));
-        } catch (Exception error) { toast("分享失败：" + error.getMessage()); }
+            startActivity(Intent.createChooser(share, com.qxmatrix.terminallearning.TerminalUiLocale.t("分享最近7天资料统计图")));
+        } catch (Exception error) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.f("分享失败：{0}", com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(error.getMessage()))); }
     }
 
     void showProjectMentorDialog() {
-        if (selectedStudent == null) { toast("请先进入学生空间。 "); return; }
+        if (selectedStudent == null) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先进入学生空间。 ")); return; }
         final ArrayList<LearningProject> available = new ArrayList<LearningProject>(projectsForSelectedStudent());
-        if (available.isEmpty()) { toast("当前学生没有关联的进行中项目。 "); return; }
+        if (available.isEmpty()) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("当前学生没有关联的进行中项目。 ")); return; }
         String[] labels = new String[available.size()];
         for (int i = 0; i < available.size(); i++) labels[i] = available.get(i).name;
         new AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("选择项目")).setItems(labels, new DialogInterface.OnClickListener() {
@@ -4183,33 +4184,23 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     }
 
     void showProjectMentorStageDialog(final LearningProject project) {
-        final String[] stages = new String[] {
-            "定义问题 · 4 项行动", "方案比较 · 4 项行动", "制定计划 · 4 项行动",
-            "研究与原型 · 4 项行动", "阶段复盘 · 4 项行动", "成果展示交流 · 4 项行动"
-        };
-        new AlertDialog.Builder(this).setTitle(project.name + com.qxmatrix.terminallearning.TerminalUiLocale.t(" · 项目导师")).setItems(stages, new DialogInterface.OnClickListener() {
+        final String[] stages = new String[] {"定义问题 · 4 项行动", "方案比较 · 4 项行动", "制定计划 · 4 项行动", "研究与原型 · 4 项行动", "阶段复盘 · 4 项行动", "成果展示交流 · 4 项行动"};
+        String[] display = new String[stages.length];
+        for (int i = 0; i < stages.length; i++) display[i] = com.qxmatrix.terminallearning.TerminalUiLocale.t(stages[i]);
+        new AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.f("{0} · 项目导师", project.name)).setItems(display, new DialogInterface.OnClickListener() {
             @Override public void onClick(DialogInterface dialog, int which) { showProjectMentorActionDialog(project, stages[which], MentorTemplates.LABELS[which + 5]); }
         }).setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("取消"), null).show();
     }
 
     void showProjectMentorActionDialog(final LearningProject project, final String stage, final String[] actions) {
-        new AlertDialog.Builder(this).setTitle(stage).setItems(actions, new DialogInterface.OnClickListener() {
+        final int templateGroup = java.util.Arrays.asList("定义问题", "方案比较", "制定计划", "研究与原型", "阶段复盘", "成果展示交流").indexOf(stage.split(" · ")[0]) + 5;
+        final String[] display = MentorTemplates.labels(templateGroup, com.qxmatrix.terminallearning.TerminalUiLocale.isEnglish());
+        new AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t(stage)).setItems(display, new DialogInterface.OnClickListener() {
             @Override public void onClick(DialogInterface dialog, int which) {
-                String action = actions[which];
-                String label = action.contains("｜") ? action.substring(0, action.indexOf("｜")) : action;
-                String summary = action.contains("｜") ? action.substring(action.indexOf("｜") + 1) : "";
-                int templateGroup = java.util.Arrays.asList("定义问题", "方案比较", "制定计划", "研究与原型", "阶段复盘", "成果展示交流").indexOf(stage.split(" · ")[0]) + 5;
-                String markdown = MentorTemplates.PROMPTS[templateGroup][which]
-                    .replace("STUDENT_NAME_TOKEN", selectedStudent.name).replace("STUDENT_ID_TOKEN", selectedStudent.id)
-                    .replace("PROJECT_NAME_TOKEN", project.name).replace("PROJECT_ID_TOKEN", project.id);
-                /*
-                String unused = "# 项目导师 · " + label + "\n\n"
-                    + "## 当前范围\n- 学生：" + selectedStudent.name + "（" + selectedStudent.id + "）\n- 项目：" + project.name + "（" + project.id + "）\n- 阶段：" + stage + "\n\n"
-                    + "## 本次任务\n" + summary + "\n\n"
-                    + "## 使用边界\n- 仅使用用户在当前对话主动提供的项目资料，或先在受控工具中确认同一学生和项目的授权。\n- 明确区分资料事实、合理推断、假设与缺失信息。\n- 不自动发送、查询或写回项目资料；任何归档均须另行确认并取得真实回执。\n- 不把一次尝试、项目经历或 Agent 文本表述为学生已掌握的能力。\n\n"
-                    + "## 开始方式\n先用不超过 5 行复述任务、当前资料范围和成功标准；如缺少关键信息，只问一个最影响结果的问题，然后给出可核验的下一步。"; */
-                MarkdownReadOnlyDialog.show(MainActivity.this, "项目导师 · " + label,
-                    "点击上方“复制正文”可粘贴到当前 Agent；复制本身不会读取或写入主机资料。", markdown, false);
+                if (selectedStudent == null) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先进入学生空间。")); return; }
+                String markdown = MentorTemplates.scopedPrompt(templateGroup, which, com.qxmatrix.terminallearning.TerminalUiLocale.isEnglish(), selectedStudent.name, selectedStudent.id, project.name, project.id);
+                MarkdownReadOnlyDialog.show(MainActivity.this, com.qxmatrix.terminallearning.TerminalUiLocale.f("项目导师 · {0}", display[which]),
+                    com.qxmatrix.terminallearning.TerminalUiLocale.t("点击上方“复制正文”可粘贴到当前 Agent；复制本身不会读取或写入主机资料。"), markdown, false);
             }
         }).setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("返回"), null).show();
     }
@@ -4226,31 +4217,23 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     }
 
     void showLearningMentorDialog() {
-        final String[] groups = new String[] { "学习", "互动", "测验", "核验", "计划" };
-        new AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("学习导师 · 学习模式")).setItems(groups, new DialogInterface.OnClickListener() {
+        final String[] groups = new String[] {"学习", "互动", "测验", "核验", "计划"};
+        String[] display = new String[groups.length];
+        for (int i = 0; i < groups.length; i++) display[i] = com.qxmatrix.terminallearning.TerminalUiLocale.t(groups[i]);
+        new AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("学习导师 · 学习模式")).setItems(display, new DialogInterface.OnClickListener() {
             @Override public void onClick(DialogInterface dialog, int which) { showLearningMentorActionDialog(groups[which], MentorTemplates.LABELS[which]); }
         }).setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("取消"), null).show();
     }
 
     void showLearningMentorActionDialog(final String group, final String[] actions) {
-        if (selectedStudent == null) { toast("请先进入学生空间。"); return; }
-        new AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("学习导师 · ") + group).setItems(actions, new DialogInterface.OnClickListener() {
+        final int templateGroup = java.util.Arrays.asList("学习", "互动", "测验", "核验", "计划").indexOf(group);
+        final String[] display = MentorTemplates.labels(templateGroup, com.qxmatrix.terminallearning.TerminalUiLocale.isEnglish());
+        new AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t(group)).setItems(display, new DialogInterface.OnClickListener() {
             @Override public void onClick(DialogInterface dialog, int which) {
-                String action = actions[which];
-                String label = action.contains("｜") ? action.substring(0, action.indexOf("｜")) : action;
-                String summary = action.contains("｜") ? action.substring(action.indexOf("｜") + 1) : "";
-                String student = selectedStudent == null ? "当前学生（进入学生空间后请重新确认）" : selectedStudent.name + "（" + selectedStudent.id + "）";
-                int templateGroup = java.util.Arrays.asList("学习", "互动", "测验", "核验", "计划").indexOf(group);
-                String markdown = MentorTemplates.PROMPTS[templateGroup][which]
-                    .replace("STUDENT_NAME_TOKEN", selectedStudent.name).replace("STUDENT_ID_TOKEN", selectedStudent.id);
-                /*
-                String unused = "# 学习导师 · " + label + "\n\n"
-                    + "## 当前范围\n- 学生：" + student + "\n- 学习模式：" + group + "\n\n"
-                    + "## 本次任务\n" + summary + "\n\n"
-                    + "## 使用边界\n- 只使用当前对话中用户主动提供的内容；如需查询主机资料，先确认当前学生授权。\n- 资料数量、单次答题或一次项目经历都不直接等同于掌握、能力或成长结论。\n- 不自动发送、归档或改写主机资料。\n\n"
-                    + "## 开始方式\n先用不超过 5 行确认本次目标、难度、时长和资料范围；若信息不足，只问一个最影响学习效果的问题。"; */
-                MarkdownReadOnlyDialog.show(MainActivity.this, "学习导师 · " + label,
-                    "点击上方“复制正文”可粘贴到当前 Agent；复制本身不会读取或写入主机资料。", markdown, false);
+                if (selectedStudent == null) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先进入学生空间。")); return; }
+                String markdown = MentorTemplates.scopedPrompt(templateGroup, which, com.qxmatrix.terminallearning.TerminalUiLocale.isEnglish(), selectedStudent.name, selectedStudent.id, "", "");
+                MarkdownReadOnlyDialog.show(MainActivity.this, com.qxmatrix.terminallearning.TerminalUiLocale.f("学习导师 · {0}", display[which]),
+                    com.qxmatrix.terminallearning.TerminalUiLocale.t("点击上方“复制正文”可粘贴到当前 Agent；复制本身不会读取或写入主机资料。"), markdown, false);
             }
         }).setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("返回"), null).show();
     }
@@ -4335,10 +4318,8 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         String mode = prefs.getString("mode", "smart");
         boolean autoDelivery = prefs.getBoolean("auto_delivery_enabled", false);
         String autoDeliveryStatus = prefs.getString(CaptureAutoDeliveryJobService.KEY_STATUS, "");
-        String stateLabel = "capturing".equals(state) ? "正在采集" : "paused".equals(state) ? "已暂停" : "completed".equals(state) ? "待上传" : "尚未启动";
-        captureStatusText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("采集状态：") + stateLabel + com.qxmatrix.terminallearning.TerminalUiLocale.t(" · 模式 ") + captureModeLabel(mode) + com.qxmatrix.terminallearning.TerminalUiLocale.t(" · 检测 ") + candidate + com.qxmatrix.terminallearning.TerminalUiLocale.t(" · 保留 ") + saved + com.qxmatrix.terminallearning.TerminalUiLocale.t(" · 去重 ") + dedup + com.qxmatrix.terminallearning.TerminalUiLocale.t(" · 重点 ") + highlighted
-            + com.qxmatrix.terminallearning.TerminalUiLocale.t("\n结束后：") + (autoDelivery ? com.qxmatrix.terminallearning.TerminalUiLocale.t("自动投递（离线会重试）") : com.qxmatrix.terminallearning.TerminalUiLocale.t("保留本机，手动上传"))
-            + (autoDeliveryStatus.length() > 0 ? com.qxmatrix.terminallearning.TerminalUiLocale.t("\n自动投递：") + autoDeliveryStatus : ""));
+        String stateLabel = "capturing".equals(state) ? com.qxmatrix.terminallearning.TerminalUiLocale.t("正在采集") : "paused".equals(state) ? com.qxmatrix.terminallearning.TerminalUiLocale.t("已暂停") : "completed".equals(state) ? com.qxmatrix.terminallearning.TerminalUiLocale.t("待上传") : com.qxmatrix.terminallearning.TerminalUiLocale.t("尚未启动");
+        captureStatusText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.f("采集状态：{0} · 模式 {1} · 检测 {2} · 保留 {3} · 去重 {4} · 重点 {5}\n结束后：{6}{7}", stateLabel, captureModeLabel(mode), candidate, saved, dedup, highlighted, (autoDelivery ? com.qxmatrix.terminallearning.TerminalUiLocale.t("自动投递（离线会重试）") : com.qxmatrix.terminallearning.TerminalUiLocale.t("保留本机，手动上传")), (autoDeliveryStatus.length() > 0 ? com.qxmatrix.terminallearning.TerminalUiLocale.f("\n自动投递：{0}", com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(autoDeliveryStatus)) : "")));
         boolean active = "capturing".equals(state) || "paused".equals(state);
         captureStartButton.setText(active ? com.qxmatrix.terminallearning.TerminalUiLocale.t("结束采集") : com.qxmatrix.terminallearning.TerminalUiLocale.t("开始屏幕采集"));
         capturePauseButton.setEnabled(active);
@@ -4347,7 +4328,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         boolean canUpload = !active && pending > 0 && selectedStudent != null && !uploadInProgress;
         captureUploadButton.setEnabled(canUpload);
         if (uploadInProgress && captureUploadUrisInFlight.size() > 0) {
-            captureUploadButton.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("正在上传 ") + captureUploadUrisInFlight.size() + com.qxmatrix.terminallearning.TerminalUiLocale.t(" 张…"));
+            captureUploadButton.setText(com.qxmatrix.terminallearning.TerminalUiLocale.f("正在上传 {0} 张…", captureUploadUrisInFlight.size()));
             captureUploadButton.setTextColor(Color.WHITE);
             captureUploadButton.setBackgroundTintList(ColorStateList.valueOf(Color.rgb(119, 91, 190)));
         } else if ("succeeded".equals(captureUploadVisualState)) {
@@ -4359,7 +4340,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             captureUploadButton.setTextColor(Color.WHITE);
             captureUploadButton.setBackgroundTintList(ColorStateList.valueOf(Color.rgb(210, 118, 43)));
         } else {
-            captureUploadButton.setText(pending > 0 ? com.qxmatrix.terminallearning.TerminalUiLocale.t("上传采集资料(") + pending + ")" : com.qxmatrix.terminallearning.TerminalUiLocale.t("上传采集资料"));
+            captureUploadButton.setText(pending > 0 ? com.qxmatrix.terminallearning.TerminalUiLocale.f("上传采集资料({0})", pending) : com.qxmatrix.terminallearning.TerminalUiLocale.t("上传采集资料"));
             captureUploadButton.setTextColor(canUpload ? Color.WHITE : Color.rgb(122, 137, 133));
             captureUploadButton.setBackgroundTintList(ColorStateList.valueOf(canUpload ? accentColor() : Color.rgb(224, 231, 229)));
         }
@@ -4372,9 +4353,9 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     }
 
     String captureModeLabel(String mode) {
-        if ("interval".equals(mode)) return "固定间隔";
-        if ("change".equals(mode)) return "内容变化";
-        return "智能混合";
+        if ("interval".equals(mode)) return com.qxmatrix.terminallearning.TerminalUiLocale.t("固定间隔");
+        if ("change".equals(mode)) return com.qxmatrix.terminallearning.TerminalUiLocale.t("内容变化");
+        return com.qxmatrix.terminallearning.TerminalUiLocale.t("智能混合");
     }
 
     void handleCapturePrimary() {
@@ -4391,10 +4372,10 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
 
     void showCaptureSetupDialog() {
         if (selectedStudent == null) {
-            toast("请先进入学生账号，再开始屏幕采集。");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先进入学生账号，再开始屏幕采集。"));
             return;
         }
-        final String[] labels = new String[] { "智能混合（推荐）", "内容变化", "固定间隔" };
+        final String[] labels = new String[] { com.qxmatrix.terminallearning.TerminalUiLocale.t("智能混合（推荐）"), com.qxmatrix.terminallearning.TerminalUiLocale.t("内容变化"), com.qxmatrix.terminallearning.TerminalUiLocale.t("固定间隔") };
         final String[] values = new String[] { "smart", "change", "interval" };
         new AlertDialog.Builder(this)
             .setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("选择屏幕采集模式"))
@@ -4429,10 +4410,10 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             return;
         }
         final String[] labels = new String[bound.size() + 1];
-        labels[0] = "不关联项目（上传到学生资料库）";
+        labels[0] = com.qxmatrix.terminallearning.TerminalUiLocale.t("不关联项目（上传到学生资料库）");
         int checked = 0;
         for (int i = 0; i < bound.size(); i++) {
-            labels[i + 1] = "关联项目：" + bound.get(i).name;
+            labels[i + 1] = com.qxmatrix.terminallearning.TerminalUiLocale.f("关联项目：{0}", bound.get(i).name);
             if (bound.get(i).id.equals(pendingCaptureProjectId)) checked = i + 1;
         }
         new AlertDialog.Builder(this)
@@ -4457,7 +4438,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     }
 
     void showCaptureDurationDialog() {
-        final String[] labels = new String[] { "15 分钟", "30 分钟", "45 分钟", "60 分钟", "90 分钟", "120 分钟" };
+        final String[] labels = new String[] { com.qxmatrix.terminallearning.TerminalUiLocale.t("15 分钟"), com.qxmatrix.terminallearning.TerminalUiLocale.t("30 分钟"), com.qxmatrix.terminallearning.TerminalUiLocale.t("45 分钟"), com.qxmatrix.terminallearning.TerminalUiLocale.t("60 分钟"), com.qxmatrix.terminallearning.TerminalUiLocale.t("90 分钟"), com.qxmatrix.terminallearning.TerminalUiLocale.t("120 分钟") };
         final int[] minutes = new int[] { 15, 30, 45, 60, 90, 120 };
         new AlertDialog.Builder(this)
             .setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("设置最长采集时间"))
@@ -4477,11 +4458,11 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     void showCaptureAutoDeliveryDialog() {
         final boolean lastChoice = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(PREF_CAPTURE_AUTO_DELIVERY_DEFAULT, false);
         final String target = pendingCaptureProjectName.length() > 0
-            ? "关联项目“" + pendingCaptureProjectName + "”"
-            : (selectedStudent == null ? "当前学生资料库" : "“" + selectedStudent.name + "”的资料库");
+            ? com.qxmatrix.terminallearning.TerminalUiLocale.f("关联项目“{0}”", pendingCaptureProjectName)
+            : (selectedStudent == null ? com.qxmatrix.terminallearning.TerminalUiLocale.t("当前学生资料库") : com.qxmatrix.terminallearning.TerminalUiLocale.f("“{0}”的资料库", selectedStudent.name));
         final String[] choices = new String[] {
-            "采集结束后自动收集并保存到" + target + "的本机待上传区（不会自动联网）",
-            "保留在本机采集箱，稍后手动上传"
+            com.qxmatrix.terminallearning.TerminalUiLocale.f("采集结束后自动收集并保存到{0}的本机待上传区（不会自动联网）", target),
+            com.qxmatrix.terminallearning.TerminalUiLocale.t("保留在本机采集箱，稍后手动上传")
         };
         new AlertDialog.Builder(this)
             .setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("采集结束后的投递方式"))
@@ -4506,7 +4487,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         }
         MediaProjectionManager manager = (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
         if (manager == null) {
-            toast("当前设备不支持屏幕采集。");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("当前设备不支持屏幕采集。"));
             return;
         }
         startActivityForResult(manager.createScreenCaptureIntent(), REQUEST_SCREEN_CAPTURE);
@@ -4541,7 +4522,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
 
     void showCaptureManager() {
         if (selectedStudent == null) {
-            toast("请先进入学生账号，再查看采集资料。");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先进入学生账号，再查看采集资料。"));
             return;
         }
         final File studentRoot = CaptureStorage.studentDir(this, selectedStudent.id);
@@ -4562,7 +4543,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(16), dp(8), dp(16), dp(12));
-        TextView summary = label(selectedStudent.name + " · " + sorted.length + " 个会话 · " + imageTotal + " 张图片 · " + formatCaptureBytes(CaptureStorage.sizeOf(studentRoot)));
+        TextView summary = label(com.qxmatrix.terminallearning.TerminalUiLocale.f("{0} · {1} 个会话 · {2} 张图片 · {3}", selectedStudent.name, sorted.length, imageTotal, formatCaptureBytes(CaptureStorage.sizeOf(studentRoot))));
         content.addView(summary);
         TextView scopeHint = new TextView(this);
         scopeHint.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("这里只显示当前学生的采集资料。清理已上传图片不会删除尚未上传的资料；删除整个会话需要再次确认。"));
@@ -4582,7 +4563,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
                         @Override public void onClick(DialogInterface dialog, int which) {
                             int removed = deleteUploadedCaptureFiles(studentRoot);
                             if (managerDialog[0] != null) managerDialog[0].dismiss();
-                            toast("已清理 " + removed + " 张已上传图片。");
+                            toast(com.qxmatrix.terminallearning.TerminalUiLocale.f("已清理 {0} 张已上传图片。", removed));
                             showCaptureManager();
                         }
                     })
@@ -4602,14 +4583,14 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             final boolean active = isActiveCaptureSession(session);
             JSONObject metadata = readCaptureMetadata(session);
             String project = metadata.optString("projectName", "");
-            String status = active ? "正在采集" : metadata.optString("status", "已结束");
+            String status = active ? com.qxmatrix.terminallearning.TerminalUiLocale.t("正在采集") : metadata.optString("status", com.qxmatrix.terminallearning.TerminalUiLocale.t("已结束"));
             LinearLayout sessionBlock = card();
             sessionBlock.setBackgroundColor(Color.rgb(246, 250, 249));
-            TextView title = label(captureSessionTime(session) + " · " + CaptureStorage.imageCount(session) + " 张 · " + status);
+            TextView title = label(com.qxmatrix.terminallearning.TerminalUiLocale.f("{0} · {1} 张 · {2}", captureSessionTime(session), CaptureStorage.imageCount(session), status));
             sessionBlock.addView(title);
             if (project.length() > 0) {
                 TextView projectText = new TextView(this);
-                projectText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("关联项目：") + project);
+                projectText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.f("关联项目：{0}", project));
                 projectText.setTextSize(12);
                 projectText.setTextColor(Color.rgb(87, 107, 103));
                 sessionBlock.addView(projectText);
@@ -4631,7 +4612,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
                     LinearLayout.LayoutParams thumbParams = new LinearLayout.LayoutParams(dp(112), dp(84));
                     thumbParams.setMargins(0, dp(8), dp(8), dp(8));
                     thumbnail.setLayoutParams(thumbParams);
-                    thumbnail.setContentDescription("查看采集图片 " + image.getName());
+                    thumbnail.setContentDescription(com.qxmatrix.terminallearning.TerminalUiLocale.f("查看采集图片 {0}", image.getName()));
                     thumbnail.setOnClickListener(new View.OnClickListener() {
                         @Override public void onClick(View view) { showCaptureImage(image); }
                     });
@@ -4653,7 +4634,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
                             @Override public void onClick(DialogInterface dialog, int which) {
                                 boolean removed = deleteCaptureSession(session, studentRoot);
                                 if (managerDialog[0] != null) managerDialog[0].dismiss();
-                                toast(removed ? "采集会话已删除。" : "未能删除采集会话，请稍后重试。");
+                                toast(removed ? com.qxmatrix.terminallearning.TerminalUiLocale.t("采集会话已删除。") : com.qxmatrix.terminallearning.TerminalUiLocale.t("未能删除采集会话，请稍后重试。"));
                                 showCaptureManager();
                             }
                         })
@@ -4667,7 +4648,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         int legacyCount = legacyCaptureSessionCount();
         if (legacyCount > 0) {
             TextView legacy = new TextView(this);
-            legacy.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("检测到 ") + legacyCount + com.qxmatrix.terminallearning.TerminalUiLocale.t(" 个升级前未标记学生的旧采集会话。为避免串档，这里不显示其中内容。"));
+            legacy.setText(com.qxmatrix.terminallearning.TerminalUiLocale.f("检测到 {0} 个升级前未标记学生的旧采集会话。为避免串档，这里不显示其中内容。", legacyCount));
             legacy.setTextSize(12);
             legacy.setTextColor(Color.rgb(126, 98, 45));
             legacy.setPadding(0, dp(8), 0, dp(4));
@@ -4677,7 +4658,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             cleanupLegacy.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View view) {
                     int removed = deleteUploadedLegacyCaptureFiles();
-                    toast("已清理 " + removed + " 张旧版已上传图片，未上传内容已保留。");
+                    toast(com.qxmatrix.terminallearning.TerminalUiLocale.f("已清理 {0} 张旧版已上传图片，未上传内容已保留。", removed));
                 }
             });
         }
@@ -4743,7 +4724,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
 
     void showCaptureImage(File image) {
         if (selectedStudent == null || !CaptureStorage.isInside(image, CaptureStorage.studentDir(this, selectedStudent.id))) {
-            toast("该图片不属于当前学生。");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("该图片不属于当前学生。"));
             return;
         }
         ImageView preview = new ImageView(this);
@@ -4831,17 +4812,17 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
 
     void uploadCapturedScreenshots() {
         if (selectedStudent == null) {
-            toast("请先选择截图所属学生。");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先选择截图所属学生。"));
             return;
         }
         String captureStudentId = getSharedPreferences(CaptureProjectionService.PREFS, MODE_PRIVATE).getString("capture_student_id", "");
         if (captureStudentId.length() > 0 && !captureStudentId.equals(selectedStudent.id)) {
-            toast("\u8fd9\u6279\u91c7\u96c6\u8d44\u6599\u5c5e\u4e8e\u4e0a\u4e00\u4f4d\u5b66\u751f\uff0c\u4e0d\u80fd\u4e0a\u4f20\u5230\u5f53\u524d\u5b66\u751f\u3002");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("这批采集资料属于上一位学生，不能上传到当前学生。"));
             return;
         }
         List<File> files = pendingCapturedFiles();
         if (files.size() == 0) {
-            toast("当前采集会话没有待上传截图。");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("当前采集会话没有待上传截图。"));
             return;
         }
         ArrayList<Uri> uris = new ArrayList<Uri>();
@@ -4860,7 +4841,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             ProjectMaterialUploadJobService.schedule(this);
         } catch (Exception error) {
             projectMaterialUploadQueue = null;
-            setUploadQueueText("可靠上传服务不可用：" + safeErrorMessage(error));
+            setUploadQueueText(com.qxmatrix.terminallearning.TerminalUiLocale.f("可靠上传服务不可用：{0}", safeErrorMessage(error)));
         }
     }
 
@@ -4869,7 +4850,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             studentCollectionInbox = new StudentCollectionInbox(new File(getFilesDir(), "student-collection-inbox"));
         } catch (Exception error) {
             studentCollectionInbox = null;
-            if (collectionInboxStatusText != null) collectionInboxStatusText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("本机待上传暂存不可用：") + safeErrorMessage(error));
+            if (collectionInboxStatusText != null) collectionInboxStatusText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.f("本机待上传暂存不可用：{0}", safeErrorMessage(error)));
         }
         try { shareCollectionInbox = new StudentCollectionInbox(new File(getFilesDir(), "student-share-inbox")); }
         catch (Exception error) { shareCollectionInbox = null; }
@@ -4892,18 +4873,17 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         if (collectionInboxStatusText != null) {
             if (currentStudentScopeId().length() == 0) collectionInboxStatusText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先在主机连接页进入学生空间。资料按学生严格隔离。 "));
             else if (count == 0) collectionInboxStatusText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("没有待处理的离线暂存资料。连接主机时，新选择的资料会立即上传。 "));
-            else collectionInboxStatusText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("离线待上传暂存 ") + count + com.qxmatrix.terminallearning.TerminalUiLocale.t(" 项。可多选上传或删除；相同内容不会重复暂存。 "));
+            else collectionInboxStatusText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.f("离线待上传暂存 {0} 项。可多选上传或删除；相同内容不会重复暂存。 ", count));
         }
         if (uploadButton != null) uploadButton.setEnabled(selectedStudent != null);
         if (sharedUploadButton != null) {
-            sharedUploadButton.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("管理待上传暂存(") + count + ")");
+            sharedUploadButton.setText(com.qxmatrix.terminallearning.TerminalUiLocale.f("管理待上传暂存({0})", count));
             sharedUploadButton.setEnabled(currentStudentScopeId().length() > 0 && count > 0);
         }
         if (shareInboxButton != null) {
             try {
                 String queued = selectedStudent == null ? "" : sharedInboxQueuedSummary(selectedStudent.id);
-                shareInboxButton.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("打开分享收件箱（待选择 ") + sharedInboxEntries().size()
-                    + (queued.length() == 0 ? "" : com.qxmatrix.terminallearning.TerminalUiLocale.t(" · 有待核对")) + "）");
+                shareInboxButton.setText(com.qxmatrix.terminallearning.TerminalUiLocale.f("打开分享收件箱（待选择 {0}{1}）", sharedInboxEntries().size(), (queued.length() == 0 ? "" : com.qxmatrix.terminallearning.TerminalUiLocale.t(" · 有待核对"))));
             }
             catch (Exception ignored) { shareInboxButton.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("打开分享收件箱")); }
         }
@@ -4938,7 +4918,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
                 continue;
             }
             summary.append("\n• ").append(entry.metadata.fileName).append("：")
-                .append(upload == null ? "上传记录暂不可用，本机副本保留" : uploadEntryStateLabel(upload));
+                .append(upload == null ? com.qxmatrix.terminallearning.TerminalUiLocale.t("上传记录暂不可用，本机副本保留") : uploadEntryStateLabel(upload));
         }
         return summary.toString();
     }
@@ -4946,12 +4926,12 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     void receiveSharedFiles(final List<Uri> uris, final String sharedText) {
         if (shareCollectionInbox == null) initializeCollectionInbox();
         if (shareCollectionInbox == null) {
-            toast("分享收件箱不可用，请重新分享文件。");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("分享收件箱不可用，请重新分享文件。"));
             if (updateAfterShareSave) { updateAfterShareSave = false; checkForUpdate(true); }
             return;
         }
         final String studentId = selectedStudent == null ? StudentCollectionInbox.UNASSIGNED_SHARE : selectedStudent.id;
-        status("正在保存分享文件到本机，请稍候…");
+        status(com.qxmatrix.terminallearning.TerminalUiLocale.t("正在保存分享文件到本机，请稍候…"));
         new Thread(new Runnable() { @Override public void run() {
             int saved = 0;
             final ArrayList<String> savedIds = new ArrayList<String>();
@@ -5004,7 +4984,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         }
         if (selectedStudent == null) {
             if (shareSessionRestorePending) {
-                status("已保存分享文件，正在恢复学生空间…");
+                status(com.qxmatrix.terminallearning.TerminalUiLocale.t("已保存分享文件，正在恢复学生空间…"));
                 new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
                     @Override public void run() {
                         if (shareSessionRestorePending && selectedStudent == null) {
@@ -5042,7 +5022,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
 
     void chooseSharedDestination(final List<String> ids) {
         if (selectedStudent == null || shareCollectionInbox == null) {
-            toast("请先进入学生空间；文件仍在分享收件箱。"); finishShareDestination(); return;
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先进入学生空间；文件仍在分享收件箱。")); finishShareDestination(); return;
         }
         final String studentId = selectedStudent.id;
         final String studentName = selectedStudent.name;
@@ -5051,9 +5031,9 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         final ArrayList<StudentCollectionInbox.Entry> entries = new ArrayList<StudentCollectionInbox.Entry>();
         try {
             for (StudentCollectionInbox.Entry entry : sharedInboxEntries()) if (ids.contains(entry.collectionId)) entries.add(entry);
-        } catch (Exception error) { toast("读取分享文件失败：" + safeErrorMessage(error)); finishShareDestination(); return; }
+        } catch (Exception error) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.f("读取分享文件失败：{0}", safeErrorMessage(error))); finishShareDestination(); return; }
         if (entries.size() != ids.size()) {
-            toast("部分文件不属于当前学生或已变化，请在分享收件箱中重新选择。"); finishShareDestination(); return;
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("部分文件不属于当前学生或已变化，请在分享收件箱中重新选择。")); finishShareDestination(); return;
         }
         final ArrayList<UploadTarget> targets = new ArrayList<UploadTarget>();
         targets.add(new UploadTarget("student", studentId, studentName + "原始资料库", studentId));
@@ -5062,24 +5042,24 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         for (int i = 0; i < targets.size(); i++) labels[i] = ("project".equals(targets.get(i).type) ? "项目资料 · " : "学生原始资料库 · ")
             + targets.get(i).name.replace("原始资料库", "");
         final AlertDialog targetDialog = new AlertDialog.Builder(this)
-            .setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("分享文件 · 选择投递位置\n当前学生：") + studentName + " · " + entries.size() + com.qxmatrix.terminallearning.TerminalUiLocale.t(" 项\n请确认文件属于本人"))
+            .setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.f("分享文件 · 选择投递位置\n当前学生：{0} · {1} 项\n请确认文件属于本人", studentName, entries.size()))
             .setSingleChoiceItems(labels, -1, null).setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("稍后处理"), new DialogInterface.OnClickListener() {
                 @Override public void onClick(DialogInterface dialog, int which) { finishShareDestination(); }
             }).setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("确认上传"), null).setCancelable(false).create();
         targetDialog.setOnShowListener(new DialogInterface.OnShowListener() { @Override public void onShow(DialogInterface dialog) {
             targetDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener() { @Override public void onClick(View view) {
                 int position = targetDialog.getListView().getCheckedItemPosition();
-                if (position < 0 || position >= targets.size()) { toast("请选择学生资料库或关联项目。"); return; }
+                if (position < 0 || position >= targets.size()) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请选择学生资料库或关联项目。")); return; }
                 if (selectedStudent == null || !studentId.equals(selectedStudent.id) || !hostId.equals(connectedHostId())
                     || !generation.equals(connectedHostDataGeneration())) {
-                    targetDialog.dismiss(); toast("学生空间或主机已变化，请重新选择；文件仍在收件箱。"); finishShareDestination(); return;
+                    targetDialog.dismiss(); toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("学生空间或主机已变化，请重新选择；文件仍在收件箱。")); finishShareDestination(); return;
                 }
                 if (hostId.length() == 0 || generation.length() == 0 || normalizedBaseUrl().length() == 0 || dataToken().length() == 0) {
-                    targetDialog.dismiss(); toast("请先连接主机；文件仍在分享收件箱。"); finishShareDestination(); return;
+                    targetDialog.dismiss(); toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先连接主机；文件仍在分享收件箱。")); finishShareDestination(); return;
                 }
                 final UploadTarget target = targets.get(position);
                 targetDialog.dismiss();
-                status("正在核对分享文件和学生归属…");
+                status(com.qxmatrix.terminallearning.TerminalUiLocale.t("正在核对分享文件和学生归属…"));
                 new Thread(new Runnable() { @Override public void run() {
                     final ArrayList<Uri> selected = new ArrayList<Uri>();
                     String errorText = "";
@@ -5095,8 +5075,8 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
                     runOnUiThread(new Runnable() { @Override public void run() {
                         refreshCollectionInboxUi();
                         if (selectedStudent == null || !studentId.equals(selectedStudent.id) || !hostId.equals(connectedHostId())
-                            || !generation.equals(connectedHostDataGeneration())) toast("学生空间或主机已变化；文件仍在收件箱，请重新选择。");
-                        else if (failure.length() > 0) toast("核对失败，文件仍在收件箱：" + failure);
+                            || !generation.equals(connectedHostDataGeneration())) toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("学生空间或主机已变化；文件仍在收件箱，请重新选择。"));
+                        else if (failure.length() > 0) toast(com.qxmatrix.terminallearning.TerminalUiLocale.f("核对失败，文件仍在收件箱：{0}", failure));
                         else uploadMaterialsToTarget(selected, true, target);
                         finishShareDestination();
                     }});
@@ -5107,17 +5087,17 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     }
 
     void showShareInbox() {
-        if (shareCollectionInbox == null) { toast("分享收件箱不可用。"); return; }
-        if (selectedStudent == null) { toast("请先进入本人学生空间，再查看和确认分享资料。"); showWorkspace("connection"); return; }
+        if (shareCollectionInbox == null) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("分享收件箱不可用。")); return; }
+        if (selectedStudent == null) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先进入本人学生空间，再查看和确认分享资料。")); showWorkspace("connection"); return; }
         final String studentId = selectedStudent.id;
         final String studentName = selectedStudent.name;
         try {
             final List<StudentCollectionInbox.Entry> entries = sharedInboxEntries();
             final String queuedSummary = sharedInboxQueuedSummary(studentId);
             if (entries.isEmpty()) {
-                if (queuedSummary.length() == 0) { toast("分享收件箱暂无待处理文件。"); return; }
-                new AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("分享收件箱 · ") + studentName)
-                    .setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("以下文件仍保存在本机，主机确认接收后自动完成：") + queuedSummary)
+                if (queuedSummary.length() == 0) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("分享收件箱暂无待处理文件。")); return; }
+                new AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.f("分享收件箱 · {0}", studentName))
+                    .setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.f("以下文件仍保存在本机，主机确认接收后自动完成：{0}", queuedSummary))
                     .setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("核对上传状态"), new DialogInterface.OnClickListener() {
                         @Override public void onClick(DialogInterface dialog, int which) { resumeProjectMaterialUploadQueue(); }
                     }).setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("关闭"), null).show();
@@ -5128,50 +5108,49 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             for (int i = 0; i < entries.size(); i++) {
                 StudentCollectionInbox.Entry entry = entries.get(i);
                 labels[i] = entry.metadata.fileName + " · " + formatSize(entry.size)
-                    + (StudentCollectionInbox.UNASSIGNED_SHARE.equals(entry.metadata.studentId) ? " · 待确认归属" : "");
+                    + (StudentCollectionInbox.UNASSIGNED_SHARE.equals(entry.metadata.studentId) ? com.qxmatrix.terminallearning.TerminalUiLocale.t(" · 待确认归属") : "");
             }
-            new AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("分享收件箱 · ") + studentName + com.qxmatrix.terminallearning.TerminalUiLocale.t("\n待确认资料请核实归属")
-                    + (queuedSummary.length() == 0 ? "" : com.qxmatrix.terminallearning.TerminalUiLocale.t("\n另有资料等待主机确认，可在上传状态中查看")))
+            new AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.f("分享收件箱 · {0}\n待确认资料请核实归属{1}", studentName, (queuedSummary.length() == 0 ? "" : com.qxmatrix.terminallearning.TerminalUiLocale.t("\n另有资料等待主机确认，可在上传状态中查看"))))
                 .setMultiChoiceItems(labels, checked, new DownloadsChoiceClickListener(checked))
                 .setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("选择上传位置"), new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface dialog, int which) {
-                    if (selectedStudent == null || !studentId.equals(selectedStudent.id)) { toast("学生空间已变化，请重新选择。"); return; }
+                    if (selectedStudent == null || !studentId.equals(selectedStudent.id)) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("学生空间已变化，请重新选择。")); return; }
                     ArrayList<String> ids = new ArrayList<String>();
                     for (int i = 0; i < entries.size(); i++) if (checked[i]) ids.add(entries.get(i).collectionId);
-                    if (ids.isEmpty()) { toast("请至少选择一项资料。"); return; }
-                    if (shareDestinationDialogOpen) { toast("请先完成当前目标选择。"); return; }
+                    if (ids.isEmpty()) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请至少选择一项资料。")); return; }
+                    if (shareDestinationDialogOpen) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先完成当前目标选择。")); return; }
                     shareDestinationDialogOpen = true; chooseSharedDestination(ids);
                 }})
                 .setNeutralButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("删除所选"), new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface dialog, int which) {
-                    if (selectedStudent == null || !studentId.equals(selectedStudent.id)) { toast("学生空间已变化，请重新选择。"); return; }
+                    if (selectedStudent == null || !studentId.equals(selectedStudent.id)) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("学生空间已变化，请重新选择。")); return; }
                     int count = 0; for (boolean value : checked) if (value) count++;
-                    if (count == 0) { toast("请至少选择一项资料。"); return; }
+                    if (count == 0) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请至少选择一项资料。")); return; }
                     new AlertDialog.Builder(MainActivity.this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("删除分享文件？"))
-                        .setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.t("将删除选中的 ") + count + com.qxmatrix.terminallearning.TerminalUiLocale.t(" 项本机副本，不影响其他应用中的原文件。"))
+                        .setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.f("将删除选中的 {0} 项本机副本，不影响其他应用中的原文件。", count))
                         .setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("取消"), null).setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("确认删除"), new DialogInterface.OnClickListener() {
                             @Override public void onClick(DialogInterface confirm, int ignored) {
-                                if (selectedStudent == null || !studentId.equals(selectedStudent.id)) { toast("学生空间已变化，请重新选择。"); return; }
+                                if (selectedStudent == null || !studentId.equals(selectedStudent.id)) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("学生空间已变化，请重新选择。")); return; }
                                 try {
                                     int removed = 0;
                                     for (int i = 0; i < entries.size(); i++) if (checked[i]
                                         && shareCollectionInbox.remove(entries.get(i).collectionId, entries.get(i).metadata.studentId)) removed++;
-                                    refreshCollectionInboxUi(); toast("已删除 " + removed + " 项本机副本。");
-                                } catch (Exception error) { toast("删除失败：" + safeErrorMessage(error)); }
+                                    refreshCollectionInboxUi(); toast(com.qxmatrix.terminallearning.TerminalUiLocale.f("已删除 {0} 项本机副本。", removed));
+                                } catch (Exception error) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.f("删除失败：{0}", safeErrorMessage(error))); }
                             }
                         }).show();
                 }}).setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("关闭"), null).show();
-        } catch (Exception error) { toast("读取分享收件箱失败：" + safeErrorMessage(error)); }
+        } catch (Exception error) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.f("读取分享收件箱失败：{0}", safeErrorMessage(error))); }
     }
 
     void collectMaterials(final List<Uri> uris, final String fallbackSourceType) {
         final String studentId = currentStudentScopeId();
         if (studentId.length() == 0) {
-            toast("请先进入学生空间，资料才能固定归属。 ");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先进入学生空间，资料才能固定归属。 "));
             showWorkspace("connection");
             return;
         }
         if (uris == null || uris.size() == 0) return;
         if (studentCollectionInbox == null) initializeCollectionInbox();
-        status("正在将 " + uris.size() + " 项资料安全保存到当前学生本机…");
+        status(com.qxmatrix.terminallearning.TerminalUiLocale.f("正在将 {0} 项资料安全保存到当前学生本机…", uris.size()));
         new Thread(new Runnable() {
             @Override public void run() {
                 int saved = 0;
@@ -5195,8 +5174,8 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
                 final String finalFailure = failure;
                 runOnUiThread(new Runnable() { @Override public void run() {
                     refreshCollectionInboxUi();
-                    status(finalSaved > 0 ? "已在本机保存 " + finalSaved + " 项，连接后可直接上传。" : "资料收集失败：" + finalFailure);
-                    toast(finalSaved > 0 ? "资料已保存在当前学生本机。" : "未能保存资料。 ");
+                    status(finalSaved > 0 ? com.qxmatrix.terminallearning.TerminalUiLocale.f("已在本机保存 {0} 项，连接后可直接上传。", finalSaved) : com.qxmatrix.terminallearning.TerminalUiLocale.f("资料收集失败：{0}", finalFailure));
+                    toast(finalSaved > 0 ? com.qxmatrix.terminallearning.TerminalUiLocale.t("资料已保存在当前学生本机。") : com.qxmatrix.terminallearning.TerminalUiLocale.t("未能保存资料。 "));
                 }});
             }
         }).start();
@@ -5204,9 +5183,9 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
 
     void collectTextMaterial(String text) {
         String value = text == null ? "" : text.trim();
-        if (value.length() == 0) { toast("没有可保存的文字资料。 "); return; }
+        if (value.length() == 0) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("没有可保存的文字资料。 ")); return; }
         final String studentId = currentStudentScopeId();
-        if (studentId.length() == 0) { toast("请先进入学生空间。 "); showWorkspace("connection"); return; }
+        if (studentId.length() == 0) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先进入学生空间。 ")); showWorkspace("connection"); return; }
         try {
             if (studentCollectionInbox == null) initializeCollectionInbox();
             String name = "文字资料-" + System.currentTimeMillis() + ".txt";
@@ -5214,15 +5193,15 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
                 new StudentCollectionInbox.Metadata(studentId, "android_text_collection", name, "text/plain", "clipboard-or-share"));
             pendingConversationText = "";
             refreshCollectionInboxUi();
-            toast("文字资料已保存在当前学生本机。 ");
-        } catch (Exception error) { toast("保存文字资料失败：" + safeErrorMessage(error)); }
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("文字资料已保存在当前学生本机。 "));
+        } catch (Exception error) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.f("保存文字资料失败：{0}", safeErrorMessage(error))); }
     }
 
     void showCollectionUploadPicker() {
-        if (studentCollectionInbox == null || selectedStudent == null) { toast("请先进入并选择学生空间。 "); return; }
+        if (studentCollectionInbox == null || selectedStudent == null) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先进入并选择学生空间。 ")); return; }
         try {
             final List<StudentCollectionInbox.Entry> entries = studentCollectionInbox.ready(selectedStudent.id);
-            if (entries.size() == 0) { toast("当前学生没有待上传的离线暂存资料。 "); return; }
+            if (entries.size() == 0) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("当前学生没有待上传的离线暂存资料。 ")); return; }
             final boolean[] checked = new boolean[entries.size()];
             String[] labels = new String[entries.size()];
             for (int i = 0; i < entries.size(); i++) labels[i] = entries.get(i).metadata.fileName + " · " + formatSize(entries.get(i).size);
@@ -5232,17 +5211,17 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
                     @Override public void onClick(DialogInterface dialog, int which) {
                         ArrayList<Uri> uris = new ArrayList<Uri>();
                         for (int i = 0; i < entries.size(); i++) if (checked[i]) uris.add(Uri.fromFile(entries.get(i).payloadFile()));
-                        if (uris.size() == 0) toast("请至少选择一项资料。 "); else chooseUploadTarget(uris, true, false);
+                        if (uris.size() == 0) toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请至少选择一项资料。 ")); else chooseUploadTarget(uris, true, false);
                     }
                 }).setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("取消"), null).show();
-        } catch (Exception error) { toast("读取待上传暂存失败：" + safeErrorMessage(error)); }
+        } catch (Exception error) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.f("读取待上传暂存失败：{0}", safeErrorMessage(error))); }
     }
 
     void showCollectionManager() {
-        if (studentCollectionInbox == null || currentStudentScopeId().length() == 0) { toast("请先进入学生空间。 "); return; }
+        if (studentCollectionInbox == null || currentStudentScopeId().length() == 0) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先进入学生空间。 ")); return; }
         try {
             final List<StudentCollectionInbox.Entry> entries = studentCollectionInbox.ready(currentStudentScopeId());
-            if (entries.size() == 0) { toast("当前学生没有待上传的离线暂存资料。 "); return; }
+            if (entries.size() == 0) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("当前学生没有待上传的离线暂存资料。 ")); return; }
             final boolean[] checked = new boolean[entries.size()];
             String[] labels = new String[entries.size()];
             for (int i = 0; i < entries.size(); i++) {
@@ -5254,7 +5233,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
                     @Override public void onClick(DialogInterface dialog, int which) {
                         ArrayList<Uri> uris = new ArrayList<Uri>();
                         for (int i = 0; i < entries.size(); i++) if (checked[i]) uris.add(Uri.fromFile(entries.get(i).payloadFile()));
-                        if (uris.size() == 0) toast("请至少选择一项资料。 ");
+                        if (uris.size() == 0) toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请至少选择一项资料。 "));
                         else chooseUploadTarget(uris, true, false);
                     }
                 })
@@ -5266,11 +5245,11 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
                                 if (checked[i] && studentCollectionInbox.remove(entries.get(i).collectionId, currentStudentScopeId())) removed += 1;
                             }
                             refreshCollectionInboxUi();
-                            toast(removed > 0 ? "已删除 " + removed + " 项本机暂存资料。" : "请至少选择一项资料。 ");
-                        } catch (Exception error) { toast("删除失败：" + safeErrorMessage(error)); }
+                            toast(removed > 0 ? com.qxmatrix.terminallearning.TerminalUiLocale.f("已删除 {0} 项本机暂存资料。", removed) : com.qxmatrix.terminallearning.TerminalUiLocale.t("请至少选择一项资料。 "));
+                        } catch (Exception error) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.f("删除失败：{0}", safeErrorMessage(error))); }
                     }
                 }).setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("取消"), null).show();
-        } catch (Exception error) { toast("读取待上传暂存失败：" + safeErrorMessage(error)); }
+        } catch (Exception error) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.f("读取待上传暂存失败：{0}", safeErrorMessage(error))); }
     }
 
     void resumeProjectMaterialUploadQueue() {
@@ -5291,7 +5270,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     void refreshProjectMaterialQueueStatus() {
         if (uploadQueueText == null) return;
         if (selectedStudent == null) {
-            setUploadQueueText("上传状态：请先进入学生空间。上传记录按学生隔离，不会展示其他学生的资料。");
+            setUploadQueueText(com.qxmatrix.terminallearning.TerminalUiLocale.t("上传状态：请先进入学生空间。上传记录按学生隔离，不会展示其他学生的资料。"));
             updateSharedUploadButton();
             return;
         }
@@ -5326,28 +5305,28 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
                 else waiting += 1;
             }
             StringBuilder message = new StringBuilder();
-            message.append("当前学生上传：等待发送 ").append(waiting)
-                .append(" · 结果核对 ").append(verifying)
-                .append(" · 已确认接收 ").append(confirmed)
-                .append(" · 需处理 ").append(needsAttention);
+            message.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("当前学生上传：等待发送 ")).append(waiting)
+                .append(com.qxmatrix.terminallearning.TerminalUiLocale.t(" · 结果核对 ")).append(verifying)
+                .append(com.qxmatrix.terminallearning.TerminalUiLocale.t(" · 已确认接收 ")).append(confirmed)
+                .append(com.qxmatrix.terminallearning.TerminalUiLocale.t(" · 需处理 ")).append(needsAttention);
             if (changedScope > 0) {
-                message.append("\n另有 ").append(changedScope).append(" 项属于旧主机或旧数据代次，已停止自动发送。");
+                message.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("\n另有 ")).append(changedScope).append(com.qxmatrix.terminallearning.TerminalUiLocale.t(" 项属于旧主机或旧数据代次，已停止自动发送。"));
             }
             if (entries.size() == 0) {
-                message.append("\n暂无上传记录。选择资料后，必须明确选择学生原始资料库或一个项目。");
+                message.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("\n暂无上传记录。选择资料后，必须明确选择学生原始资料库或一个项目。"));
             } else {
-                message.append("\n\n最近记录（只有“主机已确认接收并登记”代表主机已完成接收）：");
+                message.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("\n\n最近记录（只有“主机已确认接收并登记”代表主机已完成接收）："));
                 int limit = Math.min(4, entries.size());
                 for (int i = 0; i < limit; i++) {
                     ProjectMaterialUploadQueue.Entry entry = entries.get(i);
                     message.append("\n").append(i + 1).append(". ").append(entry.fileName)
-                        .append("\n   状态：").append(uploadEntryStateLabel(entry))
-                        .append("\n   位置：").append(uploadEntryTargetLabel(entry));
+                        .append(com.qxmatrix.terminallearning.TerminalUiLocale.t("\n   状态：")).append(uploadEntryStateLabel(entry))
+                        .append(com.qxmatrix.terminallearning.TerminalUiLocale.t("\n   位置：")).append(uploadEntryTargetLabel(entry));
                 }
             }
             setUploadQueueText(message.toString());
         } catch (Exception error) {
-            setUploadQueueText("上传状态读取失败：" + safeErrorMessage(error));
+            setUploadQueueText(com.qxmatrix.terminallearning.TerminalUiLocale.f("上传状态读取失败：{0}", safeErrorMessage(error)));
         }
         updateSharedUploadButton();
         refreshCollectionInboxUi();
@@ -5364,29 +5343,29 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
 
     String uploadEntryStateLabel(ProjectMaterialUploadQueue.Entry entry) {
         if (!uploadEntryMatchesCurrentScope(entry) && entry.state != ProjectMaterialUploadQueue.State.RECEIVED) {
-            return "已暂停，主机或数据代次已变化，需重新确认";
+            return com.qxmatrix.terminallearning.TerminalUiLocale.t("已暂停，主机或数据代次已变化，需重新确认");
         }
-        if (entry.state == ProjectMaterialUploadQueue.State.RECEIVED) return "主机已确认接收并登记";
-        if (entry.state == ProjectMaterialUploadQueue.State.UPLOADING) return "正在发送到主机";
-        if (entry.state == ProjectMaterialUploadQueue.State.RECEIPT_QUERYING) return "正在核对主机回执";
-        if (entry.state == ProjectMaterialUploadQueue.State.RECEIPT_UNKNOWN) return "发送结果待核对，暂不重复发送";
-        if (entry.state == ProjectMaterialUploadQueue.State.PAUSED_PERMISSION) return "文件读取权限失效，请重新选择";
-        if (entry.state == ProjectMaterialUploadQueue.State.PAUSED_RECEIPT) return "目标或回执不一致，等待核对";
-        if (entry.state == ProjectMaterialUploadQueue.State.FAILED_PERMANENT) return "上传失败，原件仍保留";
-        return "已固定目标，等待发送";
+        if (entry.state == ProjectMaterialUploadQueue.State.RECEIVED) return com.qxmatrix.terminallearning.TerminalUiLocale.t("主机已确认接收并登记");
+        if (entry.state == ProjectMaterialUploadQueue.State.UPLOADING) return com.qxmatrix.terminallearning.TerminalUiLocale.t("正在发送到主机");
+        if (entry.state == ProjectMaterialUploadQueue.State.RECEIPT_QUERYING) return com.qxmatrix.terminallearning.TerminalUiLocale.t("正在核对主机回执");
+        if (entry.state == ProjectMaterialUploadQueue.State.RECEIPT_UNKNOWN) return com.qxmatrix.terminallearning.TerminalUiLocale.t("发送结果待核对，暂不重复发送");
+        if (entry.state == ProjectMaterialUploadQueue.State.PAUSED_PERMISSION) return com.qxmatrix.terminallearning.TerminalUiLocale.t("文件读取权限失效，请重新选择");
+        if (entry.state == ProjectMaterialUploadQueue.State.PAUSED_RECEIPT) return com.qxmatrix.terminallearning.TerminalUiLocale.t("目标或回执不一致，等待核对");
+        if (entry.state == ProjectMaterialUploadQueue.State.FAILED_PERMANENT) return com.qxmatrix.terminallearning.TerminalUiLocale.t("上传失败，原件仍保留");
+        return com.qxmatrix.terminallearning.TerminalUiLocale.t("已固定目标，等待发送");
     }
 
     String uploadEntryTargetLabel(ProjectMaterialUploadQueue.Entry entry) {
-        if (entry == null) return "未知目标";
+        if (entry == null) return com.qxmatrix.terminallearning.TerminalUiLocale.t("未知目标");
         if ("student".equals(entry.targetType)) {
             String name = selectedStudent != null && selectedStudent.id.equals(entry.studentId)
                 ? selectedStudent.name : entry.studentId;
-            return "学生原始资料库 · " + name;
+            return com.qxmatrix.terminallearning.TerminalUiLocale.f("学生原始资料库 · {0}", name);
         }
         for (LearningProject project : projectsForSelectedStudent()) {
-            if (project.id.equals(entry.targetId)) return "项目资料 · " + project.name;
+            if (project.id.equals(entry.targetId)) return com.qxmatrix.terminallearning.TerminalUiLocale.f("项目资料 · {0}", project.name);
         }
-        return "项目资料 · ID " + entry.targetId;
+        return com.qxmatrix.terminallearning.TerminalUiLocale.f("项目资料 · ID {0}", entry.targetId);
     }
 
     int currentStudentPendingQueueCount() {
@@ -5413,7 +5392,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
 
     void uploadPendingSharedMaterials() {
         if (pendingSharedUris.size() == 0) {
-            toast("没有待上传的分享资料。");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("没有待上传的分享资料。"));
             return;
         }
         uploadMaterials(new ArrayList<Uri>(pendingSharedUris), true);
@@ -5423,7 +5402,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         if (failedUploadUris.size() > 0) {
             uploadMaterials(new ArrayList<Uri>(failedUploadUris), true);
         } else {
-            toast("正在核对上传结果；状态不确定的资料会先查询主机回执，避免重复发送。");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("正在核对上传结果；状态不确定的资料会先查询主机回执，避免重复发送。"));
             resumeProjectMaterialUploadQueue();
         }
     }
@@ -5440,11 +5419,11 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
 
     void chooseUploadTarget(final List<Uri> uris, final boolean reloadAfterFinish, boolean preferCaptureProject) {
         if (selectedStudent == null) {
-            toast("请先选择学生。");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先选择学生。"));
             return;
         }
         if (uris == null || uris.size() == 0) {
-            toast("没有可上传的资料。");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("没有可上传的资料。"));
             return;
         }
         final ArrayList<UploadTarget> targets = new ArrayList<UploadTarget>();
@@ -5466,7 +5445,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         }
         final int initialChecked = checked;
         final AlertDialog targetDialog = new AlertDialog.Builder(this)
-            .setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("确认上传位置（") + uris.size() + com.qxmatrix.terminallearning.TerminalUiLocale.t(" 项）"))
+            .setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.f("确认上传位置（{0} 项）", uris.size()))
             .setSingleChoiceItems(labels, initialChecked, null)
             .setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("确认上传"), null)
             .setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("取消"), null)
@@ -5477,12 +5456,12 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
                     @Override public void onClick(View view) {
                         int position = targetDialog.getListView().getCheckedItemPosition();
                         if (position < 0 || position >= targets.size()) {
-                            toast("请选择学生原始资料库或一个项目。");
+                            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请选择学生原始资料库或一个项目。"));
                             return;
                         }
                         UploadTarget target = targets.get(position);
                         if (selectedStudent == null || !target.studentId.equals(selectedStudent.id)) {
-                            toast("学生空间已变化，请重新选择资料和上传位置。");
+                            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("学生空间已变化，请重新选择资料和上传位置。"));
                             targetDialog.dismiss();
                             return;
                         }
@@ -5497,28 +5476,28 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
 
     void uploadMaterialsToTarget(List<Uri> uris, boolean reloadAfterFinish, UploadTarget target) {
         if (uploadInProgress) {
-            toast("已有资料正在上传，请稍候。");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("已有资料正在上传，请稍候。"));
             return;
         }
         if (normalizedBaseUrl().length() == 0 || dataToken().length() == 0) {
-            toast("请先连接主机服务。");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先连接主机服务。"));
             return;
         }
         if (connectedHostId().length() == 0 || connectedHostDataGeneration().length() == 0) {
-            toast("请先重新连接主机，取得可靠上传身份和数据代次。");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先重新连接主机，取得可靠上传身份和数据代次。"));
             connectAndLoadStudents();
             return;
         }
         if (projectMaterialUploadQueue == null) initializeProjectMaterialUploadQueue();
         if (projectMaterialUploadQueue == null) {
-            toast("本机可靠上传服务不可用，未读取所选资料。");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("本机可靠上传服务不可用，未读取所选资料。"));
             return;
         }
         uploadInProgress = true;
         captureUploadVisualState = "uploading";
         refreshCaptureUi();
-        status("正在准备 " + uris.size() + " 个资料并立即上传；中断时将自动重试...");
-        setUploadQueueText("上传准备：0/" + uris.size() + "，正在建立本机私有稳定副本。");
+        status(com.qxmatrix.terminallearning.TerminalUiLocale.f("正在准备 {0} 个资料并立即上传；中断时将自动重试...", uris.size()));
+        setUploadQueueText(com.qxmatrix.terminallearning.TerminalUiLocale.f("上传准备：0/{0}，正在建立本机私有稳定副本。", uris.size()));
         new Thread(new EnqueueProjectMaterialsTask(this, target, new ArrayList<Uri>(uris),
             reloadAfterFinish)).start();
     }
@@ -5568,14 +5547,14 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         }
         int waiting = selectedStudent.pendingDigestCount + selectedStudent.submittedDigestCount;
         StringBuilder text = new StringBuilder();
-        text.append("资料状态：已上传 ").append(selectedStudent.rawFileCount);
-        text.append(" · 待消化 ").append(waiting);
-        text.append(" · 已消化 ").append(selectedStudent.processedDigestCount);
-        text.append(" · 档案 ").append(selectedStudent.archiveFileCount);
+        text.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("资料状态：已上传 ")).append(selectedStudent.rawFileCount);
+        text.append(com.qxmatrix.terminallearning.TerminalUiLocale.t(" · 待消化 ")).append(waiting);
+        text.append(com.qxmatrix.terminallearning.TerminalUiLocale.t(" · 已消化 ")).append(selectedStudent.processedDigestCount);
+        text.append(com.qxmatrix.terminallearning.TerminalUiLocale.t(" · 档案 ")).append(selectedStudent.archiveFileCount);
         if (selectedStudent.digestMessage.length() > 0) {
             text.append("\n").append(selectedStudent.digestMessage);
         } else if (selectedStudent.digestStatus.length() > 0) {
-            text.append("\n状态：").append(selectedStudent.digestStatus);
+            text.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("\n状态：")).append(selectedStudent.digestStatus);
         }
         digestStatusText.setText(text.toString());
         updateStudentProgressCard();
@@ -5601,11 +5580,11 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             return;
         }
         int trend = selectedStudent.recentUploadTrend;
-        String trendText = trend > 0 ? "比前 7 天多 " + trend : trend < 0 ? "比前 7 天少 " + Math.abs(trend) : "与前 7 天持平";
+        String trendText = trend > 0 ? com.qxmatrix.terminallearning.TerminalUiLocale.f("比前 7 天多 {0}", trend) : trend < 0 ? com.qxmatrix.terminallearning.TerminalUiLocale.f("比前 7 天少 {0}", Math.abs(trend)) : com.qxmatrix.terminallearning.TerminalUiLocale.t("与前 7 天持平");
         studentProgressText.setText(
-            com.qxmatrix.terminallearning.TerminalUiLocale.t("已提交资料 ") + selectedStudent.rawFileCount + com.qxmatrix.terminallearning.TerminalUiLocale.t(" 份 · 已完成知识化 ") + selectedStudent.knowledgeAssetCount + com.qxmatrix.terminallearning.TerminalUiLocale.t(" 份\n"
-                + "近 7 天新增 ") + selectedStudent.recentUploadCount7 + com.qxmatrix.terminallearning.TerminalUiLocale.t(" 份（") + trendText + com.qxmatrix.terminallearning.TerminalUiLocale.t("） · 近 30 天活跃 ") + selectedStudent.activeDays30 + com.qxmatrix.terminallearning.TerminalUiLocale.t(" 天\n"
-                + "最近一次消化后新增或待整理 ") + selectedStudent.newSinceLastDigestCount + com.qxmatrix.terminallearning.TerminalUiLocale.t(" 份")
+            com.qxmatrix.terminallearning.TerminalUiLocale.f("已提交资料 {0} 份 · 已完成知识化 {1}{2}{3} 份（{4}） · 近 30 天活跃 {5}{6}{7} 份", selectedStudent.rawFileCount, selectedStudent.knowledgeAssetCount, com.qxmatrix.terminallearning.TerminalUiLocale.t(" 份\n"
+                + "近 7 天新增 "), selectedStudent.recentUploadCount7, trendText, selectedStudent.activeDays30, com.qxmatrix.terminallearning.TerminalUiLocale.t(" 天\n"
+                + "最近一次消化后新增或待整理 "), selectedStudent.newSinceLastDigestCount)
         );
         String dismissed = getSharedPreferences(PREFS, MODE_PRIVATE).getString("daily_reminder_dismissed_" + selectedStudent.id, "");
         boolean show = selectedStudent.submittedTodayCount == 0 && !localDayKey().equals(dismissed);
@@ -5616,15 +5595,15 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     void updateConnectionSummary(String state, int studentCount) {
         String last = getSharedPreferences(PREFS, MODE_PRIVATE).getString(PREF_LAST_CONNECTED_AT, "");
         StringBuilder text = new StringBuilder();
-        text.append("连接状态：").append(state).append("\n");
-        text.append("主机地址：").append(normalizedBaseUrl().length() > 0 ? normalizedBaseUrl() : "未填写").append("\n");
-        text.append("本机设备：").append(deviceName()).append("\n");
-        text.append("授权学生：").append(studentCount).append(" 位");
+        text.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("连接状态：")).append(com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(state)).append("\n");
+        text.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("主机地址：")).append(normalizedBaseUrl().length() > 0 ? normalizedBaseUrl() : com.qxmatrix.terminallearning.TerminalUiLocale.t("未填写")).append("\n");
+        text.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("本机设备：")).append(deviceName()).append("\n");
+        text.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("授权学生：")).append(studentCount).append(com.qxmatrix.terminallearning.TerminalUiLocale.t(" 位"));
         String lastSuccessfulUrl = getSharedPreferences(PREFS, MODE_PRIVATE).getString(PREF_LAST_SUCCESSFUL_URL, "");
         if (lastSuccessfulUrl != null && lastSuccessfulUrl.length() > 0) {
-            text.append("\n最近通道：").append(connectionChannelLabel(lastSuccessfulUrl)).append(" · ").append(lastSuccessfulUrl);
+            text.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("\n最近通道：")).append(connectionChannelLabel(lastSuccessfulUrl)).append(" · ").append(lastSuccessfulUrl);
         }
-        if (last != null && last.length() > 0) text.append("\n最近连接成功：").append(last);
+        if (last != null && last.length() > 0) text.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("\n最近连接成功：")).append(last);
         connectionSummaryText.setText(text.toString());
         updateConnectionHint(state, studentCount);
         refreshCockpitStatus();
@@ -5636,14 +5615,14 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         String hint;
         if (lower.contains("成功") || lower.contains("connected") || lower.contains("已连接")) {
             hint = studentCount <= 0
-                ? "连接排查：主机已连通，但当前设备没有可访问学生。请在 Windows 主机服务的设备列表中勾选学生访问范围。"
-                : "连接正常：可以上传资料到主机，也可以刷新查看学情档案。";
+                ? com.qxmatrix.terminallearning.TerminalUiLocale.t("连接排查：主机已连通，但当前设备没有可访问学生。请在 Windows 主机服务的设备列表中勾选学生访问范围。")
+                : com.qxmatrix.terminallearning.TerminalUiLocale.t("连接正常：可以上传资料到主机，也可以刷新查看学情档案。");
         } else if (lower.contains("超时") || lower.contains("不可达") || lower.contains("拒绝") || lower.contains("timeout") || lower.contains("refused")) {
-            hint = "连接排查：主机地址或端口当前不可达。请确认 Windows 主机服务已启动；若 Tailscale 地址已变化，请复制最新连接信息并点击“刷新主机地址”。";
+            hint = com.qxmatrix.terminallearning.TerminalUiLocale.t("连接排查：主机地址或端口当前不可达。请确认 Windows 主机服务已启动；若 Tailscale 地址已变化，请复制最新连接信息并点击“刷新主机地址”。");
         } else if (lower.contains("token") || lower.contains("授权失效") || lower.contains("401") || lower.contains("403")) {
-            hint = "连接排查：授权可能已失效。请在 Windows 主机端撤销旧设备后，重新扫码绑定。";
+            hint = com.qxmatrix.terminallearning.TerminalUiLocale.t("连接排查：授权可能已失效。请在 Windows 主机端撤销旧设备后，重新扫码绑定。");
         } else {
-            hint = "连接排查：先确认 Windows 首页选择“主机-终端模式”并启动主机服务；平板与电脑连接同一 Wi-Fi；如果仍失败，请重新扫码绑定。";
+            hint = com.qxmatrix.terminallearning.TerminalUiLocale.t("连接排查：先确认 Windows 首页选择“主机-终端模式”并启动主机服务；平板与电脑连接同一 Wi-Fi；如果仍失败，请重新扫码绑定。");
         }
         connectionHintText.setText(hint);
     }
@@ -5674,16 +5653,16 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             refreshCaptureUi();
         }
         StringBuilder text = new StringBuilder();
-        String targetName = target == null ? (selectedStudent == null ? "当前学生原始资料库" : selectedStudent.name + "原始资料库") : target.name;
-        if (success == total) text.append("最近上传结果：全部成功，").append(success).append(" 个资料已进入主机。");
-        else if (success == 0) text.append("最近上传结果：全部失败，共 ").append(total).append(" 个。");
-        else text.append("最近上传结果：部分成功，成功 ").append(success).append(" 个，失败 ").append(total - success).append(" 个。");
-        if (success > 0) text.append("\n已上传到：").append(targetName).append("。");
+        String targetName = target == null ? (selectedStudent == null ? com.qxmatrix.terminallearning.TerminalUiLocale.t("当前学生原始资料库") : com.qxmatrix.terminallearning.TerminalUiLocale.f("{0}原始资料库", selectedStudent.name)) : target.name;
+        if (success == total) text.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("最近上传结果：全部成功，")).append(success).append(com.qxmatrix.terminallearning.TerminalUiLocale.t(" 个资料已进入主机。"));
+        else if (success == 0) text.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("最近上传结果：全部失败，共 ")).append(total).append(com.qxmatrix.terminallearning.TerminalUiLocale.t(" 个。"));
+        else text.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("最近上传结果：部分成功，成功 ")).append(success).append(com.qxmatrix.terminallearning.TerminalUiLocale.t(" 个，失败 ")).append(total - success).append(com.qxmatrix.terminallearning.TerminalUiLocale.t(" 个。"));
+        if (success > 0) text.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("\n已上传到：")).append(targetName).append("。");
         if (failureLabels.size() > 0) {
-            text.append("\n失败资料：");
+            text.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("\n失败资料："));
             int limit = Math.min(3, failureLabels.size());
             for (int i = 0; i < limit; i++) text.append("\n").append(i + 1).append(". ").append(failureLabels.get(i));
-            if (failureLabels.size() > limit) text.append("\n... 还有 ").append(failureLabels.size() - limit).append(" 个失败资料");
+            if (failureLabels.size() > limit) text.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("\n... 还有 ")).append(failureLabels.size() - limit).append(com.qxmatrix.terminallearning.TerminalUiLocale.t(" 个失败资料"));
         }
         uploadResultText.setText(text.toString());
         updateSharedUploadButton();
@@ -6017,9 +5996,9 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
 
     String connectionModeLabel() {
         int mode = connectionMode();
-        if (mode == 0) return "仅局域网";
-        if (mode == 2) return "手动远程地址";
-        return "局域网 + Tailscale";
+        if (mode == 0) return com.qxmatrix.terminallearning.TerminalUiLocale.t("仅局域网");
+        if (mode == 2) return com.qxmatrix.terminallearning.TerminalUiLocale.t("手动远程地址");
+        return com.qxmatrix.terminallearning.TerminalUiLocale.t("局域网 + Tailscale");
     }
 
     String apiToken() {
@@ -6106,15 +6085,15 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         String hostCode = prefs.getString(PREF_HOST_MACHINE_CODE, "");
         String hostName = prefs.getString(PREF_HOST_DISPLAY_NAME, "");
-        String own = "本平板固定机器码：" + tabletMachineCode();
-        if (hostCode == null || hostCode.length() == 0) return own + "\n当前尚未保存固定主机码。";
-        return own + "\n当前主机：" + (hostName == null || hostName.length() == 0 ? "AI教育管家主机" : hostName) + " · " + hostCode;
+        String own = com.qxmatrix.terminallearning.TerminalUiLocale.f("本平板固定机器码：{0}", tabletMachineCode());
+        if (hostCode == null || hostCode.length() == 0) return com.qxmatrix.terminallearning.TerminalUiLocale.f("{0}\n当前尚未保存固定主机码。", own);
+        return com.qxmatrix.terminallearning.TerminalUiLocale.f("{0}\n当前主机：{1} · {2}", own, (hostName == null || hostName.length() == 0 ? com.qxmatrix.terminallearning.TerminalUiLocale.t("AI教育管家主机") : hostName), hostCode);
     }
 
     void startExportConnectionBackup() {
         savePrefs();
         if (normalizedBaseUrl().length() == 0 || apiToken().length() == 0) {
-            toast("请先保存并成功连接主机，再导出连接备份。");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先保存并成功连接主机，再导出连接备份。"));
             return;
         }
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
@@ -6124,7 +6103,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         try {
             startActivityForResult(intent, REQUEST_EXPORT_CONNECTION_BACKUP);
         } catch (Exception error) {
-            toast("无法打开备份文件保存位置：" + error.getMessage());
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.f("无法打开备份文件保存位置：{0}", com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(error.getMessage())));
         }
     }
 
@@ -6152,10 +6131,10 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             if (output == null) throw new Exception("无法写入所选文件");
             output.write(backup.toString(2).getBytes("UTF-8"));
             output.flush();
-            toast("连接备份已导出，请妥善保管。");
-            status("已导出当前连接备份。备份包含设备授权凭据，请勿转发给无关人员。");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("连接备份已导出，请妥善保管。"));
+            status(com.qxmatrix.terminallearning.TerminalUiLocale.t("已导出当前连接备份。备份包含设备授权凭据，请勿转发给无关人员。"));
         } catch (Exception error) {
-            toast("导出连接备份失败：" + error.getMessage());
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.f("导出连接备份失败：{0}", com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(error.getMessage())));
         } finally {
             if (output != null) try { output.close(); } catch (Exception ignored) {}
         }
@@ -6168,7 +6147,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         try {
             startActivityForResult(intent, REQUEST_IMPORT_CONNECTION_BACKUP);
         } catch (Exception error) {
-            toast("无法打开连接备份选择器：" + error.getMessage());
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.f("无法打开连接备份选择器：{0}", com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(error.getMessage())));
         }
     }
 
@@ -6201,7 +6180,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             }
             applyConnectionBackup(backup, false);
         } catch (Exception error) {
-            toast("导入连接备份失败：" + error.getMessage());
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.f("导入连接备份失败：{0}", com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(error.getMessage())));
         }
     }
 
@@ -6257,11 +6236,11 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
                 .putInt(PREF_CONNECTION_MODE, mode);
             if (restoreDeviceIdentity && backupDeviceId.length() > 0) editor.putString(PREF_DEVICE_ID, backupDeviceId);
             if (!editor.commit()) throw new Exception("无法保存连接配置");
-            toast("连接备份已导入，正在连接主机。");
-            status("连接备份已恢复，正在验证主机和设备授权...");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("连接备份已导入，正在连接主机。"));
+            status(com.qxmatrix.terminallearning.TerminalUiLocale.t("连接备份已恢复，正在验证主机和设备授权..."));
             connectAndLoadStudents();
         } catch (Exception error) {
-            toast("应用连接备份失败：" + error.getMessage());
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.f("应用连接备份失败：{0}", com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(error.getMessage())));
         }
     }
 
@@ -6420,14 +6399,14 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             String base = orderedUrls.size() > 0 ? orderedUrls.get(0) : "";
             String pairCode = json.optString("pairCode", "");
             if (base.length() == 0 || (!refreshAddressOnly && pairCode.length() == 0)) {
-                toast("配对内容缺少主机地址或配对码。");
+                toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("配对内容缺少主机地址或配对码。"));
                 return true;
             }
             String incomingHostId = json.optString("hostId", "").trim();
             String savedHostId = getSharedPreferences(PREFS, MODE_PRIVATE).getString(PREF_HOST_DEVICE_ID, "").trim();
             if (refreshAddressOnly && incomingHostId.length() > 0 && savedHostId.length() > 0 && !incomingHostId.equals(savedHostId)) {
-                status("刷新主机地址已停止：剪贴板信息属于另一台 Windows 主机。");
-                toast("主机身份不一致，未修改当前连接。");
+                status(com.qxmatrix.terminallearning.TerminalUiLocale.t("刷新主机地址已停止：剪贴板信息属于另一台 Windows 主机。"));
+                toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("主机身份不一致，未修改当前连接。"));
                 return true;
             }
             rememberConnectionCandidates(orderedUrls);
@@ -6437,16 +6416,16 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             serverInput.setText(base);
             if (refreshAddressOnly) {
                 savePrefs();
-                status("已刷新主机候选地址，正在保留原授权重新连接...");
-                toast("主机地址已刷新，无需重新授权。");
+                status(com.qxmatrix.terminallearning.TerminalUiLocale.t("已刷新主机候选地址，正在保留原授权重新连接..."));
+                toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("主机地址已刷新，无需重新授权。"));
                 connectAndLoadStudents();
                 return true;
             }
-            status("正在向主机确认配对...");
+            status(com.qxmatrix.terminallearning.TerminalUiLocale.t("正在向主机确认配对..."));
             new Thread(new PairConfirmTask(this, orderedUrls, pairCode)).start();
             return true;
         } catch (Exception error) {
-            toast("无法识别配对内容：" + error.getMessage());
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.f("无法识别配对内容：{0}", com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(error.getMessage())));
             return true;
         }
     }
@@ -6487,17 +6466,17 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     void pasteConnectionInfo(boolean refreshAddressOnly) {
         ClipboardManager manager = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
         if (manager == null || !manager.hasPrimaryClip()) {
-            toast("剪贴板里没有连接信息。");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("剪贴板里没有连接信息。"));
             return;
         }
         ClipData clip = manager.getPrimaryClip();
         if (clip == null || clip.getItemCount() == 0) {
-            toast("剪贴板里没有连接信息。");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("剪贴板里没有连接信息。"));
             return;
         }
         CharSequence text = clip.getItemAt(0).coerceToText(this);
         if (text == null) {
-            toast("无法读取剪贴板内容。");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("无法读取剪贴板内容。"));
             return;
         }
         String pasted = text.toString().trim();
@@ -6510,7 +6489,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             directCandidates.addAll(storedConnectionCandidates());
             rememberConnectionCandidates(directCandidates);
             savePrefs();
-            toast(refreshAddressOnly ? "主机地址已刷新，无需重新授权。" : "已粘贴连接地址。");
+            toast(refreshAddressOnly ? com.qxmatrix.terminallearning.TerminalUiLocale.t("主机地址已刷新，无需重新授权。") : com.qxmatrix.terminallearning.TerminalUiLocale.t("已粘贴连接地址。"));
             if (refreshAddressOnly) connectAndLoadStudents();
             return;
         }
@@ -6555,9 +6534,9 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             serverInput.setText(serverUrl);
         }
         savePrefs();
-        toast(refreshAddressOnly ? "主机地址已刷新，无需重新授权。" : "已粘贴连接信息。");
+        toast(refreshAddressOnly ? com.qxmatrix.terminallearning.TerminalUiLocale.t("主机地址已刷新，无需重新授权。") : com.qxmatrix.terminallearning.TerminalUiLocale.t("已粘贴连接信息。"));
         if (refreshAddressOnly) {
-            status("已刷新主机候选地址，正在保留原授权重新连接...");
+            status(com.qxmatrix.terminallearning.TerminalUiLocale.t("已刷新主机候选地址，正在保留原授权重新连接..."));
             connectAndLoadStudents();
         }
     }
@@ -6623,13 +6602,13 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
 
     void copyMarkdown() {
         if (currentMarkdown.length() == 0) {
-            toast("当前没有可复制的档案正文。");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("当前没有可复制的档案正文。"));
             return;
         }
         ClipboardManager manager = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
         if (manager != null) {
             manager.setPrimaryClip(ClipData.newPlainText("markdown", currentMarkdown));
-            toast("已复制档案正文。");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("已复制档案正文。"));
         }
     }
 
@@ -6647,20 +6626,20 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         boolean hasQQ = "qq".equals(channel) || "both".equals(channel);
         StringBuilder text = new StringBuilder();
         text.append(selectedStudent.name).append("：");
-        if (hasWeCom && hasQQ) text.append("已绑定企业微信和 QQ。");
-        else if (hasWeCom) text.append("已绑定企业微信。");
-        else if (hasQQ) text.append("已绑定 QQ。");
-        else text.append("主机端尚未配置联系渠道。");
+        if (hasWeCom && hasQQ) text.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("已绑定企业微信和 QQ。"));
+        else if (hasWeCom) text.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("已绑定企业微信。"));
+        else if (hasQQ) text.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("已绑定 QQ。"));
+        else text.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("主机端尚未配置联系渠道。"));
         text.append("\n").append(contactInstruction(channel));
-        text.append("\n绑定状态：").append(remoteStatusLabel(selectedStudent.remoteBindingStatus));
+        text.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("\n绑定状态：")).append(remoteStatusLabel(selectedStudent.remoteBindingStatus));
         if (selectedStudent.remoteBoundAt.length() > 0) {
             text.append("（").append(selectedStudent.remoteBoundAt).append("）");
         }
         if (selectedStudent.remoteContact.length() > 0) {
-            text.append("\n备注：").append(selectedStudent.remoteContact);
+            text.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("\n备注：")).append(selectedStudent.remoteContact);
         }
         if (selectedStudent.remoteNote.length() > 0) {
-            text.append("\n说明：").append(normalizeRemoteNote(selectedStudent.remoteNote, channel));
+            text.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("\n说明：")).append(normalizeRemoteNote(selectedStudent.remoteNote, channel));
         }
         contactText.setText(text.toString());
         openWeComButton.setEnabled(hasWeCom);
@@ -6677,10 +6656,10 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     }
 
     String contactInstruction(String channel) {
-        if ("qq".equals(channel)) return "请在QQ中联系AI教育管家，复制咨询提示。";
-        if ("both".equals(channel)) return "请在企业微信或QQ中联系AI教育管家，复制咨询提示。";
-        if ("wecom".equals(channel)) return "请在企业微信中联系AI教育管家，复制咨询提示。";
-        return "请先联系服务人员完成教育管家远控绑定。";
+        if ("qq".equals(channel)) return com.qxmatrix.terminallearning.TerminalUiLocale.t("请在QQ中联系AI教育管家，复制咨询提示。");
+        if ("both".equals(channel)) return com.qxmatrix.terminallearning.TerminalUiLocale.t("请在企业微信或QQ中联系AI教育管家，复制咨询提示。");
+        if ("wecom".equals(channel)) return com.qxmatrix.terminallearning.TerminalUiLocale.t("请在企业微信中联系AI教育管家，复制咨询提示。");
+        return com.qxmatrix.terminallearning.TerminalUiLocale.t("请先联系服务人员完成教育管家远控绑定。");
     }
 
     String normalizeRemoteNote(String note, String channel) {
@@ -6692,9 +6671,9 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
 
     String remoteStatusLabel(String value) {
         String status = value == null ? "unbound" : value.trim().toLowerCase(Locale.ROOT);
-        if ("bound".equals(status)) return "已绑定";
-        if ("pending".equals(status)) return "待确认";
-        return "未绑定";
+        if ("bound".equals(status)) return com.qxmatrix.terminallearning.TerminalUiLocale.t("已绑定");
+        if ("pending".equals(status)) return com.qxmatrix.terminallearning.TerminalUiLocale.t("待确认");
+        return com.qxmatrix.terminallearning.TerminalUiLocale.t("未绑定");
     }
 
     void openWeCom() {
@@ -6713,7 +6692,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             if (item.activityInfo != null && !getPackageName().equals(item.activityInfo.packageName)) apps.add(item);
         }
         java.util.Collections.sort(apps, new android.content.pm.ResolveInfo.DisplayNameComparator(getPackageManager()));
-        if (apps.isEmpty()) { toast("未发现可打开的应用，请先安装需要使用的 Agent。"); return; }
+        if (apps.isEmpty()) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("未发现可打开的应用，请先安装需要使用的 Agent。")); return; }
         String[] labels = new String[apps.size()];
         for (int i = 0; i < apps.size(); i++) labels[i] = apps.get(i).loadLabel(getPackageManager()) + " · " + apps.get(i).activityInfo.packageName;
         new AlertDialog.Builder(this).setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("选择已安装的 Agent 应用")).setItems(labels, new android.content.DialogInterface.OnClickListener() {
@@ -6721,7 +6700,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             android.content.pm.ActivityInfo selected = apps.get(which).activityInfo;
             Intent launch = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
             launch.setClassName(selected.packageName, selected.name);
-            try { startActivity(launch); } catch (Exception error) { toast("无法打开所选应用：" + error.getMessage()); }
+            try { startActivity(launch); } catch (Exception error) { toast(com.qxmatrix.terminallearning.TerminalUiLocale.f("无法打开所选应用：{0}", com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(error.getMessage()))); }
           }
         }).setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("取消"), null).show();
     }
@@ -6761,7 +6740,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             startActivity(launch);
             return;
         }
-        toast("未检测到本机 Tailscale，正在打开下载地址。");
+        toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("未检测到本机 Tailscale，正在打开下载地址。"));
         openTailscaleDownload();
     }
 
@@ -6787,10 +6766,10 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
                 startActivity(view);
                 return;
             }
-            toast("未检测到本机 " + appName + "，正在打开下载页面。");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.f("未检测到本机 {0}，正在打开下载页面。", appName));
             openUrl(downloadUrl);
         } catch (Exception error) {
-            toast("无法打开" + appName + "：" + error.getMessage());
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.f("无法打开{0}：{1}", appName, com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(error.getMessage())));
         }
     }
 
@@ -6837,28 +6816,28 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
                 startActivity(view);
                 return;
             }
-            toast("当前平板未检测到" + appName + "。请确认已安装并允许从桌面正常打开。");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.f("当前平板未检测到{0}。请确认已安装并允许从桌面正常打开。", appName));
         } catch (Exception error) {
-            toast("无法打开" + appName + "：" + error.getMessage());
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.f("无法打开{0}：{1}", appName, com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(error.getMessage())));
         }
     }
 
     void copyConsultPrompt() {
         if (selectedStudent == null) {
-            toast("请先选择学生。");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先选择学生。"));
             return;
         }
-        copyPlainText("consult-prompt", "我是" + selectedStudent.name + "的家长，想咨询：");
-        toast("已复制咨询提示。");
+        copyPlainText("consult-prompt", com.qxmatrix.terminallearning.TerminalUiLocale.f("我是{0}的家长，想咨询：", selectedStudent.name));
+        toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("已复制咨询提示。"));
     }
 
     void copyDigestPrompt() {
         if (selectedStudent == null) {
-            toast("请先选择学生。");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先选择学生。"));
             return;
         }
-        copyPlainText("digest-prompt", "/消化" + selectedStudent.name + "原始资料库中的新资料");
-        toast("已复制消化提示。");
+        copyPlainText("digest-prompt", com.qxmatrix.terminallearning.TerminalUiLocale.f("/消化{0}原始资料库中的新资料", selectedStudent.name));
+        toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("已复制消化提示。"));
     }
 
     void copyPlainText(String label, String text) {
@@ -6875,7 +6854,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             startActivity(intent);
         } catch (Exception error) {
             copyPlainText("user-agreement", USER_AGREEMENT_URL);
-            toast("已复制用户协议链接。");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("已复制用户协议链接。"));
         }
     }
 
@@ -6886,7 +6865,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             startActivity(intent);
         } catch (Exception error) {
             copyPlainText("privacy-policy", PRIVACY_POLICY_URL);
-            toast("已复制隐私政策链接。");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("已复制隐私政策链接。"));
         }
     }
 
@@ -6894,20 +6873,20 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
 
     void checkForUpdate(boolean automatic) {
         if (!automatic) {
-            status("正在检查平板终端更新...");
+            status(com.qxmatrix.terminallearning.TerminalUiLocale.t("正在检查平板终端更新..."));
             if (settingsStatusText != null) settingsStatusText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("正在检查平板终端更新..."));
-            toast("正在检查更新...");
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("正在检查更新..."));
         }
         new Thread(new TabletUpdateCheckTask(this, automatic)).start();
     }
 
     void showUpdatePrompt(final String versionName, String notes, final String url, final String sha256) {
         new AlertDialog.Builder(this)
-            .setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.t("发现新版本 ") + versionName)
-            .setMessage((notes == null || notes.length() == 0 ? com.qxmatrix.terminallearning.TerminalUiLocale.t("有可用更新。") : notes) + com.qxmatrix.terminallearning.TerminalUiLocale.t("\n\n是否现在下载更新？"))
+            .setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.f("发现新版本 {0}", versionName))
+            .setMessage(com.qxmatrix.terminallearning.TerminalUiLocale.f("{0}\n\n是否现在下载更新？", (notes == null || notes.length() == 0 ? com.qxmatrix.terminallearning.TerminalUiLocale.t("有可用更新。") : notes)))
             .setPositiveButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("现在下载更新"), new DialogInterface.OnClickListener() {
                 @Override public void onClick(DialogInterface dialog, int which) {
-                    status("正在下载新版 APK…");
+                    status(com.qxmatrix.terminallearning.TerminalUiLocale.t("正在下载新版 APK…"));
                     new Thread(new DownloadApkTask(MainActivity.this, url, sha256)).start();
                 }
             })
@@ -6921,7 +6900,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(intent);
         } catch (Exception error) {
-            toast("无法打开下载地址：" + error.getMessage());
+            toast(com.qxmatrix.terminallearning.TerminalUiLocale.f("无法打开下载地址：{0}", com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(error.getMessage())));
         }
     }
 
@@ -6956,13 +6935,13 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
 
     void installDownloadedApk(File apkFile, String fallbackUrl) {
         if (apkFile == null || !apkFile.exists() || apkFile.length() == 0) {
-            status("APK 下载文件不存在，正在打开下载页面。");
+            status(com.qxmatrix.terminallearning.TerminalUiLocale.t("APK 下载文件不存在，正在打开下载页面。"));
             openUrl(fallbackUrl);
             return;
         }
         try {
             if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
-                toast("请允许本应用安装未知应用，然后再次点击检查更新。");
+                toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请允许本应用安装未知应用，然后再次点击检查更新。"));
                 Intent settings = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()));
                 settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 startActivity(settings);
@@ -6974,9 +6953,9 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             startActivity(intent);
-            status("APK 已下载完成，请在系统安装界面确认更新。");
+            status(com.qxmatrix.terminallearning.TerminalUiLocale.t("APK 已下载完成，请在系统安装界面确认更新。"));
         } catch (Exception error) {
-            status("调起系统安装失败，正在打开下载页面：" + error.getMessage());
+            status(com.qxmatrix.terminallearning.TerminalUiLocale.f("调起系统安装失败，正在打开下载页面：{0}", com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(error.getMessage())));
             openUrl(fallbackUrl);
         }
     }
@@ -6995,7 +6974,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         builder.append("failedUploads=").append(failedUploadUris.size()).append("\n");
         builder.append("status=").append(statusText.getText()).append("\n");
         copyPlainText("tablet-diagnostics", builder.toString());
-        toast("已复制诊断信息。");
+        toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("已复制诊断信息。"));
     }
 
     String displayName(Uri uri) {
@@ -7033,13 +7012,13 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     }
 
     String connectionErrorMessage(String url, String detail) {
-        String safeDetail = detail == null ? "未知错误" : detail;
+        String safeDetail = detail == null ? com.qxmatrix.terminallearning.TerminalUiLocale.t("未知错误") : detail;
         String state = connectionFailureState(safeDetail);
-        String message = state + "：" + safeDetail;
+        String message = com.qxmatrix.terminallearning.TerminalUiLocale.t(state) + ": " + com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(safeDetail);
         if ("授权失效".equals(state)) {
-            message += "\n主机已经连通，但设备凭据被拒绝。请在 Windows 主机端重新绑定当前设备。";
+            message += com.qxmatrix.terminallearning.TerminalUiLocale.t("\n主机已经连通，但设备凭据被拒绝。请在 Windows 主机端重新绑定当前设备。");
         } else if ("连接超时".equals(state) || "主机地址不可达".equals(state) || "端口连接被拒绝".equals(state)) {
-            message += "\n请确认 Windows 主机服务正在运行，并检查当前主机地址。若 Tailscale 地址已经变化，可复制 Windows 最新连接信息后点击“刷新主机地址”，原有授权会保留。";
+            message += com.qxmatrix.terminallearning.TerminalUiLocale.t("\n请确认 Windows 主机服务正在运行，并检查当前主机地址。若 Tailscale 地址已经变化，可复制 Windows 最新连接信息后点击“刷新主机地址”，原有授权会保留。");
         }
         return message;
     }
@@ -7054,14 +7033,14 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     }
 
     String connectionChannelLabel(String url) {
-        if (isTailscaleServerUrl(url)) return serverHost(url).endsWith(".ts.net") ? "Tailscale 智能地址" : "Tailscale";
-        if (isLanServerUrl(url)) return "局域网";
-        return "远程网络";
+        if (isTailscaleServerUrl(url)) return serverHost(url).endsWith(".ts.net") ? com.qxmatrix.terminallearning.TerminalUiLocale.t("Tailscale 智能地址") : "Tailscale";
+        if (isLanServerUrl(url)) return com.qxmatrix.terminallearning.TerminalUiLocale.t("局域网");
+        return com.qxmatrix.terminallearning.TerminalUiLocale.t("远程网络");
     }
 
     void applyStudents(List<Student> result, List<LearningProject> projectResult, String error, boolean requiresApproval) {
         if (error != null) {
-            status("读取学生失败：" + error);
+            status(com.qxmatrix.terminallearning.TerminalUiLocale.f("读取学生失败：{0}", error));
             updateConnectionSummary(connectionFailureState(error), students.size());
             return;
         }
@@ -7084,8 +7063,8 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         loadCourses();
         updateConnectionSummary(requiresApproval ? "已连接，待 Windows 授权" : "已连接", students.size());
         status(requiresApproval
-            ? "设备已登记，正在等待 Windows 主机授权学生；授权后会自动载入。"
-            : (students.size() > 0 ? "已读取 " + students.size() + " 个学生。" : "主机服务中还没有学生。"));
+            ? com.qxmatrix.terminallearning.TerminalUiLocale.t("设备已登记，正在等待 Windows 主机授权学生；授权后会自动载入。")
+            : (students.size() > 0 ? com.qxmatrix.terminallearning.TerminalUiLocale.f("已读取 {0} 个学生。", students.size()) : com.qxmatrix.terminallearning.TerminalUiLocale.t("主机服务中还没有学生。")));
         if (requiresApproval && students.size() == 0 && authorizationPollsRemaining > 0) {
             scheduleAuthorizationPolling();
         } else {
@@ -7157,11 +7136,10 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         ArrayList<String> actions = dashboardWorkbenchActions(learningState, learningStatusPayload, sessionPayload);
         if (actions.isEmpty()) {
             String summary = learningStateError == null ? com.qxmatrix.terminallearning.TerminalUiLocale.t("当前学生尚未记录具体行动。") : conciseDashboardError(learningStateError);
-            dashboardPriorityText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("暂时没有可核验的下一步行动。\n\n") + summary
-                + com.qxmatrix.terminallearning.TerminalUiLocale.t(" 可在“学习行动 → 填写学习状态”的“下一步计划”中记录具体任务。"));
+            dashboardPriorityText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.f("暂时没有可核验的下一步行动。\n\n{0} 可在“学习行动 → 填写学习状态”的“下一步计划”中记录具体任务。", summary));
             dashboardWeeklyActionText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("主机尚无本周行动记录；学生端不会用空泛模板替代真实任务。"));
         } else {
-            dashboardPriorityText.setText(actions.get(0) + com.qxmatrix.terminallearning.TerminalUiLocale.t("\n\n这是当前学生已记录行动中的首项；完成后请更新任务进度或学习状态。"));
+            dashboardPriorityText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.f("{0}\n\n这是当前学生已记录行动中的首项；完成后请更新任务进度或学习状态。", actions.get(0)));
             StringBuilder weekly = new StringBuilder();
             for (int i = 0; i < actions.size() && i < 3; i++) {
                 if (weekly.length() > 0) weekly.append("\n\n");
@@ -7276,14 +7254,14 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             if (dashboardMaterialStatsImage != null) dashboardMaterialStatsImage.setVisibility(View.GONE);
             dashboardMaterialStatsText.setText(error == null || error.length() == 0
                 ? com.qxmatrix.terminallearning.TerminalUiLocale.t("主机尚未生成当前学生的完整七日资料统计图。")
-                : com.qxmatrix.terminallearning.TerminalUiLocale.t("完整七日资料统计读取失败：") + conciseDashboardError(error));
+                : com.qxmatrix.terminallearning.TerminalUiLocale.f("完整七日资料统计读取失败：{0}", conciseDashboardError(error)));
             return;
         }
         try {
             byte[] png = android.util.Base64.decode(imageBase64, android.util.Base64.DEFAULT);
             Bitmap bitmap = BitmapFactory.decodeByteArray(png, 0, png.length);
             if (bitmap == null) throw new Exception("主机返回的统计图片无效。 ");
-            dashboardStatsWeek = hostImage.optString("week", "最近7天");
+            dashboardStatsWeek = hostImage.optString("week", com.qxmatrix.terminallearning.TerminalUiLocale.t("最近7天"));
             dashboardStatsImageBase64 = imageBase64;
             dashboardStatsMimeType = hostImage.optString("mimeType", "image/png");
             dashboardMaterialStatsImage.setImageBitmap(bitmap);
@@ -7302,7 +7280,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         String plan = latest.optString("nextPlan", "").trim();
         if (plan.length() > 0) return plan.length() > 160 ? plan.substring(0, 160) + "…" : plan;
         String current = latest.optString("currentContent", "").trim();
-        return current.length() == 0 ? "" : "围绕“" + current + "”完成一项可核验的小行动。";
+        return current.length() == 0 ? "" : com.qxmatrix.terminallearning.TerminalUiLocale.f("围绕“{0}”完成一项可核验的小行动。", current);
     }
 
     String dashboardWeeklyAction(JSONObject daily, JSONObject learningStatus) {
@@ -7408,7 +7386,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         if (selectedStudent == null || !selectedStudent.id.equals(expectedStudentId)) return;
         courses.clear();
         if (error != null) {
-            courseStatusText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("课程目录读取失败：") + error);
+            courseStatusText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.f("课程目录读取失败：{0}", error));
             renderCourses();
             return;
         }
@@ -7431,7 +7409,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         }
         courseStatusText.setText(courses.isEmpty()
             ? com.qxmatrix.terminallearning.TerminalUiLocale.t("当前学生没有已启用且已分配的课程。")
-            : com.qxmatrix.terminallearning.TerminalUiLocale.t("目录版本 ") + payload.optString("manifestRevision", "") + " · " + courses.size() + com.qxmatrix.terminallearning.TerminalUiLocale.t(" 门课程"));
+            : com.qxmatrix.terminallearning.TerminalUiLocale.f("目录版本 {0} · {1} 门课程", payload.optString("manifestRevision", ""), courses.size()));
         renderCourses();
     }
 
@@ -7558,7 +7536,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
                 final Course current = accepted; final String message = failure;
                 runOnUiThread(new Runnable() { @Override public void run() {
                     if (selectedStudent == null || !studentId.equals(selectedStudent.id)) return;
-                    if (current == null) { courseStatusText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("课程打开已停止：") + message); toast("课程授权复核未通过。"); return; }
+                    if (current == null) { courseStatusText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.f("课程打开已停止：{0}", message)); toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("课程授权复核未通过。")); return; }
                     openCourseBrowser(current);
                 }});
             }
@@ -7604,7 +7582,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
                     allArchiveFiles.addAll(cached);
                     applyArchiveCategoryFilter();
                     archiveTitle.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("已显示离线缓存档案"));
-                    status("档案刷新失败，已显示最近缓存：" + error);
+                    status(com.qxmatrix.terminallearning.TerminalUiLocale.f("档案刷新失败，已显示最近缓存：{0}", error));
                     return;
                 }
             }
@@ -7620,7 +7598,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         allArchiveFiles.addAll(result);
         if (selectedStudent != null) cacheArchiveFiles(selectedStudent.id, result);
         applyArchiveCategoryFilter();
-        if (selectedStudent != null) status("档案已同步：" + archiveListCacheTimeText(selectedStudent.id));
+        if (selectedStudent != null) status(com.qxmatrix.terminallearning.TerminalUiLocale.f("档案已同步：{0}", archiveListCacheTimeText(selectedStudent.id)));
     }
 
     void applyProjectKnowledgeFiles(String studentId, String projectId, String projectName, long requestGeneration, List<ArchiveFile> result, String error) {
@@ -7629,7 +7607,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         if (error != null) {
             archiveTitle.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("项目知识读取失败"));
             currentMarkdown = "";
-            updateMarkdownDisplay("读取“" + projectName + "”项目知识失败：" + error);
+            updateMarkdownDisplay(com.qxmatrix.terminallearning.TerminalUiLocale.f("读取“{0}”项目知识失败：{1}", projectName, error));
             allArchiveFiles.clear();
             archiveFiles.clear();
             renderArchiveFileList();
@@ -7638,8 +7616,8 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         allArchiveFiles.clear();
         allArchiveFiles.addAll(result);
         applyArchiveCategoryFilter();
-        archiveTitle.setText(result.size() > 0 ? com.qxmatrix.terminallearning.TerminalUiLocale.t("请选择“") + projectName + com.qxmatrix.terminallearning.TerminalUiLocale.t("”中的知识文件。") : "“" + projectName + com.qxmatrix.terminallearning.TerminalUiLocale.t("”暂无可查看的知识文件。"));
-        status("已读取“" + projectName + "”项目知识：" + result.size() + " 份。");
+        archiveTitle.setText(result.size() > 0 ? com.qxmatrix.terminallearning.TerminalUiLocale.f("请选择“{0}”中的知识文件。", projectName) : com.qxmatrix.terminallearning.TerminalUiLocale.f("“{0}”暂无可查看的知识文件。", projectName));
+        status(com.qxmatrix.terminallearning.TerminalUiLocale.f("已读取“{0}”项目知识：{1} 份。", projectName, result.size()));
     }
 
     void applyArchiveCategoryFilter() {
@@ -7654,12 +7632,12 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         }
         renderArchiveFileList();
         archiveTitle.setText(archiveFiles.size() > 0
-            ? (showingProjectKnowledge ? com.qxmatrix.terminallearning.TerminalUiLocale.t("请选择“") + selectedKnowledgeProjectName + com.qxmatrix.terminallearning.TerminalUiLocale.t("”中的知识文件。") : com.qxmatrix.terminallearning.TerminalUiLocale.t("请选择档案。"))
+            ? (showingProjectKnowledge ? com.qxmatrix.terminallearning.TerminalUiLocale.f("请选择“{0}”中的知识文件。", selectedKnowledgeProjectName) : com.qxmatrix.terminallearning.TerminalUiLocale.t("请选择档案。"))
             : (showingProjectKnowledge ? com.qxmatrix.terminallearning.TerminalUiLocale.t("当前项目暂无匹配的知识文件。") : com.qxmatrix.terminallearning.TerminalUiLocale.t("暂无 Markdown 档案。")));
         if (archiveFiles.size() == 0) {
             String emptyMessage = allArchiveFiles.size() == 0
-                ? (showingProjectKnowledge ? "当前关联项目还没有可查看的 Markdown 知识。" : "Windows 主机中还没有该学生的学情分析 Markdown。")
-                : "该分类下暂无 Markdown 文档。";
+                ? (showingProjectKnowledge ? com.qxmatrix.terminallearning.TerminalUiLocale.t("当前关联项目还没有可查看的 Markdown 知识。") : com.qxmatrix.terminallearning.TerminalUiLocale.t("Windows 主机中还没有该学生的学情分析 Markdown。"))
+                : com.qxmatrix.terminallearning.TerminalUiLocale.t("该分类下暂无 Markdown 文档。");
             updateMarkdownDisplay(emptyMessage);
             currentMarkdown = "";
         }
@@ -7670,8 +7648,8 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         archiveAdapter.clear();
         if (archiveFiles.size() == 0) {
             String emptyText = allArchiveFiles.size() == 0
-                ? (showingProjectKnowledge ? "暂无项目知识。" : "\u6682\u65e0 Markdown \u6863\u6848\u3002")
-                : "\u8be5\u5206\u7c7b\u4e0b\u6682\u65e0 Markdown \u6587\u6863\u3002";
+                ? (showingProjectKnowledge ? com.qxmatrix.terminallearning.TerminalUiLocale.t("暂无项目知识。") : com.qxmatrix.terminallearning.TerminalUiLocale.t("暂无 Markdown 档案。"))
+                : com.qxmatrix.terminallearning.TerminalUiLocale.t("该分类下暂无 Markdown 文档。");
             archiveAdapter.add(emptyText);
             archiveAdapter.notifyDataSetChanged();
             updateMarkdownDisplay(emptyText);
@@ -7710,21 +7688,21 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
                 currentMarkdown = cached;
                 updateMarkdownDisplay(cached);
                 String cacheTime = cacheTimeText(lookupStudentId, path);
-                archiveTitle.setText(title + com.qxmatrix.terminallearning.TerminalUiLocale.t("（离线缓存") + (cacheTime.length() > 0 ? "：" + cacheTime : "") + "）");
-                status("正文读取失败，已显示最近缓存：" + error);
+                archiveTitle.setText(com.qxmatrix.terminallearning.TerminalUiLocale.f("{0}（离线缓存{1}）", title, (cacheTime.length() > 0 ? "：" + cacheTime : "")));
+                status(com.qxmatrix.terminallearning.TerminalUiLocale.f("正文读取失败，已显示最近缓存：{0}", error));
             } else {
-                markdownView.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("读取失败：") + error);
+                markdownView.setText(com.qxmatrix.terminallearning.TerminalUiLocale.f("读取失败：{0}", error));
                 currentMarkdown = "";
-                updateMarkdownDisplay("读取失败：" + error);
+                updateMarkdownDisplay(com.qxmatrix.terminallearning.TerminalUiLocale.f("读取失败：{0}", error));
             }
         } else {
             currentMarkdown = content;
-            updateMarkdownDisplay(content.length() == 0 ? "该 Markdown 文件为空。" : content);
+            updateMarkdownDisplay(content.length() == 0 ? com.qxmatrix.terminallearning.TerminalUiLocale.t("该 Markdown 文件为空。") : content);
             markdownView.setText(content.length() == 0 ? com.qxmatrix.terminallearning.TerminalUiLocale.t("该 Markdown 文件为空。") : content);
-            updateMarkdownDisplay(content.length() == 0 ? "该 Markdown 文件为空。" : content);
+            updateMarkdownDisplay(content.length() == 0 ? com.qxmatrix.terminallearning.TerminalUiLocale.t("该 Markdown 文件为空。") : content);
             if (studentId != null && path != null) {
                 String cacheTime = cacheTimeText(studentId, path);
-                if (cacheTime.length() > 0) archiveTitle.setText(title + com.qxmatrix.terminallearning.TerminalUiLocale.t("（缓存：") + cacheTime + "）");
+                if (cacheTime.length() > 0) archiveTitle.setText(com.qxmatrix.terminallearning.TerminalUiLocale.f("{0}（缓存：{1}）", title, cacheTime));
             }
         }
     }
@@ -7739,14 +7717,14 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         if (error != null) {
             body = cachedMarkdown(studentId, path);
             cached = body != null && body.length() > 0;
-            if (!cached) { showReadOnlyDetailDialog(title, "读取失败", "读取失败：" + error); status("学情报告读取失败：" + error); return; }
+            if (!cached) { showReadOnlyDetailDialog(title, com.qxmatrix.terminallearning.TerminalUiLocale.t("读取失败"), com.qxmatrix.terminallearning.TerminalUiLocale.f("读取失败：{0}", error)); status(com.qxmatrix.terminallearning.TerminalUiLocale.f("学情报告读取失败：{0}", error)); return; }
         } else {
             cacheMarkdown(studentId, new ArchiveFile(title, path, "student", studentId, ""), body);
         }
-        String statusLabel = "published".equals(statusValue) ? "已发布" : (statusValue == null || statusValue.length() == 0 ? "状态未标注" : statusValue);
-        String metadata = (cached ? "离线缓存" : statusLabel) + (updatedAt == null || updatedAt.length() == 0 ? "" : " · 更新 " + updatedAt);
+        String statusLabel = "published".equals(statusValue) ? com.qxmatrix.terminallearning.TerminalUiLocale.t("已发布") : (statusValue == null || statusValue.length() == 0 ? com.qxmatrix.terminallearning.TerminalUiLocale.t("状态未标注") : statusValue);
+        String metadata = (cached ? com.qxmatrix.terminallearning.TerminalUiLocale.t("离线缓存") : statusLabel) + (updatedAt == null || updatedAt.length() == 0 ? "" : com.qxmatrix.terminallearning.TerminalUiLocale.f(" · 更新 {0}", updatedAt));
         showReadOnlyDetailDialog(title, metadata, body);
-        status(cached ? "正文读取失败，已显示最近离线缓存。" : title + "已打开。");
+        status(cached ? com.qxmatrix.terminallearning.TerminalUiLocale.t("正文读取失败，已显示最近离线缓存。") : com.qxmatrix.terminallearning.TerminalUiLocale.f("{0}已打开。", title));
     }
 
     void updateMarkdownDisplay(String markdown) {
@@ -7884,19 +7862,19 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     }
 
     void status(String message) {
-        statusText.setText(message);
+        statusText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(message));
         if (settingsStatusText != null && (message.contains("更新") || message.contains("版本") || message.contains("下载"))) {
-            settingsStatusText.setText(message);
+            settingsStatusText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(message));
         }
     }
 
     void updateCheckStatus(String message) {
         status(message);
-        if (settingsStatusText != null) settingsStatusText.setText(message);
+        if (settingsStatusText != null) settingsStatusText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(message));
     }
 
     void toast(String message) {
-        Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(message), Toast.LENGTH_SHORT).show();
     }
 
     private View buildCockpitStatusRibbon() {
@@ -7971,7 +7949,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         String student = selectedStudent == null ? com.qxmatrix.terminallearning.TerminalUiLocale.t("未进入学生空间") : selectedStudent.name;
         String connection = com.qxmatrix.terminallearning.TerminalUiLocale.t(connectedHostId().length() == 0 ? "主机未连接" : "主机已连接");
         int pending = collectionReadyCount() + currentStudentPendingQueueCount();
-        cockpitStatusText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("学生  ") + student + "    ·    " + connection + com.qxmatrix.terminallearning.TerminalUiLocale.t("    ·    待发送/核对  ") + pending);
+        cockpitStatusText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.f("学生  {0}    ·    {1}    ·    待发送/核对  {2}", student, connection, pending));
         if (navigationStudentText != null) navigationStudentText.setText(student);
     }
 
@@ -7994,7 +7972,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         rail.addView(brand);
 
         TextView edition = new TextView(this);
-        edition.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("安卓学生端  v") + VERSION_NAME);
+        edition.setText(com.qxmatrix.terminallearning.TerminalUiLocale.f("安卓学生端  v{0}", VERSION_NAME));
         edition.setTextColor(Color.rgb(172, 206, 232));
         edition.setTextSize(12);
         edition.setPadding(dp(8), 0, dp(8), dp(18));
@@ -8015,28 +7993,28 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         studentParams.setMargins(0, 0, 0, dp(18));
         rail.addView(navigationStudentText, studentParams);
 
-        rail.addView(navigationButton("⌂  首页", new View.OnClickListener() {
+        rail.addView(navigationButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("⌂  首页"), new View.OnClickListener() {
             @Override public void onClick(View view) { showWorkspace("home"); }
         }));
-        rail.addView(navigationButton("↑  搜集上传", new View.OnClickListener() {
+        rail.addView(navigationButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("↑  搜集上传"), new View.OnClickListener() {
             @Override public void onClick(View view) { showWorkspace("collection"); }
         }));
-        rail.addView(navigationButton("⌁  主机连接", new View.OnClickListener() {
+        rail.addView(navigationButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("⌁  主机连接"), new View.OnClickListener() {
             @Override public void onClick(View view) { showWorkspace("connection"); }
         }));
-        rail.addView(navigationButton("▤  教育档案", new View.OnClickListener() {
+        rail.addView(navigationButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("▤  教育档案"), new View.OnClickListener() {
             @Override public void onClick(View view) { showWorkspace("archive"); }
         }));
-        rail.addView(navigationButton("▦  项目管理", new View.OnClickListener() {
+        rail.addView(navigationButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("▦  项目管理"), new View.OnClickListener() {
             @Override public void onClick(View view) { showWorkspace("project"); }
         }));
-        rail.addView(navigationButton("✓  学习行动", new View.OnClickListener() {
+        rail.addView(navigationButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("✓  学习行动"), new View.OnClickListener() {
             @Override public void onClick(View view) { showWorkspace("learning"); }
         }));
 
         View spacer = new View(this);
         rail.addView(spacer, new LinearLayout.LayoutParams(1, 0, 1f));
-        rail.addView(navigationButton("•••  更多", new View.OnClickListener() {
+        rail.addView(navigationButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("•••  更多"), new View.OnClickListener() {
             @Override public void onClick(View view) { showWorkspace("more"); }
         }));
         return rail;
@@ -8091,8 +8069,8 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         dashboardHint.setPadding(0, 0, 0, dp(8));
         section.addView(dashboardHint);
 
-        LinearLayout priorityCard = dashboardInsightCard("今天最值得推进的一件事", "进入学生空间后读取本人的下一步行动。", Color.rgb(229, 243, 239));
-        dashboardPriorityText = dashboardInsightText("请先连接主机并进入学生空间。", 16, Color.rgb(16, 72, 67));
+        LinearLayout priorityCard = dashboardInsightCard(com.qxmatrix.terminallearning.TerminalUiLocale.t("今天最值得推进的一件事"), com.qxmatrix.terminallearning.TerminalUiLocale.t("进入学生空间后读取本人的下一步行动。"), Color.rgb(229, 243, 239));
+        dashboardPriorityText = dashboardInsightText(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先连接主机并进入学生空间。"), 16, Color.rgb(16, 72, 67));
         priorityCard.addView(dashboardPriorityText);
         Button priorityButton = button(com.qxmatrix.terminallearning.TerminalUiLocale.t("去学习行动"), false);
         priorityButton.setOnClickListener(new View.OnClickListener() {
@@ -8101,8 +8079,8 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         priorityCard.addView(priorityButton);
         section.addView(priorityCard);
 
-        LinearLayout weeklyCard = dashboardInsightCard("本周行动", "来自主机已发布的行动建议或最近一次学习状态。", Color.rgb(238, 246, 252));
-        dashboardWeeklyActionText = dashboardInsightText("等待主机数据。", 14, Color.rgb(25, 72, 108));
+        LinearLayout weeklyCard = dashboardInsightCard(com.qxmatrix.terminallearning.TerminalUiLocale.t("本周行动"), com.qxmatrix.terminallearning.TerminalUiLocale.t("来自主机已发布的行动建议或最近一次学习状态。"), Color.rgb(238, 246, 252));
+        dashboardWeeklyActionText = dashboardInsightText(com.qxmatrix.terminallearning.TerminalUiLocale.t("等待主机数据。"), 14, Color.rgb(25, 72, 108));
         weeklyCard.addView(dashboardWeeklyActionText);
         Button weeklyButton = button(com.qxmatrix.terminallearning.TerminalUiLocale.t("查看学情报告"), false);
         weeklyButton.setOnClickListener(new View.OnClickListener() {
@@ -8111,8 +8089,8 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         weeklyCard.addView(weeklyButton);
         section.addView(weeklyCard);
 
-        LinearLayout projectCard = dashboardInsightCard("重点项目", "只显示当前学生关联且未封存的项目。", Color.rgb(246, 239, 251));
-        dashboardProjectText = dashboardInsightText("等待学生空间。", 14, Color.rgb(86, 50, 112));
+        LinearLayout projectCard = dashboardInsightCard(com.qxmatrix.terminallearning.TerminalUiLocale.t("重点项目"), com.qxmatrix.terminallearning.TerminalUiLocale.t("只显示当前学生关联且未封存的项目。"), Color.rgb(246, 239, 251));
+        dashboardProjectText = dashboardInsightText(com.qxmatrix.terminallearning.TerminalUiLocale.t("等待学生空间。"), 14, Color.rgb(86, 50, 112));
         projectCard.addView(dashboardProjectText);
         Button projectButton = button(com.qxmatrix.terminallearning.TerminalUiLocale.t("打开项目管理"), false);
         projectButton.setOnClickListener(new View.OnClickListener() {
@@ -8121,8 +8099,8 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         projectCard.addView(projectButton);
         section.addView(projectCard);
 
-        LinearLayout dimensionsCard = dashboardInsightCard("五维学情", "仅呈现主机当前形成的证据摘要；证据不足会明确显示。", Color.rgb(255, 247, 228));
-        dashboardFiveDimensionsText = dashboardInsightText("等待主机成长模型。", 14, Color.rgb(98, 72, 22));
+        LinearLayout dimensionsCard = dashboardInsightCard(com.qxmatrix.terminallearning.TerminalUiLocale.t("五维学情"), com.qxmatrix.terminallearning.TerminalUiLocale.t("仅呈现主机当前形成的证据摘要；证据不足会明确显示。"), Color.rgb(255, 247, 228));
+        dashboardFiveDimensionsText = dashboardInsightText(com.qxmatrix.terminallearning.TerminalUiLocale.t("等待主机成长模型。"), 14, Color.rgb(98, 72, 22));
         dimensionsCard.addView(dashboardFiveDimensionsText);
         Button dimensionsButton = button(com.qxmatrix.terminallearning.TerminalUiLocale.t("查看能力模型"), false);
         dimensionsButton.setOnClickListener(new View.OnClickListener() {
@@ -8131,8 +8109,8 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         dimensionsCard.addView(dimensionsButton);
         section.addView(dimensionsCard);
 
-        LinearLayout materialsCard = dashboardInsightCard("最近7天资料统计图", "按最近7天的当前学生资料计数生成；点击图片可查看和分享。", Color.rgb(235, 243, 248));
-        dashboardMaterialStatsText = dashboardInsightText("等待主机资料统计。", 14, Color.rgb(29, 64, 83));
+        LinearLayout materialsCard = dashboardInsightCard(com.qxmatrix.terminallearning.TerminalUiLocale.t("最近7天资料统计图"), com.qxmatrix.terminallearning.TerminalUiLocale.t("按最近7天的当前学生资料计数生成；点击图片可查看和分享。"), Color.rgb(235, 243, 248));
+        dashboardMaterialStatsText = dashboardInsightText(com.qxmatrix.terminallearning.TerminalUiLocale.t("等待主机资料统计。"), 14, Color.rgb(29, 64, 83));
         materialsCard.addView(dashboardMaterialStatsText);
         dashboardMaterialStatsImage = new ImageView(this);
         dashboardMaterialStatsImage.setAdjustViewBounds(true);
@@ -8161,19 +8139,19 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         grid.setAlignmentMode(GridLayout.ALIGN_BOUNDS);
         grid.setUseDefaultMargins(false);
 
-        quickUploadButton = addDashboardAction(grid, 0, columns, "↑", "搜集上传", "文件 · 图片 · 拍照 · 屏幕采集", Color.rgb(10, 110, 122), new View.OnClickListener() {
+        quickUploadButton = addDashboardAction(grid, 0, columns, "↑", com.qxmatrix.terminallearning.TerminalUiLocale.t("搜集上传"), com.qxmatrix.terminallearning.TerminalUiLocale.t("文件 · 图片 · 拍照 · 屏幕采集"), Color.rgb(10, 110, 122), new View.OnClickListener() {
             @Override public void onClick(View view) { showWorkspace("collection"); }
         });
-        addDashboardAction(grid, 1, columns, "⌁", "主机连接", "发现主机 · 扫码连接 · 学生空间", Color.rgb(14, 83, 118), new View.OnClickListener() {
+        addDashboardAction(grid, 1, columns, "⌁", com.qxmatrix.terminallearning.TerminalUiLocale.t("主机连接"), com.qxmatrix.terminallearning.TerminalUiLocale.t("发现主机 · 扫码连接 · 学生空间"), Color.rgb(14, 83, 118), new View.OnClickListener() {
             @Override public void onClick(View view) { showWorkspace("connection"); }
         });
-        quickReportButton = addDashboardAction(grid, 2, columns, "▤", "教育档案", "学情 · 成长 · 知识点 · 规划", Color.rgb(25, 72, 108), new View.OnClickListener() {
+        quickReportButton = addDashboardAction(grid, 2, columns, "▤", com.qxmatrix.terminallearning.TerminalUiLocale.t("教育档案"), com.qxmatrix.terminallearning.TerminalUiLocale.t("学情 · 成长 · 知识点 · 规划"), Color.rgb(25, 72, 108), new View.OnClickListener() {
             @Override public void onClick(View view) { showWorkspace("archive"); }
         });
-        addDashboardAction(grid, 3, columns, "▦", "项目管理", "资料 · 综合报告 · 项目导师", Color.rgb(98, 70, 136), new View.OnClickListener() {
+        addDashboardAction(grid, 3, columns, "▦", com.qxmatrix.terminallearning.TerminalUiLocale.t("项目管理"), com.qxmatrix.terminallearning.TerminalUiLocale.t("资料 · 综合报告 · 项目导师"), Color.rgb(98, 70, 136), new View.OnClickListener() {
             @Override public void onClick(View view) { showWorkspace("project"); }
         });
-        addDashboardAction(grid, 4, columns, "✓", "学习行动", "课程 · 卡片 · 学习导师", Color.rgb(15, 119, 104), new View.OnClickListener() {
+        addDashboardAction(grid, 4, columns, "✓", com.qxmatrix.terminallearning.TerminalUiLocale.t("学习行动"), com.qxmatrix.terminallearning.TerminalUiLocale.t("课程 · 卡片 · 学习导师"), Color.rgb(15, 119, 104), new View.OnClickListener() {
             @Override public void onClick(View view) { showWorkspace("learning"); }
         });
         section.addView(grid, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
@@ -8732,11 +8710,11 @@ class Student {
         if (System.currentTimeMillis() >= 0) {
             String base = grade.length() > 0 ? name + " · " + grade : name;
             int waiting = pendingDigestCount + submittedDigestCount;
-            String digest = waiting > 0 ? " · 待整理 " + waiting : (lastDigestAt.length() > 0 ? " · 已整理" : " · 待上传");
-            return base + digest + " · 档案 " + archiveFileCount;
+            String digest = waiting > 0 ? com.qxmatrix.terminallearning.TerminalUiLocale.f(" · 待整理 {0}", waiting) : (lastDigestAt.length() > 0 ? com.qxmatrix.terminallearning.TerminalUiLocale.t(" · 已整理") : com.qxmatrix.terminallearning.TerminalUiLocale.t(" · 待上传"));
+            return com.qxmatrix.terminallearning.TerminalUiLocale.f("{0} · 档案 {1}", base + digest, archiveFileCount);
         }
         String base = grade.length() > 0 ? name + " · " + grade : name;
-        return base + " · 原始资料 " + rawFileCount + " · 档案 " + archiveFileCount;
+        return com.qxmatrix.terminallearning.TerminalUiLocale.f("{0} · 原始资料 {1} · 档案 {2}", base, rawFileCount, archiveFileCount);
     }
 }
 
@@ -8784,9 +8762,9 @@ class LearningProject {
     }
 
     String migrationLabel() {
-        if ("running".equals(materialMigrationState)) return " · 主机迁移中";
-        if ("partial".equals(materialMigrationState)) return " · 部分统一";
-        if ("attention".equals(materialMigrationState)) return " · 迁移待核对";
+        if ("running".equals(materialMigrationState)) return com.qxmatrix.terminallearning.TerminalUiLocale.t(" · 主机迁移中");
+        if ("partial".equals(materialMigrationState)) return com.qxmatrix.terminallearning.TerminalUiLocale.t(" · 部分统一");
+        if ("attention".equals(materialMigrationState)) return com.qxmatrix.terminallearning.TerminalUiLocale.t(" · 迁移待核对");
         return "";
     }
 
@@ -8917,7 +8895,7 @@ class DownloadsUploadClickListener implements DialogInterface.OnClickListener {
             if (checked[i]) selected.add(entries.get(i).uri);
         }
         if (selected.size() == 0) {
-            activity.toast("请先选择要收集的文件。");
+            activity.toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("请先选择要收集的文件。"));
             return;
         }
         activity.collectMaterials(selected, "android_downloads_collection");
@@ -9066,7 +9044,7 @@ class ConnectTask implements Runnable {
             final String attemptBase = base;
             final int attemptIndex = i;
             activity.runOnUiThread(new StatusTask(activity,
-                "正在尝试" + activity.connectionChannelLabel(attemptBase) + "主机地址（" + (attemptIndex + 1) + "/" + bases.size() + "）..."));
+                com.qxmatrix.terminallearning.TerminalUiLocale.f("正在尝试{0}主机地址（{1}/{2}）...", activity.connectionChannelLabel(attemptBase), (attemptIndex + 1), bases.size())));
             try {
                 JSONObject health = activity.getJson(base + "/api/health", null);
                 activity.rememberHostProtocolState(health);
@@ -9092,19 +9070,19 @@ class ConnectTask implements Runnable {
                 activity.markConnectedNow();
                 activity.runOnUiThread(new ConnectionEndpointTask(activity, base));
                 JSONObject license = health.optJSONObject("license");
-                String licenseText = "主机未激活";
+                String licenseText = com.qxmatrix.terminallearning.TerminalUiLocale.t("主机未激活");
                 if (license != null) {
                     String status = license.optString("status", "inactive");
                     if ("active".equals(status)) {
-                        licenseText = "主机已激活：" + license.optString("planLabel", "已授权");
+                        licenseText = com.qxmatrix.terminallearning.TerminalUiLocale.f("主机已激活：{0}", com.qxmatrix.terminallearning.TerminalUiLocale.t(license.optString("planLabel", "已授权")));
                     } else if ("expired".equals(status)) {
-                        licenseText = "主机授权已过期";
+                        licenseText = com.qxmatrix.terminallearning.TerminalUiLocale.t("主机授权已过期");
                     }
                 }
                 String channel = activity.connectionChannelLabel(base);
                 activity.runOnUiThread(new StatusTask(activity, requiresApproval
-                    ? "已通过 " + channel + " 连接主机，设备已登记并等待 Windows 授权学生。"
-                    : "已通过 " + channel + " 连接主机，版本：" + health.optString("version", "未知") + "；" + licenseText));
+                    ? com.qxmatrix.terminallearning.TerminalUiLocale.f("已通过 {0} 连接主机，设备已登记并等待 Windows 授权学生。", channel)
+                    : com.qxmatrix.terminallearning.TerminalUiLocale.f("已通过 {0} 连接主机，版本：{1}；{2}", channel, health.optString("version", "未知"), licenseText)));
                 activity.runOnUiThread(new ConnectionSummaryTask(activity, requiresApproval ? "已连接，待 Windows 授权" : "已连接", activity.students.size()));
                 new BootstrapStudentSessionTask(activity, base, token, activity.studentSessionToken).run();
                 return;
@@ -9113,13 +9091,12 @@ class ConnectTask implements Runnable {
                 if (i + 1 < bases.size()) {
                     final String nextBase = bases.get(i + 1);
                     activity.runOnUiThread(new StatusTask(activity,
-                        activity.connectionChannelLabel(attemptBase) + "连接失败，正在自动尝试"
-                            + activity.connectionChannelLabel(nextBase) + "..."));
+                        com.qxmatrix.terminallearning.TerminalUiLocale.f("{0}连接失败，正在自动尝试{1}...", activity.connectionChannelLabel(attemptBase), activity.connectionChannelLabel(nextBase))));
                 }
             }
         }
         activity.runOnUiThread(new StatusTask(activity, activity.connectionErrorMessage(lastBase, lastError)
-            + (bases.size() > 1 ? "\n已自动尝试 " + bases.size() + " 个候选地址。" : "")));
+            + (bases.size() > 1 ? com.qxmatrix.terminallearning.TerminalUiLocale.f("\n已自动尝试 {0} 个候选地址。", bases.size()) : "")));
         activity.runOnUiThread(new ConnectionSummaryTask(activity, activity.connectionFailureState(lastError), activity.students.size()));
     }
 }
@@ -9228,7 +9205,7 @@ class PairInviteDecisionTask implements Runnable {
             body.put("tabletName", activity.deviceName());
             if (!accepted) {
                 activity.postJson(base + "/api/pair/reject", body);
-                activity.runOnUiThread(new StatusTask(activity, "已拒绝主机连接邀请。"));
+                activity.runOnUiThread(new StatusTask(activity, com.qxmatrix.terminallearning.TerminalUiLocale.t("已拒绝主机连接邀请。")));
                 return;
             }
             JSONObject json = activity.postJson(base + "/api/pair/tablet-accept", body);
@@ -9269,7 +9246,7 @@ class PairConfirmTask implements Runnable {
                         body.put("deviceName", activity.deviceName());
                         JSONObject json = activity.postJson(candidateBase + "/api/pair/confirm", body);
                         String token = json.optString("token", "");
-                        if (token.length() == 0) throw new Exception("涓绘満鏈繑鍥炶澶?token");
+                        if (token.length() == 0) throw new Exception("主机未返回设备 token");
                         activity.runOnUiThread(new PairResultTask(activity, candidateBase, token, null));
                         return;
                     } catch (Exception error) {
@@ -9311,8 +9288,8 @@ class PairResultTask implements Runnable {
     @Override
     public void run() {
         if (error != null) {
-            activity.status("绑定主机失败：" + error);
-            activity.toast("绑定主机失败。");
+            activity.status(com.qxmatrix.terminallearning.TerminalUiLocale.f("绑定主机失败：{0}", error));
+            activity.toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("绑定主机失败。"));
             return;
         }
         activity.serverInput.setText(base);
@@ -9320,9 +9297,9 @@ class PairResultTask implements Runnable {
         activity.rememberSuccessfulEndpoint(base);
         activity.savePrefs();
         activity.markConnectedNow();
-        activity.status("设备已连接，请在 Windows 主机端授权学生；授权后将自动载入学生。");
+        activity.status(com.qxmatrix.terminallearning.TerminalUiLocale.t("设备已连接，请在 Windows 主机端授权学生；授权后将自动载入学生。"));
         activity.updateConnectionSummary("已连接，等待 Windows 授权", activity.students.size());
-        activity.toast("已连接主机，等待授权学生。");
+        activity.toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("已连接主机，等待授权学生。"));
         activity.beginAuthorizationPolling();
     }
 }
@@ -9393,7 +9370,7 @@ class BootstrapStudentSessionTask implements Runnable {
                 activity.runOnUiThread(new Runnable() {
                     @Override public void run() {
                         if (!activity.isCurrentBootstrapSession(existingSessionToken)) return;
-                        activity.clearStudentSession("个人终端尚未绑定学生，请输入本人学生 ID 或扫码完成首次绑定。");
+                        activity.clearStudentSession(com.qxmatrix.terminallearning.TerminalUiLocale.t("个人终端尚未绑定学生，请输入本人学生 ID 或扫码完成首次绑定。"));
                         activity.updateConnectionSummary("已连接，等待首次绑定学生", 0);
                     }
                 });
@@ -9403,7 +9380,7 @@ class BootstrapStudentSessionTask implements Runnable {
                 @Override public void run() {
                     if (!activity.isCurrentBootstrapSession(existingSessionToken)) return;
                     activity.terminalMode = mode;
-                    activity.clearStudentSession("\u8bf7\u626b\u7801\u6216\u8f93\u5165\u5b66\u751f ID \u8fdb\u5165\u672c\u4eba\u8d44\u6599\u3002");
+                    activity.clearStudentSession(com.qxmatrix.terminallearning.TerminalUiLocale.t("请扫码或输入学生 ID 进入本人资料。"));
                     activity.updateConnectionSummary("\u5df2\u8fde\u63a5\uff0c\u7b49\u5f85\u5b66\u751f\u8fdb\u5165", 0);
                 }
             });
@@ -9414,7 +9391,7 @@ class BootstrapStudentSessionTask implements Runnable {
                 if (!activity.isCurrentBootstrapSession(existingSessionToken)) return;
                 if (transportFailure) {
                     activity.shareSessionRestorePending = false;
-                    activity.status("主机暂不可连接，学生会话和待上传资料已保留；联网后可重试。");
+                    activity.status(com.qxmatrix.terminallearning.TerminalUiLocale.t("主机暂不可连接，学生会话和待上传资料已保留；联网后可重试。"));
                     activity.updateConnectionSummary("连接暂不可用", activity.students.size());
                     activity.showPendingShareDestination();
                 } else activity.applyStudentSession(null, message);
@@ -9475,7 +9452,7 @@ class StudentLogoutTask implements Runnable {
     @Override public void run() {
         try { activity.postJson(base + "/api/student-session/logout", new JSONObject(), sessionToken); } catch (Exception ignored) {}
         activity.runOnUiThread(new Runnable() {
-            @Override public void run() { activity.clearStudentSession("\u5df2\u9000\u51fa\u5f53\u524d\u5b66\u751f\u3002"); }
+            @Override public void run() { activity.clearStudentSession(com.qxmatrix.terminallearning.TerminalUiLocale.t("已退出当前学生。")); }
         });
     }
 }
@@ -9499,7 +9476,7 @@ class SetTerminalModeTask implements Runnable {
             body.put("terminalMode", mode);
             activity.postJson(base + "/api/device/mode", body, deviceToken);
             activity.runOnUiThread(new Runnable() {
-                @Override public void run() { activity.clearStudentSession("\u7ec8\u7aef\u6a21\u5f0f\u5df2\u66f4\u65b0\u3002"); }
+                @Override public void run() { activity.clearStudentSession(com.qxmatrix.terminallearning.TerminalUiLocale.t("终端模式已更新。")); }
             });
             new BootstrapStudentSessionTask(activity, base, deviceToken, "").run();
         } catch (Exception error) {
@@ -9705,9 +9682,9 @@ class LoadLearningReportsTask implements Runnable {
                     }
                 }
             }
-            activity.runOnUiThread(new StatusTask(activity, "学情报告已同步：" + count + " 份。"));
+            activity.runOnUiThread(new StatusTask(activity, com.qxmatrix.terminallearning.TerminalUiLocale.f("学情报告已同步：{0} 份。", count)));
         } catch (Exception error) {
-            activity.runOnUiThread(new StatusTask(activity, "学情报告同步失败：" + error.getMessage()));
+            activity.runOnUiThread(new StatusTask(activity, com.qxmatrix.terminallearning.TerminalUiLocale.f("学情报告同步失败：{0}", com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(error.getMessage()))));
         }
     }
 }
@@ -9831,8 +9808,8 @@ class EnqueueProjectMaterialsTask implements Runnable {
             String fileName = activity.displayName(uri);
             InputStream input = null;
             try {
-                activity.runOnUiThread(new StatusTask(activity, "正在安全保存 " + (i + 1) + "/" + uris.size() + "：" + fileName));
-                activity.runOnUiThread(new UploadQueueStatusTask(activity, "上传准备：" + (i + 1) + "/" + uris.size() + "，正在建立私有稳定副本：" + fileName));
+                activity.runOnUiThread(new StatusTask(activity, com.qxmatrix.terminallearning.TerminalUiLocale.f("正在安全保存 {0}/{1}：{2}", (i + 1), uris.size(), fileName)));
+                activity.runOnUiThread(new UploadQueueStatusTask(activity, com.qxmatrix.terminallearning.TerminalUiLocale.f("上传准备：{0}/{1}，正在建立私有稳定副本：{2}", (i + 1), uris.size(), fileName)));
                 QueuedMaterialDescriptor descriptor = activity.queuedMaterialDescriptor(uri);
                 if (activity.shareCollectionInbox != null && "file".equals(uri.getScheme()) && uri.getPath() != null) {
                     StudentCollectionInbox.Entry shared = activity.shareCollectionInbox.findByPayloadPath(studentId, uri.getPath());
@@ -9855,7 +9832,7 @@ class EnqueueProjectMaterialsTask implements Runnable {
                 }
                 queued += 1;
                 copiedUris.add(uri);
-                activity.runOnUiThread(new UploadQueueStatusTask(activity, "上传状态：已安全保存 " + queued + "/" + uris.size() + "，正在发送并等待主机确认。"));
+                activity.runOnUiThread(new UploadQueueStatusTask(activity, com.qxmatrix.terminallearning.TerminalUiLocale.f("上传状态：已安全保存 {0}/{1}，正在发送并等待主机确认。", queued, uris.size())));
             } catch (Exception error) {
                 String detail = error instanceof SecurityException
                     ? "读取权限失效，已暂停；请重新选择该文件"
@@ -9883,21 +9860,17 @@ class EnqueueProjectMaterialsTask implements Runnable {
                 activity.refreshCaptureUi();
                 activity.refreshCollectionInboxUi();
                 if (queuedCount > 0) {
-                    activity.status("已准备 " + queuedCount + " 个资料并开始上传；网络中断时会安全保留并自动重试。");
-                    activity.toast("已开始上传，正在等待主机确认接收。");
+                    activity.status(com.qxmatrix.terminallearning.TerminalUiLocale.f("已准备 {0} 个资料并开始上传；网络中断时会安全保留并自动重试。", queuedCount));
+                    activity.toast(com.qxmatrix.terminallearning.TerminalUiLocale.t("已开始上传，正在等待主机确认接收。"));
                     ProjectMaterialUploadJobService.schedule(activity);
                     ProjectMaterialUploadJobService.runNow(activity);
                     activity.scheduleUploadStatusRefreshes();
                 }
                 if (finalFailureLabels.size() > 0) {
-                    activity.uploadResultText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("本机准备上传失败 ") + finalFailureLabels.size()
-                        + com.qxmatrix.terminallearning.TerminalUiLocale.t(" 个，未发送到主机。首个失败：") + firstFailure);
+                    activity.uploadResultText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.f("本机准备上传失败 {0} 个，未发送到主机。首个失败：{1}", finalFailureLabels.size(), firstFailure));
                 } else {
-                    activity.uploadResultText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.t("最近操作：") + queuedCount
-                        + com.qxmatrix.terminallearning.TerminalUiLocale.t(" 个资料已安全保存并开始发送；若网络中断，本机会自动重试。"
-                        + "\n上传目标：") + ("project".equals(target.type) ? com.qxmatrix.terminallearning.TerminalUiLocale.t("项目资料 · ") : com.qxmatrix.terminallearning.TerminalUiLocale.t("学生原始资料库 · "))
-                        + target.name.replace("原始资料库", "")
-                        + com.qxmatrix.terminallearning.TerminalUiLocale.t("。收到主机回执后，下面状态会显示“主机已确认接收并登记”。"));
+                    activity.uploadResultText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.f("最近操作：{0}{1}{2}{3}。收到主机回执后，下面状态会显示“主机已确认接收并登记”。", queuedCount, com.qxmatrix.terminallearning.TerminalUiLocale.t(" 个资料已安全保存并开始发送；若网络中断，本机会自动重试。"
+                        + "\n上传目标："), ("project".equals(target.type) ? com.qxmatrix.terminallearning.TerminalUiLocale.t("项目资料 · ") : com.qxmatrix.terminallearning.TerminalUiLocale.t("学生原始资料库 · ")), target.name.replace("原始资料库", "")));
                 }
                 activity.refreshProjectMaterialQueueStatus();
                 if (reloadAfterFinish && queuedCount > 0) {
@@ -10056,7 +10029,7 @@ class StandaloneUpgradeTask implements Runnable {
             }
             throw new Exception("迁移包生成超时，请重试。");
         } catch (final Exception error) {
-            activity.runOnUiThread(new Runnable() { @Override public void run() { activity.status("一键升级失败：" + error.getMessage()); } });
+            activity.runOnUiThread(new Runnable() { @Override public void run() { activity.status(com.qxmatrix.terminallearning.TerminalUiLocale.f("一键升级失败：{0}", com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(error.getMessage()))); } });
         }
     }
 }
@@ -10237,10 +10210,10 @@ class TabletUpdateCheckTask implements Runnable {
                     activity.showUpdatePrompt(displayVersion, releaseNotes, downloadUrl, expectedSha256);
                 }});
             } else if (!automatic) {
-                activity.runOnUiThread(() -> activity.updateCheckStatus(com.qxmatrix.terminallearning.TerminalUiLocale.t("当前平板终端已是最新版本 v") + MainActivity.VERSION_NAME));
+                activity.runOnUiThread(() -> activity.updateCheckStatus(com.qxmatrix.terminallearning.TerminalUiLocale.f("当前平板终端已是最新版本 v{0}", MainActivity.VERSION_NAME)));
             }
         } catch (Exception error) {
-            if (!automatic) activity.runOnUiThread(() -> activity.updateCheckStatus(com.qxmatrix.terminallearning.TerminalUiLocale.t("检查更新失败：") + error.getMessage()));
+            if (!automatic) activity.runOnUiThread(() -> activity.updateCheckStatus(com.qxmatrix.terminallearning.TerminalUiLocale.f("检查更新失败：{0}", com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(error.getMessage()))));
         }
     }
 }
@@ -10289,10 +10262,10 @@ class DownloadApkTask implements Runnable {
                         int percent = (int) Math.min(100, downloaded * 100 / total);
                         if (percent >= lastPercent + 10 || percent == 100) {
                             lastPercent = percent;
-                            activity.runOnUiThread(new StatusTask(activity, "正在下载新版 APK：" + percent + "%"));
+                            activity.runOnUiThread(new StatusTask(activity, com.qxmatrix.terminallearning.TerminalUiLocale.f("正在下载新版 APK：{0}%", percent)));
                         }
                     } else if (downloaded > 0 && downloaded % (1024 * 1024) < buffer.length) {
-                        activity.runOnUiThread(new StatusTask(activity, "正在下载新版 APK：" + (downloaded / 1024 / 1024) + " MB"));
+                        activity.runOnUiThread(new StatusTask(activity, com.qxmatrix.terminallearning.TerminalUiLocale.f("正在下载新版 APK：{0} MB", (downloaded / 1024 / 1024))));
                     }
                 }
             } finally {
@@ -10307,10 +10280,10 @@ class DownloadApkTask implements Runnable {
                 target.delete();
                 throw new SecurityException("APK 签名或包名与当前应用不一致");
             }
-            activity.runOnUiThread(new StatusTask(activity, "新版 APK 下载完成，正在打开系统安装界面。"));
+            activity.runOnUiThread(new StatusTask(activity, com.qxmatrix.terminallearning.TerminalUiLocale.t("新版 APK 下载完成，正在打开系统安装界面。")));
             activity.runOnUiThread(new InstallApkTask(activity, target, url));
         } catch (Exception error) {
-            activity.runOnUiThread(new StatusTask(activity, "应用内下载失败，正在打开下载页面：" + error.getMessage()));
+            activity.runOnUiThread(new StatusTask(activity, com.qxmatrix.terminallearning.TerminalUiLocale.f("应用内下载失败，正在打开下载页面：{0}", com.qxmatrix.terminallearning.TerminalUiLocale.systemMessage(error.getMessage()))));
             activity.runOnUiThread(new OpenUrlTask(activity, url));
         } finally {
             if (connection != null) connection.disconnect();

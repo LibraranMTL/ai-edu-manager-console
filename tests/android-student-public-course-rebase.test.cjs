@@ -50,11 +50,18 @@ test('Android student dashboard candidate advances beyond the observed device wi
   assert.equal(release.versionName, '0.6.41');
   assert.equal(release.versionCode, 111);
   assert.equal(release.filename, 'AI-edu-manager-tablet-terminal-0.6.41.apk');
-  assert.ok(manifest.includes('android:versionCode="111"'));
-  assert.ok(manifest.includes('android:versionName="0.6.41"'));
-  assert.ok(source.includes('VERSION_NAME = "0.6.41"'));
-  assert.ok(source.includes('VERSION_CODE = 111'));
   const candidate=require('../android-tablet-terminal/candidate.json');
+  const code = candidate.status === 'candidate' ? candidate.code : release.versionCode;
+  const name = candidate.status === 'candidate' ? candidate.name : release.versionName;
+  assert.ok(manifest.includes(`android:versionCode="${code}"`));
+  assert.ok(manifest.includes(`android:versionName="${name}"`));
+  assert.ok(source.includes(`VERSION_NAME = "${name}"`));
+  assert.ok(source.includes(`VERSION_CODE = ${code}`));
+  if (candidate.status === 'candidate') {
+    assert.equal(candidate.previousPublishedName, release.versionName);
+    assert.equal(candidate.previousPublishedCode, release.versionCode);
+    assert.ok(candidate.code > release.versionCode);
+  }
   assert.ok(candidate.code>candidate.highestObservedDeviceCode);
   assert.match(build, /42FF27472C21FD214C17A9DFB153DA0454489D4E2AD70CE823F3369118A5F1CB/);
   assert.match(build, /EDU_ANDROID_STUDENT_KEYSTORE/);

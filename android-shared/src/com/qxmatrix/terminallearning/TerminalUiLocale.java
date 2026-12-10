@@ -29,6 +29,7 @@ public final class TerminalUiLocale {
         }catch(Exception error){/* Chinese UI remains usable; original content is never translated as a fallback. */}
     }
     public static String t(String source){return "en".equals(locale)?catalog.optString(source,source):source;}
+    public static boolean isEnglish(){return "en".equals(locale);}
     public static String f(String source,Object... values){return UiSystemMessageTranslator.format(t(source),values);}
     public static String dialogClose() { return "en".equals(locale) ? "Close" : "关闭"; }
     /** For application-owned error receipts and status feedback only, never source documents. */

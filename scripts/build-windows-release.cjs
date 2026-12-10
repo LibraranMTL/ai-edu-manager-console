@@ -44,6 +44,12 @@ for (const manifestPath of [
   if (candidateTag && String(manifest.windowsVersionName || '') === version && !correctiveRebuild) {
     throw new Error(`${manifestPath} 已指向本次候选版本；请恢复上一正式版后再构建候选。`);
   }
+  if (candidateTag && !correctiveRebuild) {
+    const candidateCode = Number(process.env.EDU_WINDOWS_CANDIDATE_VERSION_CODE || 0);
+    if (!Number.isSafeInteger(candidateCode) || candidateCode <= Number(manifest.windowsVersionCode || 0)) {
+      throw new Error('候选包必须显式指定高于当前正式版的 EDU_WINDOWS_CANDIDATE_VERSION_CODE，避免发布后误报自身为新版本。');
+    }
+  }
   if (correctiveRebuild && String(manifest.windowsVersionName || '') !== version) {
     throw new Error(`${manifestPath} 与同版本纠偏构建 ${version} 不一致。`);
   }

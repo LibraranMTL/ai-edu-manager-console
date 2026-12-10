@@ -14,13 +14,16 @@ const cloudTests = fs.readdirSync(path.join(root, 'cloud-report-service'))
   .sort();
 const files = [...windowsTests, ...cloudTests];
 const batchSize = 80;
+// Desktop/PDF tests also launch child processes. Two concurrent files keep the
+// release gate responsive on hosts already running the production app.
+const concurrency = 2;
 const auditAll = process.argv.includes('--audit-all');
 const failedBatches = [];
 
 for (let offset = 0; offset < files.length; offset += batchSize) {
   const batch = files.slice(offset, offset + batchSize);
   process.stdout.write(`[windows-tests] ${offset + 1}-${offset + batch.length}/${files.length}\n`);
-  const result = spawnSync(process.execPath, ['--test', '--test-reporter=dot', '--test-concurrency=4',
+  const result = spawnSync(process.execPath, ['--test', '--test-reporter=dot', `--test-concurrency=${concurrency}`,
     '--test-name-pattern=^(?!three current candidate clients expose the one-click upgrade contract$).*', ...batch], {
     cwd: root,
     stdio: 'inherit',

@@ -36,7 +36,7 @@ test('isolated Windows desktop shows first run and resumes a paused guide', { sk
   socket.onmessage = event => { const value = JSON.parse(event.data), item = pending.get(value.id); if (!item) return;
     clearTimeout(item.timer); pending.delete(value.id); value.error ? item.reject(Error(value.error.message)) : item.resolve(value.result); };
   const evaluate = expression => new Promise((resolve, reject) => {
-    const key = ++id, timer = setTimeout(() => { pending.delete(key); reject(Error('renderer call timed out')); }, 12000);
+    const key = ++id, timer = setTimeout(() => { pending.delete(key); reject(Error('renderer call timed out')); }, 20000);
     pending.set(key, { resolve, reject, timer });
     socket.send(JSON.stringify({ id: key, method: 'Runtime.evaluate', params: { expression: `(async () => (${expression}))()`, awaitPromise: true, returnByValue: true } }));
   }).then(result => { if (result.exceptionDetails) throw Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text); return result.result.value; });

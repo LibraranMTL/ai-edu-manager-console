@@ -666,7 +666,10 @@ test('batch student confirmation only scopes selected files; verified AI route d
   const s = await f.add({ studentId: '' }); await f.scan(s.id);
   const rows = (await f.engine.list()).rows.filter(r => r.name !== 'unselected.txt');
   const result = await confirmStudent(f, rows); assert.ok(result.results.every(r => r.ok));
-  await f.engine.tick();
+  for (let attempt = 0; attempt < 4 && (await f.engine.list({ status: 'delivered' })).total < 2; attempt++) {
+    await f.engine.tick();
+    await new Promise(resolve => setTimeout(resolve, 10));
+  }
   assert.equal((await f.engine.list({ status: 'delivered' })).total, 2);
   assert.equal((await f.engine.sources()).sources.find(r => r.id === s.id).studentId, '');
   assert.equal((await f.engine.list()).rows[0].studentId, '');

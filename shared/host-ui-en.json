@@ -11044,6 +11044,8 @@
   "授权豆包访问这名学生的资料？所选改写权限将单独保存。": "Authorize Doubao to access this student's records? The selected rewrite permission will be saved separately.",
   "建立豆包连接": "Create Doubao connection",
   "千问办公与 Kimi Work 新连接沿用上方已保存的学生访问范围，且仅开放只读查询；百度搭子仍固定一名学生。先验证本机桥接，再到客户端导入配置。旧固定学生连接可原位改用全局只读范围。": "New Qwen Work and Kimi Work connections follow the saved student access policy above and are read-only. Baidu DuMate remains limited to one student. Verify the local bridge, then import its configuration in the client. Existing fixed-student connections can adopt the global read-only scope in place.",
+  "千问办公、百度搭子和 Kimi Work 新连接沿用上方已保存的学生访问范围，且仅开放只读查询。先验证本机桥接，再到客户端导入配置。旧固定学生连接可原位改用全局只读范围。": "New Qwen Work, Baidu DuMate, and Kimi Work connections follow the saved student access policy above and are read-only. Verify the local bridge, then import its configuration in the client. Existing fixed-student connections can adopt the global read-only scope in place.",
+  "旧连接仍有写入权限；改用全局范围时会关闭这些权限。": "This existing connection still has write permissions; adopting the global scope will remove them.",
   "固定学生：": "Fixed student: ",
   "按全局授权：查询所有已授权学生，每项操作明确目标学生": "Global policy: query all authorized students; identify the target for each operation",
   "按全局授权：每个会话绑定一名学生": "Global policy: bind one student per session",

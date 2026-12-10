@@ -18,7 +18,7 @@ const PERMISSIONS = Object.freeze([
 const PRESETS = Object.freeze(Object.fromEntries(['read', 'read_memory', 'full'].map(p => [p, PERMISSIONS.filter(x => p === 'full' || x.group === 'read' || p === 'read_memory' && x.group === 'memory').map(x => x.id)])));
 const DOUBAO_PERMISSIONS = ['knowledge:query', 'archive:read', 'task:read', 'student:read'];
 const PLATFORM_HOSTS = Object.freeze(['qwenwork', 'dumate', 'kimiwork']);
-const POLICY_SCOPE_HOSTS = Object.freeze(['doubao', 'qwenwork', 'kimiwork']);
+const POLICY_SCOPE_HOSTS = Object.freeze(['doubao', 'qwenwork', 'dumate', 'kimiwork']);
 const PLATFORM_WRITE_PERMISSIONS = Object.freeze(['conversation:submit', 'material:upload', 'task:create', 'report:draft', 'archive:write']);
 const fail = (code, message = code) => Object.assign(new Error(message), { code });
 const hash = value => crypto.createHash('sha256').update(String(value)).digest('hex');

@@ -7,6 +7,7 @@
 - New read-only connections for Doubao Desktop, Qwen Work, and Kimi Work follow the saved global student access mode. Session-bound connections select one student per conversation; all-authorized mode requires an explicit target for each query. Baidu DuMate remains fixed to one student.
 - Existing fixed-student connections can adopt the global range in place. Their credential and client configuration remain valid, while prior sessions must be reopened and prior write grants are removed. The change is recorded in the local authorization history.
 - The Doubao pilot CLI now supports an authorized-student directory. The Doubao client plugin must be updated to use the new query flow. Public download manifests remain at 0.25.1.
+- The Qwen Work, Baidu DuMate, and Kimi Work connection panels no longer show the two write-grant options; Doubao likewise has no archive rewrite control. New Baidu connections use the global student and session scope. Existing fixed Baidu connections can switch in place while retaining their Streamable HTTP configuration and credential.
 
 ## 0.25.1 — December 10, 2026 (released)
 

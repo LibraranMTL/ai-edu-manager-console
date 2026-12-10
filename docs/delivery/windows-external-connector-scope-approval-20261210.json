@@ -1,12 +1,19 @@
 {
   "schema": "edu-manager.external-connector-scope-approval.v1",
-  "authorization": "User requested that Doubao, Qwen Work, and Kimi Work use the same saved student authorization model as WorkBuddy and Codex, including removal of old fixed-student scope, on 2026-12-10.",
+  "authorization": "User requested on 2026-12-10 that Doubao, Qwen Work, and Kimi Work use the saved student authorization model, then requested removal of their two write-grant controls and expansion of the same global student and session model to Baidu DuMate.",
   "changes": [
     {
       "file": "src/ExternalAgentConnector.tsx",
       "beforeBusinessSha256": "cfbbf38fe2efafea84235c106355f2c559ad3d0d97f131597ad14f333c47eb38",
       "businessSha256": "82d171b41dc2898c2345c5fb6508fd886fb7cb5d9bb93da03b64a55ee0024646",
       "reason": "Allow new Doubao, Qwen Work, and Kimi Work read-only connections to follow saved global session scope and explicitly upgrade existing fixed-student connections without reinstalling. Remove old write permissions during scope expansion. Keep Baidu DuMate fixed to one student."
+    },
+    {
+      "file": "src/ExternalAgentConnector.tsx",
+      "beforeBusinessSha256": "cfbbf38fe2efafea84235c106355f2c559ad3d0d97f131597ad14f333c47eb38",
+      "previousBusinessSha256": "82d171b41dc2898c2345c5fb6508fd886fb7cb5d9bb93da03b64a55ee0024646",
+      "businessSha256": "262640f8a32a6ddec116cba185cfc0edba7f60fdbde639e96ee1851ee668548c",
+      "reason": "The user asked to remove the two write-option controls for Doubao, Qwen Work and Kimi Work, and to make Baidu DuMate follow the saved global student and session scope. The shared platform controls are removed for all four read-only connection rows."
     }
   ]
 }

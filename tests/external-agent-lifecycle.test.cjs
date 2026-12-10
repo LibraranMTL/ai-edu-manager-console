@@ -184,6 +184,23 @@ test('Qwen main action upgrades an existing fixed connection to policy scope wit
   assert.equal(repaired.connectionId, old.connectionId);
   assert.equal(fs.readFileSync(path.join(ctx.externalConnectionDirectory(old.connectionId), 'credential'), 'utf8'), token);
 });
+test('Baidu main action keeps Streamable HTTP configuration when fixed scope is removed', { skip: process.platform !== 'win32' }, async t => {
+  const { ctx, store } = await mainFixture(t, [{ id: 'synthetic-s1', name: '合成学生甲' }, { id: 'synthetic-s2', name: '合成学生乙' }]);
+  const old = await ctx.externalConnectorAction('preparePlatform', { hostType: 'dumate', studentId: 'synthetic-s1', confirmed: true });
+  const token = fs.readFileSync(path.join(ctx.externalConnectionDirectory(old.connectionId), 'credential'), 'utf8');
+  const session = await store.open(token, 'old-baidu-session');
+  await ctx.externalConnectorAction('adoptPolicyScope', { connectionId: old.connectionId, expectedFixedStudentId: 'synthetic-s1', confirmed: true });
+  assert.throws(() => store.sessionAuth(token, session.sessionId, session.contextRevision), { code: 'CONTEXT_CHANGED' });
+  const repaired = await ctx.externalConnectorAction('preparePlatform', { hostType: 'dumate', scopeMode: 'policy', confirmed: true });
+  assert.equal(repaired.connectionId, old.connectionId);
+  assert.equal(fs.readFileSync(path.join(ctx.externalConnectionDirectory(old.connectionId), 'credential'), 'utf8'), token);
+  const imported = JSON.parse(repaired.configText).mcpServers['edu-manager-knowledge'];
+  assert.equal(imported.type, 'streamableHttp');
+  assert.match(imported.url, /^http:\/\/127\.0\.0\.1:\d+\/api\/agent\/mcp$/);
+  const current = await store.open(token, session.sessionId);
+  assert.equal(current.accessMode, 'all_authorized_students');
+  assert.deepEqual(store.directory(token, current.sessionId, current.contextRevision).map(s => s.studentId), ['synthetic-s1', 'synthetic-s2']);
+});
 test('real main actions: first install verifies without students; repeated install reuses credential; uninstall revokes without affecting other host', { skip: process.platform !== 'win32' }, async t => {
   const { ctx, store } = await mainFixture(t);
   for (const hostType of ['codex', 'workbuddy']) {

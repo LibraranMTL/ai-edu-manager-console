@@ -93,8 +93,11 @@ test('new Qwen and Kimi connections follow saved session scope while old fixed g
   const f = await fixture(t, true);
   const old = await f.connectors.action('createConnection', { label: 'old Qwen', hostType: 'qwenwork', studentId: 's1', confirmed: true });
   const kimi = await f.connectors.action('createConnection', { label: 'new Kimi', hostType: 'kimiwork', scopeMode: 'policy', confirmed: true });
-  await rejects(f.connectors.action('createConnection', { label: 'accidental broadening', hostType: 'dumate', scopeMode: 'policy', confirmed: true }), 'INVALID_ACCESS_MODE');
+  const baidu = await f.connectors.action('createConnection', { label: 'new Baidu', hostType: 'dumate', scopeMode: 'policy', confirmed: true });
   await rejects(f.connectors.action('createConnection', { label: 'missing explicit mode', hostType: 'dumate', confirmed: true }), 'STUDENT_SCOPE_DENIED');
+  const baiduBound = await f.connectors.open(baidu.token, 'baidu-chat');
+  assert.equal(baiduBound.bindingRequired, true);
+  await rejects(f.gateway(baidu.token, { action: 'invoke', sessionId: baiduBound.sessionId, contextRevision: baiduBound.contextRevision, targetStudentId: 's2', name: 'student.overview' }), 'SESSION_SELECTION_REQUIRED');
   const first = await f.connectors.open(kimi.token, 'kimi-chat');
   assert.equal(first.bindingRequired, true);
   await rejects(f.gateway(kimi.token, { action: 'invoke', sessionId: first.sessionId, contextRevision: first.contextRevision, targetStudentId: 's2', name: 'student.overview' }), 'SESSION_SELECTION_REQUIRED');
@@ -105,6 +108,11 @@ test('new Qwen and Kimi connections follow saved session scope while old fixed g
   assert.equal(all.accessMode, 'all_authorized_students');
   assert.equal(all.studentId, '');
   assert.deepEqual(f.connectors.directory(kimi.token, all.sessionId, all.contextRevision).map(s => s.studentId), ['s1', 's2']);
+  const baiduAll = await f.connectors.open(baidu.token, baiduBound.sessionId);
+  assert.equal(baiduAll.accessMode, 'all_authorized_students');
+  assert.deepEqual(f.connectors.directory(baidu.token, baiduAll.sessionId, baiduAll.contextRevision).map(s => s.studentId), ['s1', 's2']);
+  assert.equal((await f.gateway(baidu.token, { action: 'invoke', sessionId: baiduAll.sessionId, contextRevision: baiduAll.contextRevision, targetStudentId: 's2', name: 'student.overview' })).ok, true);
+  await rejects(f.gateway(baidu.token, { ...f.body('baidu-write'), sessionId: baiduAll.sessionId, contextRevision: baiduAll.contextRevision, targetStudentId: 's2' }), 'CAPABILITY_DENIED');
   await rejects(f.gateway(kimi.token, { action: 'invoke', sessionId: all.sessionId, contextRevision: all.contextRevision, name: 'student.overview' }), 'TARGET_STUDENT_REQUIRED');
   assert.equal((await f.gateway(kimi.token, { action: 'invoke', sessionId: all.sessionId, contextRevision: all.contextRevision, targetStudentId: 's2', name: 'student.overview' })).ok, true);
   await rejects(f.gateway(kimi.token, { ...f.body('kimi-write'), sessionId: all.sessionId, contextRevision: all.contextRevision, targetStudentId: 's2' }), 'CAPABILITY_DENIED');
@@ -120,6 +128,22 @@ test('new Qwen and Kimi connections follow saved session scope while old fixed g
   assert.equal(f.calls(), 0);
   await f.connectors.action('connection', { connectionId: qwen.connectionId, status: 'revoked' });
   await rejects(f.gateway(qwen.token, { action: 'invoke', sessionId: writeSession.sessionId, contextRevision: writeSession.contextRevision, targetStudentId: 's2', name: 'student.overview' }), 'CONNECTION_INACTIVE');
+});
+
+test('old Baidu fixed grant adopts the saved policy without reusing its write permission', async t => {
+  const f = await fixture(t, true);
+  const baidu = await f.connectors.action('createConnection', { label: 'old Baidu', hostType: 'dumate', studentId: 's1', writeEnabled: true, confirmed: true });
+  const old = await f.connectors.open(baidu.token, 'old-baidu-chat');
+  assert.equal(old.capabilities.includes('material:upload'), true);
+  await f.savePolicy({ accessMode: 'all_authorized_students' });
+  assert.equal((await f.connectors.open(baidu.token, old.sessionId)).studentId, 's1');
+  await f.connectors.action('adoptPolicyScope', { connectionId: baidu.connectionId, expectedFixedStudentId: 's1', confirmed: true });
+  await rejects(f.gateway(baidu.token, { action: 'invoke', sessionId: old.sessionId, contextRevision: old.contextRevision, targetStudentId: 's2', name: 'student.overview' }), 'CONTEXT_CHANGED');
+  const current = await f.connectors.open(baidu.token, old.sessionId);
+  assert.equal(current.accessMode, 'all_authorized_students');
+  assert.deepEqual(f.connectors.directory(baidu.token, current.sessionId, current.contextRevision).map(s => s.studentId), ['s1', 's2']);
+  assert.equal((await f.gateway(baidu.token, { action: 'invoke', sessionId: current.sessionId, contextRevision: current.contextRevision, targetStudentId: 's2', name: 'student.overview' })).ok, true);
+  await rejects(f.gateway(baidu.token, { ...f.body('old-baidu-write'), sessionId: current.sessionId, contextRevision: current.contextRevision, targetStudentId: 's2' }), 'CAPABILITY_DENIED');
 });
 
 test('old Qwen fixed grant adopts the saved policy only after explicit upgrade and invalidates old sessions', async t => {

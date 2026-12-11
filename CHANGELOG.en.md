@@ -2,6 +2,14 @@
 
 **English** | [简体中文 and older history](CHANGELOG.md)
 
+## 0.25.3 — December 11, 2026 (released)
+
+- Student and project tasks can follow the global AI scheduler, with the local LLM API placed first.
+- Fixed executor selection remains available; associated Agent tools remain separate from task routing.
+- Existing execution identities, receipts and unknown outcomes are preserved to prevent duplicate dispatch.
+- Isolated synthetic acceptance verified local Ollama routing and idempotent receipt handling. No eligible new production task was available for an additional live run.
+- Windows packages are unsigned.
+
 ## 0.25.2 — December 10, 2026 (released)
 
 - New read-only connections for Doubao Desktop, Qwen Work, Baidu DuMate and Kimi Work follow the saved global student access mode. Session-bound connections select one student per conversation; all-authorized mode requires an explicit target for each query.

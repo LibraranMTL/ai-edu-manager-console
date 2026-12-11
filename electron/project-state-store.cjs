@@ -821,6 +821,7 @@ function createProjectStateStore({ dbPath, legacyJsonPath, now = Date.now, quick
       rawPath: text(project.rawPath),
       knowledgeRootPath: text(project.knowledgeRootPath),
       agentTool: text(project.agentTool),
+      aiRouting: project.aiRouting,
       automation: project.automation && typeof project.automation === 'object' ? project.automation : {},
       materialAutomation: project.materialAutomation && typeof project.materialAutomation === 'object' ? project.materialAutomation : {},
       digestState: project.digestState && typeof project.digestState === 'object' ? project.digestState : {},

@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-11",
+  "reason": "User-requested student/project task-routing controls and actual provider/model display; associated Agent source metadata preserved.",
+  "changes": [
+    {
+      "file": "src/main.tsx",
+      "beforeBusinessSha256": "e23e495d4c8638847098610f5e196bb05c76e0d9362e41ae68aa3870582f8527",
+      "businessSha256": "d2c8982644151e6bef3b5612ab6048f1c13e681bd24643c89d28a9cbc837928e"
+    },
+    {
+      "file": "src/DigestStatusCard.tsx",
+      "beforeBusinessSha256": "a1a641cccf730fb8144c37d3959f11d39bfa9b428fb8cfb28f54e198dc498c0f",
+      "businessSha256": "b642de780419e1e3126b835ee005a5bdd6e91650c798454aa01c5258481bcbe3"
+    }
+  ]
+}

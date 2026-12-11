@@ -27,6 +27,7 @@ const { hasUntrackedExternalHeavyWork } = require('./task-heavy-work-state.cjs')
 const isolatedUserData = app.commandLine.getSwitchValue('user-data-dir');
 const qaIsolated = process.argv.includes('--qa-isolated');
 const localReviewSwitch = app.commandLine.hasSwitch("inbox-local-review");
+const aiRoutingMigrationOnly = process.argv.includes('--ai-routing-migration-only');
 let localReviewSelection = null;
 const qaMainPerformance = require('./qa-main-performance.cjs').createQaMainPerformance({ isolated: qaIsolated, createMonitor: (options) => require('node:perf_hooks').monitorEventLoopDelay(options) });
 nativeIpcMain.handle('bridge:qaMainPerformance', (_event, action) => {
@@ -265,6 +266,39 @@ const { processCloudInbox } = require('./cloud-inbox-consumer.cjs');
 const { createCustomOptions } = require('./custom-options.cjs');
 const { createCodexStructuredGenerator, createLlmApiStructuredGenerator, redact: redactStudentGeneration } = require('./structured-generation.cjs');
 const builtinStructuredProvider = require('./builtin-structured-provider.cjs');
+let aiRoutingMigrationReady = false;
+let aiRoutingMigrationResult = null;
+let aiRoutingMigrationTimer = null;
+async function initializeAiRoutingMigration() {
+  try {
+  aiRoutingMigrationResult = await require('./ai-routing-migration.cjs').migrateAiRouting({
+    directory: path.join(app.getPath('userData'), 'ai-routing-migration-v1'),
+    list: kind => kind === 'project' ? readProjectMetadata() : strictRoutingStudents(),
+    get: (kind, id) => kind === 'project' ? getProjectMetadata(id) : strictRoutingStudents().find(row => String(row.id) === id),
+    patch: async (kind, id, patch, record) => {
+      if (kind === 'project') projectStateStore().patchProjectMetadata(id, patch, record.revision);
+      else await writeJsonAtomic(studentsPath(), strictRoutingStudents().map(row => String(row.id) === id ? { ...row, ...patch } : row));
+    },
+  });
+  aiRoutingMigrationReady = aiRoutingMigrationResult.status === 'completed';
+  projectDigestLookupCache = { mtimeMs: -1, size: -1, projects: [] };
+  return aiRoutingMigrationResult;
+  } catch (error) {
+    aiRoutingMigrationReady = false;
+    aiRoutingMigrationResult = { status: 'waiting', entries: aiRoutingMigrationResult?.entries || [], error: error.code || 'migration_failed' };
+    throw error;
+  } finally {
+    clearTimeout(aiRoutingMigrationTimer);
+    if (!aiRoutingMigrationReady && !aiRoutingMigrationOnly) {
+      aiRoutingMigrationTimer = setTimeout(() => { void initializeAiRoutingMigration().catch(error => console.error('AI routing migration retry failed:', error.message)); }, 15_000);
+      aiRoutingMigrationTimer.unref();
+    }
+  }
+}
+function strictRoutingStudents() {
+  try { const value = JSON.parse(fs.readFileSync(studentsPath(), 'utf8')); if (!Array.isArray(value)) throw Error('Student index is invalid'); return value; }
+  catch (error) { if (error.code === 'ENOENT') return []; throw error; }
+}
 const { createCaptureInbox } = require('./capture-inbox.cjs');
 const { createAudioTranscription } = require('./audio-transcription.cjs');
 const { createObsidianVaults } = require('./obsidian-vault.cjs');
@@ -272,15 +306,18 @@ const { createPracticeCards } = require('./practice-cards.cjs');
 const { checkedLanguageProfile } = require('./practice-language.cjs');
 let practiceCardsRuntime;
 async function generateLearningCardThroughControl(input, scope) {
+  if (typeof aiRoutingMigrationReady !== 'undefined' && !aiRoutingMigrationReady) throw Object.assign(Error('正在迁移任务执行方式，完成后继续派发。'), { code: 'AI_ROUTING_MIGRATION_PENDING', stage: 'not_sent' });
   const generationProfile = scope?.profileId || LEARNING_CARD_PROFILE;
   const student = findStudentByKey(String(scope?.studentId || ''));
   if (!student) throw Error('当前学生不存在');
-  assertAgentProfileAllowed(student.id, generationProfile);
-  const policy = agentControlPolicy(student, generationProfile);
+  const routingTask = scope?.taskExecution ? readTaskStore({ taskIds: [scope.taskExecution.taskId] }).tasks[0] : null;
+  const lockedProvider = routingTask?.executorLocked ? String(routingTask.requestedExecutor && !['auto', 'smart', 'internal'].includes(routingTask.requestedExecutor) ? routingTask.requestedExecutor : routingTask.executor || '') : '';
+  assertAgentProfileAllowed(student.id, generationProfile, lockedProvider);
+  const policy = agentControlPolicy(student, generationProfile, null, lockedProvider);
   const assertCurrent = () => {
-    assertAgentProfileAllowed(student.id, generationProfile);
+    assertAgentProfileAllowed(student.id, generationProfile, lockedProvider);
     const latest = findStudentByKey(String(student.id));
-    if (JSON.stringify(agentControlPolicy(latest, generationProfile)) !== JSON.stringify(policy)) throw Object.assign(Error('执行期间全局授权或路由发生变化，已停止后续调用'), { code: 'AGENT_POLICY_CHANGED' });
+    if (JSON.stringify(agentControlPolicy(latest, generationProfile, null, lockedProvider)) !== JSON.stringify(policy)) throw Object.assign(Error('执行期间全局授权或路由发生变化，已停止后续调用'), { code: 'AGENT_POLICY_CHANGED' });
   };
   let providers = require('./agent-control-plane.cjs').providersFor(policy, generationProfile);
   if (!providers.length) throw Error('学习卡片没有已授权执行器，请前往 Agent 接入与调度中心设置');
@@ -837,7 +874,7 @@ function getSmartInbox() {
         if (mainWindow.webContents.isLoadingMainFrame()) mainWindow.webContents.once('did-finish-load', startLocalModel);
         else setImmediate(startLocalModel);
       }
-      if (!localReviewSwitch) setImmediate(() => {
+      if (!localReviewSwitch && !aiRoutingMigrationOnly) setImmediate(() => {
         void smartInboxHostRuntime.engine.tick().catch((error) => console.warn('资料启动处理等待：', error.message));
       });
     });
@@ -10760,7 +10797,7 @@ function normalizeProject(project, options = {}) {
   const includeStaging = options?.includeStaging !== false;
   const storedStagingItems = includeStaging && Array.isArray(project.stagingItems) ? project.stagingItems.map(normalizeProjectStagingItem) : [];
   const stagingItems = !includeStaging ? [] : isWorkspaceMaterialProject(project) ? projectStagingProjection({ id: projectId, workspacePath: paths.workspacePath, rawPath: paths.rawPath, stagingPath: paths.stagingPath }, readProjectMaterialIndexSync({ id: projectId, managerPath: paths.managerPath }), storedStagingItems) : storedStagingItems;
-  return { id: projectId, ...normalizeMaterialConfiguration(project), name: cleanName, storageName, type: String(project.type || '学习项目'), description: String(project.description || ''), objective: String(project.objective || ''), status: String(project.status || 'active'), studentIds, studentNames: Array.isArray(project.studentNames) ? project.studentNames.map(String) : [], materialAccess: { managerDeviceIds: Array.isArray(project.materialAccess?.managerDeviceIds) ? [...new Set(project.materialAccess.managerDeviceIds.map(String).filter(Boolean))].slice(0, 100) : [] }, agentTool: String(project.agentTool || 'workbuddy'), projectRootPath: paths.projectRootPath, managerPath: paths.managerPath, workspacePath: paths.workspacePath, workspaceMode, stagingPath: paths.stagingPath, knowledgeRootPath: paths.knowledgeRootPath, knowledgeMode: String(project.knowledgeMode || 'managed') === 'adopted' ? 'adopted' : 'managed', knowledgeSpaceId: String(project.knowledgeSpaceId || ''), knowledgeAdoption: project.knowledgeAdoption && typeof project.knowledgeAdoption === 'object' ? project.knowledgeAdoption : null, rawPath: paths.rawPath, conceptPath: paths.conceptPath, entityPath: paths.entityPath, summaryPath: paths.summaryPath, qaPath: paths.qaPath, synthesisPath: paths.synthesisPath, reportPath: paths.reportPath, contributionPath: paths.contributionPath, agentPath: paths.agentPath, outputPath: paths.outputPath, workspaceTemplateId: String(project.workspaceTemplateId || workspaceTemplate.id), workspaceTemplateName: String(project.workspaceTemplateName || workspaceTemplate.name), workspaceFolders, knowledgeStrategy: String(project.knowledgeStrategy || ''), growthStrategy: String(project.growthStrategy || ''), deliverables: Array.isArray(project.deliverables) ? project.deliverables.map(String).filter(Boolean) : [], duplicatedFrom: String(project.duplicatedFrom || ''), projectLineageId: String(project.projectLineageId || ''), collaborationPublicationVersion: Math.max(0, Number(project.collaborationPublicationVersion || 0)), collaborationSourceNodeId: String(project.collaborationSourceNodeId || ''), collaborationSourceProjectId: String(project.collaborationSourceProjectId || ''), collaborationWorkspaceBaseline: Array.isArray(project.collaborationWorkspaceBaseline) ? project.collaborationWorkspaceBaseline.map((item) => ({ sourceStagingId: String(item?.sourceStagingId || ''), relativePath: String(item?.relativePath || '').replace(/\\/g, '/'), filename: String(item?.filename || ''), sha1: String(item?.sha1 || '').toLowerCase(), status: String(item?.status || 'collected'), reviewStatus: String(item?.reviewStatus || 'pending'), sourceStrategy: String(item?.sourceStrategy || 'reference_only'), aiAction: String(item?.aiAction || ''), aiReason: String(item?.aiReason || '') })).filter((item) => item.relativePath && /^[a-f0-9]{40}$/.test(item.sha1)) : [], studentEvidence: Array.isArray(project.studentEvidence) ? project.studentEvidence.map((item) => ({ studentId: String(item?.studentId || ''), ability: String(item?.ability || ''), observation: String(item?.observation || ''), status: String(item?.status || 'draft'), confidence: String(item?.confidence || ''), sourcePaths: Array.isArray(item?.sourcePaths) ? item.sourcePaths.map(String).filter(Boolean) : [], sourceBinding: item?.sourceBinding?.schema === 'edu-manager.project-evidence-binding.v1' ? sourceBindingRef(item.sourceBinding) : void 0, generatedBy: String(item?.generatedBy || ''), updatedAt: String(item?.updatedAt || '') })).filter((item) => item.studentId) : [], automation: { enabled: project.automation?.enabled === true, onWorkspaceChange: project.automation?.onWorkspaceChange !== false, onStatusChange: Boolean(project.automation?.onStatusChange), intervalMinutes: Math.max(15, Math.min(10080, Number(project.automation?.intervalMinutes || 1440))), nextRunAt: String(project.automation?.nextRunAt || ''), lastRunAt: String(project.automation?.lastRunAt || ''), lastReason: String(project.automation?.lastReason || '') }, materialOrganization: { enabled: project.materialOrganization?.enabled === true, authorizationId: String(project.materialOrganization?.authorizationId || ''), authorizedAt: String(project.materialOrganization?.authorizedAt || ''), authorizedBy: String(project.materialOrganization?.authorizedBy || ''), maxBatch: Math.max(1, Math.min(50, Number(project.materialOrganization?.maxBatch || 20))), onWorkspaceChange: project.materialOrganization?.onWorkspaceChange !== false, intervalMinutes: Math.max(15, Math.min(10080, Number(project.materialOrganization?.intervalMinutes || 1440))), nextRunAt: String(project.materialOrganization?.nextRunAt || ''), lastRunAt: String(project.materialOrganization?.lastRunAt || ''), lastReason: String(project.materialOrganization?.lastReason || ''), lastStatus: String(project.materialOrganization?.lastStatus || ''), lastMessage: String(project.materialOrganization?.lastMessage || '') }, materialAutomation: normalizeMaterialAutomation(project), workspaceLastScannedAt: project.workspaceLastScannedAt || '', workspaceScanSnapshot: project.workspaceScanSnapshot && typeof project.workspaceScanSnapshot === 'object' ? project.workspaceScanSnapshot : {}, workspaceScanCursor: String(project.workspaceScanCursor || ''), workspaceScanCoverage: String(project.workspaceScanCoverage || ''), workspaceScanPageCount: Math.max(0, Number(project.workspaceScanPageCount || 0)), workspaceScanSessionId: String(project.workspaceScanSessionId || ''), workspaceScanRootIdentity: String(project.workspaceScanRootIdentity || ''), workspaceScanHadErrors: Boolean(project.workspaceScanHadErrors), legacyStagingScanCursor: String(project.legacyStagingScanCursor || ''), legacyStagingScanCoverage: String(project.legacyStagingScanCoverage || ''), legacyStagingScanPageCount: Math.max(0, Number(project.legacyStagingScanPageCount || 0)), legacyStagingScanSessionId: String(project.legacyStagingScanSessionId || ''), legacyStagingScanRootIdentity: String(project.legacyStagingScanRootIdentity || ''), legacyStagingScanHadErrors: Boolean(project.legacyStagingScanHadErrors), workspaceRebindHistory: Array.isArray(project.workspaceRebindHistory) ? project.workspaceRebindHistory : [], knowledgeRebindHistory: Array.isArray(project.knowledgeRebindHistory) ? project.knowledgeRebindHistory : [], promotionPath: project.promotionPath || path.join(paths.contributionPath, '知识贡献申请.md'), assetIds: Array.isArray(project.assetIds) ? project.assetIds.map(String) : [], stagingItems, digestState, createdAt, updatedAt: project.updatedAt || createdAt, archivedAt: project.archivedAt || '', sealedAt: project.sealedAt || '', sealedSnapshotPath: project.sealedSnapshotPath || '', publishedAt: project.publishedAt || '' };
+  return { id: projectId, ...normalizeMaterialConfiguration(project), name: cleanName, storageName, type: String(project.type || '学习项目'), description: String(project.description || ''), objective: String(project.objective || ''), status: String(project.status || 'active'), studentIds, studentNames: Array.isArray(project.studentNames) ? project.studentNames.map(String) : [], materialAccess: { managerDeviceIds: Array.isArray(project.materialAccess?.managerDeviceIds) ? [...new Set(project.materialAccess.managerDeviceIds.map(String).filter(Boolean))].slice(0, 100) : [] }, agentTool: String(project.agentTool || 'workbuddy'), aiRouting: require('./ai-task-routing.cjs').normalizeAiRouting(project.aiRouting), projectRootPath: paths.projectRootPath, managerPath: paths.managerPath, workspacePath: paths.workspacePath, workspaceMode, stagingPath: paths.stagingPath, knowledgeRootPath: paths.knowledgeRootPath, knowledgeMode: String(project.knowledgeMode || 'managed') === 'adopted' ? 'adopted' : 'managed', knowledgeSpaceId: String(project.knowledgeSpaceId || ''), knowledgeAdoption: project.knowledgeAdoption && typeof project.knowledgeAdoption === 'object' ? project.knowledgeAdoption : null, rawPath: paths.rawPath, conceptPath: paths.conceptPath, entityPath: paths.entityPath, summaryPath: paths.summaryPath, qaPath: paths.qaPath, synthesisPath: paths.synthesisPath, reportPath: paths.reportPath, contributionPath: paths.contributionPath, agentPath: paths.agentPath, outputPath: paths.outputPath, workspaceTemplateId: String(project.workspaceTemplateId || workspaceTemplate.id), workspaceTemplateName: String(project.workspaceTemplateName || workspaceTemplate.name), workspaceFolders, knowledgeStrategy: String(project.knowledgeStrategy || ''), growthStrategy: String(project.growthStrategy || ''), deliverables: Array.isArray(project.deliverables) ? project.deliverables.map(String).filter(Boolean) : [], duplicatedFrom: String(project.duplicatedFrom || ''), projectLineageId: String(project.projectLineageId || ''), collaborationPublicationVersion: Math.max(0, Number(project.collaborationPublicationVersion || 0)), collaborationSourceNodeId: String(project.collaborationSourceNodeId || ''), collaborationSourceProjectId: String(project.collaborationSourceProjectId || ''), collaborationWorkspaceBaseline: Array.isArray(project.collaborationWorkspaceBaseline) ? project.collaborationWorkspaceBaseline.map((item) => ({ sourceStagingId: String(item?.sourceStagingId || ''), relativePath: String(item?.relativePath || '').replace(/\\/g, '/'), filename: String(item?.filename || ''), sha1: String(item?.sha1 || '').toLowerCase(), status: String(item?.status || 'collected'), reviewStatus: String(item?.reviewStatus || 'pending'), sourceStrategy: String(item?.sourceStrategy || 'reference_only'), aiAction: String(item?.aiAction || ''), aiReason: String(item?.aiReason || '') })).filter((item) => item.relativePath && /^[a-f0-9]{40}$/.test(item.sha1)) : [], studentEvidence: Array.isArray(project.studentEvidence) ? project.studentEvidence.map((item) => ({ studentId: String(item?.studentId || ''), ability: String(item?.ability || ''), observation: String(item?.observation || ''), status: String(item?.status || 'draft'), confidence: String(item?.confidence || ''), sourcePaths: Array.isArray(item?.sourcePaths) ? item.sourcePaths.map(String).filter(Boolean) : [], sourceBinding: item?.sourceBinding?.schema === 'edu-manager.project-evidence-binding.v1' ? sourceBindingRef(item.sourceBinding) : void 0, generatedBy: String(item?.generatedBy || ''), updatedAt: String(item?.updatedAt || '') })).filter((item) => item.studentId) : [], automation: { enabled: project.automation?.enabled === true, onWorkspaceChange: project.automation?.onWorkspaceChange !== false, onStatusChange: Boolean(project.automation?.onStatusChange), intervalMinutes: Math.max(15, Math.min(10080, Number(project.automation?.intervalMinutes || 1440))), nextRunAt: String(project.automation?.nextRunAt || ''), lastRunAt: String(project.automation?.lastRunAt || ''), lastReason: String(project.automation?.lastReason || '') }, materialOrganization: { enabled: project.materialOrganization?.enabled === true, authorizationId: String(project.materialOrganization?.authorizationId || ''), authorizedAt: String(project.materialOrganization?.authorizedAt || ''), authorizedBy: String(project.materialOrganization?.authorizedBy || ''), maxBatch: Math.max(1, Math.min(50, Number(project.materialOrganization?.maxBatch || 20))), onWorkspaceChange: project.materialOrganization?.onWorkspaceChange !== false, intervalMinutes: Math.max(15, Math.min(10080, Number(project.materialOrganization?.intervalMinutes || 1440))), nextRunAt: String(project.materialOrganization?.nextRunAt || ''), lastRunAt: String(project.materialOrganization?.lastRunAt || ''), lastReason: String(project.materialOrganization?.lastReason || ''), lastStatus: String(project.materialOrganization?.lastStatus || ''), lastMessage: String(project.materialOrganization?.lastMessage || '') }, materialAutomation: normalizeMaterialAutomation(project), workspaceLastScannedAt: project.workspaceLastScannedAt || '', workspaceScanSnapshot: project.workspaceScanSnapshot && typeof project.workspaceScanSnapshot === 'object' ? project.workspaceScanSnapshot : {}, workspaceScanCursor: String(project.workspaceScanCursor || ''), workspaceScanCoverage: String(project.workspaceScanCoverage || ''), workspaceScanPageCount: Math.max(0, Number(project.workspaceScanPageCount || 0)), workspaceScanSessionId: String(project.workspaceScanSessionId || ''), workspaceScanRootIdentity: String(project.workspaceScanRootIdentity || ''), workspaceScanHadErrors: Boolean(project.workspaceScanHadErrors), legacyStagingScanCursor: String(project.legacyStagingScanCursor || ''), legacyStagingScanCoverage: String(project.legacyStagingScanCoverage || ''), legacyStagingScanPageCount: Math.max(0, Number(project.legacyStagingScanPageCount || 0)), legacyStagingScanSessionId: String(project.legacyStagingScanSessionId || ''), legacyStagingScanRootIdentity: String(project.legacyStagingScanRootIdentity || ''), legacyStagingScanHadErrors: Boolean(project.legacyStagingScanHadErrors), workspaceRebindHistory: Array.isArray(project.workspaceRebindHistory) ? project.workspaceRebindHistory : [], knowledgeRebindHistory: Array.isArray(project.knowledgeRebindHistory) ? project.knowledgeRebindHistory : [], promotionPath: project.promotionPath || path.join(paths.contributionPath, '知识贡献申请.md'), assetIds: Array.isArray(project.assetIds) ? project.assetIds.map(String) : [], stagingItems, digestState, createdAt, updatedAt: project.updatedAt || createdAt, archivedAt: project.archivedAt || '', sealedAt: project.sealedAt || '', sealedSnapshotPath: project.sealedSnapshotPath || '', publishedAt: project.publishedAt || '' };
 }
 function normalizeProjectMetadata(project) {
   return normalizeProject(project, { metadataOnly: true, includeStaging: false });
@@ -11072,7 +11109,7 @@ function createProject(optionsJson) {
     if (knowledgeScan && (canonicalIsPathInside(prospectiveWorkspacePath, knowledgeScan.rootPath) || canonicalIsPathInside(knowledgeScan.rootPath, prospectiveWorkspacePath))) {
       return JSON.stringify({ ok: false, message: '项目工作空间与项目知识空间不能相同或相互包含。' });
     }
-    const project = ensureProjectWorkspace(normalizeProject({ name: options.name, projectRootPath: managedProjectRoot, storageName: options.name, type: options.type || '学习项目', description: options.description || '', objective: options.objective || '', status: options.status || 'active', studentIds, studentNames: selectedStudents.map((student) => student.name), workspaceTemplateId: options.workspaceTemplateId || 'general', workspaceTemplateName: options.workspaceTemplateName || projectWorkspaceTemplateFor(options.workspaceTemplateId).name, workspaceFolders: validation.folders, workspaceMode, workspacePath, knowledgeMode, knowledgeRootPath: knowledgeScan?.rootPath || '', knowledgeSpaceId: knowledgeScan?.knowledgeSpaceId || '', rawPath: knowledgeScan?.paths?.rawPath || '', conceptPath: knowledgeScan?.paths?.conceptPath || '', entityPath: knowledgeScan?.paths?.entityPath || '', summaryPath: knowledgeScan?.paths?.summaryPath || '', qaPath: knowledgeScan?.paths?.qaPath || '', synthesisPath: knowledgeScan?.paths?.synthesisPath || '', knowledgeAdoption: knowledgeScan ? { adoptedAt: (new Date()).toISOString(), originalAgentPath: knowledgeScan.agentPath, originalPathmapPath: knowledgeScan.pathmapPath, metadataPath: knowledgeScan.metadataPath, identitySource: knowledgeScan.identitySource, inventory: knowledgeScan.inventory, warnings: knowledgeScan.warnings } : null, knowledgeStrategy: options.knowledgeStrategy || '', growthStrategy: options.growthStrategy || '', agentTool: String(options.agentTool || 'workbuddy'), deliverables: Array.isArray(options.deliverables) ? options.deliverables.map(String).filter(Boolean) : [], materialStorageMode: 'workspace-v1', materialRegistryVersion: 1, materialMigrationState: 'complete', automation: { enabled: taskAutomationEnabled(), onWorkspaceChange: true, onStatusChange: false, intervalMinutes: 1440 } }));
+    const project = ensureProjectWorkspace(normalizeProject({ name: options.name, projectRootPath: managedProjectRoot, storageName: options.name, type: options.type || '学习项目', description: options.description || '', objective: options.objective || '', status: options.status || 'active', studentIds, studentNames: selectedStudents.map((student) => student.name), workspaceTemplateId: options.workspaceTemplateId || 'general', workspaceTemplateName: options.workspaceTemplateName || projectWorkspaceTemplateFor(options.workspaceTemplateId).name, workspaceFolders: validation.folders, workspaceMode, workspacePath, knowledgeMode, knowledgeRootPath: knowledgeScan?.rootPath || '', knowledgeSpaceId: knowledgeScan?.knowledgeSpaceId || '', rawPath: knowledgeScan?.paths?.rawPath || '', conceptPath: knowledgeScan?.paths?.conceptPath || '', entityPath: knowledgeScan?.paths?.entityPath || '', summaryPath: knowledgeScan?.paths?.summaryPath || '', qaPath: knowledgeScan?.paths?.qaPath || '', synthesisPath: knowledgeScan?.paths?.synthesisPath || '', knowledgeAdoption: knowledgeScan ? { adoptedAt: (new Date()).toISOString(), originalAgentPath: knowledgeScan.agentPath, originalPathmapPath: knowledgeScan.pathmapPath, metadataPath: knowledgeScan.metadataPath, identitySource: knowledgeScan.identitySource, inventory: knowledgeScan.inventory, warnings: knowledgeScan.warnings } : null, knowledgeStrategy: options.knowledgeStrategy || '', growthStrategy: options.growthStrategy || '', agentTool: String(options.agentTool || 'workbuddy'), aiRouting: require('./ai-task-routing.cjs').normalizeAiRouting(options.aiRouting), deliverables: Array.isArray(options.deliverables) ? options.deliverables.map(String).filter(Boolean) : [], materialStorageMode: 'workspace-v1', materialRegistryVersion: 1, materialMigrationState: 'complete', automation: { enabled: taskAutomationEnabled(), onWorkspaceChange: true, onStatusChange: false, intervalMinutes: 1440 } }));
     if (knowledgeScan) {
       const pathmap = adoptionPathmap(project, knowledgeScan);
       const pathmapPath = path.join(project.managerPath, 'adopted-knowledge-pathmap.json');
@@ -11094,6 +11131,13 @@ function updateProjectMetadata(projectId, metadataJson) {
     const access = mutableProject(projectId, '编辑项目');
     if (access.error) return access.error;
     const metadata = JSON.parse(metadataJson || '{}');
+    if (Object.keys(metadata).every(key => key === 'aiRouting') && metadata.aiRouting) {
+      const stored = getProjectMetadata(projectId);
+      const project = projectStateStore().patchProjectMetadata(projectId, { aiRouting: require('./ai-task-routing.cjs').normalizeAiRouting(metadata.aiRouting) }, stored.revision);
+      projectDigestLookupCache = { mtimeMs: -1, size: -1, projects: [] };
+      markTaskSourceDirty('project', projectId, 'ai_routing_changed');
+      return JSON.stringify({ ok: true, project, projects: readProjectMetadata().map(normalizeProjectMetadata), message: '任务执行方式已更新。' });
+    }
     const name = sanitizeName(metadata.name || access.project.name);
     if (!name) return JSON.stringify({ ok: false, message: '项目名称不能为空。' });
     const now = (new Date()).toISOString();
@@ -11101,7 +11145,7 @@ function updateProjectMetadata(projectId, metadataJson) {
     let updated = null;
     const nextProjects = projects.map((project) => {
       if (String(project.id) !== String(projectId)) return project;
-      updated = normalizeProject({ ...project, name, type: String(metadata.type || project.type), description: String(metadata.description ?? project.description ?? ''), objective: String(metadata.objective ?? project.objective ?? ''), knowledgeStrategy: String(metadata.knowledgeStrategy ?? project.knowledgeStrategy ?? ''), growthStrategy: String(metadata.growthStrategy ?? project.growthStrategy ?? ''), agentTool: String(metadata.agentTool || project.agentTool || 'workbuddy'), updatedAt: now });
+      updated = normalizeProject({ ...project, name, type: String(metadata.type || project.type), description: String(metadata.description ?? project.description ?? ''), objective: String(metadata.objective ?? project.objective ?? ''), knowledgeStrategy: String(metadata.knowledgeStrategy ?? project.knowledgeStrategy ?? ''), growthStrategy: String(metadata.growthStrategy ?? project.growthStrategy ?? ''), agentTool: String(metadata.agentTool || project.agentTool || 'workbuddy'), aiRouting: require('./ai-task-routing.cjs').normalizeAiRouting(metadata.aiRouting ?? project.aiRouting), updatedAt: now });
       return updated;
     });
     writeProjects(nextProjects);
@@ -15634,15 +15678,15 @@ function effectiveAgentGrant(token) {
   if (!global.enabled || !student || student.archived || student.status === 'archived') return null;
   return grant;
 }
-function agentControlPolicy(student, profile, project = null) {
+function agentControlPolicy(student, profile, project = null, lockedProvider = '') {
   return require('./agent-control-plane.cjs').resolvePolicy(agentControlStore().read(),
-    { studentId: String(student.id), projectId: project?.id || '' }, profile, student, project, aiExecutorRegistry());
+    { studentId: String(student.id), projectId: project?.id || '' }, profile, student, project, aiExecutorRegistry(), lockedProvider);
 }
-function globalProjectAgentPolicy(project, profile = DIGEST_PROFILE) {
+function globalProjectAgentPolicy(project, profile = DIGEST_PROFILE, lockedProvider = '') {
   const store = agentControlStore().read();
   if (!store.global) return null;
   return require('./agent-control-plane.cjs').resolvePolicy(store,
-    { studentId: '', projectId: String(project?.id || '') }, profile, null, project, aiExecutorRegistry());
+    { studentId: '', projectId: String(project?.id || '') }, profile, null, project, aiExecutorRegistry(), lockedProvider);
 }
 function freezeGlobalProjectExecutionScope(project, taskProfile = DIGEST_PROFILE) {
   const store = agentControlStore().read();
@@ -15658,13 +15702,14 @@ function currentGlobalProjectExecutionScope(frozen, taskProfile = DIGEST_PROFILE
   } catch { return null; }
 }
 function agentClassificationRoute(student) {
+  if (typeof aiRoutingMigrationReady !== 'undefined' && !aiRoutingMigrationReady) return { providers: [], policyVersion: 'routing-migration-pending' };
   if (!student) return { providers: [], policyVersion: 0 };
   const policy = agentControlPolicy(student, CLASSIFICATION_PROFILE);
-  return { providers: require('./agent-control-plane.cjs').providersFor(policy, CLASSIFICATION_PROFILE), policyVersion: policy.inherited ? `legacy:${Number(student.classificationFallback?.version || 0)}` : `center:${policy.version}` };
+  return { providers: require('./agent-control-plane.cjs').providersFor(policy, CLASSIFICATION_PROFILE), policyVersion: policy.inherited ? `legacy:${Number(student.classificationFallback?.version || 0)}` : `center:${policy.version}:${JSON.stringify(student.aiRouting || {})}` };
 }
-function assertAgentProfileAllowed(studentId, profile) {
+function assertAgentProfileAllowed(studentId, profile, lockedProvider = '') {
   const student = findStudentByKey(String(studentId || ''));
-  const policy = student ? agentControlPolicy(student, profile) : null;
+  const policy = student ? agentControlPolicy(student, profile, null, lockedProvider) : null;
   const allowed = policy ? require('./agent-control-plane.cjs').providersFor(policy, profile) : [];
   const researchReady = profile !== 'research.v1' || planningResearchProviders().some((provider) => allowed.includes(provider.id) && provider.available && provider.authorized && provider.webResearch && provider.structuredResult && typeof provider.search === 'function');
   if (!student || student.archived || student.status === 'archived' || !policy.enabled || !allowed.length || !researchReady)
@@ -15673,6 +15718,7 @@ function assertAgentProfileAllowed(studentId, profile) {
 async function agentControlAction(action, input = {}) {
   try {
     if (action.startsWith('external:')) return externalConnectorAction(action.slice(9), input);
+    if (action === 'routingOptions') return { providers: aiExecutorRegistry().filter(p => p.automaticProfiles.length).map(p => ({ id: p.id, label: p.label, profiles: p.automaticProfiles.map(id => ({ id, label: require('./ai-executor-registry.cjs').PROFILES[id].label })) })), migration: aiRoutingMigrationResult && { status: aiRoutingMigrationResult.status, counts: aiRoutingMigrationResult.entries.reduce((counts, entry) => ({ ...counts, [entry.state]: (counts[entry.state] || 0) + 1 }), {}) } };
     if (action === 'loginStatus') {
     if (!['codex', 'workbuddy'].includes(input.providerId)) throw Error('不支持的 Agent');
     return { login: classificationAuth().status(input.providerId) };
@@ -15991,6 +16037,8 @@ async function classificationAdapter(providerId) {
       return {
         id: providerId,
         runtimeHash: runtime2.runtimeHash,
+        model: runtime2.model,
+        endpointHost: new URL(runtime2.baseUrl).host,
         authScope: new URL(runtime2.baseUrl).host,
         authVersion: runtime2.revision,
         generate: async (options) => {
@@ -16240,7 +16288,7 @@ async function ensureTaskDispatchReadiness(task, providers, profileId, policy, l
     profileId,
     configRevision,
     lockedProviderId,
-    strictOrder: profileId === learningReportGeneration.PROFILE
+    strictOrder: ['follow_center', 'fixed', 'task_locked'].includes(policy?.routingMode) || profileId === learningReportGeneration.PROFILE
   };
   const result = waitForProbe ? await require('./agent-capability-readiness.cjs').waitForCapabilityReady(taskDispatchReadiness(), request) : taskDispatchReadiness().ensureReady(request);
   if (result.decision === 'dispatch') {
@@ -19057,7 +19105,9 @@ async function transcribeProjectMaterialSource(input, { signal } = {}) {
 }
 async function submitProjectMaterialTask(task, project, requestedExecutor = '', controlledScope = null) {
   let projectExecutionScope = controlledScope?.projectExecutionScope || task.input?.projectExecutionScope || null;
-  const globalPolicy = !controlledScope?.student && typeof globalProjectAgentPolicy === 'function' ? globalProjectAgentPolicy(project, DIGEST_PROFILE) : null;
+  requestedExecutor = require('./ai-task-routing.cjs').requestedForTask(task, controlledScope?.student || project, requestedExecutor);
+  const lockedProvider = task.executorLocked ? String(requestedExecutor || task.requestedExecutor || '') : '';
+  const globalPolicy = !controlledScope?.student && typeof globalProjectAgentPolicy === 'function' ? globalProjectAgentPolicy(project, DIGEST_PROFILE, lockedProvider) : null;
   if (!controlledScope?.student && globalPolicy?.enabled) {
     try {
       if (!projectExecutionScope) projectExecutionScope = freezeGlobalProjectExecutionScope(project, DIGEST_PROFILE);
@@ -19072,18 +19122,18 @@ async function submitProjectMaterialTask(task, project, requestedExecutor = '', 
   const student = controlledScope?.student || (!projectScoped && project.studentIds?.length === 1 ? findStudentByKey(String(project.studentIds[0])) : null);
   if (!student && !projectScoped) return { ok: false, code: 'AGENT_SCOPE_DENIED', message: '旧版授权只允许单学生项目；请先迁移到全局授权。' };
   const routeProject = controlledScope?.student ? null : project;
-  const policy = projectScoped ? globalPolicy : agentControlPolicy(student, DIGEST_PROFILE, routeProject);
+  const policy = projectScoped ? globalPolicy : agentControlPolicy(student, DIGEST_PROFILE, routeProject, lockedProvider);
   if (!policy?.enabled) return { ok: false, code: 'AGENT_SCOPE_DENIED', stage: 'not_sent', message: '全局 Agent 授权未启用，项目任务未发送。' };
   const identity = JSON.stringify(policy);
   const current = () => {
     if (projectScoped) {
-      const latestPolicy = globalProjectAgentPolicy(project, DIGEST_PROFILE);
+      const latestPolicy = globalProjectAgentPolicy(project, DIGEST_PROFILE, lockedProvider);
       return Boolean(currentGlobalProjectExecutionScope(projectExecutionScope, DIGEST_PROFILE) && JSON.stringify(latestPolicy) === identity);
     }
     const latestStudent = findStudentByKey(String(student.id));
     const latestStoredProject = routeProject ? getProjectMetadata(project.id) : null;
     const latestProject = latestStoredProject ? normalizeProjectMetadata(latestStoredProject) : null;
-    return latestStudent && !latestStudent.archived && latestStudent.status !== 'archived' && (!routeProject || latestProject?.studentIds?.length === 1 && String(latestProject.studentIds[0]) === String(student.id) && !['archived', 'sealed'].includes(latestProject.status)) && JSON.stringify(agentControlPolicy(latestStudent, DIGEST_PROFILE, latestProject)) === identity;
+    return latestStudent && !latestStudent.archived && latestStudent.status !== 'archived' && (!routeProject || latestProject?.studentIds?.length === 1 && String(latestProject.studentIds[0]) === String(student.id) && !['archived', 'sealed'].includes(latestProject.status)) && JSON.stringify(agentControlPolicy(latestStudent, DIGEST_PROFILE, latestProject, lockedProvider)) === identity;
   };
   const effectiveScope = { ...controlledScope || {}, projectExecutionScope, policyCurrent: current };
   if (projectScoped) {
@@ -19116,7 +19166,7 @@ async function submitProjectMaterialTask(task, project, requestedExecutor = '', 
   }, record: async (decision) => {
     const store = readTaskStore(), item = store.tasks.find((t) => t.id === task.id);
     if (!item) throw Error('任务已移除');
-    item.routeDecision = { mode: 'smart', selectedAdapter: decision.providerId, profile: DIGEST_PROFILE, policyVersion: policy.version, reason: decision.stage === 'desktop_handoff' ? '后台不可用，按授权转桌面手工发送' : '按中心授权顺序选择执行器', attempts: decision.attempts, stage: decision.stage, decidedAt: taskNow() };
+    item.routeDecision = { ...item.routeDecision || {}, mode: policy.routingMode || 'smart', selectedAdapter: decision.providerId, profile: DIGEST_PROFILE, policyVersion: policy.version, reason: decision.stage === 'desktop_handoff' ? '后台不可用，按授权转桌面手工发送' : policy.fixedProvider ? '按明确指定的执行器处理' : '按中心授权顺序选择执行器', attempts: decision.attempts, stage: decision.stage, decidedAt: taskNow() };
     await writeTaskStoreDurably(store);
   } });
   if (result.deferred) return result;
@@ -19147,6 +19197,10 @@ async function submitProjectMaterialAttempt(task, project, requestedExecutor = '
   if (!commitRecovery && !providerSupportsProfile(chosen, DIGEST_PROFILE, aiExecutorRegistry())) return { ok: false, code: 'controlled_adapter_required', message: '此项目需要已连接且通过资料消化合同验证的结构化执行器，请在 AI 接入与调度中心确认连接状态。' };
   const adapter = commitRecovery ? { id: chosen } : await classificationAdapter(chosen);
   const capability = { ...adapterCapabilities()[chosen], ...chosen === 'codex' ? { exePath: adapter?.executable } : {} };
+  if (!commitRecovery && adapter && !adapter.unavailable) {
+    const routeStore = readTaskStore(), routed = routeStore.tasks.find(item => item.id === task.id);
+    if (routed?.routeDecision) { routed.routeDecision = { ...routed.routeDecision, model: adapter.model || adapter.runtime?.model || capability.model || '', endpointHost: adapter.endpointHost || '', runtimeHash: adapter.runtimeHash || '' }; await writeTaskStoreDurably(routeStore); }
+  }
   if (!commitRecovery && (!adapter || adapter.unavailable || chosen === 'codex' && !capability.exePath)) {
     return { ok: false, code: 'agent_unavailable', message: '所选受控执行器尚未就绪，资料已保留。' };
   }
@@ -19711,7 +19765,7 @@ async function submitScheduledLearningReport(task, requestedExecutor, dispatchOr
   const { PROFILE, reportInput, generateReportDraft } = learningReportGeneration;
   const initial = checkLearningReportScope(task, student);
   const input = reportInput(task);
-  const policy = agentControlPolicy(student, PROFILE);
+  const policy = agentControlPolicy(student, PROFILE, null, task.executorLocked ? requestedExecutor : '');
   const providers = require('./agent-control-plane.cjs').providersFor(policy, PROFILE);
   if (!providers.length || requestedExecutor && !providers.includes(requestedExecutor)) {
     return { ok: false, blocked: true, code: 'AGENT_SCOPE_DENIED', message: '调度中心暂无已授权的学情报告执行器。' };
@@ -20061,6 +20115,7 @@ async function executeTaskByAdapterCore(taskId, requestedExecutor = '', executio
     projectArchiveRuntime.assertAccess();
     const store = readTaskStore();
     const task = store.tasks.find((item) => String(item.id) === String(taskId));
+    if (typeof aiRoutingMigrationReady !== 'undefined' && !aiRoutingMigrationReady) return JSON.stringify({ ok: false, code: 'AI_ROUTING_MIGRATION_PENDING', message: '正在迁移任务执行方式，完成后继续派发。' });
     if (!task) return JSON.stringify({ ok: false, message: '未找到任务。' });
     if (requestedExecutor === 'manual_copy' && (!['weekly_action', 'learning_profile', 'learning_changes', 'learning_stage', 'maintenance_lint', 'topic_suggestion_refresh', 'practice_attempt_review', 'competition_research_check', 'guidance_research_check', 'guidance_plan_refresh', 'student_digest', 'project_digest'].includes(task.kind) || (task.kind === 'project_digest' ? task.sourceType !== 'project' : task.sourceType !== 'student' || !findStudentByKey(task.sourceId)))) {
       return JSON.stringify({ ok: false, code: 'MANUAL_CONTRACT_UNAVAILABLE', message: '此任务需要在来源页面按对应流程人工处理，暂不能生成可校验的手工任务包。' });
@@ -20170,6 +20225,8 @@ JSON Schema：${JSON.stringify(prepared.schema)}
     if (refreshed.kind === 'practice_attempt_review') return JSON.stringify(await getPracticeTaskHost().submit(refreshed, { dispatchOrigin }));
     if (refreshed.kind === 'competition_research_check') return JSON.stringify(await submitCompetitionResearchTask(refreshed, executionOptions));
     if (['guidance_research_check', 'guidance_plan_refresh'].includes(refreshed.kind)) return JSON.stringify(await submitGuidanceResearchTask(refreshed, executionOptions));
+    const routingOwner = refreshed.sourceType === 'project' ? getProjectMetadata(refreshed.sourceId) : refreshed.sourceType === 'student' ? findStudentByKey(refreshed.sourceId) : null;
+    requestedExecutor = require('./ai-task-routing.cjs').requestedForTask(refreshed, routingOwner, requestedExecutor);
     const automaticPreference = executionOptions.automatic === true && !refreshed.executorLocked;
     if (globalPolicy && learningReportGeneration.REPORT_KINDS.includes(refreshed.kind) && (automaticPreference || !['manual', 'confirm', 'internal'].includes(requestedExecutor))) {
       const locked = refreshed.executorLocked ? String(requestedExecutor || refreshed.requestedExecutor || refreshed.executor || '') : '';
@@ -21332,7 +21389,7 @@ async function refreshTaskSource(entry) {
   if(entry.sourceType==='student')queueCompletedLearningReceiptCheck(normalized);
 }
 function taskSourceVersion(source, signature) {
-  return signature + '|' + JSON.stringify([source.updatedAt, source.revision, source.status, source.activity, source.automation, source.materialAutomation, source.digestTime, source.agentTool, source.studentIds, source.automaticTasksPaused, source.activityStatus, source.pauseAutomaticTasksWhenInactive, source.disabledPeriodicTaskGroups, source.archived, source.active, (new Date()).toLocaleDateString('en-CA')]);
+  return signature + '|' + JSON.stringify([source.updatedAt, source.revision, source.status, source.activity, source.automation, source.materialAutomation, source.digestTime, source.agentTool, source.aiRouting, source.studentIds, source.automaticTasksPaused, source.activityStatus, source.pauseAutomaticTasksWhenInactive, source.disabledPeriodicTaskGroups, source.archived, source.active, (new Date()).toLocaleDateString('en-CA')]);
 }
 async function reconcileTaskSourceVersions(force = false) {
   if(!taskStoreGuard.ready() || !projectArchiveRuntime.status().ready)return;
@@ -21508,7 +21565,7 @@ async function getDigestWorkflowStatusObject(scopeType, scopeId) {
   const awaitingUserSend = task?.status === 'waiting_result' && task?.result?.handoffState === 'awaiting_user_send';
   const userStatus = deferred ? 'processing' : digestUserStatus(task?.status, business.state?.status, business.pendingCount, business.submittedCount);
   const manualMessage = task?.status === 'waiting_result' && task?.adapterId === 'manual' ? task?.result?.summary || '任务指令已复制；Agent 完成后系统会自动扫描输出和知识更新，不需要粘贴结果。' : '';
-  return { ok: true, ...business, taskId: task?.id || digestTaskId(scopeType, scopeId), taskStatus: task?.status || '', executionId: task?.executionId || '', adapterId: task?.adapterId || task?.executor || '', executionMode: task?.executionMode || '', manualRequired: task?.status === 'waiting_result' && task?.adapterId === 'manual', command: task?.result?.packet?.promptPath ? '' : '', userStatus, label: deferred ? '排队中' : awaitingUserSend ? '待发送' : userStatusLabel(userStatus), message: deferred ? '已排队，当前任务结束或后台资源空闲后会自动继续。' : awaitingUserSend ? '资料已在 WorkBuddy 中准备好，请点击一次发送；完成后系统会自动收取结果。' : task?.error?.code === 'EXIT_4294770688' ? 'Agent 启动失败：旧版参数桥接器无法从安装包内访问。请使用修订版后点击“重试未完成项”。' : task?.error?.message || manualMessage || business.state?.message || task?.result?.summary || '', canStart: userStatus === 'pending' && business.pendingCount > 0, canRetry: ['partial', 'needs_help'].includes(userStatus) && (business.pendingCount > 0 || Number(business.submittedCount || 0) > 0), canPaste: false };
+  return { ok: true, ...business, taskId: task?.id || digestTaskId(scopeType, scopeId), taskStatus: task?.status || '', executionId: task?.executionId || '', adapterId: task?.adapterId || '', routeDecision: task?.routeDecision || null, executionMode: task?.executionMode || '', manualRequired: task?.status === 'waiting_result' && task?.adapterId === 'manual', command: task?.result?.packet?.promptPath ? '' : '', userStatus, label: deferred ? '排队中' : awaitingUserSend ? '待发送' : userStatusLabel(userStatus), message: deferred ? '已排队，当前任务结束或后台资源空闲后会自动继续。' : awaitingUserSend ? '资料已在 WorkBuddy 中准备好，请点击一次发送；完成后系统会自动收取结果。' : task?.error?.code === 'EXIT_4294770688' ? 'Agent 启动失败：旧版参数桥接器无法从安装包内访问。请使用修订版后点击“重试未完成项”。' : task?.error?.message || manualMessage || business.state?.message || task?.result?.summary || '', canStart: userStatus === 'pending' && business.pendingCount > 0, canRetry: ['partial', 'needs_help'].includes(userStatus) && (business.pendingCount > 0 || Number(business.submittedCount || 0) > 0), canPaste: false };
 }
 function applyDigestTaskClosureRepair(store, task, patch, eventType, detail) {
   const now = taskNow();
@@ -24734,7 +24791,7 @@ function toHostStudent(student) {
   const memoryConfig = student.memoryConfig && typeof student.memoryConfig === 'object' ? student.memoryConfig : {};
   const soulConfig = student.soulConfig && typeof student.soulConfig === 'object' ? student.soulConfig : {};
   const templateProfile = student.templateProfile && typeof student.templateProfile === 'object' ? student.templateProfile : {};
-  return { ...student, id: String(student.id || `${cleanName}-${Date.now()}`), loginId: String(student.loginId || ''), loginIdVersion: Number(student.loginIdVersion || 1), loginIdIssuedAt: String(student.loginIdIssuedAt || ''), name: cleanName, grade: String(student.grade || ''), school: String(student.school || ''), phone: String(student.phone || ''), email: String(student.email || ''), goal: String(student.goal || ''), ...student.languageProfile == null ? {} : { languageProfile: checkedLanguageProfile(student.languageProfile) }, birthDate: /^\d{4}-\d{2}-\d{2}$/.test(String(student.birthDate || '')) ? String(student.birthDate) : '', manualAgeBand: String(student.manualAgeBand || ''), currentRegion: String(student.currentRegion || ''), targetRegions: Array.isArray(student.targetRegions) ? [...new Set(student.targetRegions.map((item) => String(item || '').trim()).filter(Boolean))].slice(0, 12) : [], planningRoutes: Array.isArray(student.planningRoutes) ? [...new Set(student.planningRoutes.map(String).filter((item) => ['domestic', 'hongkong_macau', 'international'].includes(item)))].slice(0, 3) : [], targetStage: String(student.targetStage || ''), planningPreferences: Array.isArray(student.planningPreferences) ? [...new Set(student.planningPreferences.map((item) => String(item || '').trim()).filter(Boolean))].slice(0, 20) : [], interests: Array.isArray(student.interests) ? [...new Set(student.interests.map((item) => String(item || '').trim()).filter(Boolean))].slice(0, 20) : [], subjectStrengths: Array.isArray(student.subjectStrengths) ? [...new Set(student.subjectStrengths.map((item) => String(item || '').trim()).filter(Boolean))].slice(0, 20) : [], careerDirections: Array.isArray(student.careerDirections) ? [...new Set(student.careerDirections.map((item) => String(item || '').trim()).filter(Boolean))].slice(0, 20) : [], digestTime: String(student.digestTime || '21:30'), activityStatus: studentActivity(student), disabledPeriodicTaskGroups: disabledPeriodicTaskGroups(student), pauseAutomaticTasksWhenInactive: student.pauseAutomaticTasksWhenInactive !== false, agentTool, agentToolLegacy: !isActiveAgentTool(agentTool), classificationFallback: student.classificationFallback || { enabled: false, version: 0 }, agentBindingMode: ['subAgent', 'mainChat'].includes(bindingMode) ? bindingMode : 'subAgent', agentName: String(student.agentName || ''), agentNote: String(student.agentNote || ''), knowledgeBaseMode: mode, rootPath, rawPath, summaryPath, agentPath, outputPath, memoryConfig: { unifiedMemoryPath: memoryConfig.unifiedMemoryPath || path.join(memoryDir, 'UnifiedMemory.md'), lastMergedAt: memoryConfig.lastMergedAt || '', sources: Array.isArray(memoryConfig.sources) ? memoryConfig.sources : [] }, soulConfig: { unifiedSoulPath: soulConfig.unifiedSoulPath || path.join(soulDir, 'UnifiedSoul.md'), lastDistributedAt: soulConfig.lastDistributedAt || '', sources: Array.isArray(soulConfig.sources) ? soulConfig.sources : [] }, templateProfile: { activeTemplate: templateProfile.activeTemplate === 'custom' ? 'custom' : 'system', customTemplatePath: templateProfile.customTemplatePath || '' }, materialSources: normalizeMaterialSources(student.materialSources), adoptedAt: String(student.adoptedAt || ''), remoteChannel, remoteContact: String(student.remoteContact || ''), remoteNote: String(student.remoteNote || ''), remoteBindingStatus, remoteBoundAt: String(student.remoteBoundAt || ''), createdAt };
+  return { ...student, id: String(student.id || `${cleanName}-${Date.now()}`), loginId: String(student.loginId || ''), loginIdVersion: Number(student.loginIdVersion || 1), loginIdIssuedAt: String(student.loginIdIssuedAt || ''), name: cleanName, grade: String(student.grade || ''), school: String(student.school || ''), phone: String(student.phone || ''), email: String(student.email || ''), goal: String(student.goal || ''), ...student.languageProfile == null ? {} : { languageProfile: checkedLanguageProfile(student.languageProfile) }, birthDate: /^\d{4}-\d{2}-\d{2}$/.test(String(student.birthDate || '')) ? String(student.birthDate) : '', manualAgeBand: String(student.manualAgeBand || ''), currentRegion: String(student.currentRegion || ''), targetRegions: Array.isArray(student.targetRegions) ? [...new Set(student.targetRegions.map((item) => String(item || '').trim()).filter(Boolean))].slice(0, 12) : [], planningRoutes: Array.isArray(student.planningRoutes) ? [...new Set(student.planningRoutes.map(String).filter((item) => ['domestic', 'hongkong_macau', 'international'].includes(item)))].slice(0, 3) : [], targetStage: String(student.targetStage || ''), planningPreferences: Array.isArray(student.planningPreferences) ? [...new Set(student.planningPreferences.map((item) => String(item || '').trim()).filter(Boolean))].slice(0, 20) : [], interests: Array.isArray(student.interests) ? [...new Set(student.interests.map((item) => String(item || '').trim()).filter(Boolean))].slice(0, 20) : [], subjectStrengths: Array.isArray(student.subjectStrengths) ? [...new Set(student.subjectStrengths.map((item) => String(item || '').trim()).filter(Boolean))].slice(0, 20) : [], careerDirections: Array.isArray(student.careerDirections) ? [...new Set(student.careerDirections.map((item) => String(item || '').trim()).filter(Boolean))].slice(0, 20) : [], digestTime: String(student.digestTime || '21:30'), activityStatus: studentActivity(student), disabledPeriodicTaskGroups: disabledPeriodicTaskGroups(student), pauseAutomaticTasksWhenInactive: student.pauseAutomaticTasksWhenInactive !== false, agentTool, aiRouting: require('./ai-task-routing.cjs').normalizeAiRouting(student.aiRouting), agentToolLegacy: !isActiveAgentTool(agentTool), classificationFallback: student.classificationFallback || { enabled: false, version: 0 }, agentBindingMode: ['subAgent', 'mainChat'].includes(bindingMode) ? bindingMode : 'subAgent', agentName: String(student.agentName || ''), agentNote: String(student.agentNote || ''), knowledgeBaseMode: mode, rootPath, rawPath, summaryPath, agentPath, outputPath, memoryConfig: { unifiedMemoryPath: memoryConfig.unifiedMemoryPath || path.join(memoryDir, 'UnifiedMemory.md'), lastMergedAt: memoryConfig.lastMergedAt || '', sources: Array.isArray(memoryConfig.sources) ? memoryConfig.sources : [] }, soulConfig: { unifiedSoulPath: soulConfig.unifiedSoulPath || path.join(soulDir, 'UnifiedSoul.md'), lastDistributedAt: soulConfig.lastDistributedAt || '', sources: Array.isArray(soulConfig.sources) ? soulConfig.sources : [] }, templateProfile: { activeTemplate: templateProfile.activeTemplate === 'custom' ? 'custom' : 'system', customTemplatePath: templateProfile.customTemplatePath || '' }, materialSources: normalizeMaterialSources(student.materialSources), adoptedAt: String(student.adoptedAt || ''), remoteChannel, remoteContact: String(student.remoteContact || ''), remoteNote: String(student.remoteNote || ''), remoteBindingStatus, remoteBoundAt: String(student.remoteBoundAt || ''), createdAt };
 }
 function ensureLocalStudentFromCloudProfile(envelope) {
   const students = readStudentsIndex();
@@ -24776,7 +24833,7 @@ function syncStudentsIndex(studentsJson) {
     const existingById = new Map(currentStudents.map((student) => [String(student.id), student]));
     const merged = parsed.map((student) => {
       const existing = existingById.get(String(student.id));
-      return toHostStudent({ ...student, classificationFallback: existing?.classificationFallback || { enabled: false, version: 0 }, reportLocale: Object.hasOwn(student, "reportLocale") ? hostLanguage.reportLocale(student.reportLocale) : existing?.reportLocale, languageProfile: Object.hasOwn(student, 'languageProfile') ? student.languageProfile : existing?.languageProfile, activityStatus: Object.hasOwn(student, 'activityStatus') ? student.activityStatus : studentActivity(existing || student), disabledPeriodicTaskGroups: Object.hasOwn(student, 'disabledPeriodicTaskGroups') ? student.disabledPeriodicTaskGroups : existing?.disabledPeriodicTaskGroups, pauseAutomaticTasksWhenInactive: Object.hasOwn(student, 'pauseAutomaticTasksWhenInactive') ? student.pauseAutomaticTasksWhenInactive : existing?.pauseAutomaticTasksWhenInactive, createdAt: student.createdAt || existing?.createdAt || '', loginId: student.loginId || existing?.loginId || '', loginIdVersion: student.loginIdVersion || existing?.loginIdVersion || 1, loginIdIssuedAt: student.loginIdIssuedAt || existing?.loginIdIssuedAt || '' });
+      return toHostStudent({ ...student, aiRouting: Object.hasOwn(student, 'aiRouting') ? student.aiRouting : existing?.aiRouting, classificationFallback: existing?.classificationFallback || { enabled: false, version: 0 }, reportLocale: Object.hasOwn(student, "reportLocale") ? hostLanguage.reportLocale(student.reportLocale) : existing?.reportLocale, languageProfile: Object.hasOwn(student, 'languageProfile') ? student.languageProfile : existing?.languageProfile, activityStatus: Object.hasOwn(student, 'activityStatus') ? student.activityStatus : studentActivity(existing || student), disabledPeriodicTaskGroups: Object.hasOwn(student, 'disabledPeriodicTaskGroups') ? student.disabledPeriodicTaskGroups : existing?.disabledPeriodicTaskGroups, pauseAutomaticTasksWhenInactive: Object.hasOwn(student, 'pauseAutomaticTasksWhenInactive') ? student.pauseAutomaticTasksWhenInactive : existing?.pauseAutomaticTasksWhenInactive, createdAt: student.createdAt || existing?.createdAt || '', loginId: student.loginId || existing?.loginId || '', loginIdVersion: student.loginIdVersion || existing?.loginIdVersion || 1, loginIdIssuedAt: student.loginIdIssuedAt || existing?.loginIdIssuedAt || '' });
     });
     const ensured = ensureStudentLoginIds(merged);
     const students = ensured.students;
@@ -32731,7 +32788,19 @@ function scheduleQuickCaptureQaReveal() {
     void showQuickCaptureNearMainWindow();
   }, 500);
 }
-if (localReviewSwitch) {
+if (aiRoutingMigrationOnly) {
+  app.whenReady().then(async () => {
+    if (!hasSingleInstanceLock) throw Error('请先退出正在运行的教育管家，迁移需要独占数据。');
+    if (qaIsolated && (!isolatedUserData || path.resolve(isolatedUserData).toLowerCase() === path.join(app.getPath('appData'), 'edu-manager-launcher').toLowerCase())) throw Error('隔离迁移必须使用独立资料目录。');
+    await initializeProjectStateAsync();
+    // Routing metadata does not require inbox scans, task recovery, reports or credentials.
+    projectArchiveStartupReady = true;
+    const result = await initializeAiRoutingMigration();
+    const report = app.commandLine.getSwitchValue('ai-routing-migration-report');
+    if (report) await fs.promises.writeFile(path.resolve(report), JSON.stringify(result, null, 2), { flag: 'wx' });
+    app.exit(result.status === 'completed' ? 0 : 1);
+  }).catch(error => { console.error(error); app.exit(1); });
+} else if (localReviewSwitch) {
   app.whenReady().then(runScopedInboxReview).then((code) => app.exit(code)).catch((error) => {
     appendStartupDiagnostic("scoped_inbox_review_failed", error);
     app.exit(1);
@@ -32816,6 +32885,12 @@ if (localReviewSwitch) {
         } catch (error) {
           console.error('资产数据库初始化失败：', error.message);
         }
+          if (tasksReady && projectsReady) {
+            try {
+              await initializeAiRoutingMigration();
+              if (!aiRoutingMigrationReady) console.error('AI routing migration is waiting; dispatch stays paused.');
+            } catch (error) { console.error('AI routing migration failed; dispatch stays paused:', error.message); }
+          }
           if (tasksReady) {
           await migrateTaskQueueGovernance();
           const startupTaskRepair = repairTaskCenterRuntimeState();
@@ -33075,7 +33150,7 @@ var windowsTeacherHost = require("./windows-teacher-host.cjs").attachWindowsTeac
   mainWindow: () => mainWindow,
   openAtStartup: hasSingleInstanceLock && app.commandLine.hasSwitch("windows-teacher-settings"),
   root: path.join(app.getPath('userData'), "windows-teacher"),
-  autoStart: !qaIsolated && !localReviewSwitch && !practicePrintHelperMode && hasSingleInstanceLock,
+  autoStart: !qaIsolated && !localReviewSwitch && !aiRoutingMigrationOnly && !practicePrintHelperMode && hasSingleInstanceLock,
   ready: () => businessStartupReady && projectArchiveStartupReady && Boolean(publicLicenseStatus().active),
   identity: () => {
     const identity = getHostIdentity();
@@ -33178,7 +33253,7 @@ getSmartInbox = async function() {
   }
   return engine;
 };
-if (!qaIsolated && !localReviewSwitch && !practicePrintHelperMode && hasSingleInstanceLock) {
+if (!qaIsolated && !localReviewSwitch && !aiRoutingMigrationOnly && !practicePrintHelperMode && hasSingleInstanceLock) {
   const timer = setInterval(() => {
     if (!businessStartupReady || !projectArchiveStartupReady || !publicLicenseStatus().active) return;
     const permit = captureHeavyWorkGate.tryAcquire({ kind: 'inbox_local', studentId: "inbox-recovery", sessionId: "technical-recovery", snapshot: captureTimelineResourceSnapshot(), requestOrigin: 'background' });

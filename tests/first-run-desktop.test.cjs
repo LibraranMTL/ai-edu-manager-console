@@ -51,7 +51,7 @@ test('isolated Windows desktop shows first run and resumes a paused guide', { sk
   let snapshot;
   for (let i = 0; i < 80; i++) {
     snapshot = await evaluate('JSON.parse(await window.AndroidBridge.firstRun("snapshot"))');
-    if (snapshot.status !== 'waiting' && !(snapshot.code === 'business_initializing' && snapshot.retryable === true)) break;
+    if (snapshot.status !== 'waiting' && !(['business_initializing', 'startup_initializing', 'archive_busy'].includes(snapshot.code) && snapshot.retryable === true)) break;
     await pause(500);
   }
   assert.equal(snapshot.status, 'new', JSON.stringify(snapshot));

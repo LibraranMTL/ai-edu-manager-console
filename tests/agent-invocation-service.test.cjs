@@ -42,7 +42,7 @@ test('learning-card generation uses the same circuit and heavy-work admission', 
   const end = main.indexOf('let practiceTaskHost;', start);
   const body = main.slice(start, end);
   assert.match(body, /scope\?\.profileId \|\| LEARNING_CARD_PROFILE/);
-  assert.match(body, /assertAgentProfileAllowed\(student.id, generationProfile\)/);
+  assert.match(body, /assertAgentProfileAllowed\(student.id, generationProfile, lockedProvider\)/);
   assert.match(body, /runtime\?\.circuits\?\.codex/);
   assert.match(body, /captureHeavyWorkGate\.tryAcquire/);
   assert.match(body, /createLlmApiStructuredGenerator/);

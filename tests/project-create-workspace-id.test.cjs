@@ -27,6 +27,7 @@ test('new workspace-v1 project uses its generated id for the first digest and re
   };
   const context = vm.createContext({
     crypto, path,
+    require: require('node:module').createRequire(path.join(__dirname, '../electron/main.cjs')),
     sanitizeName: (value) => String(value),
     projectPathsFor: () => paths,
     projectWorkspaceTemplateFor: () => ({ id: 'general', name: '通用' }),

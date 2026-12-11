@@ -19,6 +19,7 @@ export type DigestWorkflowStatus = {
   taskStatus?: string;
   executionId?: string;
   adapterId?: string;
+  routeDecision?: { mode?: string; reason?: string; selectedAdapter?: string; model?: string; endpointHost?: string; stage?: string } | null;
   executionMode?: string;
   manualRequired?: boolean;
   canStart?: boolean;
@@ -84,6 +85,7 @@ export function DigestStatusCard({ status, busy, manualText = '', onManualTextCh
         <span className="digest-status-badge">{ht(status.label) || ht(labels[status.userStatus]) || ht("待处理")}</span>
         <div>
           <strong>{status.scopeName || ht("资料消化")}</strong>
+          {status.routeDecision && <small>{ht(status.routeDecision.mode === "fixed" ? "固定执行器" : status.routeDecision.mode === "task_locked" ? "任务指定执行器" : "自动跟随调度中心")} · {status.routeDecision.selectedAdapter}{status.routeDecision.model ? ` · ${status.routeDecision.model}` : ""}{status.routeDecision.endpointHost ? ` · ${status.routeDecision.endpointHost}` : ""}</small>}
           <p>{ht(status.message) || (status.userStatus === 'pending' ? hf("有 {0} 项资料等待处理。", [status.pendingCount || 0]) : ht("系统正在更新资料处理状态。"))}</p>
           <small>{hs("待处理", false, true)}{status.pendingCount || 0} {hs("项 · 已完成", true, true)}{status.processedCount || 0} {hs("项", true, true)}{status.lastDigestAt ? hf(" · 最近完成 {0}", [new Date(status.lastDigestAt).toLocaleString('zh-CN')]) : ''}</small>
         </div>

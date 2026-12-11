@@ -10,7 +10,7 @@ function signature(files){return files.map(file=>{try{const s=fs.statSync(file);
 function compactState(state){const result={};for(const key of ['status','pendingCount','submittedCount','digestBatchId','registryRevision','updatedAt','lastDigestAt','knowledgeGovernance'])if(state[key]!=null)result[key]=state[key];return result;}
 function projectTaskSource(project){
   const result={};
-  const keys=['id','name','storageName','status','revision','updatedAt','agentTool','studentIds','automation','materialAutomation','materialStorageMode','workspaceMode','knowledgeMode','archivedAt','publishedAt'];
+  const keys=['id','name','storageName','status','revision','updatedAt','agentTool','aiRouting','studentIds','automation','materialAutomation','materialStorageMode','workspaceMode','knowledgeMode','archivedAt','publishedAt'];
   for(const key of keys)if(project[key]!==undefined)result[key]=project[key];
   for(const [key,value] of Object.entries(project))if(key.endsWith('Path')&&typeof value==='string')result[key]=value;
   result.dashboard={contributionReady:project.dashboard?.contributionReady,contributionStatus:project.dashboard?.contributionStatus};

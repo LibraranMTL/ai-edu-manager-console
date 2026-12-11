@@ -7,7 +7,7 @@ const source = fs.readFileSync(path.join(__dirname, '../electron/main.cjs'), 'ut
 const extract = name => source.slice(source.indexOf(`function ${name}(`), source.indexOf('\nfunction ', source.indexOf(`function ${name}(`) + 1));
 function fixture() {
   const counts = { scans: 0, projects: 0, students: 0, resolves: 0 };
-  const context = vm.createContext({ path, crypto: require('node:crypto'),
+  const context = vm.createContext({ require: require('node:module').createRequire(path.join(__dirname, '../electron/main.cjs')), path, crypto: require('node:crypto'),
     requiresFixedReportEvidence: require('../electron/project-evidence-reference.cjs').requiresFixedReportEvidence,
     normalizeMaterialConfiguration: require('../electron/project-material-host.cjs').normalizeMaterialConfiguration,
     normalizeMaterialAutomation: require('../electron/project-material-automation.cjs').normalizeMaterialAutomation,

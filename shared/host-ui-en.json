@@ -11057,5 +11057,21 @@
   "授权豆包按已保存的全局学生范围只读查询？每次查询须明确目标学生。": "Authorize Doubao to query under the saved global student scope in read-only mode? Each query must identify its target student.",
   "移除旧豆包连接的固定学生范围并改用上方全局只读授权？原有改写权限将关闭，旧会话失效；须更新插件并开启新对话。": "Remove the old Doubao connection's fixed-student scope and use the global read-only policy? Archive rewrite permission will be removed, old sessions will expire, and the plugin must be updated before starting a new conversation.",
   "旧连接目前允许改写档案；切换为全局范围时此权限将关闭。": "This old connection can currently rewrite archives; switching to the global scope will remove that permission.",
-  "旧连接目前只读。": "This old connection is read-only."
+  "旧连接目前只读。": "This old connection is read-only.",
+  "任务执行方式": "Task routing",
+  "自动跟随调度中心": "Follow dispatch center automatically",
+  "固定执行器：{0}": "Fixed provider: {0}",
+  "关联 Agent 工具": "Associated Agent tool",
+  "固定执行器覆盖调度顺序；不支持的任务或不可用时等待处理。": "The fixed provider overrides dispatch order. Unsupported tasks or unavailable providers remain waiting.",
+  "按调度中心优先顺序，选择已授权且通过对应任务合同的 AI。": "Select an authorized AI in dispatch-center order after validating the task contract.",
+  "支持任务：{0}": "Supported tasks: {0}",
+  "执行器列表暂不可用，请稍后重试。": "The provider list is unavailable. Please try again later.",
+  "关联工具用于会话、来源与打开工具；任务执行方式由上方设置决定。": "The associated tool identifies conversations and sources and opens the app. Task routing is configured above.",
+  "任务执行方式已更新。": "Task routing updated.",
+  "任务执行方式保存失败。": "Could not save task routing.",
+  "固定执行器": "Fixed provider",
+  "任务指定执行器": "Task-selected provider",
+  "正在迁移任务执行方式，完成后继续派发。": "Task routing is being migrated. Dispatch will continue when migration completes.",
+  "按明确指定的执行器处理": "Use the explicitly selected provider",
+  "历史路由迁移尚未完成，相关 AI 任务暂停派发。": "Historical routing migration is incomplete. Related AI dispatch is paused."
 }

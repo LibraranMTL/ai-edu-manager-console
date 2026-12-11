@@ -87,6 +87,7 @@ import {
   X,
 } from 'lucide-react';
 import './styles.css';
+import { AiTaskRoutingSelector, type AiRouting } from './AiTaskRoutingSelector';
 import './academics-growth.css';
 const CareerNavigationPanel = React.lazy(() => import('./CareerNavigationPanel'));
 const AcademicsGrowthPanel = React.lazy(() => import('./AcademicsGrowthPanel'));
@@ -257,6 +258,7 @@ type Student = {
   careerDirections?: string[];
   digestTime: string;
   agentTool: AgentToolId;
+  aiRouting?: AiRouting;
   agentToolLegacy?: boolean;
   storageMode: StorageMode;
   knowledgeBaseMode?: KnowledgeBaseMode;
@@ -566,6 +568,7 @@ type LearningProject = {
   studentNames?: string[];
   materialAccess?: { managerDeviceIds?: string[] };
   agentTool?: AgentToolId;
+  aiRouting?: AiRouting;
   projectRootPath: string;
   workspacePath: string;
   workspaceMode?: 'managed' | 'linked' | string;
@@ -1065,7 +1068,7 @@ type TaskCenterItem = {
   approval?: { required?: boolean; status?: string; note?: string; reviewedAt?: string; reviewedBy?: string };
   result?: { summary?: string; message?: string; completedAt?: string; validation?: { valid?: boolean; message?: string }; packet?: { packetPath?: string; promptPath?: string }; feedback?: { date?: string; status?: string; note?: string; submittedAt?: string }; [key: string]: unknown } | null;
   error?: { code?: string; message?: string } | null;
-  routeDecision?: { mode?: string; selectedAdapter?: string; reason?: string; candidates?: Array<{ adapterId: string; label: string; score: number; available: boolean; mode: string; successRate?: number; costWeight?: number }> } | null;
+  routeDecision?: { mode?: string; model?: string; endpointHost?: string; selectedAdapter?: string; reason?: string; candidates?: Array<{ adapterId: string; label: string; score: number; available: boolean; mode: string; successRate?: number; costWeight?: number }> } | null;
   permissions?: { read?: string[]; write?: string[]; operations?: string[] };
   input?: Record<string, unknown>;
   expectedOutput?: Record<string, unknown>;
@@ -6496,7 +6499,7 @@ function App() {
   }
   const currentProjectKnowledgeRead = projectKnowledgeRead?.projectId === selectedProjectId
     && projectKnowledgeRead.documentId === selectedProjectKnowledgeFileId ? projectKnowledgeRead : null;
-  const [projectEditDraft, setProjectEditDraft] = useState({ name: '', type: '', description: '', objective: '', knowledgeStrategy: '', growthStrategy: '' });
+  const [projectEditDraft, setProjectEditDraft] = useState({ name: '', type: '', description: '', objective: '', knowledgeStrategy: '', growthStrategy: '', ...{} as { aiRouting?: AiRouting } });
   const [projectEditOpen, setProjectEditOpen] = useState(false);
   const [projectStudentSaveBusy, setProjectStudentSaveBusy] = useState(false);
   const [projectStudentEvidenceDrafts, setProjectStudentEvidenceDrafts] = useState<Record<string, { ability: string; observation: string; status: string; sourcePathsText?: string }>>({});
@@ -6536,6 +6539,7 @@ function App() {
     knowledgeMode: 'managed' as 'managed' | 'adopted',
     knowledgeRootPath: '',
     agentTool: 'workbuddy' as AgentToolId,
+    aiRouting: { mode: 'follow_center' } as AiRouting,
   });
   const [customProjectWorkspaceTemplates, setCustomProjectWorkspaceTemplates] = useState<Array<{ id: string; name: string; description: string; folders: string[]; knowledgeStrategy: string; growthStrategy: string; deliverables: string[] }>>(() => {
     try {
@@ -7570,6 +7574,7 @@ function App() {
       objective: selectedProject.objective || '',
       knowledgeStrategy: selectedProject.knowledgeStrategy || '',
       growthStrategy: selectedProject.growthStrategy || '',
+      aiRouting: selectedProject.aiRouting,
     });
   }, [selectedProject?.id, projectEditOpen]);
 
@@ -10331,6 +10336,7 @@ ${sourceText}`;
       disabledPeriodicTaskGroups: student.disabledPeriodicTaskGroups || [],
       pauseAutomaticTasksWhenInactive: student.pauseAutomaticTasksWhenInactive !== false,
       agentTool: student.agentTool,
+      aiRouting: student.aiRouting,
       storageMode: student.storageMode,
       rootPathLabel: student.rootPathLabel,
       knowledgeBaseMode: student.knowledgeBaseMode ?? 'standard',
@@ -10722,6 +10728,12 @@ ${sourceText}`;
     persist(next);
     setDigestMessage(`已将「${selectedStudent.name}」的 Agent 工具切换为 ${tool.name}。`);
     window.setTimeout(() => setDigestMessage(''), 2600);
+  };
+
+  const changeSelectedStudentRouting = (aiRouting: AiRouting) => {
+    if (!selectedStudent || isWindows && !windowsLicenseActive) return;
+    persist(students.map(student => student.id === selectedStudent.id ? { ...student, aiRouting } : student));
+    setStudentEditDraft(current => current ? { ...current, aiRouting } : current);
   };
 
   const saveSelectedStudentProfile = () => {
@@ -12982,6 +12994,7 @@ ${sourceText}`;
       knowledgeMode: projectDraft.knowledgeMode,
       knowledgeRootPath: projectDraft.knowledgeRootPath,
       agentTool: projectDraft.agentTool,
+      aiRouting: projectDraft.aiRouting,
     };
     if (projectDraftFolderErrors.length) {
       setProjectMessage(`工作空间目录需要修正：${projectDraftFolderErrors.join('；')}。`);
@@ -13032,6 +13045,7 @@ ${sourceText}`;
           knowledgeMode: 'managed',
           knowledgeRootPath: '',
           agentTool: 'workbuddy',
+          aiRouting: { mode: 'follow_center' },
         });
         setProjectKnowledgeAdoptionPreview(null);
       }
@@ -18165,7 +18179,9 @@ ${JSON.stringify(items, null, 2)}
               </div>
               {templateMessage && <p className="inline-message">{ht(templateMessage)}</p>}
 
+              {isWindows && <AiTaskRoutingSelector disabled={!windowsLicenseActive} value={draft.aiRouting} onChange={aiRouting => setDraft({ ...draft, aiRouting })} api={bridge() || {}} />}
               <AgentToolCompactSelector
+                label={ht("关联 Agent 工具")}
                 value={draft.agentTool}
                 onChange={(toolId) => {
                   setDraft({ ...draft, agentTool: toolId });
@@ -18456,6 +18472,7 @@ ${JSON.stringify(items, null, 2)}
               <InfoPanel icon={<Clock3 />} title={ht("处理中")} value={hf("{0} 个", [submittedDigestValue(selectedStudent)])} />
               <InfoPanel icon={<FolderOpen />} title={ht("分享收件箱")} value={hf("{0} 个待归档", [sharedInboxCount])} />
             </div>
+            {isWindows && <AiTaskRoutingSelector disabled={!windowsLicenseActive} value={selectedStudent.aiRouting} onChange={changeSelectedStudentRouting} api={bridge() || {}} />}
             <StudentToolSelector
               value={selectedStudent.agentTool}
               onChange={changeSelectedStudentTool}
@@ -19412,11 +19429,12 @@ ${JSON.stringify(items, null, 2)}
                 </div>
                   </>
                 )}
+                {isWindows && <AiTaskRoutingSelector disabled={!windowsLicenseActive} value={projectDraft.aiRouting} onChange={aiRouting => setProjectDraft(current => ({ ...current, aiRouting }))} api={bridge() || {}} />}
                 <label>
-                  {hs("项目消化 Agent", false, false)}<select value={projectDraft.agentTool} onChange={(event) => setProjectDraft((current) => ({ ...current, agentTool: event.target.value as AgentToolId }))}>
+                  {hs("关联 Agent 工具", false, false)}<select value={projectDraft.agentTool} onChange={(event) => setProjectDraft((current) => ({ ...current, agentTool: event.target.value as AgentToolId }))}>
                     {agentToolOptions.map((tool) => <option value={tool.id} key={tool.id}>{ht(tool.name)}</option>)}
                   </select>
-                  <small className="inline-hint">{hs("开始处理后，控制台会自动调用可用通道并持续扫描 Agent 输出、回执和知识更新；普通用户不需要复制或粘贴结果。", false, false)}</small>
+                  <small className="inline-hint">{hs("关联工具用于会话、来源与打开工具；任务执行方式由上方设置决定。", false, false)}</small>
                 </label>
                 <div className="wide-field">
                   <span>{hs("绑定学生（可多选）", false, false)}</span>
@@ -19530,6 +19548,7 @@ ${JSON.stringify(items, null, 2)}
                           onSave={updateSelectedProjectStudents}
                         />
                         <div className="form-grid compact-grid">
+                          {isWindows && <AiTaskRoutingSelector disabled={!windowsLicenseActive} value={projectEditDraft.aiRouting} onChange={aiRouting => setProjectEditDraft(current => ({ ...current, aiRouting }))} api={bridge() || {}} />}
                           <label>{hs("项目名称", false, false)}<input value={projectEditDraft.name} onChange={(event) => setProjectEditDraft((current) => ({ ...current, name: event.target.value }))} /></label>
                           <label>{hs("项目类型", false, false)}<input value={projectEditDraft.type} onChange={(event) => setProjectEditDraft((current) => ({ ...current, type: event.target.value }))} /></label>
                           <label className="wide-field">{hs("项目说明", false, false)}<textarea rows={2} value={projectEditDraft.description} onChange={(event) => setProjectEditDraft((current) => ({ ...current, description: event.target.value }))} /></label>
@@ -19955,8 +19974,17 @@ ${JSON.stringify(items, null, 2)}
                         <strong>{hs("3.1 Agent 知识消化", false, false)}</strong>
                         <span>{hs("开始后由系统自动提交、等待和校验；普通情况下无需复制指令或检查回执。", false, false)}</span>
                       </div>
+                      {isWindows && <AiTaskRoutingSelector disabled={!windowsLicenseActive} value={selectedProject.aiRouting} api={bridge() || {}} onChange={async aiRouting => {
+                        try {
+                          const raw = await bridge()?.updateProjectMetadata?.(selectedProject.id, JSON.stringify({ aiRouting }));
+                          const result = raw ? JSON.parse(raw) : { ok: false };
+                          if (!result.ok) throw Error(result.message || '任务执行方式保存失败。');
+                          if (result.projects) setProjects(result.projects);
+                          setProjectMessage('任务执行方式已更新。');
+                        } catch { setProjectMessage('任务执行方式保存失败。'); }
+                      }} />}
                       <div className="form-grid compact-grid">
-                        <label>{hs("使用 Agent", false, false)}<select value={selectedProject.agentTool || 'workbuddy'} onChange={async (event) => {
+                        <label>{hs("关联 Agent 工具", false, false)}<select value={selectedProject.agentTool || 'workbuddy'} onChange={async (event) => {
                           const agentTool = event.target.value as AgentToolId;
                           setProjectEditDraft((current) => ({ ...current, agentTool } as typeof current & { agentTool: AgentToolId }));
                           const raw = await bridge()?.updateProjectMetadata?.(selectedProject.id, JSON.stringify({ ...projectEditDraft, agentTool }));
@@ -20603,7 +20631,7 @@ ${JSON.stringify(items, null, 2)}
                 title={ht("每日资料消化")}
                 value={`${selectedStudent.digestTime} · ${
                   getAgentToolProfile(selectedStudent.agentTool).supportsScheduledTask
-                    ? `${getAgentToolProfile(selectedStudent.agentTool).name} 定时执行`
+                    ? (selectedStudent.aiRouting?.mode === 'fixed' ? hf("固定执行器：{0}", [selectedStudent.aiRouting.providerId === 'llm-api' ? 'LLM API' : getAgentToolProfile(selectedStudent.aiRouting.providerId as AgentToolId).name]) : ht("自动跟随调度中心"))
                     : '手动复制执行'
                 }`}
               />
@@ -20615,6 +20643,7 @@ ${JSON.stringify(items, null, 2)}
             )}
             <details className="advanced-options archive-advanced-options" open={!isWindows}>
               <summary>{hs("高级选项", false, false)}</summary>
+            {isWindows && <AiTaskRoutingSelector disabled={!windowsLicenseActive} value={selectedStudent.aiRouting} onChange={changeSelectedStudentRouting} api={bridge() || {}} />}
             <StudentToolSelector
               value={selectedStudent.agentTool}
               onChange={changeSelectedStudentTool}
@@ -20772,6 +20801,7 @@ ${JSON.stringify(items, null, 2)}
                   <label>
                     {hs("每日消化时间", false, false)}<input type="time" value={studentEditDraft.digestTime} onChange={(event) => setStudentEditDraft({ ...studentEditDraft, digestTime: event.target.value })} />
                   </label>
+                  {isWindows && <AiTaskRoutingSelector disabled={!windowsLicenseActive} value={studentEditDraft.aiRouting} onChange={aiRouting => setStudentEditDraft({ ...studentEditDraft, aiRouting })} api={bridge() || {}} />}
                   <label>{hs("学生参与状态", false, false)}<select value={studentEditDraft.activityStatus || 'active'} onChange={event=>setStudentEditDraft({...studentEditDraft,activityStatus:event.target.value as 'active'|'paused'|'inactive'})}><option value="active">{hs("活跃", false, false)}</option><option value="paused">{hs("暂停", false, false)}</option><option value="inactive">{hs("不活跃", false, false)}</option></select></label>
                   <label className="wide"><span>{hs("自动任务暂停规则", false, false)}</span><small className="inline-hint">{hs("“不活跃”始终不生成新的任务卡；学生为“暂停”时也固定停止生成新的周期任务和后台个人任务。正在执行或等待回执的批次安全完成，手工上传和用户主动任务仍可处理；恢复后只生成当前周期，不补建过期任务。", false, false)}</small></label>
                   <fieldset className="wide planning-route-fieldset"><legend>{hs("停止自动生成的周期内容", false, false)}</legend>
@@ -21209,6 +21239,7 @@ ${JSON.stringify(items, null, 2)}
               <InfoPanel icon={<Archive />} title={ht("待提交消化")} value={hf("{0} 个", [pendingDigestValue(selectedStudent)])} />
               <InfoPanel icon={<Clock3 />} title={ht("处理中")} value={hf("{0} 个", [submittedDigestValue(selectedStudent)])} />
             </div>
+            {isWindows && <AiTaskRoutingSelector disabled={!windowsLicenseActive} value={selectedStudent.aiRouting} onChange={changeSelectedStudentRouting} api={bridge() || {}} />}
             <StudentToolSelector
               value={selectedStudent.agentTool}
               onChange={changeSelectedStudentTool}
@@ -22358,7 +22389,7 @@ ${JSON.stringify(items, null, 2)}
                      <div><small>{hs("技术代码", false, false)}</small><strong>{selectedTask.error?.code || '-'}</strong></div>
                    </div>
                   {selectedTask.error?.message && <div className="notice muted">{ht(selectedTask.error.message)}</div>}
-                  {selectedTask.routeDecision && <div className="notice muted">{hs("路由：", false, true)}{selectedTask.routeDecision.selectedAdapter} · {selectedTask.routeDecision.reason}</div>}
+                  {selectedTask.routeDecision && <div className="notice muted">{hs("路由：", false, true)}{selectedTask.routeDecision.selectedAdapter}{selectedTask.routeDecision.model ? ` · ${selectedTask.routeDecision.model}` : ''}{selectedTask.routeDecision.endpointHost ? ` · ${selectedTask.routeDecision.endpointHost}` : ''} · {ht(selectedTask.routeDecision.reason)}</div>}
                   {['workbuddy', 'codex'].includes(String(selectedTask.adapterId || selectedTask.executor || '')) && <p className="notice muted">{hs("无需单独检测 Agent。启动或重试任务时，系统会先用不含学生资料的合成请求自动完成安全校验；通过后才发送本任务资料。", false, false)}</p>}
                   </details>
                   {taskOperationFeedback?.taskId === selectedTask.id && (
@@ -24116,6 +24147,7 @@ function AgentToolCompactSelector({
         <span>{tool.supportsProjectRules ? hf("规则：{0}", [tool.ruleFiles[0]]) : ht("无项目规则")}</span>
         <span>{tool.supportsScheduledTask ? ht("支持定时") : ht("手动执行")}</span>
       </div>
+      <small className="inline-hint">{ht("关联工具用于会话、来源与打开工具；任务执行方式由上方设置决定。")}</small>
       {legacy && <small className="muted">{hs("原工具已停止适配，旧记录仍可查看；请重新选择受支持的 Agent。", false, false)}</small>}
     </div>
   );
@@ -24133,7 +24165,7 @@ function StudentToolSelector({
   useHostUiLocale();
   return (
     <div className="student-tool-switch">
-      <AgentToolCompactSelector value={value} onChange={onChange} label={ht("当前 Agent 工具")} disabled={disabled} />
+      <AgentToolCompactSelector value={value} onChange={onChange} label={ht("关联 Agent 工具")} disabled={disabled} />
     </div>
   );
 }

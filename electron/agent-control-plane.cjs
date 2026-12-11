@@ -40,13 +40,14 @@ function legacyPolicy(student, profile, project) {
   const backup = profile === 'classification_readonly.v1' && student?.classificationFallback?.enabled ? student.classificationFallback.providerId : '';
   return { primary, fallbacks: backup && backup !== primary ? [backup] : [], enabled: true, desktopHandoff: false, version: 0, inherited: true };
 }
-function resolvePolicy(store, scope, profile, student, project, registry = registryService.executorRegistry()) {
+function resolvePolicy(store, scope, profile, student, project, registry = registryService.executorRegistry(), lockedProvider = '') {
   if (!PROFILES[profile]) throw fail('UNKNOWN_PROFILE', '不支持的任务类型');
   if (store.global) {
     const providers = registryService.routeProviders(profile === LEARNING_REPORT_PROFILE ? normalizeGlobal(store.global, registry) : store.global, profile, registry);
-    return { primary: providers[0] || '', fallbacks: providers.slice(1), enabled: store.global.enabled,
-      desktopHandoff: store.global.desktopHandoff, version: store.global.version, inherited: false, global: true, providers };
+    return require('./ai-task-routing.cjs').applyAiRouting({ primary: providers[0] || '', fallbacks: providers.slice(1), enabled: store.global.enabled,
+      desktopHandoff: store.global.desktopHandoff, version: store.global.version, inherited: false, global: true, providers }, project || student, lockedProvider);
   }
+  if ((project || student)?.aiRouting) return { enabled: false, global: true, providers: [], primary: '', fallbacks: [], desktopHandoff: false, version: 0, routingMode: 'follow_center' };
   const exact = store.policies[key(scope, profile)];
   const parent = scope.projectId ? store.policies[key({ studentId: scope.studentId }, profile)] : null;
   if (parent?.enabled === false) return { ...parent, inherited: true, version: 0, parentVersion: parent.version };

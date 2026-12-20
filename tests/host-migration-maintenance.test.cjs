@@ -41,6 +41,7 @@ function hostScope(runtime) {
     assetStore: () => ({ backupTo: async (file) => fs.writeFileSync(file, 'synthetic sqlite snapshot'),
       importSnapshot: () => ({ assetCount: 0 }), replaceAll: () => {} }),
     projectStateStore: () => ({ backupTo: async (file) => fs.writeFileSync(file, 'synthetic project sqlite snapshot'), replaceAll: () => {} }),
+    projectReportInitialization: null,
     restoreProjectReportMigrationSnapshot: () => ({ restored: false, versionCount: 0, completionCount: 0, historyUnavailable: true }),
     publicLicenseStatus: () => ({ maxActiveStudents: 1 }), courseCatalogStoreInstance: {}, platformCourseDraftStoreInstance: {}, licenseTrustStoreInstance: {},
     invalidateArchiveAccessCache: () => { assert.equal(runtime.status().phase, 'maintenance'); events.push('invalidate'); },
@@ -112,6 +113,15 @@ for (const action of ['create', 'restore']) {
   test(`actual ${action} entry owns maintenance through worker completion and resumes only after release`, async () => {
     const runtime = createProjectArchiveRuntime(), hold = deferred(), entered = deferred();
     const { scope, events } = hostScope(runtime);
+    const reportInitialization = deferred();
+    if (action === 'restore') {
+      scope.projectReportInitialization = reportInitialization.promise;
+      const restoreReports = scope.restoreProjectReportMigrationSnapshot;
+      scope.restoreProjectReportMigrationSnapshot = (...args) => {
+        events.push('restore-reports');
+        return restoreReports(...args);
+      };
+    }
     scope.hostServer = { close: (done) => { events.push('close-server'); done(); } };
     scope.runHostMigrationWorker = async (kind) => {
       if (kind === 'inspect-package') return { requiresPassword: false };
@@ -121,9 +131,21 @@ for (const action of ['create', 'restore']) {
     const work = runtime.track(() => action === 'create' ? scope.createHostMigrationPackage({}, '{}') : scope.restoreHostMigrationPackage({}, '{"packagePath":"synthetic-package"}'));
     await entered.promise; assert.equal(events.includes('resume-watchers'), false);
     await assert.rejects(runtime.maintenance(() => {}), { code: 'archive_busy' });
-    hold.resolve(); assert.equal(JSON.parse(await work).ok, true);
+    hold.resolve();
+    if (action === 'restore') {
+      await tick();
+      assert.equal(runtime.status().phase, 'maintenance');
+      assert.equal(events.includes('restore-reports'), false);
+      assert.equal(events.includes('resume-watchers'), false);
+      reportInitialization.resolve();
+    }
+    assert.equal(JSON.parse(await work).ok, true);
     assert.equal(runtime.status().ready, true); assert.ok(events.includes('resume-watchers')); assert.ok(events.includes('resume-server'));
-    if (action === 'restore') assert.ok(events.indexOf('invalidate') < events.indexOf('resume-watchers'));
+    if (action === 'restore') {
+      assert.ok(events.includes('restore-reports'));
+      assert.ok(events.indexOf('restore-reports') < events.indexOf('resume-watchers'));
+      assert.ok(events.indexOf('invalidate') < events.indexOf('resume-watchers'));
+    }
   });
 }
 

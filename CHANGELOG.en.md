@@ -2,6 +2,13 @@
 
 **English** | [简体中文 and older history](CHANGELOG.md)
 
+## 0.25.4 — December 20, 2026 (released)
+
+- The materials inbox reuses verified classifications, delivers materials to verified destinations, and can recover task status from existing receipts.
+- Conversation discovery and project registration perform less work on the UI thread. Report database integrity checks run in a worker.
+- Adds desktop executor entries for Doubao, Qwen, Baidu, and Kimi, updated career planning tables, and a collapsible Academics & Growth menu.
+- The installer, portable executable, and ZIP are available from the [official download page](https://www.greatbg.com/education/download-en.html).
+
 ## 0.25.3 — December 11, 2026 (released)
 
 - Student and project tasks can follow the global AI scheduler, with the local LLM API placed first.

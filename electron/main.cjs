@@ -682,15 +682,16 @@ function getSmartInbox() {
         assetStore().replaceReferences(asset.assetId, (asset.references || []).filter((ref) => !(ref.spaceType === 'project' && String(ref.spaceId) === String(project.id) && ref.path && path.resolve(ref.path).toLowerCase() === path.resolve(originalPath).toLowerCase() && ['project_raw_direct', 'project_raw_conversation', 'project_raw_accepted', 'raw', 'project_raw'].includes(ref.role))));
       }
       const remaining = new Set(registry.materials.filter((m) => m.adoption.state === 'accepted').flatMap((m) => (m.links.assets || []).map((l) => l.assetId)));
-      updateProjectRecord(project.id, (p) => ({ ...p, assetIds: (p.assetIds || []).filter((id) => !linked.has(id) || remaining.has(id)), digestState: projectMaterialDigestProjection(p, registry), updatedAt: taskNow() }));
+      await updateInboxProjectProjection(current, (p, digestState) => ({
+        ...p, assetIds: (p.assetIds || []).filter((id) => !linked.has(id) || remaining.has(id)), digestState, updatedAt: taskNow(),
+      }));
     }, async projectAssociationRestored(project, materialId) {
       const storedCurrent = getProjectMetadata(project.id);
       const current = storedCurrent ? normalizeProjectMetadata(storedCurrent) : null;
       if (!current || current.managerPath !== project.managerPath || current.workspacePath !== project.workspacePath) throw Error('项目配置变化，关联恢复等待核对');
       const host = createProjectMaterialHost(current);
       await projectMaterialAssetCompatibility(current, host).syncAccepted(materialId);
-      const registry = await host.store.read();
-      updateProjectRecord(current.id, (p) => ({ ...p, digestState: projectMaterialDigestProjection(p, registry) }));
+      await updateInboxProjectProjection(current, (p, digestState) => ({ ...p, digestState }));
     }, materialHost: createProjectMaterialHost, materialCategories: (project) => projectMaterialReadClient().request('categories', { project }), materialRoutingContext: (project) => projectMaterialReadClient().request('routing_context', { project }), routingV2Enabled: AUTOMATION_FEATURES.routingDecisionV2, automaticTriage: AUTOMATION_FEATURES.inboxAutomaticTriage, eventRecovery: AUTOMATION_FEATURES.inboxEventRecovery, learnedRulesEnabled: AUTOMATION_FEATURES.inboxLearnedRules, capture: getCaptureInbox, legacySettings: () => getDownloadInbox().getSettings(), forbiddenRoots: () => [app.getPath('userData'), process.env.SystemRoot, process.env.ProgramFiles, process.env['ProgramFiles(x86)'], ...readStudentsIndex().flatMap((s) => [s.rootPath || getStudentRootDir(s.name), s.rawPath, s.summaryPath]), ...readProjectMetadata().flatMap((p) => [p.workspacePath, p.rawPath, p.managerPath, p.knowledgeRootPath])], automaticAllowed: (id) => publicLicenseStatus().active && taskAutomationEnabled() && projectArchiveRuntime.status().ready && taskPowerRecovery.canDispatch() && !taskStoreGuard.status() && (!id || !automaticStudentTaskBlocked({ sourceType: 'student', sourceId: id }, findStudentByKey(id))), validateTarget: (target) => {
       if (!publicLicenseStatus().active) throw Error('当前许可不允许投递');
       const resolved = downloadInboxTarget(target);
@@ -12984,6 +12985,26 @@ function updateProjectMetadataRecord(projectId, updater, expectedRevision = null
   if (affectedStudentIds.length) markGrowthStudentsDirty(affectedStudentIds, 'project_growth_source_changed');
   return { projects: readProjectMetadata().map(normalizeProjectMetadata), project: normalizeProjectMetadata(persisted) };
 }
+async function updateInboxProjectProjection(project, updater) {
+  const matches = value => value && value.id === project.id && value.managerPath === project.managerPath &&
+    value.workspacePath === project.workspacePath && !['archived', 'sealed'].includes(value.status);
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const stored = getProjectMetadata(project.id);
+    const current = stored && normalizeProjectMetadata(stored);
+    if (!matches(current)) throw Error('项目配置变化，资料登记等待核对');
+    const digestState = await projectMaterialReadClient().request('digest_projection', { project: current });
+    const next = updater(current, digestState);
+    try {
+      const saved = await projectStateIoClient().request('upsert_metadata', { project: next, expectedRevision: current.revision });
+      projectDigestLookupCache = { mtimeMs: -1, size: -1, projects: [] };
+      const affected = changedGrowthProjectStudentIds([current], [saved]);
+      if (affected.length) markGrowthStudentsDirty(affected, 'project_growth_source_changed');
+      return saved;
+    } catch (error) {
+      if (error.code !== 'project_revision_conflict' || attempt === 2) throw error;
+    }
+  }
+}
 function importProjectStagingFiles(projectId) {
   try {
     const access = mutableProject(projectId, '导入研究暂存资料');
@@ -24274,8 +24295,9 @@ async function deliverConversationMaterials(studentId, requestJson, intakeSnapsh
         deliveries.unshift(delivery2);
         writeConversationDeliveries(student, { deliveries });
         const now = (new Date()).toISOString();
-        const digestState = await projectMaterialReadClient().request('digest_projection', { project: targetProject });
-        updateProjectMetadataRecord(targetProject.id, (item) => projectWithNewInputs({ ...item, assetIds: mergeUnique([...item.assetIds || [], accepted.assetId].filter(Boolean)), digestState, updatedAt: now }, 'conversation_delivery', now));
+        await updateInboxProjectProjection(targetProject, (item, digestState) => projectWithNewInputs({
+          ...item, assetIds: mergeUnique([...item.assetIds || [], accepted.assetId].filter(Boolean)), digestState, updatedAt: now,
+        }, 'conversation_delivery', now));
         results.push(delivery2);
         if (accepted.deduplicated) deduplicated += 1;
         else delivered += 1;
@@ -24669,14 +24691,13 @@ function writeAgentConversationSubmissionStore(store) {
   return next;
 }
 function resolveAgentConversationTarget(submission) {
-  const projects = readProjects().map(normalizeProject);
   if (submission.targetProject) {
     const studentKey = submission.studentHint || (submission.scopeType === 'student' ? submission.scopeId : '');
     const student = findStudentByKey(studentKey);
     if (!student) {
       return { status: 'awaiting_attribution', message: '未找到当前对话对应的学生，未写入任何档案。' };
     }
-    const resolvedProject = resolveLinkedConversationProject(projects, student.id, submission.targetProject);
+    const resolvedProject = resolveLinkedConversationProject(readProjectMetadata().map(normalizeProjectMetadata), student.id, submission.targetProject);
     if (resolvedProject.status !== 'resolved') {
       return { status: 'awaiting_attribution', message: resolvedProject.status === 'ambiguous' ? `项目“${submission.targetProject}”在学生“${student.name}”的关联项目中不唯一，未写入任何档案。` : `项目“${submission.targetProject}”未与学生“${student.name}”关联，未写入任何档案。` };
     }
@@ -24691,6 +24712,7 @@ function resolveAgentConversationTarget(submission) {
     return student ? { status: 'resolved', student, project: null } : { status: 'awaiting_attribution' };
   }
   if (submission.scopeType === 'project') {
+    const projects = readProjectMetadata().map(normalizeProjectMetadata);
     const project = projects.find((item) => submission.projectLineageId && projectLineageForRemoteArchive(item, readCollaborationState().node.nodeId) === submission.projectLineageId || String(item.id) === String(submission.scopeId || ''));
     if (!project) return { status: 'awaiting_attribution' };
     const students = (project.studentIds || []).map(findStudentByKey).filter(Boolean);

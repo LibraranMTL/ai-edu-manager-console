@@ -79,12 +79,21 @@ async function fixture(t) {
       currentProject = change(currentProject);
       return { project: currentProject, projects: [currentProject] };
     },
+    projectStateIoClient: () => ({ request: async (op, input) => {
+      assert.equal(op, 'upsert_metadata');
+      assert.equal(input.expectedRevision, currentProject.revision);
+      currentProject = { ...input.project, revision: (currentProject.revision || 0) + 1 };
+      return currentProject;
+    } }),
+    projectDigestLookupCache: null,
+    changedGrowthProjectStudentIds: () => [],
     writeProjects: (projects) => { currentProject = projects.find((item) => item.id === project.id); },
     projectWithNewInputs: (value) => value,
     readProjectDigestState: () => ({ status: 'pending' }),
     mergeUnique: (items) => [...new Set(items)],
   };
   bind(scope, 'registerWorkspaceConversationDelivery');
+  bind(scope, 'updateInboxProjectProjection');
   bind(scope, 'deliverConversationMaterials');
   bind(scope, 'prepareProjectUploadIntakeStartup');
   return { root, project, student, source, conversationAsset, scope,
@@ -96,6 +105,24 @@ function request(f) {
     sources: [{ sourceScopeType: 'student', sourceScopeId: f.student.id,
       assetId: f.conversationAsset.id }] });
 }
+
+test('inbox projection retries an updated project revision without replacing staging or other asset links', async t => {
+  const f = await fixture(t);
+  const update = f.scope.projectStateIoClient;
+  let attempts = 0;
+  f.scope.projectStateIoClient = () => ({ request: async (op, input) => {
+    if (++attempts === 1) {
+      await update().request(op, { ...input, project: { ...f.project, assetIds: ['other-asset'] } });
+      throw Object.assign(Error('project changed'), { code: 'project_revision_conflict' });
+    }
+    return update().request(op, input);
+  } });
+  await f.scope.updateInboxProjectProjection(f.project, (project, digestState) => ({
+    ...project, digestState, assetIds: [...project.assetIds || [], 'new-asset'],
+  }));
+  assert.equal(attempts, 2);
+  assert.deepEqual(f.currentProject().assetIds, ['other-asset', 'new-asset']);
+});
 
 test('rechecking a delivered workspace conversation preserves its intake receipt and never expands the full project',async t=>{
  const f=await fixture(t),intakeAssociation={itemId:'inbox-1',operationId:'operation-1'},snapshot={path:f.source,sha256:f.conversationAsset.contentHash,assetId:f.conversationAsset.id,sourceStudentId:f.student.id,intakeAssociation};

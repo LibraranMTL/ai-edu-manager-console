@@ -116,6 +116,7 @@ test('actual global IPC works without students and snapshot never probes or star
     require: name => name === './agent-invocation-service.cjs' ? { classificationSavedStatus: s => s } : require(path.join(__dirname, '../electron', name)),
     findStudentByKey: id => id === 's1' ? student : null,
     aiExecutorRegistry: () => require('../electron/ai-executor-registry.cjs').executorRegistry(),
+    externalConnectorStore: () => ({ snapshot: () => ({ policy: { status: 'active' }, connections: [{ hostType: 'doubao', status: 'active' }, { hostType: 'dumate', status: 'revoked' }] }) }),
     readStudentsIndex: () => [], findAgentToolInstall: () => ({}), readAgentWriteIntents: () => ({ intents: [] }),
     readProjects: () => [{ id: 'other', studentIds: ['s2'] }], normalizeProject: p => p,
     agentControlStore: () => store, readTaskStore: () => ({ tasks: [], runtime: {} }),
@@ -128,7 +129,16 @@ test('actual global IPC works without students and snapshot never probes or star
   });
   const start = source.indexOf('async function agentControlAction(');
   vm.runInContext(source.slice(start, source.indexOf('\n}', start) + 2), ctx);
-  for (let i = 0; i < 3; i++) assert.equal((await ctx.agentControlAction('snapshot', {})).providers.length, 15);
+  for (let i = 0; i < 3; i++) assert.equal((await ctx.agentControlAction('snapshot', {})).providers.length, 18);
+  const providers = (await ctx.agentControlAction('snapshot', {})).providers;
+  assert.equal(providers.find(p => p.id === 'doubao').connectorState, 'active');
+  assert.equal(providers.find(p => p.id === 'dumate').connectorState, 'revoked');
+  for (const id of ['doubao', 'dumate', 'qwenwork', 'kimiwork']) {
+    const provider = providers.find(p => p.id === id);
+    assert.equal(provider.state, 'manual');
+    assert.equal(provider.channelAutomatic, false);
+    assert.equal(provider.automaticProfiles.length, 0);
+  }
   assert.equal(probes, 0); assert.equal(store.read().revision, 0);
   assert.equal((await ctx.agentControlAction('snapshot', { studentId: 'missing' })).global.enabled, false);
   await assert.rejects(ctx.agentControlAction('savePolicy', { studentId: 's1', profile: digest, policy }), /全局授权/);

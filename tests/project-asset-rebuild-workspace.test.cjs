@@ -54,7 +54,7 @@ test('asset rebuild repairs workspace registry links without scanning old raw di
       assets = [asset];
       return asset;
     },
-    updateProjectRecord: (_id, change) => {
+    updateProjectMetadataRecord: (_id, change) => {
       currentProject = change(currentProject);
       return { project: currentProject };
     },

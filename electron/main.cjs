@@ -201,6 +201,7 @@ const { appendCaptureItem, deleteSessionEvents: deleteCaptureTimelineSessionEven
 const { remoteCaptureAttribution } = require('./remote-capture-attribution.cjs');
 const { bundlePath: captureTimelineBundlePath, captureEvidenceRoot: captureTimelineEvidenceRoot, deleteSemanticSession: deleteCaptureTimelineSemanticSession, findKnowledgeLinks: findCaptureTimelineKnowledgeLinks, querySegments: queryCaptureTimelineSegments, readProcessingJob: readCaptureTimelineProcessingJob, reconcileDigestResult: reconcileCaptureTimelineDigest, writeProcessingJob: writeCaptureTimelineProcessingJob, visionManifestPath: captureTimelineVisionManifestPath } = require('./capture-timeline-semantic.cjs');
 const { appendLearningEvents, buildLearningConsultContext, buildLearningReportCandidateContext, collectLearningEvents, knowledgeActivityProjection, listStudentKnowledgePoints, queryLearningTrajectory } = require('./learning-analytics.cjs');
+const { collectWeeklyKnowledgeEvidence, weeklyKnowledgeFingerprint, verifyWeeklyKnowledgeEvidence } = require('./weekly-knowledge-evidence.cjs');
 const { MAX_PNG_BYTES: WEEKLY_GROWTH_MAX_PNG_BYTES, createWeeklyKnowledgeGrowthImageCache, currentTimezone: weeklyGrowthTimezone, isoWeekKey: weeklyGrowthIsoWeekKey } = require('./weekly-knowledge-growth.cjs');
 const { SCHEMA_VERSION: LEARNING_STATE_SCHEMA_VERSION, POLICY_VERSION: LEARNING_STATE_POLICY_VERSION, createLearningStateStore, learningStatePath } = require('./learning-state-store.cjs');
 const { buildFiveDimensionSnapshot, reportCycleKey } = require('./learning-role-reports.cjs');
@@ -602,14 +603,19 @@ function getDownloadInbox() {
   }, deliver: deliverDownloadSnapshot, trash: (file) => shell.trashItem(file) });
 }
 let smartInboxHostRuntime, smartInboxReady, smartInboxResourceRetryTimer = null;
+let smartInboxRetryDue = 0;
 function scheduleSmartInboxResourceRetry(delayMs = 30_000) {
-  if (smartInboxResourceRetryTimer) return;
+  const delay = Math.max(5_000, Math.min(5 * 60_000, Number(delayMs) || 30_000));
+  const due = Date.now() + delay;
+  if (smartInboxResourceRetryTimer && smartInboxRetryDue <= due) return;
+  if (smartInboxResourceRetryTimer) clearTimeout(smartInboxResourceRetryTimer);
+  smartInboxRetryDue = due;
   smartInboxResourceRetryTimer = setTimeout(() => {
     smartInboxResourceRetryTimer = null;
     if (typeof smartInboxHostRuntime !== 'undefined' && smartInboxHostRuntime?.engine.hasPendingWork()) {
       void smartInboxHostRuntime.engine.tick().catch((error) => console.warn('资料批次资源重试：', error.message));
     }
-  }, Math.max(5_000, Math.min(5 * 60_000, Number(delayMs) || 30_000)));
+  }, delay);
   smartInboxResourceRetryTimer.unref?.();
 }
 let legacyIntakeBridge;
@@ -690,21 +696,18 @@ function getSmartInbox() {
       const resolved = downloadInboxTarget(target);
       if (studentConversationCaptureBlocked(resolved.student)) throw Error('该学生不活跃或已归档，已停止新的资料分类与投递');
       return resolved;
-    }, deliver: deliverDownloadSnapshot, resolveConversation: resolveConversationInboxAsset, deliverConversation: deliverConversationMaterials, async conversations(student) {
-      const locations = [{ file: conversationIndexPath(student), type: 'student', id: String(student.id) }, ...readProjectMetadata().map(normalizeProjectMetadata).filter((p) => p.studentIds?.map(String).includes(String(student.id))).map((p) => ({ file: projectConversationIndexPath(p), type: 'project', id: String(p.id) }))];
-      const result = [], deliveries = readConversationDeliveries(student).deliveries || [];
-      for (const loc of locations) {
-        let index;
-        try { index = JSON.parse(await fs.promises.readFile(loc.file, 'utf8')); } catch (error) { if (error.code === 'ENOENT') continue; throw error; }
-        result.push(...(index.imports || []).map((e) => ({ ...e, sourceScopeType: loc.type, sourceScopeId: loc.id, routingDisposition: loc.type === 'project' ? 'already_scoped' : String(e.routingDisposition || ''), alreadyDelivered: deliveries.some((d) => d.assetId === e.assetId && d.sourceScopeId === loc.id || e.hash && d.contentHash === e.hash) })));
-      }
-      return result;
+    }, deliver: deliverDownloadSnapshot, resolveConversation: resolveConversationInboxAsset, deliverConversation: deliverConversationMaterials, conversations(student) {
+      return require('./inbox-conversation-discovery.cjs').conversationDiscovery({
+        studentId: String(student.id), indexFile: conversationIndexPath(student),
+        deliveryFile: conversationDeliveriesPath(student), assetsDir: conversationAssetsDir(student),
+        assertFile: file => projectArchiveRuntime.assertFile(file),
+      });
     }, acquire(source, manual, { localOnly = false } = {}) {
       if (!publicLicenseStatus().active || !projectArchiveRuntime.status().ready || !taskPowerRecovery.canDispatch() || taskStoreGuard.status()) return null;
       if (source.studentId && studentConversationCaptureBlocked(findStudentByKey(source.studentId))) return null;
       if (!manual && source.studentId && automaticStudentTaskBlocked({ sourceType: 'student', sourceId: source.studentId }, findStudentByKey(source.studentId))) return null;
       const waitingMs = source.waitingSince ? Math.max(0, Date.now() - Date.parse(source.waitingSince)) : 0;
-      const release = captureHeavyWorkGate.tryAcquire({ kind: localOnly ? 'inbox_local' : 'agent_classification', studentId: source.studentId || 'shared-intake', sessionId: `intake-${source.id}`, snapshot: captureTimelineResourceSnapshot(), requestOrigin: manual ? 'user' : 'background', ignoreForegroundDelay: waitingMs >= 60_000 });
+      const release = captureHeavyWorkGate.tryAcquire({ kind: localOnly ? 'inbox_local' : 'agent_classification', studentId: source.studentId || 'shared-intake', sessionId: `intake-${source.id}`, snapshot: captureTimelineResourceSnapshot(), requestOrigin: manual ? 'user' : 'background', ignoreForegroundDelay: waitingMs >= 60_000, inboxWaitMs: waitingMs });
       if (!release) scheduleSmartInboxResourceRetry(captureHeavyWorkGate.blockState().retryAfterMs || 30_000);
       return release;
     }, acquireLocal(source, manual) {
@@ -729,14 +732,17 @@ function getSmartInbox() {
       } else if (['failed', 'blocked', 'timed_out'].includes(task.status)) {
           const reset = transitionTaskInStore(store, id, 'approved', { error: null, result: null, executionId: '', completedAt: '' }, 'intake_retry_admitted');
           if (!reset.ok) throw Error(`资料批次未能恢复：${reset.message}`);
-        } else if (task.status === 'reviewing' && task.settlementState === 'automatic_pending') {
+        } else if (task.status === 'reviewing' && (task.settlementState === 'automatic_pending' ||
+          task.settlementState === 'technical_wait' && batch.resumeTechnical === true && task.input?.batchKey === batchKey &&
+          task.input.sourceId === source.id && task.input.itemIds?.length === batch.items.length &&
+          batch.items.every(item=>task.input.itemIds.includes(item.id)))) {
           const reset=transitionTaskInStore(store,id,'pending',{error:null},'intake_safe_items_resumed');
           if(!reset.ok)throw Error(reset.message);
         } else if (['cancelled', 'succeeded'].includes(task.status)) {
           const reset = transitionTaskInStore(store, id, 'pending', { error: null, result: null, executionId: '', completedAt: '' }, 'intake_retry_reset');
           if (!reset.ok) throw Error(`资料批次未能恢复：${reset.message}`);
         } else if (['running', 'waiting_result', 'reviewing', 'archived'].includes(task.status)) {
-          throw Error('同一资料批次已有执行或结果，未重复创建任务。');
+          throw Object.assign(Error('同一资料批次已有执行或结果，未重复创建任务。'),{code:'INTAKE_BATCH_EXISTS'});
         }
       if (store.tasks.find((item) => item.id === id)?.status === 'pending') {
           const approved = transitionTaskInStore(store, id, 'approved', {}, 'intake_admitted');
@@ -772,7 +778,9 @@ function getSmartInbox() {
     }, async settleItems(changedItems = null) {
       if (!smartInboxHostRuntime?.engine || changedItems?.length === 0) return;
       const sources = changedItems && new Set(changedItems.map((item) => item.sourceId));
-      const tasks = readTaskStore().tasks.filter((task) => task.kind === 'smart_material_intake' && task.status === 'reviewing' && Array.isArray(task.input?.itemIds) && task.input.itemIds.length && (!sources || sources.has(task.input.sourceId)));
+      const taskIds = taskStoreGuard.taskIdsMatching({ kind: 'smart_material_intake', statuses: ['reviewing'] });
+      if (!taskIds.length) return;
+      const tasks = readTaskStore({ taskIds }).tasks.filter((task) => Array.isArray(task.input?.itemIds) && task.input.itemIds.length && (!sources || sources.has(task.input.sourceId)));
       const ids = [...new Set(tasks.flatMap((task) => task.input.itemIds.map(String)))];
       const items = new Map();
       for (let offset = 0; offset < ids.length; offset += 50) {
@@ -809,11 +817,11 @@ function getSmartInbox() {
       if (!student || student.archived || student.status === 'archived' || JSON.stringify(agentClassificationRoute(student)) !== JSON.stringify(expected)) {
             throw Object.assign(Error('学生或备用 Agent 授权已变化，未发送正文'), { code: 'ROUTE_CHANGED' });
           }
-    }, select: (id, providerId) => classificationAdapter(providerId || String(findStudentByKey(id)?.agentTool || '')), circuit: (id) => circuitDecision(readTaskStore().runtime?.circuits?.[id]), qualification: { async load(id, runtimeHash) {
-      const saved = readTaskStore().runtime?.agentQualifications?.[String(id)]?.[CLASSIFICATION_PROFILE];
+    }, select: (id, providerId) => classificationAdapter(providerId || String(findStudentByKey(id)?.agentTool || '')), circuit: (id) => circuitDecision(readTaskStore({ taskIds: [] }).runtime?.circuits?.[id]), qualification: { async load(id, runtimeHash) {
+      const saved = readTaskStore({ taskIds: [] }).runtime?.agentQualifications?.[String(id)]?.[CLASSIFICATION_PROFILE];
       return saved?.runtimeHash === runtimeHash && Date.parse(saved.expiresAt) > Date.now() ? { ...saved, ok: saved.ready === true, until: Date.parse(saved.expiresAt) } : null;
     }, async save(id, runtimeHash, result) {
-      const store = readTaskStore();
+      const store = readTaskStore({ taskIds: [] });
       store.runtime ||= {};
       store.runtime.agentQualifications ||= {};
       store.runtime.agentQualifications[id] ||= {};
@@ -821,12 +829,27 @@ function getSmartInbox() {
       if (result.ready) { store.runtime.circuits ||= {}; store.runtime.circuits[id] = completeCircuitProbe(store.runtime.circuits[id], true); }
       await writeTaskStoreDurably(store);
     } }, async outcome(id, result) {
-      const store = readTaskStore();
+      const store = readTaskStore({ taskIds: [] });
       store.runtime ||= {};
       store.runtime.circuits ||= {};
       store.runtime.circuits[id] = recordCircuitOutcome(store.runtime.circuits[id], result);
       await writeTaskStoreDurably(store);
-    }, spawnProcess: spawnAdapterProcess }, async reconcile(item) {
+    }, spawnProcess: spawnAdapterProcess }, async confirmRegistration(item) {
+      if (!['history','session'].includes(item.sourceType) || !item.studentId || item.target?.studentId!==item.studentId) return false;
+      const context = downloadInboxTarget(item.target);
+      if (!context.project || !isWorkspaceMaterialProject(context.project) || String(context.project.id)!==item.target.id) return false;
+      const receipt = inboxRecoveryLibrary.matchConversationReceipt(item,readConversationDeliveries(context.student).deliveries);
+      if (!receipt || receipt.intakeAssociation?.operationId!==item.operationId || receipt.path!==item.receipt.path
+        || (receipt.materialId || receipt.id)!==item.receipt.recordId) return false;
+      const store = createProjectMaterialHost(context.project).store;
+      const index = await store.read();
+      const matching = index.materials.filter(m=>m.sha256===item.fingerprint.sha256 && m.adoption?.state==='accepted'
+        && (m.sources||[]).some(s=>s.intakeAssociation?.itemId===item.id && s.intakeAssociation?.operationId===item.operationId && String(s.studentId)===item.studentId));
+      if (matching.length!==1 || matching[0].materialId!==item.receipt.recordId) return false;
+      const bindings = (index.intakeAssociations||[]).filter(a=>a.active && a.itemId===item.id);
+      return bindings.length===1 && bindings[0].materialId===matching[0].materialId && bindings[0].version===matching[0].version
+        && bindings[0].studentId===item.studentId && bindings[0].sha256===item.fingerprint.sha256;
+    }, async reconcile(item) {
       if (!item?.target) return null;
       const context = downloadInboxTarget(item.target);
       if (context.project && isWorkspaceMaterialProject(context.project)) {
@@ -884,14 +907,23 @@ function getSmartInbox() {
 async function recoverStoppedIntakeBatches(engine) {
   if (process.env.EDU_SCOPED_WB_CHECK === '1') return;
   if (!taskStoreGuard.ready() || taskStoreGuard.status()) return;
-  const { intakeRecoveryPatch } = require('./task-intake-recovery.cjs');
-  const candidates = readTaskStore().tasks.filter((task) => task.kind === 'smart_material_intake' && task.status === 'failed' && task.recoveryState === 'host_confirmed_stopped' && task.error?.code === 'INTERNAL_EXECUTION_INTERRUPTED').map((task) => ({ id: task.id, executionId: task.executionId, itemIds: [...task.input?.itemIds || []] }));
+  const { intakeRecoveryPatch, completedIntakeProof } = require('./task-intake-recovery.cjs');
+  const taskIds = taskStoreGuard.taskIdsMatching({ kind: 'smart_material_intake', statuses: ['failed'] });
+  const candidates = readTaskStore({ taskIds }).tasks.filter((task) => task.recoveryState === 'host_confirmed_stopped' && task.error?.code === 'INTERNAL_EXECUTION_INTERRUPTED').map((task) => ({ id: task.id, executionId: task.executionId, itemIds: [...task.input?.itemIds || []], original:task }));
   for (const candidate of candidates) {
     try {
+      if (candidate.itemIds.some(id=>engine.isHeld(id))) continue;
       const items = await Promise.all(candidate.itemIds.map((id) => engine.detail(id).catch(() => null)));
-      const store = readTaskStore({ taskIds: [candidate.id] }), task = store.tasks[0];
+      const original = candidate.original;
+      const proof = engine.isLimitedMode() ? null : await completedIntakeProof(original,items,engine);
+      if (proof) {
+        const fresh = await Promise.all(candidate.itemIds.map(id=>engine.detail(id)));
+        if (fresh.some((v,n)=>v.status!=='delivered'||v.revision!==items[n].revision||v.operationId!==items[n].operationId||engine.isHeld(v.id))) continue;
+      }
+      if (!proof && !intakeRecoveryPatch(original, items)) continue;
+      const store = readTaskStore({ taskIds: [candidate.id] }), task = store.tasks.find(t=>t.id===candidate.id);
       if (!task || task.executionId !== candidate.executionId || JSON.stringify(task.input?.itemIds || []) !== JSON.stringify(candidate.itemIds)) continue;
-      const patch = intakeRecoveryPatch(task, items, taskNow());
+      const patch = intakeRecoveryPatch(task, items, taskNow(),proof);
       if (!patch) continue;
       Object.assign(task, patch);
       appendTaskEvent(task.id, 'intake_original_items_reconciled', { itemCount: items.length, receiptPending: patch.result.structuredOutput.closure.receiptPending }, task.executionId);
@@ -1167,7 +1199,9 @@ function wakeResourceDeferredTasks(released = {}) {
   resourceAvailableWakeTimer = setTimeout(() => {
     resourceAvailableWakeTimer = null;
     try {
-      const waiting = readTaskStore().tasks.filter((task) => ['pending', 'approved', 'queued'].includes(String(task.status || '')) && task.resourceDeferredAt && task.resourceAdapterId).sort((left, right) => Number(right.priorityClass || 0) - Number(left.priorityClass || 0) || Date.parse(left.resourceDeferredAt || '') - Date.parse(right.resourceDeferredAt || '')).slice(0, 20);
+      const taskIds = taskStoreGuard.taskIdsMatching({ statuses: ['pending', 'approved', 'queued'], resourceDeferred: true });
+      if (!taskIds.length) return;
+      const waiting = readTaskStore({ taskIds }).tasks.sort((left, right) => Number(right.priorityClass || 0) - Number(left.priorityClass || 0) || Date.parse(left.resourceDeferredAt || '') - Date.parse(right.resourceDeferredAt || '')).slice(0, 20);
       for (const task of waiting) heavyTaskRetryQueue.schedule(task.id, task.resourceAdapterId, 0);
     } catch (error) {
       console.warn('Resource available wake failed:', error?.message || error);
@@ -1395,6 +1429,7 @@ let projectStateStoreInstance;
 let projectStateIoClientInstance;
 let projectReportStoreInstance;
 let projectReportServiceInstance;
+let projectReportInitialization;
 const projectReportUpdateTimers = new Map();
 let businessStartupReady = false;
 const subsystemStates = { projects: { status: 'pending', phase: 'waiting', message: '项目数据库等待初始化。', updatedAt: '' }, assets: { status: 'pending', phase: 'waiting', message: '资产数据库等待初始化。', updatedAt: '' }, tasks: { status: 'pending', phase: 'waiting', message: '任务存储等待初始化。', updatedAt: '' } };
@@ -1427,12 +1462,26 @@ function projectReportAuthorizationVersion(project) {
   const contributions = (project?.studentEvidence || []).map((item) => ({ studentId: String(item?.studentId || ''), status: String(item?.status || ''), bindingId: String(item?.sourceBinding?.bindingId || '') })).sort((left, right) => left.studentId.localeCompare(right.studentId));
   return `project-auth:${crypto.createHash('sha256').update(JSON.stringify({ members, contributions })).digest('hex').slice(0, 24)}`;
 }
-function projectReportStore() {
-  if (!projectReportStoreInstance) projectReportStoreInstance = createProjectReportStore({ dbPath: projectReportDatabasePath() });
-  return projectReportStoreInstance;
-}
-function projectReportService() {
-  if (!projectReportServiceInstance) projectReportServiceInstance = createProjectReportService({ store: projectReportStore(), loadProject: async (projectId) => {
+async function projectReportService() {
+  if (projectReportServiceInstance) return projectReportServiceInstance;
+  if (!projectReportStoreInstance) {
+    const dbPath = projectReportDatabasePath();
+    projectArchiveRuntime.assertFile(dbPath);
+    projectReportInitialization ||= new Promise((resolve, reject) => {
+      const worker = new Worker(path.join(__dirname, 'project-report-state-worker.cjs'), { workerData: { dbPath } });
+      worker.once('message', result => {
+        if (result.ok) resolve(result.identity);
+        else reject(Object.assign(Error(result.message), { code: result.code }));
+      });
+      worker.once('error', reject);
+      worker.once('exit', code => reject(Error('项目报告数据库检查进程已退出，退出码 ' + code)));
+    }).then(checkedIdentity => {
+      projectArchiveRuntime.assertFile(dbPath);
+      return projectReportStoreInstance = createProjectReportStore({ dbPath, checkedIdentity });
+    }).finally(() => { projectReportInitialization = null; });
+    await projectReportInitialization;
+  }
+  if (!projectReportServiceInstance) projectReportServiceInstance = createProjectReportService({ store: projectReportStoreInstance, loadProject: async (projectId) => {
     const project=projectStateStore().getMetadata(String(projectId||''));if(!project)return project;
     const owner=(project.studentIds||[]).map(id=>findStudentByKey(String(id))).find(Boolean);
     return {...project,reportLocale:hostLanguage.reportLocale(project.reportLocale||owner?.reportLocale)};
@@ -1453,7 +1502,7 @@ function scheduleProjectOverallReportUpdate(projectId, reason = 'project_changed
     try {
       const project = projectStateStore().getMetadata(id);
       if (!project) return;
-      await projectReportService().requestUpdate(
+      await (await projectReportService()).requestUpdate(
         { projectId: id, actorRole: 'system', actorId: 'project-report-scheduler' },
         projectReportReader(project), id, { trigger: 'automatic', reason });
       notify('onNativeTaskCenterChanged', JSON.stringify({ sourceType: 'project', sourceId: id, kind: 'project_overall_report' }));
@@ -6998,7 +7047,7 @@ function restoreProjectReportMigrationSnapshot(snapshotPath, projectRecords) {
     if (snapshotPath) fs.renameSync(stagingPath, target);
     projectReportStoreInstance = null;
     projectReportServiceInstance = null;
-    if (snapshotPath) projectReportStore().state();
+    if (snapshotPath) projectReportStoreInstance = createProjectReportStore({ dbPath: target });
     return { ...validation, restored: Boolean(snapshotPath), backupPath, historyUnavailable: !snapshotPath };
   } catch (error) {
     removeSqliteFileSet(stagingPath);
@@ -7057,6 +7106,7 @@ async function restoreHostMigrationPackage(event, optionsJson) {
       const projectReportRelativePath = 'migration-project-reports/project-report-state.sqlite3';
       const packageIncludesProjectReports = Array.isArray(result.restoredStateFiles) && result.restoredStateFiles.includes(projectReportRelativePath);
       const projectReportSnapshot = path.join(app.getPath('userData'), ...projectReportRelativePath.split('/'));
+      if (projectReportInitialization) await projectReportInitialization.catch(() => {});
       const projectReportRestore = restoreProjectReportMigrationSnapshot(
         packageIncludesProjectReports && fs.existsSync(projectReportSnapshot) ? projectReportSnapshot : '', restoredProjectRecords);
       const taskSnapshot = path.join(app.getPath('userData'), 'migration-tasks', 'task-state.sqlite3');
@@ -8334,7 +8384,10 @@ function captureTimelineResourceSnapshot() {
   const rendererSignalFresh = Date.now() - Number(captureTimelinePerformanceSignals.rendererReportedAt || 0) < 30_000;
   let untrackedExternalHeavyWork = false;
   if (taskChildProcesses.size) {
-    try { untrackedExternalHeavyWork = hasUntrackedExternalHeavyWork(taskChildProcesses, readTaskStore().tasks); }
+    try {
+      const taskIds = [...taskChildProcesses].filter(([, entry]) => typeof entry?.releaseHeavyPermit !== 'function').map(([id]) => id);
+      if (taskIds.length) untrackedExternalHeavyWork = hasUntrackedExternalHeavyWork(taskChildProcesses, readTaskStore({ taskIds }).tasks);
+    }
     catch { untrackedExternalHeavyWork = true; }
   }
   return { captureActive: Boolean(activeCaptureRuntime), externalHeavyWorkActive: !projectArchiveRuntime.status().ready || untrackedExternalHeavyWork, frontendLatencyHigh: rendererSignalFresh && Number(captureTimelinePerformanceSignals.rendererLatencyMs || 0) > 120, rendererLatencyMs: rendererSignalFresh ? Number(captureTimelinePerformanceSignals.rendererLatencyMs || 0) : 0, diskPressure, cpuPressure: cpuPercent >= 80, cpuPercent, onBattery, idleSeconds, availableMemoryRatio: os.totalmem() > 0 ? os.freemem() / os.totalmem() : 0.5, availableMemoryBytes: os.freemem() };
@@ -9222,7 +9275,7 @@ async function getLearningWorkbenchProjection(studentId) {
     const focusProject = projects.find((item) => !['archived', 'completed'].includes(String(item.status))) || projects[0];
     let reportStatus = null;
     if (focusProject && fs.existsSync(projectReportDatabasePath())) {
-      try { reportStatus = await projectReportService().get(projectReportReader(focusProject), focusProject.id); } catch { reportStatus = null; }
+      try { reportStatus = await (await projectReportService()).get(projectReportReader(focusProject), focusProject.id); } catch { reportStatus = null; }
     }
     let expertConsultation = null;
     if (process.env.EDU_EXPERT_CONSULTATION_ENTRY_V1 !== '0') {
@@ -10891,7 +10944,7 @@ async function getProjectOverallReport(projectId) {
     if (!fs.existsSync(projectReportDatabasePath())) {
       return boundedProjectIpcJson({ ok: true, report: emptyProjectReportProjection(project, projectReportAuthorizationVersion(project), (new Date()).toISOString()) });
     }
-    const report = await projectReportService().get(projectReportReader(project), project.id);
+    const report = await (await projectReportService()).get(projectReportReader(project), project.id);
     return boundedProjectIpcJson({ ok: true, report });
   } catch (error) {
     return JSON.stringify({ ok: false, code: error.code || 'project_report_read_failed', message: error.message });
@@ -10899,7 +10952,7 @@ async function getProjectOverallReport(projectId) {
 }
 async function getProjectOverallReportForReader(project, reader) {
   if (!fs.existsSync(projectReportDatabasePath())) return emptyProjectReportProjection(project, projectReportAuthorizationVersion(project), (new Date()).toISOString());
-  return projectReportService().get(reader, project.id);
+  return (await projectReportService()).get(reader, project.id);
 }
 function saveProjectSuccessCriteria(projectId, expectedRevision, criteriaInput) {
   try {
@@ -10920,7 +10973,7 @@ async function refreshProjectOverallReport(projectId) {
   try {
     const project = projectStateStore().getMetadata(String(projectId || ''));
     if (!project) return JSON.stringify({ ok: false, code: 'project_not_found', message: '未找到学习项目。' });
-    const prepared = await projectReportService().requestUpdate(
+    const prepared = await (await projectReportService()).requestUpdate(
       { projectId: project.id, actorRole: 'admin', actorId: 'windows-host' }, projectReportReader(project), project.id,
       { trigger: 'manual' });
     let existing = readTaskStore().tasks.find((item) => item.id === prepared.task.id);
@@ -10939,7 +10992,7 @@ async function refreshProjectOverallReport(projectId) {
         new Error(settledTask.error?.message || settledTask.result?.summary || '项目总体报告任务失败。'),
         { code: settledTask.error?.code || 'project_report_task_failed' });
     }
-    const report = await projectReportService().get(projectReportReader(project), project.id);
+    const report = await (await projectReportService()).get(projectReportReader(project), project.id);
     return boundedProjectIpcJson({ ok: true, report });
   } catch (error) {
     return JSON.stringify({ ok: false, code: error.code || 'project_report_refresh_failed', message: error.message });
@@ -10949,7 +11002,7 @@ async function getProjectOverallReportVersion(projectId, versionId) {
   try {
     const project = projectStateStore().getMetadata(String(projectId || ''));
     if (!project) return JSON.stringify({ ok: false, code: 'project_not_found', message: '未找到学习项目。' });
-    const report = await projectReportService().getVersion(projectReportReader(project), project.id, String(versionId || ''));
+    const report = await (await projectReportService()).getVersion(projectReportReader(project), project.id, String(versionId || ''));
     return boundedProjectIpcJson({ ok: true, report });
   } catch (error) { return JSON.stringify({ ok: false, code: error.code || 'project_report_version_read_failed', message: error.message }); }
 }
@@ -10957,7 +11010,7 @@ async function compareProjectOverallReportVersions(projectId, fromVersionId, toV
   try {
     const project = projectStateStore().getMetadata(String(projectId || ''));
     if (!project) return JSON.stringify({ ok: false, code: 'project_not_found', message: '未找到学习项目。' });
-    const difference = await projectReportService().compareVersions(projectReportReader(project), project.id,
+    const difference = await (await projectReportService()).compareVersions(projectReportReader(project), project.id,
       String(fromVersionId || ''), String(toVersionId || ''));
     return boundedProjectIpcJson({ ok: true, difference });
   } catch (error) { return JSON.stringify({ ok: false, code: error.code || 'project_report_compare_failed', message: error.message }); }
@@ -10967,14 +11020,14 @@ async function getProjectReportCitation(projectId, versionId, citationId) {
     if (!fs.existsSync(projectReportDatabasePath())) return JSON.stringify({ ok: false, code: 'project_report_version_missing', message: '尚无项目阶段摘要。' });
     const project = projectStateStore().getMetadata(String(projectId || ''));
     if (!project) return JSON.stringify({ ok: false, code: 'project_not_found', message: '未找到学习项目。' });
-    const citation = await projectReportService().citation(projectReportReader(project), project.id, versionId, citationId);
+    const citation = await (await projectReportService()).citation(projectReportReader(project), project.id, versionId, citationId);
     return boundedProjectIpcJson({ ok: true, citation });
   } catch (error) { return JSON.stringify({ ok: false, code: error.code || 'project_report_citation_failed', message: error.message }); }
 }
 async function finalizeArchivedProjectReport(projectId, receipt) {
   const project = projectStateStore().getMetadata(String(projectId || ''));
   if (!project) throw Object.assign(new Error('未找到学习项目。'), { code: 'project_not_found' });
-  return projectReportService().finalizeCompletion(
+  return (await projectReportService()).finalizeCompletion(
     { projectId: String(project.id), actorRole: 'system', actorId: 'archive-receipt-consumer' },
     projectReportReader(project), String(project.id), receipt);
 }
@@ -11008,7 +11061,7 @@ async function exportProjectOverallReport(projectId, versionId, format) {
     if (!['markdown', 'html'].includes(normalizedFormat)) {
       return JSON.stringify({ ok: false, code: 'project_report_export_format_invalid', message: '项目报告仅支持 Markdown 或 HTML 安全导出。' });
     }
-    const report = await projectReportService().getVersion(projectReportReader(project), project.id, String(versionId || ''));
+    const report = await (await projectReportService()).getVersion(projectReportReader(project), project.id, String(versionId || ''));
     const content = normalizedFormat === 'markdown' ? projectReportMarkdown(report, { locale: report.reportLocale||'zh-CN' }) : projectReportHtml(report, { locale: report.reportLocale||'zh-CN' });
     const extension = normalizedFormat === 'markdown' ? 'md' : 'html';
     const kind = report.reportType === 'completion' ? '结项报告' : '项目综合报告';
@@ -11024,7 +11077,7 @@ async function previewProjectReportActionTask(projectId, versionId, actionKey) {
   try {
     const project = projectStateStore().getMetadata(String(projectId || ''));
     if (!project) throw Object.assign(new Error('未找到学习项目。'), { code: 'project_not_found' });
-    const current = await projectReportService().getVersion(projectReportReader(project), project.id, String(versionId || ''));
+    const current = await (await projectReportService()).getVersion(projectReportReader(project), project.id, String(versionId || ''));
     const action = current.nextActionDraft;
     if (!action || String(action.actionKey) !== String(actionKey || '')) throw Object.assign(new Error('报告中的下一行动不存在。'), { code: 'project_report_action_missing' });
     const businessKey = `project-report-action:${project.id}:${current.versionId}:${action.actionKey}`;
@@ -11041,7 +11094,7 @@ async function commitProjectReportActionTask(projectId, versionId, actionKey, id
     if (!previewResult.ok) return JSON.stringify(previewResult);
     const project = projectStateStore().getMetadata(String(projectId || ''));
     if (!project || String(project.status || '') === 'archived') throw Object.assign(new Error('项目已归档或不存在，不能创建行动任务。'), { code: 'project_report_action_project_locked' });
-    const latest = await projectReportService().get(projectReportReader(project), project.id);
+    const latest = await (await projectReportService()).get(projectReportReader(project), project.id);
     if (String(latest.versionId) !== String(versionId)) throw Object.assign(new Error('项目报告已变化，请重新预览下一行动。'), { code: 'project_report_action_stale' });
     const preview = previewResult.preview;
     if (preview.duplicate) return boundedProjectIpcJson({ ok: true, duplicate: true, task: readTaskStore({ taskIds: [preview.taskId] }).tasks.find((item) => item.id === preview.taskId) });
@@ -11881,7 +11934,7 @@ function projectMaterialAssetCompatibility(project, host) {
   const compatibilityAssets = typeof assetStore === 'function' ? null : readAssetIndex();
   return createProjectMaterialAssetCompatibility(project, host, { findAsset: (assetId) => typeof assetStore === 'function' ? assetStore().getAssetDetail(assetId) || void 0 : compatibilityAssets.find((asset) => String(asset.assetId) === String(assetId)), hasProjectAsset: (assetId) => projectAssetIds.has(assetId), upsertAsset: (sourcePath, context) => upsertAssetFromFile(sourcePath, context), addProjectAsset: async (assetId) => {
     if (projectAssetIds.has(assetId)) return;
-    updateProjectRecord(project.id, (item) => ({ ...item, assetIds: mergeUnique([...item.assetIds || [], assetId]), updatedAt: (new Date()).toISOString() }));
+    updateProjectMetadataRecord(project.id, (item) => ({ ...item, assetIds: mergeUnique([...item.assetIds || [], assetId]), updatedAt: (new Date()).toISOString() }));
     projectAssetIds.add(assetId);
   } });
 }
@@ -14873,6 +14926,8 @@ function normalizeTaskEnvelope(task, current = {}) {
   merged.workKey = identity.workKey;
   merged.sourceVersion = identity.sourceVersion;
   merged.pipelineVersion = identity.pipelineVersion;
+  if (Object.prototype.hasOwnProperty.call(task || {}, 'weeklyRecovery') || Object.prototype.hasOwnProperty.call(current, 'weeklyRecovery'))
+    merged.weeklyRecovery = Object.prototype.hasOwnProperty.call(task || {}, 'weeklyRecovery') ? task.weeklyRecovery : current.weeklyRecovery;
   const explicitClosureReset=!['claimed','send_intent','started','unknown'].includes(merged.executionPhase);
   merged.settlementState = explicitClosureReset && task?.settlementState === null ? '' : String(task?.settlementState || '').trim() || String(current.settlementState || '').trim();
   merged.businessOutcome = explicitClosureReset && task?.businessOutcome === null ? '' : normalizeBusinessOutcome(task?.businessOutcome) || normalizeBusinessOutcome(current.businessOutcome);
@@ -15185,15 +15240,24 @@ function buildWeeklyActionTask(student, sharedEvidence = null) {
   const reportUpdated = frontmatterValue(officialContent, 'updated');
   const reportUpdatedDate = reportUpdated || (stat ? taskLocalDate(stat.mtime) : '');
   const reportPublished = (new Set(['published', 'current', 'updated', 'active'])).has(reportStatus);
-  const updatedThisWeek = Boolean(stat && reportUpdatedDate >= week.start && reportUpdatedDate <= week.end && reportPublished);
-  const id = taskStableId('weekly_action', 'student', normalized.id, week.key+languageKey);
   const growthFingerprint = String(safeReadJson(growthIndexPath(normalized), {}).sourceFingerprint || '');
+  const knowledgeRoot = normalized.rootPath || getStudentRootDir(normalized.name);
+  const summaryPath = normalized.summaryPath || getSummaryDir(normalized.name);
+  const weeklyKnowledgeEvidence = collectWeeklyKnowledgeEvidence({ studentId: String(normalized.id),
+    studentRoot: knowledgeRoot, summaryPath, today: taskToday() });
+  const knowledgeFingerprint = weeklyKnowledgeEvidence.length ? weeklyKnowledgeFingerprint(weeklyKnowledgeEvidence) : '';
+  const updatedThisWeek = Boolean(stat && reportUpdatedDate >= week.start && reportUpdatedDate <= week.end && reportPublished
+    && require('./weekly-action-recovery.cjs').weeklyPublicationIsCurrent({ content: officialContent, studentId: normalized.id, week, growthFingerprint, weeklyKnowledgeFingerprint: knowledgeFingerprint }));
+  const id = taskStableId('weekly_action', 'student', normalized.id, week.key+languageKey);
   const learningState = learningReportStateContext(normalized, 'weekly_action', `weekly_action:${week.key}`);
   const eligibleEvidence = sharedEvidence || reportEligibleEvidence(normalized);
   const boundProjects = listProjectMetadata({ studentId: normalized.id }).map(normalizeProjectMetadata).map((project) => ({ id: project.id, name: project.name, status: project.status, pendingDigest: Number(project.digestState?.pendingCount || 0), contributionStatus: project.dashboard?.contributionStatus || '' }));
   const relatedProjectIds = new Set(boundProjects.map((project) => String(project.id)));
-  const unfinishedTasks = readTaskStore().tasks.filter((task) => task.statusGroup !== 'completed' && (task.sourceType === 'student' && String(task.sourceId) === String(normalized.id) || task.sourceType === 'project' && relatedProjectIds.has(String(task.sourceId)))).map((task) => ({ id: task.id, title: task.title, status: task.status, priority: task.priority, deadlineAt: task.deadlineAt || '' })).slice(0, 20);
-  return normalizeTaskEnvelope({ id, title: `${normalized.name}每周行动建议`, kind: 'weekly_action', sourceType: 'student', sourceId: String(normalized.id), sourceName: normalized.name, status: updatedThisWeek ? 'succeeded' : 'pending', trigger: 'schedule', priority: 'high', riskLevel: 'low', executor: String(normalized.agentTool || 'workbuddy'), requestedExecutor: String(normalized.agentTool || 'workbuddy'), executionMode: 'adapter', scheduledAt: staggeredScheduleTime(normalized.id, 'weekly_action', week.key, normalized.digestTime || '21:30'), scheduleKey: week.key, idempotencyKey: `weekly_action:${normalized.id}:${week.key}:${growthFingerprint || 'growth-pending'}:${learningState.learningStateFingerprint}${languageKey}`, completionPolicy: 'auto_after_validation', autoRetry: true, maxAttempts: 6, retryBackoffSeconds: 10, input: { reportLocale, date: week.start, weekStart: week.start, weekEnd: week.end, studentId: String(normalized.id), studentName: normalized.name, knowledgeRoot: normalized.rootPath || getStudentRootDir(normalized.name), summaryPath: normalized.summaryPath || getSummaryDir(normalized.name), growthPath: growthModelDirForStudent(normalized), growthFingerprint, fiveDimensionSnapshot: learningState.fiveDimensionSnapshot, learningStateFingerprint: learningState.learningStateFingerprint, actionCycleKey: `weekly_action:${normalized.id}:${week.key}`, eligibleEvidenceIds: eligibleEvidence.ids, eligibleEvidence: eligibleEvidence.items, blockedEvidenceCount: eligibleEvidence.blockedCount, previousFeedback: selectPreviousDailyFeedback(readDailyActionFeedback(normalized), week.start, 3), projects: boundProjects, unfinishedTasks }, expectedOutput: { type: 'markdown', draftPath: dailyActionDraftPath(normalized, id), publishPath: officialPath, requiredSections: report.sections }, permissions: { read: [normalized.rootPath || getStudentRootDir(normalized.name)], write: [dailyActionDraftPath(normalized, id)], operations: ['read', 'create_draft'] }, detail: updatedThisWeek ? `本周行动建议已发布（${week.start} 至 ${week.end}）。` : growthFingerprint ? `根据最新学情生成本周建议（${week.start} 至 ${week.end}），校验通过后自动发布。` : '成长模型更新后将自动生成本周建议。', action: 'weekly_action', approval: { required: false, status: 'not_required' } });
+  const relatedTasks = [taskStoreGuard.read(taskStorePath(), { sourceType: 'student', sourceId: String(normalized.id) }).value.tasks,
+    ...[...relatedProjectIds].slice(0, 20).map(sourceId => taskStoreGuard.read(taskStorePath(), { sourceType: 'project', sourceId }).value.tasks)];
+  const unfinishedTasks = relatedTasks.flat().filter(task => task.statusGroup !== 'completed' && task.id !== id).slice(0, 20)
+    .map(task => ({ id: task.id, title: task.title, status: task.status, priority: task.priority, deadlineAt: task.deadlineAt || '' }));
+  return normalizeTaskEnvelope({ id, title: `${normalized.name}每周行动建议`, kind: 'weekly_action', sourceType: 'student', sourceId: String(normalized.id), sourceName: normalized.name, status: updatedThisWeek ? 'succeeded' : 'pending', trigger: 'schedule', priority: 'high', riskLevel: 'low', executor: String(normalized.agentTool || 'workbuddy'), requestedExecutor: String(normalized.agentTool || 'workbuddy'), executionMode: 'adapter', scheduledAt: staggeredScheduleTime(normalized.id, 'weekly_action', week.key, normalized.digestTime || '21:30'), scheduleKey: week.key, idempotencyKey: `weekly_action:${normalized.id}:${week.key}:${growthFingerprint || 'growth-pending'}:${learningState.learningStateFingerprint}:${knowledgeFingerprint}${languageKey}`, completionPolicy: 'auto_after_validation', autoRetry: true, maxAttempts: 6, retryBackoffSeconds: 10, input: { reportLocale, date: week.start, weekStart: week.start, weekEnd: week.end, studentId: String(normalized.id), studentName: normalized.name, knowledgeRoot, summaryPath, growthPath: growthModelDirForStudent(normalized), growthFingerprint, weeklyKnowledgeEvidence, weeklyKnowledgeFingerprint: knowledgeFingerprint, fiveDimensionSnapshot: learningState.fiveDimensionSnapshot, learningStateFingerprint: learningState.learningStateFingerprint, actionCycleKey: `weekly_action:${normalized.id}:${week.key}`, eligibleEvidenceIds: eligibleEvidence.ids, eligibleEvidence: eligibleEvidence.items, blockedEvidenceCount: eligibleEvidence.blockedCount, previousFeedback: selectPreviousDailyFeedback(readDailyActionFeedback(normalized), week.start, 3), projects: boundProjects, unfinishedTasks }, expectedOutput: { type: 'markdown', draftPath: dailyActionDraftPath(normalized, id), publishPath: officialPath, requiredSections: report.sections }, permissions: { read: [knowledgeRoot], write: [dailyActionDraftPath(normalized, id)], operations: ['read', 'create_draft'] }, detail: updatedThisWeek ? `本周行动建议已发布（${week.start} 至 ${week.end}）。` : growthFingerprint ? `根据最新学情生成本周建议（${week.start} 至 ${week.end}），校验通过后自动发布。` : '成长模型更新后将自动生成本周建议。', action: 'weekly_action', approval: { required: false, status: 'not_required' } });
 }
 function currentLearningReportTaskCandidates(student) {
   if (studentTaskCardsSuppressed(toHostStudent(student))) return [];
@@ -15717,6 +15781,8 @@ function assertAgentProfileAllowed(studentId, profile, lockedProvider = '') {
 }
 async function agentControlAction(action, input = {}) {
   try {
+    if (action === 'previewWeeklyRecovery' || action === 'recoverWeeklyAction') return recoverWeeklyAction(input, action === 'previewWeeklyRecovery');
+    if (action === 'previewWeeklyEvidenceRefresh' || action === 'refreshWeeklyEvidence') return refreshWeeklyEvidence(input, action === 'previewWeeklyEvidenceRefresh');
     if (action.startsWith('external:')) return externalConnectorAction(action.slice(9), input);
     if (action === 'routingOptions') return { providers: aiExecutorRegistry().filter(p => p.automaticProfiles.length).map(p => ({ id: p.id, label: p.label, profiles: p.automaticProfiles.map(id => ({ id, label: require('./ai-executor-registry.cjs').PROFILES[id].label })) })), migration: aiRoutingMigrationResult && { status: aiRoutingMigrationResult.status, counts: aiRoutingMigrationResult.entries.reduce((counts, entry) => ({ ...counts, [entry.state]: (counts[entry.state] || 0) + 1 }), {}) } };
     if (action === 'loginStatus') {
@@ -15769,7 +15835,7 @@ async function agentControlAction(action, input = {}) {
       const result = await work;
       notify('onNativeTaskCenterChanged', JSON.stringify({ taskId: task.id }));
       if (!result.ok) throw Error(result.message || '未完成交接');
-      return { ...result, custom: executor.custom, openable: !executor.custom || executor.connection !== 'cli', providerId: executor.id };
+      return { ...result, custom: executor.custom, website: executor.website, openable: !executor.custom || executor.connection !== 'cli', providerId: executor.id };
     } finally { taskDispatchPending.delete(task.id); }
     }
     if (action === 'verifyCli') {
@@ -15906,6 +15972,13 @@ async function agentControlAction(action, input = {}) {
     const profiles = Object.entries(service.PROFILES).map(([id, spec]) => ({ id, ...spec, providers: registry.filter((p) => p.automaticProfiles.includes(id)).map((p) => p.id), policy: service.resolvePolicy(store, scope, id, student, project, registry) }));
     const providers = await Promise.all(registry.map(async (executor) => {
       const { id } = executor;
+      if (executor.connectorHost) {
+        let snapshot = null;
+        try { snapshot = externalConnectorStore().snapshot(); } catch { /* Show unavailable without inventing connection readiness. */ }
+        return { ...executor, installed: false, state: 'manual', channelAutomatic: false,
+          connectorState: require('./desktop-connector-executors.cjs').connectorState(snapshot, id),
+          message: '支持客户端通过 MCP 查询教育管家；任务采用手工交接，尚无已验证的后台自动执行合同。' };
+      }
       if (!['codex', 'workbuddy', 'llm-api'].includes(id)) {
         const installed = executor.custom ? executor.connection === 'web' || fs.existsSync(executor.tool.target) : Boolean(findAgentToolInstall(id)?.exePath);
         const verified = executor.custom && executor.connection === 'cli' && await require('./standard-cli-provider.cjs').createAdapter(executor.tool).then(() => true, () => false);
@@ -16288,6 +16361,7 @@ async function ensureTaskDispatchReadiness(task, providers, profileId, policy, l
     profileId,
     configRevision,
     lockedProviderId,
+    allowManualFallback: profileId !== learningReportGeneration.PROFILE,
     strictOrder: ['follow_center', 'fixed', 'task_locked'].includes(policy?.routingMode) || profileId === learningReportGeneration.PROFILE
   };
   const result = waitForProbe ? await require('./agent-capability-readiness.cjs').waitForCapabilityReady(taskDispatchReadiness(), request) : taskDispatchReadiness().ensureReady(request);
@@ -17631,7 +17705,15 @@ function applyNormalizedLifecycleEvent(student, event, sourceNodeId, rawEnvelope
     if (!session2) session2 = startLifecycleSession(store, scope, event, sourceNodeId);
     if (rawEnvelope) require('./agent-capture-integrity.cjs').attachSource(event, rawEnvelope,
       path.join(app.getPath('userData'), 'agent-memory-v1', 'capture-sources'));
-    store.appendMessages({ ...scope, sessionId: session2.sessionId, messages: [{ ...event.message, eventId: event.eventId }] });
+    const message = { ...event.message, eventId: event.eventId };
+    const capacity = require('./lifecycle-capture-capacity.cjs').lifecycleCapacityDecision(session2, message);
+    if (capacity === 'duplicate') return { ok:true, ignored:true, action:'duplicate_append' };
+    if (capacity === 'rollover') {
+      finalizeStoredLifecycleSession(student, session2, { status:'completed', finalizationKey:`capacity-${session2.sessionId}-${event.eventId}`, occurredAt:event.occurredAt });
+      session2 = startLifecycleSession(store, scope, event, sourceNodeId);
+    }
+    const appended = store.appendMessages({ ...scope, sessionId: session2.sessionId, messages: [message] });
+    if (appended.truncated) throw Error('会话分段未完整保存，保留采集来源并等待恢复');
     return { ok: true, action: session2.sessionId === event.sessionId ? 'append' : 'append_continuation' };
   }
   if (event.action === 'finalize') {
@@ -18257,18 +18339,35 @@ function validateReportAutoPublication(task, content) {
   }
   const growthIndex = safeReadJson(growthIndexPath(student), {});
   const eligibleIds = Array.isArray(task.input?.eligibleEvidenceIds) ? new Set(task.input.eligibleEvidenceIds.map(String)) : null;
-  const validationGrowthIndex = eligibleIds ? { ...growthIndex, evidence: (Array.isArray(growthIndex.evidence) ? growthIndex.evidence : []).filter((item) => eligibleIds.has(String(item.id || ''))) } : growthIndex;
+  const weeklyRows = task.kind === 'weekly_action' && Array.isArray(task.input?.weeklyKnowledgeEvidence) ? task.input.weeklyKnowledgeEvidence : [];
+  const currentWeekly = !weeklyRows.length || verifyWeeklyKnowledgeEvidence({ rows: weeklyRows, studentId: String(student.id),
+    studentRoot: student.rootPath || getStudentRootDir(student.name), summaryPath: task.input?.summaryPath || getSummaryDir(student.name), today: taskToday() });
+  const validationGrowthIndex = { ...growthIndex, evidence: [
+    ...(Array.isArray(growthIndex.evidence) ? growthIndex.evidence : []).filter((item) => !eligibleIds || eligibleIds.has(String(item.id || ''))),
+    ...(currentWeekly ? weeklyRows : [])] };
   const sourceContext = { student, projects: reportProjectsForStudent(student), verifyFixedBytes: true, fixedBudget: { remaining: 256 * 1024 * 1024 }, fixedResults: new Map() };
-  return validateReportDraftForAutoPublish({ content, studentId: String(task.sourceId || ''), expectedFingerprint: String(task.input?.growthFingerprint || ''), growthIndex: validationGrowthIndex, reportLocale: task.input?.reportLocale, sourceAccessible: (evidence) => reportEvidenceSourceAccessible(task, evidence, sourceContext) });
+  const result = validateReportDraftForAutoPublish({ content, studentId: String(task.sourceId || ''), expectedFingerprint: String(task.input?.growthFingerprint || ''), growthIndex: validationGrowthIndex, reportLocale: task.input?.reportLocale,
+    sourceAccessible: (evidence) => String(evidence.id || '').startsWith('weekly-knowledge-') ? currentWeekly && weeklyRows.some(row => row.id === evidence.id) : reportEvidenceSourceAccessible(task, evidence, sourceContext) });
+  if (task.kind !== 'weekly_action') return result;
+  const knowledgeFingerprint = String(task.input?.weeklyKnowledgeFingerprint || '');
+  const errors = [...result.errors];
+  if (!currentWeekly || knowledgeFingerprint && (weeklyKnowledgeFingerprint(weeklyRows) !== knowledgeFingerprint
+    || frontmatterValue(content, 'weekly_knowledge_fingerprint') !== knowledgeFingerprint)) errors.push('每周知识来源版本已变化');
+  return { ...result, valid: errors.length === 0, errors };
 }
 function repairReportAutoPublicationDraft(task, content) {
   const student = readStudentsIndex().map(toHostStudent).find((item) => String(item.id) === String(task.sourceId));
   if (!student) return { changed: false, content, corrections: [], reason: 'student_missing' };
   const growthIndex = safeReadJson(growthIndexPath(student), {});
   const eligibleIds = Array.isArray(task.input?.eligibleEvidenceIds) ? new Set(task.input.eligibleEvidenceIds.map(String)) : null;
-  const validationGrowthIndex = eligibleIds ? { ...growthIndex, evidence: (Array.isArray(growthIndex.evidence) ? growthIndex.evidence : []).filter((item) => eligibleIds.has(String(item.id || ''))) } : growthIndex;
+  const weeklyRows = task.kind === 'weekly_action' && Array.isArray(task.input?.weeklyKnowledgeEvidence) ? task.input.weeklyKnowledgeEvidence : [];
+  const currentWeekly = !weeklyRows.length || verifyWeeklyKnowledgeEvidence({ rows: weeklyRows, studentId: String(student.id),
+    studentRoot: student.rootPath || getStudentRootDir(student.name), summaryPath: task.input?.summaryPath || getSummaryDir(student.name), today: taskToday() });
+  const validationGrowthIndex = { ...growthIndex, evidence: [
+    ...(Array.isArray(growthIndex.evidence) ? growthIndex.evidence : []).filter((item) => !eligibleIds || eligibleIds.has(String(item.id || ''))),
+    ...(currentWeekly ? weeklyRows : [])] };
   const sourceContext = { student, projects: reportProjectsForStudent(student), verifyFixedBytes: true, fixedBudget: { remaining: 256 * 1024 * 1024 }, fixedResults: new Map() };
-  return repairReportDraftForAutoPublish({ content, studentId: String(task.sourceId || ''), expectedFingerprint: String(task.input?.growthFingerprint || ''), growthIndex: validationGrowthIndex, reportLocale:task.input?.reportLocale, requiredSections: task.expectedOutput?.requiredSections || [], weekly: task.kind === 'weekly_action', expectedDate: String(task.input?.date || taskToday()), now: taskNow(), sourceAccessible: (evidence) => reportEvidenceSourceAccessible(task, evidence, sourceContext) });
+  return repairReportDraftForAutoPublish({ content, studentId: String(task.sourceId || ''), expectedFingerprint: String(task.input?.growthFingerprint || ''), growthIndex: validationGrowthIndex, reportLocale:task.input?.reportLocale, requiredSections: task.expectedOutput?.requiredSections || [], weekly: task.kind === 'weekly_action', expectedDate: String(task.input?.date || taskToday()), now: taskNow(), sourceAccessible: (evidence) => String(evidence.id || '').startsWith('weekly-knowledge-') ? currentWeekly && weeklyRows.some(row => row.id === evidence.id) : reportEvidenceSourceAccessible(task, evidence, sourceContext) });
 }
 function reportIssuePath(task) {
   return path.join(taskCenterDirPath(), 'report-issues', `${safeFilename(task.id)}.json`);
@@ -19610,7 +19709,7 @@ async function submitInternalTask(task) {
     operation = JSON.stringify(planningGuidanceService().refreshTopicSuggestions(task.sourceId));
   } else if (task.input?.operation === 'generate_project_overall_report' && task.kind === 'project_overall_report' && task.sourceType === 'project') {
     const reportProject = projectStateStore().getMetadata(task.sourceId);
-    operation = !reportProject ? JSON.stringify({ ok: false, code: 'project_not_found', message: '未找到项目总体报告对应的项目。' }) : projectReportService().settleUpdate({ projectId: task.sourceId, actorRole: 'system', actorId: 'task-center' }, projectReportReader(reportProject), { taskId: task.id, executionId, candidate: { claims: [] } }).then((report) => JSON.stringify({ ok: true, report, message: '项目总体报告已校验并保存为不可变版本。' }));
+    operation = !reportProject ? JSON.stringify({ ok: false, code: 'project_not_found', message: '未找到项目总体报告对应的项目。' }) : (await projectReportService()).settleUpdate({ projectId: task.sourceId, actorRole: 'system', actorId: 'task-center' }, projectReportReader(reportProject), { taskId: task.id, executionId, candidate: { claims: [] } }).then((report) => JSON.stringify({ ok: true, report, message: '项目总体报告已校验并保存为不可变版本。' }));
   } else operation = JSON.stringify({ ok: false, message: `未知内部操作：${task.input?.operation || '-'}` });
   const finish = async (serialized) => {
     const operationResult = JSON.parse(serialized);
@@ -19708,6 +19807,161 @@ function cancelRunningAdapterTask(taskId) {
   return { ok: true, stopConfirmed: false, message: '已请求停止，等待进程退出确认。' };
 }
 const learningReportGeneration = require('./learning-report-generation.cjs');
+const weeklyActionRecoveryPending = new Set();
+async function refreshWeeklyEvidence(input, previewOnly = true) {
+  const taskId = String(input.taskId || '');
+  if (!taskId || weeklyActionRecoveryPending.has(taskId) || taskDispatchPending.has(taskId))
+    return { ok: false, code: 'TASK_EXECUTION_PENDING' };
+  weeklyActionRecoveryPending.add(taskId);
+  try {
+    const task = readTaskStore({ taskIds: [taskId] }).tasks[0];
+    const student = task?.sourceType === 'student' && findStudentByKey(task.sourceId);
+    if (!task || task.kind !== 'weekly_action' || !student) return { ok: false, code: 'TASK_NOT_FOUND' };
+    const normalized = toHostStudent(student);
+    const candidate = buildWeeklyActionTask(normalized);
+    const ledger = await taskStoreGuard.previewTaskRecovery({ taskIds: [taskId], limit: 1 });
+    const sourcePath = task.expectedOutput?.publishPath;
+    const sourceStat = sourcePath && fs.lstatSync(sourcePath, { throwIfNoEntry: false });
+    const sourceContent = sourceStat?.isFile() && !sourceStat.isSymbolicLink() && sourceStat.size <= 512 * 1024
+      ? fs.readFileSync(sourcePath, 'utf8') : '';
+    const sourceHash = sourceContent ? crypto.createHash('sha256').update(sourceContent).digest('hex') : '';
+    const draftPath = task.expectedOutput?.draftPath;
+    const draftStat = draftPath && fs.lstatSync(draftPath, { throwIfNoEntry: false });
+    const draftHash = draftStat?.isFile() && !draftStat.isSymbolicLink() && draftStat.size <= 512 * 1024
+      ? crypto.createHash('sha256').update(fs.readFileSync(draftPath)).digest('hex') : '';
+    const settled = task.status === 'succeeded' && task.executionPhase === 'settled'
+      && !taskExecutionUnresolved(task) && ledger.rows?.[0]?.activeAttempt === false
+      && !taskChildProcesses.has(taskId) && !task.executorLocked && !task.automationSuspended
+      && !automaticStudentTaskBlocked(task, student);
+    const oldPublicationValid = Boolean(sourceContent && require('./weekly-action-recovery.cjs').weeklyPublicationIsCurrent({
+      content: sourceContent, studentId: task.sourceId, week: taskWeekRange(), growthFingerprint: task.input?.growthFingerprint
+    }) && validateReportAutoPublication(task, sourceContent).valid);
+    const noAdvice = oldPublicationValid && !evidenceMarkers(sourceContent).length && /资料不足|Insufficient evidence/iu.test(sourceContent);
+    const newRows = candidate.input?.weeklyKnowledgeEvidence || [];
+    const changed = Boolean(newRows.length && candidate.input.weeklyKnowledgeFingerprint !== task.input?.weeklyKnowledgeFingerprint);
+    const sameTarget = candidate.id === task.id && candidate.expectedOutput?.draftPath === draftPath
+      && candidate.expectedOutput?.publishPath === sourcePath && candidate.input?.growthFingerprint === task.input?.growthFingerprint;
+    const eligible = settled && noAdvice && changed && sameTarget && (!draftStat || Boolean(draftHash));
+    const evidence = { settled, oldPublicationValid, noAdvice, changed, sameTarget,
+      activeAttempt: ledger.rows?.[0]?.activeAttempt !== false, sourceHash, draftHash,
+      newKnowledgeFingerprint: candidate.input?.weeklyKnowledgeFingerprint || '', newEvidenceCount: newRows.length };
+    const revision = require('./weekly-action-recovery.cjs').auditRevision(task, evidence);
+    if (previewOnly) return { ok: true, readonly: true, taskId, action: eligible ? 'refresh' : 'keep',
+      reason: eligible ? 'new_verified_weekly_knowledge' : 'refresh_not_safe', revision, evidence,
+      sources: newRows.map(row => ({ id: row.id, title: row.title, recordedDate: row.recordedDate })) };
+    if (!eligible || !input.expectedRevision || input.expectedRevision !== revision)
+      return { ok: false, code: 'TASK_STORE_CONFLICT', message: '任务、证据或成果已变化，请重新预览。' };
+    const current = readTaskStore({ taskIds: [taskId] }).tasks[0];
+    if (JSON.stringify(current) !== JSON.stringify(task)) return { ok: false, code: 'TASK_STORE_CONFLICT' };
+    const backupDir = path.join(studentAiManagerDir(normalized), 'task-center', 'report-backups');
+    fs.mkdirSync(backupDir, { recursive: true });
+    const backupBase = `${taskId}-${sourceHash.slice(0, 16)}`;
+    const reportBackup = path.join(backupDir, `${backupBase}.published.md`);
+    if (!fs.existsSync(reportBackup)) fs.writeFileSync(reportBackup, sourceContent, { flag: 'wx' });
+    else if (crypto.createHash('sha256').update(fs.readFileSync(reportBackup)).digest('hex') !== sourceHash)
+      return { ok: false, code: 'REPORT_BACKUP_CONFLICT' };
+    const draftBackup = draftHash ? path.join(backupDir, `${backupBase}.draft.md`) : '';
+    if (draftBackup) {
+      if (fs.existsSync(draftBackup)) return { ok: false, code: 'REPORT_BACKUP_CONFLICT' };
+      fs.renameSync(draftPath, draftBackup);
+    }
+    try {
+      await taskStoreGuard.patchTask(taskId, { status: 'queued', statusGroup: 'active', input: candidate.input,
+        idempotencyKey: candidate.idempotencyKey, executor: 'auto', requestedExecutor: 'auto', adapterId: '',
+        executionId: '', executionMode: 'adapter', executionPhase: '', executionProvenance: null,
+        result: null, error: null, startedAt: '', completedAt: '', nextRetryAt: '', autoRetry: true,
+        settlementState: null, businessOutcome: null, routeAttempts: [], updatedAt: taskNow(),
+        weeklyRecovery: { ...task.weeklyRecovery, version: 1,
+          priorPublications: [...(task.weeklyRecovery?.priorPublications || []), {
+            executionId: task.executionId, result: task.result, reportHash: sourceHash, reportBackup,
+            draftHash, draftBackup, closedAt: taskNow(), reason: 'new_verified_weekly_knowledge' }] } });
+    } catch (error) {
+      if (draftBackup && fs.existsSync(draftBackup) && !fs.existsSync(draftPath)) fs.renameSync(draftBackup, draftPath);
+      throw error;
+    }
+    appendTaskEvent(taskId, 'weekly_evidence_refresh_queued', { priorExecutionId: task.executionId,
+      reportHash: sourceHash, knowledgeFingerprint: candidate.input.weeklyKnowledgeFingerprint,
+      evidenceCount: newRows.length }, task.executionId);
+    if (taskAutomationEnabled()) scheduleAutomaticTaskWakeups([taskId], 'weekly_evidence_refresh', 2000);
+    return { ok: true, applied: true, taskId, action: 'refresh', revision, reportBackup, draftBackup };
+  } finally { weeklyActionRecoveryPending.delete(taskId); }
+}
+async function recoverWeeklyAction(input, previewOnly = true, { dispatchOwned = false } = {}) {
+  const taskId = String(input.taskId || '');
+  if (!taskId || weeklyActionRecoveryPending.has(taskId) || !dispatchOwned && taskDispatchPending.has(taskId))
+    return { ok: false, code: 'TASK_EXECUTION_PENDING' };
+  weeklyActionRecoveryPending.add(taskId);
+  try {
+    const task = readTaskStore({ taskIds: [taskId] }).tasks[0];
+    if (!task || task.kind !== 'weekly_action') return { ok: false, code: 'TASK_NOT_FOUND' };
+    const student = findStudentByKey(task.sourceId);
+    let scopeValid = Boolean(student), scopeError = '';
+    try { if (student) checkLearningReportScope(task, toHostStudent(student), { allowExistingDraft: true }); }
+    catch (error) { scopeValid = false; scopeError = error.code || error.message; }
+    const inspect = (file, published) => {
+      if (!file || !fs.existsSync(file)) return { exists: false, valid: false };
+      const stat = fs.lstatSync(file);
+      if (!stat.isFile() || stat.isSymbolicLink() || stat.size > 512 * 1024) return { exists: true, valid: false, reason: 'unsafe_artifact' };
+      const content = fs.readFileSync(file, 'utf8');
+      const status = frontmatterValue(content, 'status').toLowerCase();
+      const normalized = published ? content.replace(/^status:\s*.*$/im, 'status: pending_review') : content;
+      const contract = require('./task-protocol.cjs').validateDailyActionDocument(normalized, {
+        expectedDate: task.input.date, requiredSections: task.expectedOutput.requiredSections
+      });
+      const samePeriod = frontmatterValue(content, 'week_start') === task.input.weekStart
+        && frontmatterValue(content, 'week_end') === task.input.weekEnd;
+      const validation = scopeValid && samePeriod && contract.valid ? validateReportAutoPublication(task, normalized) : { valid: false };
+      return { exists: true, valid: Boolean(validation.valid && (!published || status === 'published')),
+        sha256: crypto.createHash('sha256').update(content).digest('hex'), samePeriod, status,
+        evidenceCount: validation.citedEvidenceIds?.length || 0 };
+    };
+    const ledger = await taskStoreGuard.previewTaskRecovery({ taskIds: [taskId], limit: 1 });
+    const receiptPath = String(task.result?.packet?.resultDelivery?.resultPath || '');
+    const receiptStat = receiptPath ? fs.lstatSync(receiptPath, { throwIfNoEntry: false }) : null;
+    const receipt = receiptStat ? { exists: true, size: receiptStat.size, mtimeMs: receiptStat.mtimeMs, inode: receiptStat.ino } : { exists: false };
+    const evidence = { scopeValid, scopeError, paused: !student || automaticStudentTaskBlocked(task, student),
+      processAlive: taskChildProcesses.has(taskId), activeAttempt: ledger.rows?.[0]?.activeAttempt !== false,
+      receipt,
+      draft: inspect(task.expectedOutput?.draftPath, false), published: inspect(task.expectedOutput?.publishPath, true),
+      manualResolution: String(input.manualResolution || '') };
+    const recovery = require('./weekly-action-recovery.cjs');
+    const plan = recovery.planWeeklyActionRecovery(task, evidence);
+    if (previewOnly) return { ok: true, readonly: true, taskId, title: task.title, ...plan, evidence };
+    if (!input.expectedRevision || plan.revision !== input.expectedRevision)
+      return { ok: false, code: 'TASK_STORE_CONFLICT', message: '任务或成果已变化，请重新核对。' };
+    if (!['requeue', 'reuse_draft', 'reuse_published'].includes(plan.action))
+      return { ok: true, applied: false, taskId, ...plan };
+    const current = readTaskStore({ taskIds: [taskId] }).tasks[0];
+    if (JSON.stringify(current) !== JSON.stringify(task)) return { ok: false, code: 'TASK_STORE_CONFLICT' };
+    if (plan.action === 'requeue') {
+      await taskStoreGuard.patchTask(taskId, recovery.recoveryPatch(task, evidence, taskNow()));
+      appendTaskEvent(taskId, 'weekly_wait_recovered', { priorExecutionId: task.executionId, reason: plan.reason, auditRevision: plan.revision }, task.executionId);
+      if (taskAutomationEnabled()) scheduleAutomaticTaskWakeups([taskId], 'weekly_verified_recovery', 2000);
+    } else {
+      if (plan.action === 'reuse_published') {
+        const content = fs.readFileSync(task.expectedOutput.publishPath, 'utf8').replace(/^status:\s*.*$/im, 'status: pending_review');
+        fs.mkdirSync(path.dirname(task.expectedOutput.draftPath), { recursive: true });
+        fs.writeFileSync(task.expectedOutput.draftPath, content, { encoding: 'utf8', flag: 'wx' });
+      }
+      const store = readTaskStore({ taskIds: [taskId] });
+      let active = store.tasks[0];
+      if (!['running', 'waiting_result', 'reviewing'].includes(active.status)) {
+        if (active.status === 'draft') transitionTaskInStore(store, taskId, 'pending', {}, 'weekly_local_recovery_prepared');
+        if (['pending', 'failed', 'blocked', 'timed_out'].includes(store.tasks[0].status)) transitionTaskInStore(store, taskId, 'approved', {}, 'weekly_local_recovery_approved');
+        const admitted = transitionTaskInStore(store, taskId, 'running', {}, 'weekly_local_result_reused');
+        if (!admitted.ok) return admitted;
+        active = store.tasks[0];
+      }
+      const validation = validateTaskCompletion(active, '');
+      const result = normalizeTaskResult(active, { summary: '已复用并核验本周既有报告，无新增模型调用。' }, validation);
+      const committed = commitValidatedTaskResult(store, active, result, validation, { successful: validation.valid, event: 'weekly_result_recovered' });
+      if (!committed.ok) return committed;
+      await writeTaskStoreDurably(store);
+      await settlePersistentTaskAttempt(taskId, { knownResult: true });
+    }
+    return { ok: true, applied: true, taskId, action: plan.action };
+  } finally { weeklyActionRecoveryPending.delete(taskId); }
+}
 async function learningReportAdapter(providerId) {
   const adapter = await classificationAdapter(providerId);
   if (!adapter || adapter.unavailable || providerId === 'llm-api') return adapter;
@@ -19737,15 +19991,25 @@ async function learningReportAdapter(providerId) {
   }
   return null;
 }
-function checkLearningReportScope(task, student) {
+function checkLearningReportScope(task, student, { allowExistingDraft = false } = {}) {
   student = { ...student, reportLocale: task.input?.reportLocale || 'zh-CN' };
-  const definition = PERIODIC_REPORT_TASKS[task.kind];
+  const weekly = task.kind === 'weekly_action';
+  const definition = weekly ? { reportId: 'daily', period: 'weekly' } : PERIODIC_REPORT_TASKS[task.kind];
+  if (!definition) throw Object.assign(Error('报告类型已变化'), { code: 'LEARNING_REPORT_SCOPE_CHANGED' });
   const report = hostLanguage.reportDefinition(student, LEARNING_REPORTS.find((item) => item.id === definition.reportId));
   const period = definition.period === 'weekly' ? taskWeekRange() : taskMonthRange();
   const draftPath = canonicalTaskPath(learningReportDraftPath(student, task.id));
   const publishPath = canonicalTaskPath(learningReportPathForStudent(student, report));
-  if (task.input.periodStart !== period.start || task.input.periodEnd !== period.end || task.input.growthFingerprint !== String(safeReadJson(growthIndexPath(student), {}).sourceFingerprint || '') || draftPath !== canonicalTaskPath(task.expectedOutput.draftPath) || publishPath !== canonicalTaskPath(task.expectedOutput.publishPath) || JSON.stringify(report.sections) !== JSON.stringify(task.expectedOutput.requiredSections)) {
+  const weeklyRows = weekly ? collectWeeklyKnowledgeEvidence({ studentId: String(student.id),
+    studentRoot: student.rootPath || getStudentRootDir(student.name),
+    summaryPath: task.input?.summaryPath || getSummaryDir(student.name), today: taskToday() }) : [];
+  const currentWeeklyFingerprint = weekly && weeklyRows.length ? weeklyKnowledgeFingerprint(weeklyRows) : '';
+  if ((weekly ? task.input.weekStart : task.input.periodStart) !== period.start || (weekly ? task.input.weekEnd : task.input.periodEnd) !== period.end || task.input.growthFingerprint !== String(safeReadJson(growthIndexPath(student), {}).sourceFingerprint || '') || draftPath !== canonicalTaskPath(task.expectedOutput.draftPath) || publishPath !== canonicalTaskPath(task.expectedOutput.publishPath) || JSON.stringify(report.sections) !== JSON.stringify(task.expectedOutput.requiredSections)) {
     throw Object.assign(Error('报告周期、成长模型或发布位置已变化，请刷新任务'), { code: 'LEARNING_REPORT_SCOPE_CHANGED' });
+  }
+  if (weekly && (String(task.input?.weeklyKnowledgeFingerprint || '') !== currentWeeklyFingerprint
+    || JSON.stringify(task.input?.weeklyKnowledgeEvidence || []) !== JSON.stringify(weeklyRows))) {
+    throw Object.assign(Error('每周知识来源版本已变化，请刷新任务'), { code: 'LEARNING_REPORT_EVIDENCE_CHANGED' });
   }
   for (const file of [draftPath, publishPath]) {
     for (let current = file; current !== path.dirname(current); current = path.dirname(current)) {
@@ -19753,7 +20017,7 @@ function checkLearningReportScope(task, student) {
       if (entry?.isSymbolicLink()) throw Object.assign(Error('报告路径包含链接'), { code: 'LEARNING_REPORT_PATH_CHANGED' });
     }
   }
-  if (fs.existsSync(draftPath)) throw Object.assign(Error('报告已有草稿，请先核对原结果'), { code: 'LEARNING_REPORT_DRAFT_EXISTS' });
+  if (!allowExistingDraft && fs.existsSync(draftPath)) throw Object.assign(Error('报告已有草稿，请先核对原结果'), { code: 'LEARNING_REPORT_DRAFT_EXISTS' });
   const published = fs.statSync(publishPath, { throwIfNoEntry: false });
   if (published && !published.isFile()) throw Object.assign(Error('报告目标不是文件'), { code: 'LEARNING_REPORT_PATH_CHANGED' });
   return { draftPath, publishedVersion: published ? `${published.ino}:${published.mtimeMs}:${published.size}` : '' };
@@ -19763,13 +20027,35 @@ async function submitScheduledLearningReport(task, requestedExecutor, dispatchOr
   if (!source) return { ok: false, code: 'STUDENT_NOT_FOUND' };
   const student = toHostStudent(source);
   const { PROFILE, reportInput, generateReportDraft } = learningReportGeneration;
-  const initial = checkLearningReportScope(task, student);
-  const input = reportInput(task);
-  const policy = agentControlPolicy(student, PROFILE, null, task.executorLocked ? requestedExecutor : '');
-  const providers = require('./agent-control-plane.cjs').providersFor(policy, PROFILE);
-  if (!providers.length || requestedExecutor && !providers.includes(requestedExecutor)) {
-    return { ok: false, blocked: true, code: 'AGENT_SCOPE_DENIED', message: '调度中心暂无已授权的学情报告执行器。' };
+  if (task.kind === 'weekly_action') {
+    const preview = await recoverWeeklyAction({ taskId: task.id }, true, { dispatchOwned: true });
+    if (preview.ok && ['reuse_draft', 'reuse_published'].includes(preview.action)) {
+      const reused = await recoverWeeklyAction({ taskId: task.id, expectedRevision: preview.revision }, false, { dispatchOwned: true });
+      return { ...reused, reused: reused.applied === true, message: '已核验并复用本周既有成果，未新增模型调用。' };
+    }
   }
+  let initial, input;
+  try {
+    initial = checkLearningReportScope(task, student);
+    input = reportInput(task);
+  } catch (error) {
+    await taskStoreGuard.patchTask(task.id, { status: 'blocked', settlementState: 'technical_wait', businessOutcome: 'technical_wait',
+      autoRetry: false, nextRetryAt: '', error: { code: error.code || 'LEARNING_REPORT_SCOPE_CHANGED', message: error.message }, updatedAt: taskNow() });
+    return { ok: false, deferred: true, code: error.code || 'LEARNING_REPORT_SCOPE_CHANGED', message: error.message };
+  }
+  const policy = agentControlPolicy(student, PROFILE, null, task.executorLocked ? requestedExecutor : '');
+  const generationBudget = recoveryBudget(task);
+  if (generationBudget.executionAttempts >= generationBudget.limits.executionAttempts
+    || Number(task.attempt || 0) >= Math.min(6, Number(task.maxAttempts || 6)) && task.weeklyRecovery?.providerFailures?.length) {
+    await taskStoreGuard.patchTask(task.id, { status: 'blocked', settlementState: 'technical_wait', businessOutcome: 'technical_wait',
+      autoRetry: false, nextRetryAt: '', error: { code: 'LEARNING_REPORT_RECOVERY_EXHAUSTED', message: '本周期有限恢复预算已用完，原执行和结果已保留。' }, updatedAt: taskNow() });
+    return { ok: false, deferred: true, code: 'LEARNING_REPORT_RECOVERY_EXHAUSTED' };
+  }
+  const configuredProviders = require('./agent-control-plane.cjs').providersFor(policy, PROFILE);
+  if (requestedExecutor && !configuredProviders.includes(requestedExecutor)) {
+    return { ok: false, blocked: true, code: 'AGENT_SCOPE_DENIED', message: '指定的报告执行器未获授权。' };
+  }
+  const providers = require('./weekly-action-recovery.cjs').reportProviderCandidates(task, configuredProviders);
   // A manually requested resource retry must finish its shared cold-cache probe
   // even when automatic scheduling is off. Scheduled tasks stay non-blocking.
   const ready = await ensureTaskDispatchReadiness(task, providers, PROFILE, policy, requestedExecutor,
@@ -19782,7 +20068,15 @@ async function submitScheduledLearningReport(task, requestedExecutor, dispatchOr
   };
   const providerId = ready.providerId;
   const adapter = await learningReportAdapter(providerId);
-  if (!adapter?.generate) return deferTaskForAdapter(task, providerId, '学情报告执行器需重新连接。', { deferScope: 'provider' });
+  if (!adapter?.generate) {
+    taskDispatchReadiness().invalidate(providerId, 'report_adapter_unavailable');
+    await taskStoreGuard.patchTask(task.id, { routeAttempts: [...new Set([...(task.routeAttempts || []), providerId])],
+      weeklyRecovery: { ...task.weeklyRecovery, providerFailures: [...(task.weeklyRecovery?.providerFailures || []), {
+      reportGeneration: true, adapterId: providerId, stage: 'not_sent', code: 'REPORT_ADAPTER_UNAVAILABLE',
+      at: taskNow(), retryAt: new Date(Date.now() + 60_000).toISOString()
+    }] }, updatedAt: taskNow() });
+    return submitScheduledLearningReport(readTaskStore({ taskIds: [task.id] }).tasks[0], requestedExecutor, dispatchOrigin);
+  }
   const release = captureHeavyWorkGate.tryAcquire({
     kind: `agent_${providerId}`,
     studentId: task.sourceId,
@@ -19796,7 +20090,7 @@ async function submitScheduledLearningReport(task, requestedExecutor, dispatchOr
   try {
     claim = await barrier.claim(task.id, providerId, dispatchOrigin, PROFILE);
     if (!claim.ok) { release(); return claim; }
-    const store = readTaskStore();
+    const store = readTaskStore({ taskIds: [task.id] });
     const started = admitRunnableTaskToRunning({ store, taskId: task.id, transition: transitionTaskInStore, patch: {
       executionId: claim.executionId,
       executionPhase: 'claimed',
@@ -19804,6 +20098,7 @@ async function submitScheduledLearningReport(task, requestedExecutor, dispatchOr
       adapterId: providerId,
       executionMode: 'automatic',
       attempt: Number(task.attempt || 0) + 1,
+      recoveryBudget: { ...generationBudget, executionAttempts: generationBudget.executionAttempts + 1 },
       startedAt: taskNow(),
       lastHeartbeatAt: taskNow(),
       error: null,
@@ -19875,7 +20170,7 @@ async function submitScheduledLearningReport(task, requestedExecutor, dispatchOr
       if (!preflight.valid) throw Object.assign(Error(preflight.errors.join('；')), { code: 'LEARNING_REPORT_EVIDENCE_INVALID' });
       fs.mkdirSync(path.dirname(draftPath), { recursive: true });
       fs.writeFileSync(draftPath, draft, { encoding: 'utf8', flag: 'wx' });
-      const store = readTaskStore();
+      const store = readTaskStore({ taskIds: [task.id] });
       const active = store.tasks.find((item) => item.id === task.id);
       const validation = validateTaskCompletion(active, current.startedAt);
       const result = normalizeTaskResult(active, {}, validation);
@@ -19896,16 +20191,38 @@ async function submitScheduledLearningReport(task, requestedExecutor, dispatchOr
           message: '报告执行结果待核验，现有执行记录已保留。'
         }, updatedAt: taskNow() });
       } else {
+        const retryPlan = require('./weekly-action-recovery.cjs').reportFailurePlan(current, {
+          sent, received, stage: error.stage, providerId, code: error.code
+        });
         if (current.status === 'running') {
-          const store = readTaskStore();
+          const store = readTaskStore({ taskIds: [task.id] });
           const failure = transitionTaskInStore(store, task.id, 'failed', {
             autoRetry: false,
             nextRetryAt: '',
+            ...(error.returnedResult ? { result: normalizeTaskResult(current, { status: 'failed', structuredOutput: error.returnedResult,
+              summary: '返回结果已保存，尚未通过报告合同校验。' }, { valid: false, message: error.message }) } : {}),
             error: { code: error.code || 'LEARNING_REPORT_FAILED', message: error.message }
           }, 'learning_report_failed');
           if (failure.ok) await writeTaskStoreDurably(store);
         }
         await settlePersistentTaskAttempt(task.id, { notSent: !sent, knownResult: sent });
+        const latest = readTaskStore({ taskIds: [task.id] }).tasks[0];
+        if (latest?.executionId === executionId && !taskExecutionUnresolved(latest)) {
+          const shouldRetry = retryPlan.action === 'retry';
+          await taskStoreGuard.patchTask(task.id, {
+            status: shouldRetry ? 'queued' : 'blocked',
+            settlementState: shouldRetry ? null : 'technical_wait', businessOutcome: shouldRetry ? null : 'technical_wait',
+            routeAttempts: retryPlan.routeAttempts,
+            weeklyRecovery: { ...latest.weeklyRecovery, providerFailures: retryPlan.providerFailures, reportRetry: shouldRetry ? {
+              executionId, attempt: Number(latest.attempt || 0), stopConfirmed: true, nextRetryAt: retryPlan.retryAt
+            } : null },
+            autoRetry: shouldRetry, nextRetryAt: shouldRetry ? retryPlan.retryAt : '',
+            recoveryPlan: { version: 1, state: 'automatic', owner: 'system', action: shouldRetry ? 'bounded_retry' : 'technical_wait',
+              summary: shouldRetry ? '本次执行已确认结束，将按调度中心尝试下一可用通道。' : '报告进入技术等待，已有成果与执行证据已保留。',
+              nextWakeAt: shouldRetry ? retryPlan.retryAt : '', userSteps: [], canRetry: false }, updatedAt: taskNow()
+          });
+          if (shouldRetry) automaticTaskWakeQueue.schedule(task.id, 'report_provider_recovery', Math.max(1000, Date.parse(retryPlan.retryAt) - Date.now()));
+        }
       }
     }
   })().catch((error) => console.warn('Learning report settlement paused:', error.code || error.message)).finally(() => {
@@ -20125,6 +20442,7 @@ async function executeTaskByAdapterCore(taskId, requestedExecutor = '', executio
     }
     const globalPolicy = agentControlStore().read().global;
     if (globalPolicy && !globalPolicy.enabled && !['project_archive', 'project_overall_report'].includes(task.kind)) return JSON.stringify({ ok: false, code: 'AGENT_SCOPE_DENIED', message: 'AI 接入与调度中心已全局停用。' });
+    if (weeklyActionRecoveryPending.has(String(taskId))) return JSON.stringify({ ok: false, code: 'TASK_EXECUTION_PENDING', message: '正在核验本周既有结果，请稍后自动继续。' });
     if (executionOptions.automatic && automaticStudentTaskBlocked(task,findStudentByKey(task.sourceId))) return JSON.stringify({ok:true,skipped:true,reason:'student_automation_paused',message:'该学生已暂停周期自动任务；仍可手动执行。'});
     if(task.kind==='smart_material_intake'){
         if(taskChildProcesses.has(task.id))return JSON.stringify({ok:true,alreadyRunning:true,message:'该资料批次正在处理'});
@@ -20164,7 +20482,7 @@ async function executeTaskByAdapterCore(taskId, requestedExecutor = '', executio
     if (taskRequiresApproval(task) && task.approval?.status !== 'approved') return JSON.stringify({ ok: false, approvalRequired: true, message: '该任务属于高风险操作，必须先审批。' });
     if (['draft', 'pending', 'failed', 'blocked', 'timed_out', 'cancelled'].includes(task.status)) {
       const approvalStatus = taskRequiresApproval(task) ? task.approval?.status : 'not_required';
-      const transition = transitionTaskInStore(store, task.id, 'approved', { routeAttempts: [], approval: { ...task.approval || {}, required: taskRequiresApproval(task), status: approvalStatus } }, 'task_prepared');
+      const transition = transitionTaskInStore(store, task.id, 'approved', { routeAttempts: learningReportGeneration.REPORT_KINDS.includes(task.kind) ? task.routeAttempts || [] : [], approval: { ...task.approval || {}, required: taskRequiresApproval(task), status: approvalStatus } }, 'task_prepared');
       if (!transition.ok) return JSON.stringify(transition);
     }
     await writeTaskStoreDurably(store);
@@ -21109,12 +21427,17 @@ function restoreAutomaticTaskWakeups() {
     for (const mode of ['runnable', 'capability']) {
       let cursor='';
       do {
-        const page2 = mode === 'capability' ? await taskStoreGuard.listCapabilityWaitTasks({ cursor, limit: 20 }) : await taskStoreGuard.listRunnableTasks({ cursor, limit: 20 });
+        const page2 = mode === 'capability' ? await taskStoreGuard.listCapabilityWaitTasks({ cursor, limit: 20 }) : await taskStoreGuard.listRunnableTasks({ cursor, limit: 20, includeDeferred: true });
         for (const task of page2.tasks) {
           if(mode==='capability'){
             capabilityWaiters.set(String(task.id),task.capabilityWait);
             automaticTaskWakeQueue.schedule(task.id,'startup_capability_wait',Math.max(2000,(Date.parse(task.capabilityWait.nextRetryAt)||Date.now())-Date.now()));total++;
-          }else if(automaticTaskWakeDecision(task).eligible){automaticTaskWakeQueue.schedule(task.id,'startup_recovery',2000);total++;}
+          }else {
+            const decision = automaticTaskWakeDecision(task);
+            if (decision.eligible || decision.reason === 'report_retry_wait') {
+              automaticTaskWakeQueue.schedule(task.id,'startup_recovery',decision.reason === 'report_retry_wait' ? Math.max(2000,Date.parse(decision.nextDispatchAt)-Date.now()) : 2000);total++;
+            }
+          }
         }
         cursor = page2.tasks.length ? page2.cursor : '';
         if (cursor) await new Promise((resolve) => setImmediate(resolve));
@@ -21155,7 +21478,7 @@ async function resumeAutomaticTaskWake(taskId) {
   const decision = automaticTaskWakeDecision(task);
   if (!decision.eligible) {
     if (task) recordAutomaticWakeDecision(task, 'blocked', decision.reason, { nextDispatchAt: decision.nextDispatchAt || '' });
-    if(decision.reason==='capability_wait'&&decision.nextDispatchAt)automaticTaskWakeQueue.schedule(id,'capability_wait',Math.max(1000,Date.parse(decision.nextDispatchAt)-Date.now()));
+    if(['capability_wait', 'report_retry_wait'].includes(decision.reason)&&decision.nextDispatchAt)automaticTaskWakeQueue.schedule(id,decision.reason,Math.max(1000,Date.parse(decision.nextDispatchAt)-Date.now()));
     return;
   }
   recordAutomaticWakeDecision(task, 'dispatched', 'scheduler');
@@ -23899,7 +24222,9 @@ async function deliverConversationMaterials(studentId, requestJson, intakeSnapsh
       if (!targetProject?.studentIds?.map(String).includes(String(student.id)) || ['sealed', 'archived'].includes(String(targetProject.status || ''))) {
         return JSON.stringify({ ok: false, message: '所选项目未与当前学生关联或当前不可写。' });
       }
-      targetProject = ensureProjectWorkspace(targetProject);
+      if (isWorkspaceMaterialProject(targetProject)) {
+        if (!(await fs.promises.stat(targetProject.workspacePath)).isDirectory()) throw Error('项目工作空间不可用，未创建替代目录。');
+      } else targetProject = ensureProjectWorkspace(targetProject);
       targetRoot = isWorkspaceMaterialProject(targetProject) ? targetProject.workspacePath : targetProject.rawPath;
       targetName = targetProject.name;
     }
@@ -23943,13 +24268,14 @@ async function deliverConversationMaterials(studentId, requestJson, intakeSnapsh
       if (workspaceDelivery) {
         const accepted = await registerWorkspaceConversationDelivery(student, targetProject,
           resolved, deliveryId, contentHash, intakeSnapshot?.intakeAssociation || null);
-        const delivery2 = { id: deliveryId, studentId: String(student.id), assetId: String(resolved.asset.id), interactionId: String(resolved.asset.interactionId || ''), sourceScopeType: resolved.sourceScopeType, sourceScopeId: resolved.sourceScopeId, sourceScopeName: resolved.sourceScopeName, targetType, targetId, targetName, path: accepted.path, materialId: accepted.materialId, intakeAssociation: intakeSnapshot?.intakeAssociation || null, registeredAssetId: accepted.assetId, contentHash, deliveredAt: existing?.deliveredAt || (new Date()).toISOString() };
+        const delivery2 = { id: deliveryId, studentId: String(student.id), assetId: String(resolved.asset.id), interactionId: String(resolved.asset.interactionId || ''), sourceScopeType: resolved.sourceScopeType, sourceScopeId: resolved.sourceScopeId, sourceScopeName: resolved.sourceScopeName, targetType, targetId, targetName, path: accepted.path, materialId: accepted.materialId, intakeAssociation: intakeSnapshot?.intakeAssociation || existing?.intakeAssociation || null, registeredAssetId: accepted.assetId, contentHash, deliveredAt: existing?.deliveredAt || (new Date()).toISOString() };
         const previousIndex = deliveries.findIndex((item) => item.id === deliveryId);
         if (previousIndex >= 0) deliveries.splice(previousIndex, 1);
         deliveries.unshift(delivery2);
         writeConversationDeliveries(student, { deliveries });
         const now = (new Date()).toISOString();
-        updateProjectRecord(targetProject.id, (item) => projectWithNewInputs({ ...item, assetIds: mergeUnique([...item.assetIds || [], accepted.assetId].filter(Boolean)), digestState: readProjectDigestState(targetProject), updatedAt: now }, 'conversation_delivery', now));
+        const digestState = await projectMaterialReadClient().request('digest_projection', { project: targetProject });
+        updateProjectMetadataRecord(targetProject.id, (item) => projectWithNewInputs({ ...item, assetIds: mergeUnique([...item.assetIds || [], accepted.assetId].filter(Boolean)), digestState, updatedAt: now }, 'conversation_delivery', now));
         results.push(delivery2);
         if (accepted.deduplicated) deduplicated += 1;
         else delivered += 1;
@@ -26625,7 +26951,17 @@ function learningReportEvidence(studentKey, reportId) {
     const citedIds = new Set(evidenceMarkers(reportContent).flatMap((marker) => marker.ids));
     const matchingGrowthVersion = Boolean(growthIndex.sourceFingerprint && frontmatterValue(reportContent, 'growth_fingerprint') === growthIndex.sourceFingerprint);
     const historical = matchingGrowthVersion || !citedIds.size ? null : readArchivedReportEvidence({ rootDir: educationArchiveVersionRoot(student), studentId: String(student.id), reportId: report.id, content: reportContent });
-    const reportIndex = historical?.ok ? archivedReportIndex(historical.archive, student.id) : growthIndex;
+    const baseReportIndex = historical?.ok ? archivedReportIndex(historical.archive, student.id) : growthIndex;
+    const weeklyTask = report.id === 'daily' ? readTaskStore({ sourceType: 'student', sourceId: String(student.id) }).tasks
+      .find((task) => task.kind === 'weekly_action' && task.expectedOutput?.publishPath === file) : null;
+    const weeklyRows = weeklyTask?.input?.weeklyKnowledgeFingerprint
+      && frontmatterValue(reportContent, 'weekly_knowledge_fingerprint') === weeklyTask.input.weeklyKnowledgeFingerprint
+      && verifyWeeklyKnowledgeEvidence({ rows: weeklyTask.input.weeklyKnowledgeEvidence || [], studentId: String(student.id),
+        studentRoot: student.rootPath || getStudentRootDir(student.name),
+        summaryPath: weeklyTask.input.summaryPath || getSummaryDir(student.name), today: taskToday() })
+      ? weeklyTask.input.weeklyKnowledgeEvidence : [];
+    const reportIndex = weeklyRows.length ? { ...baseReportIndex,
+      evidence: [...Array.isArray(baseReportIndex.evidence) ? baseReportIndex.evidence : [], ...weeklyRows] } : baseReportIndex;
     const fixedSources = new Map();
     const projectIndexes = new Map();
     const resolveFixed = (evidence) => {
@@ -31617,9 +31953,13 @@ ipcMain.handle('bridge:skillLibraryAction', (_event, action, input = {}) => lice
 ipcMain.handle('bridge:smartInboxAction', (event, action, input = {}) => licensedInvoke('智能资料收件箱', () => planningResultAsync(async () => {
   const engine = await getSmartInbox();
   let data;
-  if (action === "recoveryPreview") data = await engine.recoveryPreview(input);
+  if (action === 'captureRecoveryPreview') data = await (await getInboxCaptureRecovery()).preview(input);
+  else if (action === 'recoverCapture') data = await (await getInboxCaptureRecovery()).recover(input);
+  else if (action === "recoveryPreview") data = await engine.recoveryPreview(input);
   else if (action === "recoverSelected") data = await engine.recoverSelected(input);
   else if (action === 'sources') data = { ...await engine.sources(), recommended: ['documents', 'pictures'].map((key) => ({ key, path: app.getPath(key), name: key === 'documents' ? '文档' : '图片' })) };
+  else if (action === 'setAutomationScope') data = await engine.setAutomationScope(input);
+  else if (action === 'prepareConversationSelection') data = await engine.prepareConversationSelection(input);
   else if (action === 'list') data = await engine.list(input);
   else if (action === 'detail') data = await engine.detail(input.id);
   else if (action === "localModelStatus") {
@@ -32679,7 +33019,7 @@ async function runScopedInboxReview() {
     if (!hasSingleInstanceLock || isolatedUserData || qaIsolated || practicePrintHelperMode) throw Error("其他主机实例仍在使用正式账本，或本次启动配置不符");
     const request = JSON.parse((await fs.promises.readFile(file, 'utf8')).replace(/^\uFEFF/, ''));
     const key = (file2) => path.resolve(file2).toLowerCase();
-    if (request.schema !== "edu-manager.inbox-local-review.v1" || typeof request.userData !== 'string' || key(request.userData) !== key(app.getPath('userData')) || !Array.isArray(request.items) || request.items.length < 1 || request.items.length > 20 || new Set(request.items.map((item) => item.id)).size !== request.items.length || request.items.some((item) => !/^[a-f0-9]{64}$/.test(item.id) || !/^[a-f0-9]{64}$/.test(item.sha256) || !Number.isSafeInteger(item.revision) || item.revision < 0 || typeof item.studentId !== 'string' || !item.studentId)) throw Error("定向复核清单的资料标识、版本或正式账本路径无效");
+    if (request.schema !== "edu-manager.inbox-local-review.v1" || typeof request.userData !== 'string' || key(request.userData) !== key(app.getPath('userData')) || !Array.isArray(request.items) || request.items.length < 1 || request.items.length > 20 || new Set(request.items.map((item) => item.id)).size !== request.items.length || request.items.some((item) => !/^[a-f0-9]{64}$/.test(item.id) || !/^[a-f0-9]{64}$/.test(item.sha256) || !Number.isSafeInteger(item.revision) || item.revision < 0 || typeof item.studentId !== 'string' || !item.studentId && request.mode !== 'local_failure_recovery')) throw Error("定向复核清单的资料标识、版本或正式账本路径无效");
     if (licenseRequiredJson("定向资料复核")) throw Error("当前许可不允许复核");
     localReviewSelection = request.items;
     await initializeProjectStateAsync();
@@ -32689,13 +33029,28 @@ async function runScopedInboxReview() {
     await taskStoreGuard.initialize(taskStorePath());
     projectArchiveStartupReady = true;
     businessStartupReady = true;
+    if (request.mode === 'targeted_pilot') {
+      aiRoutingMigrationReady = require('./ai-routing-migration.cjs').completedForScope(JSON.parse(await fs.promises.readFile(path.join(app.getPath('userData'), 'ai-routing-migration-v1/journal.json'), 'utf8')), request.items.map(row => row.studentId));
+      if (!aiRoutingMigrationReady) throw Error('定向试投保护条件无效');
+    }
     if (request.mode === "task_storage_check") {
       await taskStoreGuard.flush();
       report.results = [];
       report.taskStorage = { ready: taskStoreGuard.ready(), fault: taskStoreGuard.status(), revision: taskStoreGuard.revision(), durableRevision: taskStoreGuard.durableRevision(), taskCount: taskStoreGuard.read(taskStorePath()).value.tasks.length };
     } else {
       engine = await getSmartInbox();
-      if (request.mode === "bounded_history") {
+      if (request.mode === 'local_failure_recovery') {
+        if (process.env.EDU_SCOPED_WB_CHECK !== '1' || request.items.length > 4) throw Error('定向试投保护条件无效');
+        for (const row of request.items) {
+          const current = await engine.detail(row.id);
+          if (current.revision !== row.revision || current.sourceId !== row.sourceId || current.identity !== row.identity
+            || current.studentId !== row.studentId || current.fingerprint && current.fingerprint.sha256 !== row.sha256
+            || current.status !== 'retry' || current.receipt || current.operationId || current.manualLocked
+            || current.execution && current.execution.stage !== 'host_committed') throw Error('资料状态不满足试投条件');
+        }
+        report.recovery = await engine.recoverLocalFailures(request.items.map(row => row.id));
+        report.results = await Promise.all(request.items.map(row => engine.detail(row.id)));
+      } else if (request.mode === "bounded_history") {
         if (process.env.EDU_SCOPED_WB_CHECK !== '1' || process.env.EDU_TARGETED_PILOT !== file || process.env.EDU_HISTORY_VERIFIED_ONLY !== '1' || request.items.length > 20) throw Error("历史批次保护条件无效");
         const source = (await engine.sources()).sources.find((x) => x.id === request.sourceId);
         if (!source?.enabled || !source.automatic || source.detached || source.pendingManual || source.manualWork || source.resumeItemIds?.length) throw Error("来源存在其他在途批次");
@@ -32718,7 +33073,7 @@ async function runScopedInboxReview() {
       } else if (request.mode === "targeted_pilot") {
         if (process.env.EDU_SCOPED_WB_CHECK !== '1' || process.env.EDU_TARGETED_PILOT !== file || request.items.length !== 1) throw Error("定向试投保护条件无效");
         const row = request.items[0], current = await engine.detail(row.id), source = (await engine.sources()).sources.find((x) => x.id === request.sourceId);
-        if (!source || !source.enabled || !source.automatic || source.detached || source.studentId !== row.studentId || source.resumeItemIds?.length) throw Error("来源状态或排队范围不安全");
+        if (!source || !source.enabled || !source.automatic || source.detached || source.studentId !== row.studentId || source.resumeItemIds?.some(id => id !== row.id)) throw Error("来源状态或排队范围不安全");
         const freshReview = current.status === 'review' && !current.executionId && !current.executionHistory?.length && !current.blockReason && !current.originalMissing && Number(current.attempts || 0) === 0 && !current.reasonCode && !current.suggestion?.conflict;
         const completedLegacy = process.env.EDU_LEGACY_CARRY_ID === row.id && current.status === 'review' && current.reasonCode === "classification_review" && current.execution?.stage === "host_committed" && current.execution.sha256 === row.sha256 && current.execution.studentId === row.studentId && Boolean(current.executionId) && !current.executionHistory?.length && !current.blockReason && !current.analysisWork && Number(current.attempts || 0) > 0 && Number(current.attempts || 0) < 3 && !current.suggestion?.conflict;
         if (process.env.EDU_LEGACY_CARRY_ID && !completedLegacy) throw Error("旧分类上下文或预算与试投清单不匹配");
@@ -32736,7 +33091,11 @@ async function runScopedInboxReview() {
           if (!r.results?.[0]?.ok) throw Error(r.results?.[0]?.message || "无法恢复已确认未派发的资料");
         }
         await engine.requestResume(source.id, [row.id], { studentId: row.studentId, automatic: true });
-        await engine.tick();
+        for (let n = 0; n < 3; n++) {
+          await engine.tick();
+          if ((await engine.detail(row.id)).status !== 'pending') break;
+          await new Promise(resolve => setTimeout(resolve, 1500));
+        }
         report.results = [await engine.detail(row.id)];
       } else if (request.mode === "targeted_receipt") {
         if (process.env.EDU_SCOPED_WB_CHECK !== '1' || process.env.EDU_TARGETED_PILOT !== file || request.items.length !== 1) throw Error("定向回执保护条件无效");
@@ -33182,6 +33541,45 @@ var windowsTeacherHost = require("./windows-teacher-host.cjs").attachWindowsTeac
 const inboxRecoveryLibrary = require("./inbox-technical-recovery.cjs");
 const inboxRecoveryBase = getSmartInbox;
 let inboxRecoveryRuntime;
+let inboxCaptureRecoveryRuntime;
+async function getInboxCaptureRecovery() {
+  const engine=await getSmartInbox();
+  if(inboxCaptureRecoveryRuntime)return inboxCaptureRecoveryRuntime;
+  const sourceRoot=path.join(app.getPath('userData'),'agent-memory-v1','capture-sources');
+  const captureDigest=value=>crypto.createHash('sha256').update(value).digest('hex');
+  const authorize=async(item,source,operation={})=>{
+    if(engine.isHeld(item.id)&&operation.apply!==false)throw Error('资料已列入保留范围');
+    if(!source?.enabled||source.detached||!publicLicenseStatus().active||!projectArchiveStartupReady||taskStoreGuard.status())throw Error('来源、许可或存储未就绪');
+    if(studentConversationCaptureBlocked(findStudentByKey(item.studentId))||studentConversationCaptureBlocked(findStudentByKey(source.studentId)))throw Error('学生范围不可用');
+  };
+  inboxCaptureRecoveryRuntime=require('./inbox-capture-recovery.cjs').createCaptureRecovery({
+    sourceRoot,nativeRoot:path.join(process.env.CODEX_HOME||path.join(os.homedir(),'.codex'),'sessions'),
+    async load(id){if(!/^[a-f0-9]{64}$/.test(id||''))throw Error('资料编号无效');const item=await engine.detail(id),source=(await engine.sources()).sources.find(s=>s.id===item.sourceId);return{item,source};},
+    authorize,sourceEvidence:(item,source)=>inboxRecoveryRuntime.sourceEvidence(item,source),
+    restore:(plan,fn)=>engine.restoreCapturedSource(plan,fn),
+    async stagePart(plan,index){
+      const integrity=require('./agent-capture-integrity.cjs'),store=agentMemoryStore(),student=findStudentByKey(plan.sourceStudentId);
+      const sessionId=`${plan.parentId}-continuation-recovery-${plan.proofDigest.slice(0,24)}-${index+1}`;
+      let session=store.startCapturedSession({studentId:plan.sourceStudentId,projectId:'',sessionId,agentId:'codex',origin:'inbox_capture_recovery',sourceNodeId:plan.sourceNodeId,workspacePath:plan.workspacePath,repositoryPath:plan.repositoryPath,title:`${plan.title}（完整来源恢复 ${index+1}/${plan.parts.length}）`,idempotencyKey:`capture-recovery:${plan.proofDigest}:${index}`}).session;
+      if(['deleted','trashed'].includes(session.status))throw Error('恢复分段已被回收，不自动重建');
+      if(!session.finalizedAt)for(const m of plan.parts[index]){
+        const eventId='capture-recovery-'+captureDigest(JSON.stringify([plan.nativeId,m.nativeLine,m.role,m.contentHash]));
+        const ref=integrity.saveSource(sourceRoot,{studentId:plan.sourceStudentId,sessionId:plan.parentId,eventId,captureEpoch:'recovery-'+plan.proofDigest,role:m.role,content:m.content,nativeSessionId:plan.nativeId});
+        const captured=integrity.capture(m.content,null,20000);captured.captureIntegrity.source=ref;
+        const appended=store.appendMessages({studentId:plan.sourceStudentId,sessionId,messages:[{eventId,role:m.role,occurredAt:m.occurredAt,...captured}]});
+        if(appended.truncated)throw Error('恢复分段超过采集容量');session=appended.session;await new Promise(r=>setImmediate(r));
+      }
+      const messages=integrity.expandMessages(sourceRoot,session);
+      if(messages.length!==plan.parts[index].length||messages.some((m,n)=>!integrity.complete(m.content,m.captureIntegrity)||captureDigest(m.content)!==plan.parts[index][n].contentHash))throw Error('恢复分段内容不一致');
+      const archived=persistAgentConversationSubmission({sourceAgent:'codex',sourceNodeId:plan.sourceNodeId,sessionId,title:session.title,scopeType:'student',scopeId:plan.sourceStudentId,studentHint:plan.sourceStudentId,workspacePath:plan.workspacePath,repositoryPath:plan.repositoryPath,messages,captureIncomplete:false,submittedAt:session.startedAt},{lifecycleCapture:true,sessionStartedAt:session.startedAt});
+      if(!session.finalizedAt)store.finalizeSession({studentId:plan.sourceStudentId,projectId:'',sessionId,status:'completed',idempotencyKey:'capture-recovery:'+plan.proofDigest+':'+index});
+      store.attachConversationReceipt({studentId:plan.sourceStudentId,projectId:'',sessionId,receipt:archived.receipt});
+      if(archived.receipt?.status!=='stored'||!archived.receipt.assetId)throw Error('完整分段未取得存储回执');
+      return{sessionId,assetId:archived.receipt.assetId,submissionId:archived.receipt.submissionId,messages:messages.length};
+    },
+    register:(plan,parts)=>engine.registerRecoveredConversations(plan.itemId,plan.sourceRevision,parts.map(p=>p.assetId),plan.proofDigest)
+  });return inboxCaptureRecoveryRuntime;
+}
 getSmartInbox = async function() {
   const engine = await inboxRecoveryBase();
   if (!inboxRecoveryRuntime) {
@@ -33189,10 +33587,12 @@ getSmartInbox = async function() {
       engine,
       backupRoot: path.join(app.getPath('userData'), 'smart-inbox', "recovery-backups"),
       student: (id) => findStudentByKey(id),
-      authorize: async (item) => {
+      authorize: async (item, source, operation = {}) => {
+        if(engine.isHeld(item.id) && operation.apply !== false)throw Error('资料已列入保留范围，不自动改写或重派');
         if (!publicLicenseStatus().active || !projectArchiveStartupReady || taskStoreGuard.status()) throw Error("许可或存储未就绪");
         const student = findStudentByKey(item.studentId);
         if (studentConversationCaptureBlocked(student)) throw Error("学生已暂停、归档或不在授权范围");
+        if (studentConversationCaptureBlocked(findStudentByKey(source.studentId))) throw Error('原采集学生已暂停、归档或不在授权范围');
       },
       enabled: async () => Boolean((await engine.cleanupPolicy()).technicalRecovery && taskAutomationEnabled() && projectArchiveStartupReady && taskPowerRecovery.canDispatch()),
       sessions: async (studentId, assetId) => {
@@ -33214,13 +33614,9 @@ getSmartInbox = async function() {
         try {
           raw = await inboxRecoveryLibrary.read(file);
         } catch (error) {
-          if (error.code === 'ENOENT') return { bound: false };
-          throw error;
+          if (error.code !== 'ENOENT') throw error;
         }
-        return {
-          bound: raw.itemId === item.id && raw.studentId === item.studentId && raw.sha256 === item.fingerprint.sha256,
-          ended: item.execution?.stage === 'result_rejected' && item.blockReason?.resultReceived === true && item.blockReason?.processExitConfirmed === true
-        };
+        return require('./inbox-execution-evidence.cjs').executionEvidence(item, raw, item.executionId);
       },
       receipt: async (item) => {
         if (!item.target || !item.operationId) throw Error("目标或操作编号缺失");
@@ -33258,7 +33654,7 @@ if (!qaIsolated && !localReviewSwitch && !aiRoutingMigrationOnly && !practicePri
     if (!businessStartupReady || !projectArchiveStartupReady || !publicLicenseStatus().active) return;
     const permit = captureHeavyWorkGate.tryAcquire({ kind: 'inbox_local', studentId: "inbox-recovery", sessionId: "technical-recovery", snapshot: captureTimelineResourceSnapshot(), requestOrigin: 'background' });
     if (!permit) return;
-    void getSmartInbox().then(() => inboxRecoveryRuntime.background()).catch((error) => console.warn("资料技术恢复等待：", error.message)).finally(permit);
+    void getSmartInbox().then(engine => engine.isLimitedMode() ? null : inboxRecoveryRuntime.background()).catch((error) => console.warn("资料技术恢复等待：", error.message)).finally(permit);
   }, 15 * 60_000);
   timer.unref();
 }

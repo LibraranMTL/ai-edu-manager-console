@@ -1,6 +1,6 @@
 {
   "name": "edu-manager-launcher",
-  "version": "0.25.3",
+  "version": "0.25.4",
   "private": true,
   "type": "module",
   "main": "electron/main.cjs",
@@ -95,7 +95,8 @@
       "electron/practice-print-gdi.ps1",
       "electron/windows-firewall.ps1",
       "dist/assets/pdf.worker*.mjs",
-      "electron/practice-rich-text.mjs"
+      "electron/practice-rich-text.mjs",
+      "electron/project-material-extract-worker.cjs"
     ],
     "win": {
       "artifactName": "AI-edu-manager-console-Windows-${version}.${ext}",

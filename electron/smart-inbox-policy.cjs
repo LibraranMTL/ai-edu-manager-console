@@ -2,7 +2,7 @@
 const crypto = require('node:crypto');
 const ROUTING_POLICY_VERSION = 'smart-inbox-routing-v8';
 const ANALYSIS_CONTRACT_VERSION = 'smart-inbox-routing-v7';
-const TECHNICAL_WAIT_REASONS = ['classification_invalid', 'extraction_incomplete', 'routing_verification_incomplete', 'analysis_budget_exhausted', "awaiting_local_model"];
+const TECHNICAL_WAIT_REASONS = ['classification_invalid', 'extraction_incomplete', 'source_changed', 'routing_verification_incomplete', 'analysis_budget_exhausted', 'agent_fallback_disabled', 'local_model_suggestion', "awaiting_local_model"];
 const isTechnicalWait = (item) => !item.originalMissing && TECHNICAL_WAIT_REASONS.includes(item.reasonCode);
 const DEFAULT_SCHEDULE = Object.freeze({ mode: 'daily', time: '20:00', weekday: 1, minutes: 1440 });
 const EXTRACTABLE = new Set(['.txt', '.md', '.csv', '.docx', '.xlsx', '.pptx', '.pdf', '.jpg', '.jpeg', '.png', '.bmp', '.tif', '.tiff', '.webp']);

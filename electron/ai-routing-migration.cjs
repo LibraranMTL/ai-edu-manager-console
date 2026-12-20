@@ -67,4 +67,9 @@ async function restoreAiRouting({ directory, get, patch }) {
   await writeJsonAtomic(path.join(directory, 'rollback.json'), { schema: SCHEMA, results });
   return results;
 }
-module.exports = { SCHEMA, migrateAiRouting, restoreAiRouting };
+function completedForScope(journal, ids) {
+  return journal?.schema === SCHEMA && journal.status === 'completed' && Array.isArray(journal.entries)
+    && journal.entries.every(e => !['pending', 'retry'].includes(e.state))
+    && ids.every(id => journal.entries.some(e => e.kind === 'student' && String(e.id) === String(id) && ['done', 'preserved'].includes(e.state)));
+}
+module.exports = { SCHEMA, migrateAiRouting, restoreAiRouting, completedForScope };

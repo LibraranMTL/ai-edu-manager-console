@@ -104,6 +104,24 @@ async function fixture(t, overrides = {}) {
   return { dir, source, destination, directory, calls, host, engine, add, scan, write };
 }
 
+test('rescanning unchanged content after metadata changes preserves execution budget and intake identity', async t => {
+  const f = await fixture(t, { automaticTriage: false });
+  const source = await f.add(); await f.write('same.txt'); await f.scan(source.id);
+  const initialFiles = await fs.readdir(path.join(f.directory,'items'));
+  assert.equal(initialFiles.length, 1);
+  const row = await f.engine.detail(path.basename(initialFiles[0], '.json'));
+  await fs.utimes(path.join(f.source, 'same.txt'), new Date(Date.now()-20000), new Date(Date.now()-10000));
+  await f.scan(source.id);
+  const files = await fs.readdir(path.join(f.directory,'items'));
+  assert.deepEqual(files, [row.id+'.json']);
+  const after = await f.engine.detail(row.id);
+  assert.equal(after.id, row.id);
+  await f.engine.previewBacklog({itemIds:[row.id]});
+  assert.equal(after.attempts, (await f.engine.detail(row.id)).attempts);
+  await f.write('same.txt', '确实变化的新资料 project-biology'); await f.scan(source.id);
+  assert.equal((await fs.readdir(path.join(f.directory,'items'))).length, 2);
+});
+
 test('v8 legacy exhausted review reuses matching stored stages in trial and automatic delivery with zero new calls', async t => {
   const text = '讨论教育管家的Windows与NAS部署架构，需要保留数据库和原始学习资料，按项目设计开发流程管理。';
   const project = { id: 'p-edu', name: 'AI教育管家项目', studentIds: ['student-a'], categories: [] };
@@ -1550,6 +1568,52 @@ test('interrupted association withdrawal is reconciled before another reroute, w
   const final = (await f.engine.list({ status: 'delivered' })).rows[0]; assert.match(final.reason, /保留/);
 });
 const { needsHuman } = require('../electron/smart-inbox-batches.cjs');
+
+async function waitingRecoveryFixture(t,reason,overrides={}){
+ const f=await fixture(t,{waitingRecovery:true,...overrides});const source=await f.add({automatic:false,target,...overrides.recoverySource});await f.write(overrides.recoveryName||'recovery.txt',overrides.recoveryText);await f.scan(source.id);await f.engine.close();
+ const names=await fs.readdir(path.join(f.directory,'items')),file=path.join(f.directory,'items',names[0]);const item=JSON.parse(await fs.readFile(file,'utf8'));Object.assign(item,{status:'review',reasonCode:reason,analysisWork:{calls:3,stages:{}},execution:{stage:'host_committed'}});if(overrides.legacy)delete item.automationEligible;await fs.writeFile(file,JSON.stringify(item));
+ const sourceFile=path.join(f.directory,'sources',source.id+'.json'),enabled=JSON.parse(await fs.readFile(sourceFile,'utf8'));enabled.automatic=true;await fs.writeFile(sourceFile,JSON.stringify(enabled));
+ await fs.writeFile(path.join(f.directory,'automation-scope.json'),JSON.stringify({schema:1,revision:1,mode:'limited',heldIds:[],request:{sourceId:source.id,sourceRevision:enabled.revision,expiresAt:new Date(Date.now()+86400000).toISOString(),recoverWaiting:true,items:[{id:item.id,studentId:item.studentId,revision:item.revision,sha256:item.fingerprint.sha256}]}}));
+ const engine=createSmartInbox(f.host);await engine.init();t.after(()=>engine.close());return {...f,engine,item,file};
+}
+
+test('ready model recovers an old wait within persisted scope with no extra model calls',async t=>{
+ const f=await waitingRecoveryFixture(t,'awaiting_local_model',{localModel:{status:()=>({enabled:true,phase:'ready',version:'test',autoDeliver:true}),rank:async()=>null},acquireLocal:()=>()=>{}});
+ const calls=f.calls.classify;await f.engine.tick();const until=Date.now()+4000;while(Date.now()<until&&(await f.engine.detail(f.item.id)).status!=='delivered')await new Promise(r=>setTimeout(r,20));const item=await f.engine.detail(f.item.id);assert.equal(item.status,'delivered');assert.equal(item.analysisWork.calls,3);assert.equal(f.calls.classify,calls);assert.equal(f.calls.deliver,1);assert.equal((await f.engine.sources()).automation.mode,'limited');
+});
+for(const legacyReason of ['classification_invalid','no_candidate'])test('explicit bounded recovery applies local triage to legacy records without resetting budget or authorizing peers: '+legacyReason,async t=>{
+ const body=JSON.stringify({schema:'edu-manager.agent-conversation-submission.v1',messages:[{role:'user',content:'This is an app-generated request for a suggested next user message. The user did not write this message.'}]});
+ const f=await waitingRecoveryFixture(t,legacyReason,{legacy:true,recoveryText:body,recoverySource:{target:null},acquireLocal:()=>()=>{}}),calls=f.calls.classify;
+ assert.equal(f.item.automationEligible,undefined);await f.engine.tick();const until=Date.now()+4000;while(Date.now()<until&&(await f.engine.detail(f.item.id)).status!=='ignored')await new Promise(r=>setTimeout(r,20));
+ const item=await f.engine.detail(f.item.id);assert.equal(item.status,'ignored');assert.equal(item.analysisWork.calls,3);assert.equal(f.calls.classify,calls);assert.equal(f.calls.deliver,0);assert.equal((await f.engine.sources()).automation.mode,'limited');
+});
+
+test('extraction recovery refreshes a blocked cache and preserves the original and budget',async t=>{
+ const f=await waitingRecoveryFixture(t,'extraction_incomplete');const originalFile=path.join(f.source,'recovery.txt'),original=await fs.readFile(originalFile);const key=P.digest([f.item.studentId,f.item.fingerprint.sha256,'.txt','v1']);await fs.writeFile(path.join(f.directory,'extractions',key+'.json'),JSON.stringify({schema:3,sha256:f.item.fingerprint.sha256,result:{text:'',warnings:[],blocked:true}}));const before=f.calls.extract;await f.engine.tick();const until=Date.now()+4000;while(Date.now()<until&&(await f.engine.detail(f.item.id)).status!=='delivered')await new Promise(r=>setTimeout(r,20));assert.equal((await f.engine.detail(f.item.id)).status,'delivered');assert.equal(f.calls.extract,before+1);assert.deepEqual(await fs.readFile(originalFile),original);assert.ok((await fs.readdir(path.join(f.directory,'extraction-recovery-backups'))).length);assert.equal((await f.engine.detail(f.item.id)).analysisWork.calls,3);
+});
+
+test('a held old wait remains byte identical and cannot be manually queued',async t=>{
+ const f=await waitingRecoveryFixture(t,'awaiting_local_model');const policyFile=path.join(f.directory,'automation-scope.json');await f.engine.close();const policy=JSON.parse(await fs.readFile(policyFile,'utf8'));policy.heldIds=[f.item.id];await fs.writeFile(policyFile,JSON.stringify(policy));const engine=createSmartInbox(f.host);t.after(()=>engine.close());await engine.init();const before=await fs.readFile(f.file);await engine.tick();await engine.recover();assert.deepEqual(await fs.readFile(f.file),before);assert.equal(f.calls.deliver,0);assert.equal((await engine.sources()).automation.heldCount,1);
+});
+
+test('a PDF with readable text and standard coverage notices automatically leaves extraction wait',async t=>{
+ const warnings=['PDF按页提取；扫描/混合页使用OCR，可能误识别，图表、版式和阅读顺序仍需结合原页复核。','页面OCR和嵌入正文分别标注；重叠内容不是两份独立证据。表单动作、脚本、附件和外部链接均未执行。'];
+ const f=await waitingRecoveryFixture(t,'extraction_incomplete',{recoveryName:'recovery.pdf',extract:async()=>({text:'这是一份可读的学习记录，正文与来源均可核验，图片版式仍需结合原件。',coverage:'partial',warnings})});
+ const original=await fs.readFile(path.join(f.source,'recovery.pdf'));await f.engine.tick();const until=Date.now()+4000;while(Date.now()<until&&(await f.engine.detail(f.item.id)).status!=='delivered')await new Promise(r=>setTimeout(r,20));const item=await f.engine.detail(f.item.id);assert.equal(item.status,'delivered');assert.equal(item.extractionPartial,true);assert.equal(item.extractionBlocked,false);assert.equal(item.analysisWork.calls,3);assert.deepEqual(await fs.readFile(path.join(f.source,'recovery.pdf')),original);assert.equal(f.calls.deliver,1);
+});
+test('a school report resumes from spent model budget using local subject and report evidence and delivers only once',async t=>{
+ const text='Beijing No. 55 High School\nFall 2026-2027 First Semester Mid-Term Progress Report\nName SHUYANG ( 合成学生甲 ) BAO | Test\nYear Grade 10\nStudent ID 4821\nSubject Mathematics\nAchievement Level 6';
+ const f=await waitingRecoveryFixture(t,'analysis_budget_exhausted',{recoveryName:'report.pdf',recoverySource:{target:null},extract:async()=>({text,warnings:[]}),studentHints:()=>[{id:'student-a',name:'合成学生甲'}]});
+ const before=f.calls.classify;await f.engine.tick();const until=Date.now()+4000;while(Date.now()<until&&(await f.engine.detail(f.item.id)).status!=='delivered')await new Promise(r=>setTimeout(r,20));const item=await f.engine.detail(f.item.id);assert.equal(item.status,'delivered');assert.equal(item.target.type,'student');assert.equal(item.basis,'school_progress_template');assert.equal(item.analysisWork.calls,3);assert.equal(f.calls.classify,before);assert.equal(f.calls.deliver,1);await f.engine.tick();assert.equal(f.calls.deliver,1);
+});
+
+test('unchanged OCR failures stop at three probes even after model phase changes',async t=>{
+ let clock=Date.now(),extractCalls=0,phase='ready';
+ const f=await waitingRecoveryFixture(t,'extraction_incomplete',{now:()=>clock,localModel:{status:()=>({enabled:true,phase,version:'test'}),rank:async()=>null},extract:async()=>{extractCalls++;throw Object.assign(Error('empty OCR'),{code:'empty_source'});}});
+ const initial=extractCalls;
+ for(let n=0;n<5;n++){phase=n%2?'waiting':'ready';await f.engine.tick();clock+=301000;}
+ assert.equal(extractCalls-initial,3);assert.equal((await f.engine.detail(f.item.id)).recoveryProbe.extractionAttempts,3);assert.equal((await f.engine.detail(f.item.id)).status,'review');assert.equal(f.calls.deliver,0);
+});
 test('only actual ownership or retention decisions enter human confirmation', () => {
   for (const item of [
     { status: 'execution_unknown', reconcileAttempts: 3 },
@@ -1565,4 +1629,136 @@ test('only actual ownership or retention decisions enter human confirmation', ()
     { status: 'review', studentId: 'a', suggestion: { conflict: true } },
     { status: 'review', studentId: 'a', reasonCode: 'retention_decision' },
   ]) assert.equal(needsHuman(item), true, JSON.stringify(item));
+});
+
+test('a bound rejected HTTP reply is settled without waiting for reconciliation, with the original budget', async t => {
+  let count = 0;
+  const f = await fixture(t, {classify:async input=>{
+    count++;
+    await input.onStage({stage:'possibly_sent',providerId:'llm-api',attemptId:'attempt-'+count});
+    await input.onRawResult(suggestion('fabricated quote'), suggestion('Q99'));
+    await input.onStage({stage:'result_rejected',resultReceived:true});
+    throw Object.assign(Error('invalid quote'),{code:'execution_unknown',blockReason:{category:'unknown',resultReceived:true,validationCode:'ROUTING_QUOTE_MISMATCH'}});
+  }});
+  const source = await f.add();
+  await f.write('bad-quote.txt');
+  await f.scan(source.id);
+  for(let i=0;i<8;i++) await f.engine.tick();
+  const item = await f.engine.detail((await f.engine.list()).rows[0].id);
+  assert.equal(item.status,'review');
+  assert.equal(item.reasonCode,'classification_invalid');
+  assert.equal(count,3);
+  assert.equal(item.analysisWork.calls,3);
+  assert.equal(new Set(item.executionHistory.map(e=>e.executionId)).size,3);
+  assert.equal(f.calls.deliver,0);
+});
+
+test('local gate preserves first wait across retries and resumes without duplicate dispatch', async t => {
+ let clock=Date.now(),busy=true;
+ const f=await fixture(t,{now:()=>clock,localModel:{status:()=>({enabled:true,phase:'ready',version:'test',autoDeliver:true}),rank:async()=>null},
+    acquireLocal:()=>busy?null:()=>{},waitingReason:()=> 'local busy'});
+ const s=await f.add({target:{studentId:'student-a',type:'project',id:'project-physics',categoryId:''}});
+ await f.write('local.txt');await f.scan(s.id);
+ const current=async()=> (await f.engine.sources()).sources.find(row=>row.id===s.id);
+ const first=await current();assert.equal(first.waitingReason,'local busy');assert.ok(first.waitingSince);
+ clock+=31000;await f.engine.tick();assert.equal((await current()).waitingSince,first.waitingSince);
+ busy=false;await f.engine.tick();await f.engine.tick();
+ assert.equal((await current()).waitingReason,'');assert.equal(f.calls.deliver,1);assert.equal(f.calls.classify,0);
+});
+
+test('one pre-existing intake task cannot block unrelated queued files',async t=>{
+ const calls=[];
+ const f=await fixture(t,{localModel:{status:()=>({enabled:true,phase:'ready'})},
+   beginBatch:async(_s,_m,b)=>{calls.push(b.items[0].id);if(calls.length===1)throw Object.assign(Error('busy'),{code:'INTAKE_BATCH_EXISTS'});return 'batch';}});
+ const source=await f.add();
+ await f.write('first.txt');await f.write('second.txt','教育实验记录：project-physics。另一份实验记录');
+ await f.scan(source.id);
+ for(let n=0;n<8&&f.calls.deliver<1;n++){await new Promise(resolve=>setTimeout(resolve,35));await f.engine.tick();}
+ assert.equal(calls.length,2);assert.equal(new Set(calls).size,2);assert.equal(f.calls.deliver,1);
+ const pending=await f.engine.detail(calls[0]);assert.equal(pending.status,'pending');assert.ok(pending.nextRetryAt);assert.equal(pending.attempts,0);
+});
+
+test('selected intake verifies source and SHA, leaves peers untouched and cannot repeat delivery', async t => {
+  const names = ['conversation-asset-a','conversation-asset-b','conversation-asset-other'];
+  const events = names.map(assetId=>({name:assetId+'.md',locator:JSON.stringify({assetId,sourceScopeType:'student',sourceScopeId:'student-a'})}));
+  const f = await fixture(t,{events:async()=>events, resolveEvent:async (_s,key)=>{
+    const file = path.join(f.source,JSON.parse(key).assetId+'.md');
+    return {path:file,stat:await fs.lstat(file)};
+  }});
+  await f.engine.bootstrap({students:[{id:'student-a',name:'甲'}]});
+  const initial = (await f.engine.sources()).sources.find(s=>s.type==='session');
+  const paused = await f.engine.setAutomationScope({mode:'paused',expectedRevision:0});
+  const source = await f.engine.updateSource({...initial,enabled:true,automatic:true});
+  const assets = [];
+  for(const assetId of names) {
+    const text = '教育实验记录：project-physics。'+assetId;
+    await f.write(assetId+'.md',text);
+    assets.push({assetId,sha256:P.digest(text)});
+  }
+  const input = {expectedRevision:paused.revision,sourceRevision:source.revision,sourceId:source.id,studentId:source.studentId,assets:assets.slice(0,2)};
+  await assert.rejects(f.engine.prepareConversationSelection({...input,studentId:'student-b'}));
+  await assert.rejects(f.engine.prepareConversationSelection({...input,assets:[{...assets[0],sha256:'a'.repeat(64)}]}));
+  assert.equal((await f.engine.list()).rows.length,0);
+  const plan = await f.engine.prepareConversationSelection(input);
+  assert.deepEqual(await f.engine.prepareConversationSelection(input),plan);
+  assert.equal((await f.engine.list()).rows.length,2);
+  assert.equal(f.calls.classify,0);
+  const scope = await f.engine.setAutomationScope({mode:'limited',expectedRevision:paused.revision,request:{...plan,expiresAt:new Date(Date.now()+60000).toISOString()}});
+  for(let i=0;i<100 && (f.calls.deliver<2 || (await f.engine.sources()).running);i++) await new Promise(resolve=>setTimeout(resolve,30));
+  assert.equal(f.calls.deliver,2);
+  const after = await f.engine.setAutomationScope({mode:'paused',expectedRevision:scope.revision});
+  await assert.rejects(f.engine.prepareConversationSelection({...input,expectedRevision:after.revision}));
+  assert.equal((await f.engine.list({status:'delivered'})).rows.length,2);
+  assert.equal(f.calls.deliver,2);
+});
+
+test('quote IDs map only to verbatim redacted body segments, never the workspace or another quote', () => {
+  const text = JSON.stringify({schema:'edu-manager.agent-conversation-submission.v1',workspacePath:'506/开发',messages:[
+    {role:'user',content:'制作一张展示物理实验原理的海报。\r\npassword: supersecret987'},
+    {role:'assistant',content:'可以分为实验原理和步骤。'}]});
+  const input = Content.prepareRoutingInput(text,context);
+  const selection = require('../electron/inbox-quote-selection.cjs').quoteSelection(input.text,P.ROUTING_SCHEMA,context);
+  assert.equal(selection.excerpts.Q01,'制作一张展示物理实验原理的海报。');
+  assert.doesNotMatch(JSON.stringify(selection.excerpts),/506|supersecret|已隐藏/);
+  assert.equal(P.validateSuggestion(selection.decode(suggestion('Q01')),context,text).candidates[0].evidence,selection.excerpts.Q01);
+  for(const quote of ['Q99','Q01Q02','506开发']) assert.throws(()=>P.validateSuggestion(selection.decode(suggestion(quote)),context,text),{code:'ROUTING_QUOTE_MISMATCH'});
+  assert.equal(P.ROUTING_SCHEMA.properties.candidates.items.properties.evidence.enum,undefined);
+});
+
+test('source workspace plus product evidence delivers once with no model', async t => {
+ let eventFile;
+ const projects=[{id:'edu',name:'AI教育管家项目',studentIds:['student-a'],categories:[]},{id:'other',name:'科创教育管家',studentIds:['student-a'],categories:[]}];
+ const f=await fixture(t,{context:async id=>({studentId:id,projects}),validateTarget:async dest=>{assert.equal(dest.id,'edu');return dest;},workspaceCandidates:async()=>['edu'],
+ events:async()=>[{locator:JSON.stringify({assetId:'workspace-asset',sourceScopeType:'student',sourceScopeId:'student-a'}),name:'meeting.md'}],resolveEvent:async()=>({path:eventFile,stat:await fs.lstat(eventFile)}),classify:async()=>{throw Error('model must not be called');}});
+ await f.engine.bootstrap({students:[{id:'student-a',name:'甲'}]});const source=(await f.engine.sources()).sources.find(x=>x.type==='session');
+ eventFile=path.join(f.source,'meeting.md');await fs.writeFile(eventFile,JSON.stringify({schema:'edu-manager.agent-conversation-submission.v1',sessionId:'session',scopeType:'student',scopeId:'student-a',workspacePath:'C:/product',messages:[{role:'user',content:'请评估教育管家的 Windows学生端和教师端的MCP功能，并完善其产品开发和版本发布。'}]}));
+ await f.engine.updateSource({...source,enabled:true,automatic:true});await f.scan(source.id);
+ const rows=(await f.engine.list({status:'delivered'})).rows;assert.equal(rows.length,1,JSON.stringify(await f.engine.list()));assert.equal(f.calls.deliver,1);const before=await f.engine.detail(rows[0].id);assert.equal(before.target.id,'edu');assert.equal(before.workspaceRoutingEvidence.basis,'verified_workspace_content');
+ await f.scan(source.id);assert.equal(f.calls.deliver,1);assert.equal((await f.engine.detail(rows[0].id)).operationId,before.operationId);
+});
+
+test('scoped background continues across time slices, never discovers peers, and stops at completion', async t => {
+ const f=await fixture(t);const source=await f.add({automatic:false,target});await f.write('scope-a.txt');await f.write('scope-b.txt');await f.write('scope-unknown.txt');await f.scan(source.id);await f.engine.close();
+ const files=await fs.readdir(path.join(f.directory,'items'));const records=await Promise.all(files.map(async n=>JSON.parse(await fs.readFile(path.join(f.directory,'items',n),'utf8'))));const selected=records.filter(x=>x.name!=='scope-unknown.txt');const peer=records.find(x=>x.name==='scope-unknown.txt');peer.status='execution_unknown';peer.execution={stage:'possibly_sent'};const peerFile=path.join(f.directory,'items',peer.id+'.json');await fs.writeFile(peerFile,JSON.stringify(peer));const protectedBytes=await fs.readFile(peerFile);
+ const callsBefore=f.calls.classify,originalDeliver=f.host.deliver;f.host.deliver=async(...args)=>{await new Promise(r=>setTimeout(r,2100));return originalDeliver(...args)};f.host.localModel={status:()=>({enabled:true,phase:'ready'}),rank:async()=>{throw Error('no model needed')}};f.host.acquireLocal=()=>()=>{};
+ const oldEnv={scoped:process.env.EDU_SCOPED_WB_CHECK,pilot:process.env.EDU_TARGETED_PILOT};const pilot=path.join(f.dir,'pilot.json');let restored;
+ try{
+  restored=createSmartInbox(f.host);await restored.init();const enabled=await restored.updateSource({...source,automatic:true});
+  process.env.EDU_SCOPED_WB_CHECK='1';process.env.EDU_TARGETED_PILOT=pilot;await fs.writeFile(pilot,JSON.stringify({sourceId:source.id,sourceRevision:enabled.revision,items:selected.map(x=>({id:x.id,revision:x.revision,studentId:x.studentId,sha256:x.fingerprint.sha256}))}));
+  await restored.tick();assert.deepEqual((await restored.sources()).sources.find(x=>x.id===source.id).resumeItemIds,[]); // Reviews need confirmation.
+  await f.write('unapproved-new.txt');const preview=await restored.previewBacklog({itemIds:selected.map(x=>x.id)});await restored.applyPreview({previewId:preview.previewId,confirmed:true,itemIds:selected.map(x=>x.id)});
+  const until=Date.now()+15000;while(Date.now()<until){if((await Promise.all(selected.map(x=>restored.detail(x.id)))).every(x=>x.status==='delivered')&&!(await restored.sources()).sources.find(x=>x.id===source.id).resumeItemIds?.length)break;await new Promise(r=>setTimeout(r,25));}
+  assert.equal(f.calls.deliver,2);assert.equal(f.calls.classify,callsBefore);assert.equal((await fs.readdir(path.join(f.directory,'items'))).length,3);assert.deepEqual(await fs.readFile(peerFile),protectedBytes);
+  const after=await Promise.all(selected.map(x=>restored.detail(x.id)));assert.ok(after.every(x=>x.status==='delivered'));assert.deepEqual((await restored.sources()).sources.find(x=>x.id===source.id).resumeItemIds,[]);await restored.tick();assert.equal(f.calls.deliver,2);
+ }finally{await restored?.close();for(const[key,value]of [['EDU_SCOPED_WB_CHECK',oldEnv.scoped],['EDU_TARGETED_PILOT',oldEnv.pilot]]){if(value===undefined)delete process.env[key];else process.env[key]=value;}}
+});
+
+test('simultaneous scoped wakes claim one source round and deliver once', async t => {
+ const f=await fixture(t);const source=await f.add({automatic:false,target});await f.write('single.txt');await f.scan(source.id);await f.engine.close();
+ const names=await fs.readdir(path.join(f.directory,'items'));const file=path.join(f.directory,'items',names[0]);const item=JSON.parse(await fs.readFile(file,'utf8'));item.status='pending';await fs.writeFile(file,JSON.stringify(item));
+ const sourceFile=path.join(f.directory,'sources',source.id+'.json');const enabled=JSON.parse(await fs.readFile(sourceFile,'utf8'));enabled.automatic=true;enabled.resumeItemIds=[item.id];await fs.writeFile(sourceFile,JSON.stringify(enabled));
+ const pilot=path.join(f.dir,'parallel-pilot.json');await fs.writeFile(pilot,JSON.stringify({sourceId:source.id,sourceRevision:enabled.revision,items:[{id:item.id,revision:item.revision,studentId:item.studentId,sha256:item.fingerprint.sha256}]}));
+ const prior=[process.env.EDU_SCOPED_WB_CHECK,process.env.EDU_TARGETED_PILOT];let restored;let rounds=0;const acquire=f.host.acquire;f.host.acquire=async(...args)=>{rounds++;return acquire(...args)};
+ try{process.env.EDU_SCOPED_WB_CHECK='1';process.env.EDU_TARGETED_PILOT=pilot;restored=createSmartInbox(f.host);await restored.init();await Promise.all(Array.from({length:8},()=>restored.tick()));assert.equal((await restored.detail(item.id)).status,'delivered');assert.equal(f.calls.deliver,1);assert.equal(rounds,1);}
+ finally{await restored?.close();for(const [key,value] of [['EDU_SCOPED_WB_CHECK',prior[0]],['EDU_TARGETED_PILOT',prior[1]]]){if(value===undefined)delete process.env[key];else process.env[key]=value;}}
 });

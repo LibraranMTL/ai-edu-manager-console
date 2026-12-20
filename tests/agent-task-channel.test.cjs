@@ -62,11 +62,11 @@ function fixture(t) {
 
 test('one sync imports WorkBuddy, Codex, generic agents and legacy QClaw; replay is idempotent', async t => {
   const f = fixture(t);
-  for (const id of ['workbuddy', 'codex', 'claude-code', 'doubao', 'qclaw']) {
+  for (const id of ['workbuddy', 'codex', 'claude-code', 'doubao', 'dumate', 'qwenwork', 'kimiwork', 'qclaw']) {
     const task = f.task(id, id); f.write(task, {}, { legacy: id === 'qclaw' });
   }
   const first = JSON.parse(await f.context.syncAgentTaskResults());
-  assert.equal(first.imported, 5, JSON.stringify(first)); assert.equal(first.rejected, 0);
+  assert.equal(first.imported, 8, JSON.stringify(first)); assert.equal(first.rejected, 0);
   assert(f.store.tasks.every(task => task.status === 'succeeded'));
   assert(f.store.tasks.every(task => fs.existsSync(task.result.resultFile)));
   assert.equal(JSON.parse(await f.context.syncAgentTaskResults()).imported, 0);

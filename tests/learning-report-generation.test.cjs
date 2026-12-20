@@ -20,9 +20,10 @@ const headings = [
   ['一句话画像', '学习优势', '当前短板', '兴趣与动力', '学习习惯与执行力', '适合的学习方式', '家长沟通注意点', '依据来源'],
   ['最近 7 天变化', '最近 30 天变化', '能力变化', '习惯变化', '问题变化', '目标变化', '依据来源'],
   ['本阶段核心进展', '主要问题', '关键证据', '下一阶段目标', '建议行动', '依据来源'],
+  ['本周重点', '建议行动', '依据来源'],
 ];
 const taskFor = (kind, index) => ({ kind, sourceType: 'student', sourceId: identity.studentId,
-  input: { ...identity, eligibleEvidenceIds: evidence.map(item => item.id), eligibleEvidence: evidence },
+  input: { ...identity, ...(kind === 'weekly_action' ? { date: identity.periodStart, weekStart: identity.periodStart, weekEnd: identity.periodEnd } : {}), eligibleEvidenceIds: evidence.map(item => item.id), eligibleEvidence: evidence },
   expectedOutput: { requiredSections: headings[index] } });
 const response = task => ({ ...identity, sections: task.expectedOutput.requiredSections.map((heading, i) => ({
   heading, points: i < evidence.length ? [{ text: evidence[i].observation, evidenceIds: [evidence[i].id] }] : [],
@@ -55,7 +56,7 @@ test('拒绝跨学生、跨周期、伪造引用和已经失效的证据', () =>
   assert.equal(verify(draft, { growthIndex: { sourceFingerprint: 'latest', evidence } }).valid, false);
 });
 
-test('三类报告通过生成、证据核对和正式发布函数', { timeout: 780_000 }, async t => {
+test('四类报告通过生成、证据核对和正式发布函数', { timeout: 1_020_000 }, async t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'education-report-test-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const live = process.env.EDU_REPORT_TEST_OLLAMA === '1';

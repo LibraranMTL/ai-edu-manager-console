@@ -44,7 +44,14 @@ test('manual locks and stale versions prevent state mutation',async t=>{
  const row=(await f.engine.recoveryCandidates({itemIds:[f.item.id]}))[0];row.revision=0;
  const r=await f.engine.technicalRecovery(row,()=>{throw Error('must not inspect');},{apply:true});assert.equal(r.outcome,'changed');assert.equal((await f.engine.detail(f.item.id)).revision,1);
 });
-test('source index recovery preserves over 200 entries and refuses deletion, hash and authorization conflicts',async t=>{
+test('completed invalid legacy execution becomes technical recovery without dispatch and retains the analysis floor',async t=>{
+ const f=await fixture(t,'execution_unknown',{receipt:null,target:null,operationId:'',analysisWork:null,attempts:2},{bound:true,ended:true,rejected:true,basis:'completed_invalid_workbuddy_stdout',analysisCallsFloor:2});
+ const p=await f.service.preview({itemIds:[f.item.id]});
+ const r=await f.service.recover({previewId:p.previewId,itemIds:[f.item.id]});
+ const after=await f.engine.detail(f.item.id);assert.equal(after.status,'review');assert.equal(after.executionId,'');assert.equal(after.executionHistory[0].executionId,'old-execution');assert.equal(after.recoveryProbe.analysisCallsFloor,2);assert.equal(after.technicalRecovery.executionProof.basis,'completed_invalid_workbuddy_stdout');
+ assert.notEqual(r.results[0].outcome,'waiting');
+});
+for (const reassigned of [false,true]) test('source index recovery preserves scope, entries and lifecycle; reassigned='+reassigned,async t=>{
  const dir=await fs.mkdtemp(path.join(os.tmpdir(),'inbox-index-'));t.after(()=>fs.rm(dir,{recursive:true,force:true}));
  const root=path.join(dir,'Agent知识管理','对话历史'),imports=path.join(root,'imports');await fs.mkdir(imports,{recursive:true});await fs.mkdir(path.join(root,'governance/assets'),{recursive:true});await fs.mkdir(path.join(root,'governance/interactions'),{recursive:true});
  const write=(f,x)=>fs.writeFile(f,JSON.stringify(x)),file=path.join(imports,'asset.md');await fs.writeFile(file,'original');const hash=sha('original');
@@ -52,7 +59,8 @@ test('source index recovery preserves over 200 entries and refuses deletion, has
  await write(path.join(root,'governance/assets/asset.json'),{id:'asset',studentId:'s',interactionId:'interaction',storedPath:file,contentHash:hash,size:8});await write(path.join(root,'governance/interactions/interaction.json'),{id:'interaction',studentId:'s',assetId:'asset',contentHash:hash});
  let session={studentId:'s',sessionId:'session',finalizedAt:'2026-12-01',conversationReceipt:{assetId:'asset',interactionId:'interaction',status:'stored'}},submission={status:'stored',receipt:{assetId:'asset',studentId:'s',scopeType:'student',scopeId:'s',interactionId:'interaction',status:'stored'}};
  const service=createTechnicalRecovery({engine:{},backupRoot:path.join(dir,'backup'),student:async()=>({id:'s',rootPath:dir}),sessions:async()=>[session],submissions:async()=>[submission]});
- const item={id:'i',studentId:'s',status:'review',fingerprint:{sha256:hash},locator:JSON.stringify({assetId:'asset',sourceScopeType:'student',sourceScopeId:'s'})},source={studentId:'s',type:'session'};
+ const item={id:'i',studentId:reassigned?'corrected':'s',identity:'original',status:'review',fingerprint:{sha256:hash},locator:JSON.stringify({assetId:'asset',sourceScopeType:'student',sourceScopeId:'s'})},source={id:'source',revision:3,studentId:'s',type:'session'};
+ if(reassigned){ item.studentConfirmation={studentId:'corrected',sourceId:'source',identity:'original',reassigned:true,sourceStudentId:'s',sourceRevision:3}; item.studentConfirmation.sourceRevision=2;assert.equal((await service.probe(item,source)).actions.length,0);item.studentConfirmation.sourceRevision=3;assert.deepEqual((await service.probe(item,source)).actions,['restore_index']); }
  session.materialLifecycleStatus='trashed';assert.equal((await service.probe(item,source)).actions.length,0);delete session.materialLifecycleStatus;
  submission.deletedAt='now';assert.equal((await service.probe(item,source)).actions.length,0);delete submission.deletedAt;
  await write(index,{...old,imports:[{assetId:'competing',hash},...old.imports]});assert.equal((await service.probe(item,source)).actions.length,0);await write(index,old);

@@ -7,6 +7,7 @@ type Global = { enabled: boolean; version: number; order: string[]; disabledProv
 type ApiSettings = { revision: number; protocol: string; protocolLabel: string; baseUrl: string; model: string; configured: boolean; hasApiKey: boolean;
   researchSupported: boolean; researchReady: boolean; lastResearchCheck?: { message?: string; checkedAt?: string; sourceCount?: number } | null };
 type Provider = { id: string; label: string; connection: string; adapterKind: string; custom: boolean; automaticProfiles: string[]; handoff: boolean; installed: boolean; state: string; message: string;
+  connectorHost?: string; connectorState?: string; website?: string;
   channelAutomatic?: boolean; login?: LoginStatus | null; qualifications?: { profile: string; supported: boolean; state: string }[]; settings?: ApiSettings;
   tool?: { name: string; kind: string; target: string; args?: string[] } };
 type Snapshot = { global: Global; pendingCount: number; profiles: { id: string; label: string }[]; providers: Provider[];
@@ -55,9 +56,10 @@ function CustomToolEditor({ busy, run, provider }: { busy: boolean; run: Run; pr
     {error && <p role="alert">{ht(error)}</p>}<button disabled={busy || !name.trim() || !target.trim()} onClick={() => void save()}>{provider ? ht("保存执行器设置") : ht("添加执行器")}</button></details>;
 }
 export type AgentControlView = 'center' | 'management';
-export function AgentControlCenter({ api, onOpenTool, onDownloadTool, onTasks, onCapture, view = 'center' }: { api: AgentControlApi;
+export function AgentControlCenter({ api, onOpenTool, onDownloadTool, onTasks, onCapture, onConnectors, view = 'center' }: { api: AgentControlApi;
   onOpenTool?: (id: string) => void; onDownloadTool?: (id: string) => void; onTasks?: () => void; onCapture?: () => void;
   view?: AgentControlView;
+  onConnectors?: () => void;
   studentId?: string; students?: { id: string; name: string }[]; projects?: { id: string; name: string; studentIds: string[]; status?: string }[]; onStudentChange?: (id: string) => void }) {
   useHostUiLocale();
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null), [draft, setDraft] = useState<Global | null>(null);
@@ -134,6 +136,7 @@ export function AgentControlCenter({ api, onOpenTool, onDownloadTool, onTasks, o
       <option value="disabled">{hs("停用", false, false)}</option>
     </select></label></div>
     <strong>{ht(states[provider.state]) || provider.state}</strong><p>{ht(provider.message)}</p>
+    {provider.connectorHost && <p>{hf('MCP 连接：{0}', [ht(({ active: '已启用', revoked: '已撤销', disabled: '已停用', unconfigured: '尚未授权', unavailable: '未连接' } as Record<string, string>)[provider.connectorState || 'unavailable'] || '未连接')])}</p>}
     <small>{provider.automaticProfiles.length ? hf("可用自动合同：{0}", [provider.automaticProfiles.map(id => snapshot!.profiles.find(p => p.id === id)?.label || id).join('、')]) : ht("无已验证自动合同，仅支持手工交接")}</small>
     {provider.automaticProfiles.length > 0 && <details className="qualification-list"><summary>{hs("选择参与自动调度的任务合同", false, false)}</summary>{provider.automaticProfiles.map(profile => <label key={profile}><input type="checkbox" disabled={busy || draft!.providerModes[provider.id] !== 'automatic_preferred'} checked={(draft!.providerProfiles[provider.id] || []).includes(profile)} onChange={e => { const selected = draft!.providerProfiles[provider.id] || []; const next = e.target.checked ? [...new Set([...selected, profile])] : selected.filter(id => id !== profile); void act('saveGlobal', { settings: { ...snapshot!.global, providerProfiles: { ...snapshot!.global.providerProfiles, [provider.id]: next } } }); }} />{ht(snapshot!.profiles.find(p => p.id === profile)?.label) || profile}</label>)}</details>}
     {provider.qualifications?.length ? <details className="qualification-list"><summary>{hs("查看各任务合同状态", false, false)}</summary>{provider.qualifications.map(item => <p key={item.profile}><strong>{ht(snapshot!.profiles.find(p => p.id === item.profile)?.label) || item.profile}</strong>：{item.state}</p>)}</details> : null}
@@ -147,8 +150,9 @@ export function AgentControlCenter({ api, onOpenTool, onDownloadTool, onTasks, o
       {provider.id === 'workbuddy' && <button disabled={busy || !provider.installed} onClick={() => void act('verifyContract', { providerId: provider.id })}>{hs("验证分类合同", false, false)}</button>}
       {provider.adapterKind === 'builtin-structured' && <button disabled={busy} onClick={() => void act('verifyBuiltin', { providerId: provider.id })}>{hs("检测并验证三类合同", false, false)}</button>}
       {provider.connection === 'cli' && <button disabled={busy} onClick={() => void act('verifyCli', { providerId: provider.id })}>{hs("验证 CLI 协议", false, false)}</button>}
-      {provider.handoff && (!provider.custom || provider.connection !== 'cli') && <button disabled={busy} onClick={() => provider.custom ? void act('openTool', { providerId: provider.id }) : onOpenTool?.(provider.id)}>{hs("打开工具", false, false)}</button>}
-      {!provider.custom && provider.id !== 'llm-api' && <button onClick={() => onDownloadTool?.(provider.id)}>{hs("官网／下载", false, false)}</button>}
+      {provider.connectorHost && <button disabled={busy} onClick={onConnectors}>{ht('管理 MCP 连接')}</button>}
+      {provider.handoff && (!provider.custom || provider.connection !== 'cli') && <button disabled={busy} onClick={() => provider.website ? void api.openExternalUrl?.(provider.website) : provider.custom ? void act('openTool', { providerId: provider.id }) : onOpenTool?.(provider.id)}>{hs("打开工具", false, false)}</button>}
+      {!provider.custom && provider.id !== 'llm-api' && <button onClick={() => provider.website ? void api.openExternalUrl?.(provider.website) : onDownloadTool?.(provider.id)}>{hs("官网／下载", false, false)}</button>}
       {provider.custom && <button disabled={busy} onClick={() => void act('removeTool', { providerId: provider.id })}>{hs("移除工具", false, false)}</button>}
     </div>
     {provider.login && <div className={`notice provider-operation ${['failed', 'expired', 'closed'].includes(provider.login.state) ? 'error' : 'pending'}`} role="status" aria-live="polite">
@@ -161,7 +165,7 @@ export function AgentControlCenter({ api, onOpenTool, onDownloadTool, onTasks, o
     {provider.custom && <CustomToolEditor busy={busy} run={run} provider={provider} />}
   </article>;
   return <section className="panel agent-control-center" aria-label={ht(title)}>
-    <div className="panel-heading"><div><h2>{ht(title)}</h2><small>{hs("R25 · Windows 0.21.2 候选", false, false)}</small><p>{description}</p></div><button disabled={busy} onClick={() => void act('snapshot')}>{hs("刷新状态", false, false)}</button></div>
+    <div className="panel-heading"><div><h2>{ht(title)}</h2><p>{description}</p></div><button disabled={busy} onClick={() => void act('snapshot')}>{hs("刷新状态", false, false)}</button></div>
     {message && <p role="status" className="notice">{ht(message)}</p>}
     {!snapshot || !draft ? <p>{hs("正在读取已保存状态…", false, false)}</p> : <>
       {view === 'management' && <>

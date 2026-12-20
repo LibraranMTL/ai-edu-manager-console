@@ -69,6 +69,9 @@ function cachedProjectMaterialIndexSync(project) {
 function readProjectMaterialIndexSync(project) {
   return structuredClone(cachedProjectMaterialIndexSync(project));
 }
+function readProjectMaterialDigestProjectionSync(project) {
+  return projectMaterialDigestProjection(project, cachedProjectMaterialIndexSync(project));
+}
 
 function readProjectMaterialCategoriesSync(project) {
   const data = cachedProjectMaterialIndexSync(project);
@@ -344,4 +347,4 @@ function createProjectMaterialHost(project, { externalRoots = {} } = {}) {
 }
 
 module.exports = { isWorkspaceMaterialProject, normalizeMaterialConfiguration, readProjectMaterialIndexSync,
-  readProjectMaterialCategoriesSync, projectMaterialDigestProjection, createProjectMaterialHost };
+  readProjectMaterialCategoriesSync, readProjectMaterialDigestProjectionSync, projectMaterialDigestProjection, createProjectMaterialHost };

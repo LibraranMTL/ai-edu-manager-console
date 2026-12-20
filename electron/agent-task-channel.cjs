@@ -1,13 +1,15 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { ACTIVE_AGENT_TOOL_IDS } = require('./agent-adapter-registry.cjs');
+const { EXECUTORS: DESKTOP_CONNECTORS } = require('./desktop-connector-executors.cjs');
 const { discoverTaskPayloads } = require('./task-result-inbox.cjs');
 
-const TASK_CHANNEL_AGENT_IDS = Object.freeze([...ACTIVE_AGENT_TOOL_IDS, 'llm-api', 'manual', 'internal']);
+const TASK_CHANNEL_AGENT_IDS = Object.freeze([...new Set([...ACTIVE_AGENT_TOOL_IDS, ...Object.keys(DESKTOP_CONNECTORS), 'llm-api', 'manual', 'internal'])]);
 const HANDOFF_AGENT_LABELS = Object.freeze({
   marvis: 'Marvis', hohu: 'Hohu', 'ima.copilot': 'IMA Copilot',
   'claude-code': 'Claude Code', chatgpt: 'ChatGPT', claude: 'Claude', doubao: '豆包', hermes: 'Hermes',
   trae: 'TRAE IDE / TraeCode', 'qoder-work': 'Qoder Work',
+  ...Object.fromEntries(Object.entries(DESKTOP_CONNECTORS).map(([id, spec]) => [id, spec.label])),
 });
 
 function taskChannelAgentId(value) {

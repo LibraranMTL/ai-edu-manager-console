@@ -131,7 +131,7 @@ function reconcileInterruptedExecutions(store, liveExecutions = new Set(), now =
     if (executionClass === 'internal' && task.kind === 'smart_material_intake'
       && ['reviewing', 'waiting_result'].includes(task.status)
       && Array.isArray(task.input?.itemIds) && task.input.itemIds.length > 0
-      && ['automatic_pending', 'receipt_pending', 'needs_user_action'].includes(intakeClosure?.phase)) continue;
+      && ['automatic_pending', 'receipt_pending', 'needs_user_action', 'technical_wait', 'source_unavailable'].includes(intakeClosure?.phase)) continue;
     if (executionClass === 'internal' && !live && (unresolved
       || ['running', 'waiting_result', 'reviewing'].includes(task.status))) {
       Object.assign(task, internalStoppedPatch(task, now));

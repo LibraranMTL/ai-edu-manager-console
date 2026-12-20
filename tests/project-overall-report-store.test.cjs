@@ -6,6 +6,30 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { createProjectReportStore, SCHEMA_VERSION } = require('../electron/project-report-state.cjs');
+const { Worker } = require('node:worker_threads');
+
+test('report initialization verifies the database in a worker before the main connection opens', async t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'edu-project-report-worker-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const initialize = dbPath => new Promise((resolve, reject) => {
+    const worker = new Worker(require.resolve('../electron/project-report-state-worker.cjs'), { workerData: { dbPath } });
+    let response;
+    worker.once('message', result => { response = result; });
+    worker.once('error', reject);
+    worker.once('exit', code => { if (code || !response) reject(Error('worker exit '+code)); else resolve(response); });
+  });
+  const dbPath = path.join(root, 'reports.sqlite3');
+  const checked = await initialize(dbPath);
+  assert.equal(checked.ok, true);
+  const store = createProjectReportStore({ dbPath, checkedIdentity: checked.identity });
+  assert.equal(store.state().schemaVersion, SCHEMA_VERSION);
+  store.close();
+  assert.throws(() => createProjectReportStore({ dbPath, checkedIdentity: { ...checked.identity, ino: 'replacement' } }),
+    { code: 'project_report_db_replaced' });
+  const badPath = path.join(root,'damaged.sqlite3');
+  fs.writeFileSync(badPath, 'damaged');
+  assert.equal((await initialize(badPath)).ok, false);
+});
 
 const NOW = '2026-11-02T08:00:00.000Z';
 function scope() { return { projectId: 'project-demo', actorRole: 'admin', actorId: 'fixture-admin' }; }

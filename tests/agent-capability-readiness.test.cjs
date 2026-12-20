@@ -70,6 +70,22 @@ test('all definite negatives permit fallback; unknown exhaustion never does', as
     assert.equal(g.ensureReady(request()).decision,'environment_help');
   } finally {g.close();}
 });
+
+test('automatic reports keep a bounded technical wait when every provider is unavailable, then recover', async () => {
+  let now = 1000, available = false;
+  const g = gate({ now: () => now, probe: async () => ({ state: available ? 'available' : 'unavailable' }) });
+  const report = { ...request(['llm-api']), profileId: 'learning_report_generation.v1', allowManualFallback: false };
+  try {
+    g.ensureReady(report); await turn();
+    const wait = g.ensureReady(report);
+    assert.equal(wait.decision, 'wait'); assert.equal(wait.reasonCode, 'providers_unavailable');
+    assert.ok(wait.retryAt >= now + 15000);
+    available = true; now = wait.retryAt;
+    g.ensureReady(report); await turn();
+    assert.equal(g.ensureReady(report).providerId, 'llm-api');
+    assert.equal(g.ensureReady({ ...report, providers: [] }).decision, 'wait');
+  } finally { g.close(); }
+});
 test('configuration generation discards stale probe; locked provider does not fall back', async () => {
   const finishes=[];const g=gate({probe:()=>new Promise(r=>finishes.push(r))});
   try {g.ensureReady(request());await turn();g.ensureReady(request(['codex'],2));await turn();finishes[0]({state:'available'});await turn();

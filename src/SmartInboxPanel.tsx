@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import './smart-inbox.css';
 const AutomationPanel = React.lazy(() => import('./SmartInboxAutomationPanel').then(module => ({ default: module.SmartInboxAutomationPanel })));
 const CleanupPanel = React.lazy(() => import('./SmartInboxCleanupPanel'));
+type AutomationState = { mode: 'normal' | 'limited' | 'paused'; running: boolean; processing: boolean; automaticEnabled: boolean; expired: boolean; error: string; sourceName: string; selectedCount: number; studentIds: string[]; heldCount: number; pendingCount: number; recoveryPendingCount?: number; technicalCount: number; expiresAt: string; modelPhase: string; selectedItems: { name: string; status: string; reasonCode?: string }[] };
 
 type Schedule = { mode: 'manual' | 'interval' | 'daily' | 'weekly'; minutes: number; time: string; weekday: number };
 type Target = { studentId: string; type: 'student' | 'project'; id: string; categoryId?: string; linkedStudentIds?: string[]; provisional?: boolean };
@@ -17,7 +18,7 @@ export type SmartInboxApi = { smartInboxAction?: (action: string, input?: unknow
 const daily: Schedule = { mode: 'daily', minutes: 1440, time: '20:00', weekday: 1 };
 const statuses: Record<string, string> = { pending: '等待分析', analyzing: '分析中', review: '需要确认', delivered: '已投递', ignored: '已忽略', retry: '等待重试', delivering: '投递中', archive_pending: '原件／分类待核对', delivery_reconcile: '投递待核对', execution_unknown: '执行待核对' };
 const sourceTypes: Record<string, string> = { session: '自动会话', history: '对话历史', share: '分享资料', folder: '本机文件夹', download: '下载目录' };
-const technicalWaitReasons = ['classification_invalid', 'extraction_incomplete', 'routing_verification_incomplete', 'analysis_budget_exhausted'];
+const technicalWaitReasons = ['classification_invalid', 'extraction_incomplete', 'routing_verification_incomplete', 'analysis_budget_exhausted', 'awaiting_local_model', 'agent_fallback_disabled', 'local_model_suggestion', 'source_changed'];
 const reasonGroups: Record<string, string> = { internal_task: '系统内部会话', student_conflict: '学生冲突', student_unknown: '学生待确认', no_candidate: '无安全候选', execution_unknown: '执行待核对', receipt_review: '回执待核对', original_missing: '原件失效', agent: '等待 Agent', technical_wait: '技术等待／自动恢复', classification_review: '分类待确认', other: '其他／处理中' };
 const words = (value: string) => value.split(/[\n,，]+/).map(item => item.trim()).filter(Boolean);
 function ScheduleFields({ value, onChange }: { value: Schedule; onChange: (s: Schedule) => void }) {
@@ -35,6 +36,7 @@ export function SmartInboxPanel({ studentId, students, projects, api, legacy, on
   useHostUiLocale();
   const [tab, setTab] = useState('pending'), [sourceFilter, setSourceFilter] = useState(''), [page, setPage] = useState(1);
   const [reasonFilter, setReasonFilter] = useState(''), [reasonCounts, setReasonCounts] = useState<Record<string, number>>({});
+  const [automation, setAutomation] = useState<AutomationState | null>(null);
   const [sources, setSources] = useState<Source[]>([]), [rows, setRows] = useState<Row[]>([]), [total, setTotal] = useState(0);
   const [defaults, setDefaults] = useState<Schedule>(daily), [form, setForm] = useState<Source | null>(null);
   const [selected, setSelected] = useState<string[]>([]), [busy, setBusy] = useState(false), [refreshing, setRefreshing] = useState(false), [rowBusy, setRowBusy] = useState<Set<string>>(new Set()), [message, setMessage] = useState('');
@@ -69,7 +71,7 @@ export function SmartInboxPanel({ studentId, students, projects, api, legacy, on
     const work = (async () => {
       const request = ++generation.current;
       const support = Promise.all([
-        call<{ sources: Source[]; defaults: { schedule: Schedule }; error: string }>('sources'),
+        call<{ sources: Source[]; defaults: { schedule: Schedule }; error: string; automation?: AutomationState }>('sources'),
         student ? call<AgentStatus>('agentStatus', { studentId: student }) : Promise.resolve(null),
         tab === 'rules' ? call<UserRule[]>('rules', { studentId: student }) : Promise.resolve([] as UserRule[]),
         tab === 'rules' ? call<RuleSuggestion[]>('ruleSuggestions', { studentId: student }) : Promise.resolve([] as RuleSuggestion[]),
@@ -83,6 +85,7 @@ export function SmartInboxPanel({ studentId, students, projects, api, legacy, on
       const [state, currentAgentStatus, currentRules, currentSuggestions] = await support;
       if (!mounted.current || request !== generation.current) return;
       setSources(state.sources); setDefaults(state.defaults.schedule); setAgentStatus(currentAgentStatus);
+      setAutomation(state.automation || null);
       if (tab === 'rules') { setUserRules(currentRules); setRuleSuggestions(currentSuggestions); }
       if (state.error) setMessage(state.error);
     })();
@@ -151,6 +154,17 @@ export function SmartInboxPanel({ studentId, students, projects, api, legacy, on
   return <section className="panel smart-inbox" aria-label={ht("智能资料收件箱")}>
     <div className="panel-heading"><div><h2>{hs("资料收件箱", false, false)}</h2><p>{hs("一次配置来源，可信资料自动投递；需要判断的资料集中确认。", false, false)}</p></div><button disabled={refreshing} className="secondary" onClick={() => void refreshNow()}>{refreshing ? ht("刷新中…") : ht("刷新状态")}</button></div>
     {message ? <p className="notice" role="status" aria-live="polite">{ht(message)}</p> : null}
+    {automation ? <section className="material-source-panel" aria-label={ht('自动处理状态与范围')}>
+      <strong>{ht(automation.mode === 'limited' ? '限定范围自动处理' : automation.mode === 'paused' ? '自动处理已暂停' : '正常自动处理')}</strong>
+      <p>{ht('主机运行中')} · {ht(automation.automaticEnabled ? '自动开关已开启' : '自动开关已关闭')} · {ht(automation.error || automation.expired || automation.mode === 'paused' ? '暂停派发' : automation.mode === 'limited' && !automation.selectedCount ? '未设置处理范围' : automation.processing ? '正在处理' : (automation.pendingCount || automation.recoveryPendingCount) ? '等待自动续跑' : automation.mode === 'limited' ? '本轮已结束' : '等待新资料')}</p>
+      <p>{automation.mode === 'limited' ? hf('范围：{0}；{1}项资料；学生：{2}', [automation.sourceName || ht('未设置处理范围'), automation.selectedCount, automation.studentIds.map(id => students.find(s => String(s.id) === id)?.name || id).join('、')]) : ht('范围：已启用的来源与已授权学生')}</p>
+      <p>{hf('处理中 {0} 项，技术等待 {1} 项，保留不派发 {2} 项', [automation.pendingCount, automation.technicalCount, automation.heldCount])}</p>
+      <p>{ht('本机模型')}：{ht(automation.modelPhase === 'ready' ? '已就绪' : automation.modelPhase === 'disabled' ? '未启用' : '等待模型')}</p>
+      {automation.expiresAt ? <p>{hf('范围有效期至 {0}', [new Date(automation.expiresAt).toLocaleString()])}{automation.expired ? ` · ${ht('范围已到期，等待重新核验')}` : ''}</p> : null}
+      {automation.mode !== 'normal' ? <p>{ht('限定范围以外的历史资料不会自动启动；保留记录不会重派。')}</p> : null}
+      {automation.error ? <p role="status">{ht(automation.error)}</p> : null}
+      {automation.selectedItems?.length ? <details><summary>{ht('查看限定资料')}</summary><ul>{automation.selectedItems.map((item, index) => <li key={index}>{item.name} · {ht(technicalWaitReasons.includes(item.reasonCode || '') ? '技术等待' : statuses[item.status] || item.status)}</li>)}</ul></details> : null}
+    </section> : null}
     <div className="actions" role="tablist" aria-label={ht("资料处理视图")}>{[['pending', '待处理'], ['automation', '自动处理／问题组'], ['cleanup', '自动回收'], ['processing', '后台处理中'], ['delivered', '已投递'], ['sources', '来源管理'], ['rules', '分类规则／试算'], ['ignored', '已忽略'], ['legacy', '原下载／分享入口']].map(([value, label]) => <button key={value} role="tab" aria-selected={tab === value} className={tab === value ? 'primary' : 'secondary'} onClick={() => { setTab(value); setPage(1); setSelected([]); setDetail(null); setTrial(null); }}>{ht(label)}</button>)}</div>
     {tab === 'legacy' ? legacy : tab === 'cleanup' ? <React.Suspense fallback={<p>{hs("正在加载自动回收…", false, false)}</p>}><CleanupPanel key={viewStudent} api={api} studentId={viewStudent} /></React.Suspense> : tab === 'automation' ? <React.Suspense fallback={<p>{hs("正在加载自动处理…", false, false)}</p>}><AutomationPanel key={viewStudent} api={api} studentId={viewStudent} students={students} projects={projects} /></React.Suspense> : tab === 'sources' ? <>
       <p>{hs("新来源默认每天20:00检查最近30天资料，保留原件。关闭应用、休眠或系统繁忙时会延后执行。", false, false)}</p>

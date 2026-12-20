@@ -30,6 +30,7 @@ function perform(op, input = {}) {
   const project = input.project;
   if (!project?.id) throw fail('project_required', '项目资料读取缺少项目。');
   if (op === 'categories') return readProjectMaterialCategoriesSync(project);
+  if (op === 'digest_projection') return require('./project-material-host.cjs').readProjectMaterialDigestProjectionSync(project);
   const index = readProjectMaterialIndexSync(project);
   if (op === 'routing_context') {
     const categories = categoryDefinitions(project, index).filter(item => item.active !== false)

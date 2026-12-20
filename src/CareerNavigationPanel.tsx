@@ -6,10 +6,12 @@ import {MarkdownView} from './MarkdownView';
 
 type Table = 'ani' | 'fei';
 type Metric = Table | 'pmi' | 'lsi' | 'level';
-type Proof = { id: string; materialId: string; sourceUri: string; excerpt: string; effectiveDate?: string; reviewStatus?: string };
+type Proof = { id: string; materialId: string; sourceUri: string; excerpt: string; effectiveDate?: string; reviewStatus?: string; quantification?: Record<string,string> };
 type Plan = { goal: string; action: string; due: string };
 type Point = { id: number; stage: number; column: number; status: string; evidence: Proof[]; pending: Proof[]; plans: Plan[] };
-type Coverage = { score: number; facts: number; hits: number; total: number; plans: number; points: Point[] };
+type Coverage = { score: number; facts: number; hits: number; total: number; plans: number; points: Point[];
+  reference?: {total:number;facts:number;completed:number;score:number;evidenceScore:number;plans:number;weightedScore:number|null;
+    cells:{stage:number;column:number;detailIds:number[];quantified:boolean;evidence:boolean;planned:boolean}[]} };
 type Scope = { term: string; asOf: string; stage: number | null; grade: number | null };
 type Checkpoint = { table: Table; pointId: number; due: string };
 type Target = { title: string; grade: number | null; level: number | null; due: string; items: Checkpoint[]; confirmed: boolean; projectId?: string };
@@ -17,6 +19,9 @@ type History = {id: string; at: string; scope: Scope; ruleVersion: string; proje
   ani: Pick<Coverage,'score'|'facts'|'total'>; fei: Pick<Coverage,'score'|'facts'|'total'>;
   level: number | null; pmi: number | null; lsi: number | null; points: {table: Table; id: number; status: string; refs: string[]}[]};
 type Navigation = {scope: Scope; scopeConfirmed: boolean; assessed: boolean; revision: number; ruleVersion: string;
+  reference?: {version:string;stages:{label:string;focus:string;model:string}[];dimensions:{label:string;standard:string;indicator:string}[];
+    projectBoundaries?:{key:string;label:string;indicator:string}[];
+    sources:{id:string;title:string;locator:string;ani?:number;fei?:number;pmi?:number}[];feiWeights:number[];pmiStatus:string;lsi:null};
   goal: string; stage: number | null; age: number | null; target: Target | null;
   progress: {total:number; done:number; overdue:number; actual:number|null; planned:number|null; deviation:number|null; gaps:Checkpoint[]};
   ani: Coverage; fei: Coverage; pmi: {score:number; level:number; coreCount:number; groupCount:number}|null; lsi: number|null;
@@ -29,9 +34,10 @@ type Props = {student: {id:string;name:string;grade:string;school:string;goal:st
   api?: {academicsGrowthAction?:(input:unknown)=>Promise<unknown>}; onTab:(tab:string)=>void;
   initialScope?:boolean; onInbox:()=>void; onEditStudent:()=>void; onPlanProject:()=>void; onExpert:(revision?:string)=>void };
 const tables:Table[]=['ani','fei'];
-const indices={ani:'学业导航指数',fei:'未来就业指数',pmi:'项目成熟指数',lsi:'综合指数',level:'项目级别'};
+const indices={ani:'12学段举证ANI',fei:'12学段举证FEI',pmi:'项目加权参考指数',lsi:'兼容综合指数',level:'项目级别'};
 const states:Record<string,string>={evidence:'已举证',both:'举证＋规划',pending:'待核验',plan:'已规划',missing:'缺资料',approved:'已核验',rejected:'已驳回',revoked:'已撤回'};
-const core:Record<string,string>={name:'项目名称',baseline:'比较基准',qcd:'优化指标'};
+const core:Record<string,string>={name:'项目名称',baseline:'比较基准',qcd:'优化指标',problem:'真实问题',testing:'测试标准',role:'本人贡献'};
+const quantificationLabels:Record<string,string>={tool:'标准化工具原文',data:'结构化数据原文',curve:'学习曲线原文'};
 const nfmt=(n?:number|null)=>n==null?'—':n.toFixed(2);
 const date=(value:string)=>value.slice(0,10);
 const reverse=<T,>(items:T[])=>items.slice().reverse();
@@ -41,6 +47,34 @@ function Panel({title,aside,children,className=''}:{title:string;aside?:React.Re
   return <section className={'cn-panel '+className}><header className="cn-panel-head"><h2>{ht(title)}</h2>{aside}</header>{children}</section>;
 }
 function Chip({status}:{status:string}) {return <span className={'cn-chip '+status}>{ht(states[status]||status)}</span>;}
+function ReferenceSummary({data,table,open}:{data:Navigation;table?:Table;open?:(d:Detail)=>void}) {
+  const rule=data.reference;
+  if(!rule)return null;
+  return <Panel title="参考资料评分口径">
+    <p>{tables.map(key=><span key={key}>{key.toUpperCase()} · {ht('量化工具覆盖')} {data.assessed?nfmt(data[key].reference?.score)+'%':'—'}　</span>)}</p>
+    <details open={Boolean(table)}><summary>{ht('查看四阶段汇总与评分依据')}</summary>
+    <p>{ht('12学段保留原始点位；小学、中学、大学、就业创业汇总为24/16格，同格多份资料只计一次。学前资料单列准备记录。')}</p>
+    {(table?[table]:tables).map(key=>{
+      const value=data[key].reference;
+      if(!value)return null;
+      return <div key={key}><h3>{key.toUpperCase()} · {ht('量化工具覆盖')} {data.assessed?nfmt(value.score)+'%':'—'} · {value.completed}/{value.total}</h3>
+        <p>{ht('有材料')} {value.facts}/{value.total} · {ht('规划')} {value.plans}/{value.total}</p>
+        <div className="cn-table-wrap"><table className="cn-table"><thead><tr><th>{ht('学段')}</th>{data.columns[key].map(label=><th key={label}>{ht(label)}</th>)}</tr></thead><tbody>{rule.stages.map((stage,i)=><tr key={stage.label}><th title={ht(stage.focus)}>{ht(stage.label)}</th>{value.cells.filter(c=>c.stage===i).map(c=>{
+          const label=ht(c.quantified?'量化条件齐备':c.evidence?'有材料，量化条件未齐':c.planned?'已规划':'缺资料');
+          const point=data[key].points.find(p=>c.detailIds.includes(p.id)&&p.evidence.length)||data[key].points.find(p=>c.detailIds.includes(p.id));
+          return <td key={c.column}>{open&&point?<button className="cn-link" onClick={()=>open({table:key,id:point.id})}>{label}</button>:label}</td>;
+        })}</tr>)}</tbody></table></div>
+        {key==='fei'&&<p>{ht('FEI主指标按16格等权；20%/10%/60%/10%另作参考加权，不混入主指标。')} {data.assessed?nfmt(value.weightedScore)+'%':'—'}</p>}
+      </div>;
+    })}
+    <p>{ht('量化工具覆盖要求同一条已核验证据包含标准化工具、结构化数据和学习曲线原文；规划、待核验及缺项资料不计完成。')}</p>
+    <details><summary>{ht('六类素养评分指标')}</summary>{rule.dimensions.map(d=><p key={d.label}><strong>{ht(d.label)} · {ht(d.standard)}</strong>：{ht(d.indicator)}</p>)}{rule.stages.map(s=><p key={s.label}>{ht(s.label)} · {ht(s.focus)}</p>)}</details>
+    <p>{ht('项目90点与130要素采用不同资料口径，完整逐项映射尚未确认，暂不输出这两个百分比及相应LSI；现有PMI保留为原方案加权参考。')}</p>
+    <p>{ht('20%与80%仅为资料中的框架参考线，不代表能力、就业、交易或盈利概率。')}</p>
+    <details><summary>{ht('规则来源与版本')}</summary><p>{rule.version}</p>{rule.sources.map(s=><p key={s.id}>{s.title} · {s.locator}{s.pmi?' · PMI '+s.pmi:''}</p>)}</details>
+    </details>
+  </Panel>;
+}
 function Drawer({title,close,children}:{title:string;close:()=>void;children:React.ReactNode}) {
   const ref=useRef<HTMLDialogElement>(null);
   useEffect(()=>{const dialog=ref.current;dialog?.showModal();return ()=>dialog?.close();},[]);
@@ -52,7 +86,7 @@ function Drawer({title,close,children}:{title:string;close:()=>void;children:Rea
 function Instruments({data,onTab}:{data:Navigation;onTab?:(tab:string)=>void}) {
   const score=(key:'ani'|'fei'|'pmi'|'lsi')=>!data.assessed?null:key==='lsi'?data.lsi:data[key]?.score;
   return <div className="cn-instruments">{(['ani','fei','pmi','lsi'] as const).map(key=>{
-    const info=key==='ani'||key==='fei'?<>{ht('举证')} {data[key].facts} · {ht('规划')} {data[key].plans} · {data[key].hits}/{data[key].total}</>:
+    const info=key==='ani'||key==='fei'?<>{ht('举证')} {data[key].facts}/{data[key].total} · {ht('规划')} {data[key].plans}</>:
       key==='pmi'&&data.pmi?<>{ht('连续核验级别')} {data.pmi.level}/13</>:ht(score(key)==null?'待评估':'规则试算');
     const body=<><span>{ht(indices[key])}<b>{key.toUpperCase()}</b></span><strong>{nfmt(score(key))}</strong><small>{info}</small></>;
     return onTab&&key!=='lsi'?<button type="button" className={'cn-metric '+key} key={key} onClick={()=>onTab('career-'+key)}>{body}<ChevronRight size={15}/></button>:<div className={'cn-metric '+key} key={key}>{body}</div>;
@@ -218,7 +252,7 @@ function Matrix({data,table,filter,currentStage,open}:{data:Navigation;table:Tab
 }
 function ProjectTable({data,open}:{data:Navigation;open?:(d:Detail)=>void}) {
   const rows=[...reverse(data.milestones).map((name,i)=>({name,kind:'level' as const,key:String(13-i),hint:data.requirements[12-i],proof:data.projectProof?.levels[12-i]})),
-    ...Object.entries(core).map(([key,name])=>({kind:'field' as const,key,name,hint:'',proof:data.projectProof?.fields[key]})),
+    ...Object.entries(core).map(([key,name])=>({kind:'field' as const,key,name,hint:data.reference?.projectBoundaries?.find(p=>p.key===key)?.indicator||'',proof:data.projectProof?.fields[key]})),
     ...data.groups.map((name,i)=>({kind:'group' as const,key:String(i+4),name,hint:'',proof:data.projectProof?.groups[i+4]}))];
   return <div className="cn-table-wrap"><table className="cn-table"><thead><tr><th>{ht('里程碑与要素')}</th><th>{ht('证据要求或摘录')}</th><th>{ht('状态')}</th></tr></thead><tbody>
     {rows.map(({kind,key,name,hint,proof})=><tr key={kind+key}><td>{open?<button className="cn-link" onClick={()=>open({kind,key})}>{kind==='level'?key+' · ':''}{ht(name)}</button>:ht(name)}</td><td>{proof?.excerpt||(hint?ht(hint):'—')}</td><td><Chip status={proof?proof.reviewStatus||'pending':'missing'}/></td></tr>)}
@@ -234,6 +268,7 @@ function PointDrawer({data,detail,act,onInbox,close,message}:{data:Navigation;de
   const [material,setMaterial]=useState('');
   const [excerpt,setExcerpt]=useState('');
   const [contribution,setContribution]=useState('');
+  const [quantification,setQuantification]=useState<Record<string,string>>({});
   const [day,setDay]=useState(data.scope.asOf);
   const [reviewDates,setReviewDates]=useState<Record<string,string>>({});
   const [plan,setPlan]=useState(point?.plans[0]||{goal:'',action:'',due:''});
@@ -243,16 +278,18 @@ function PointDrawer({data,detail,act,onInbox,close,message}:{data:Navigation;de
     <div className="cn-filters">{[['review','确认举证'],['collect','资料采集'],...(point?[['plan','点位规划']]:[])].map(([id,label])=><button key={id} aria-pressed={tab===id} onClick={()=>setTab(id)}>{ht(label)}</button>)}</div>
     {tab==='review'&&<>{!proofs.length&&<p className="cn-empty">{ht('暂无可核验依据')}</p>}
       {proofs.map(p=><article className="cn-evidence" key={p.id}><Chip status={p.reviewStatus||'pending'}/><p>{p.excerpt}</p>
+        {p.quantification&&Object.entries(p.quantification).map(([key,value])=><p key={key}><strong>{ht(quantificationLabels[key]||key)}</strong>：{value}</p>)}
         <small>{data.materials.find(m=>m.id===p.materialId)?.name||p.materialId} · {p.effectiveDate||'—'}</small>
         {p.reviewStatus!=='approved'&&<label className="cn-review-date">{ht('举证日期')}<input required type="date" max={data.scope.asOf} value={reviewDates[p.id]??p.effectiveDate??''} onChange={e=>setReviewDates(d=>({...d,[p.id]:e.target.value}))}/></label>}
         <div className="cn-actions"><button className="secondary compact" onClick={()=>void act({action:'open-source',evidenceId:p.id})}>{ht('查看原始材料')}</button>
           {p.reviewStatus==='approved'?<button className="secondary compact" onClick={()=>void act({action:'review-navigation',status:'revoked',evidenceId:p.id,projectId:table?'':data.projectId})}>{ht('撤回举证')}</button>:
             <><button className="primary compact" disabled={!(reviewDates[p.id]??p.effectiveDate)} onClick={()=>void act({action:'review-navigation',status:'approved',effectiveDate:reviewDates[p.id]??p.effectiveDate,evidenceId:p.id,projectId:table?'':data.projectId})}>{ht('核验通过')}</button><button className="secondary compact" onClick={()=>void act({action:'review-navigation',status:'rejected',evidenceId:p.id,projectId:table?'':data.projectId})}>{ht('驳回')}</button></>}
         </div></article>)}</>}
-    {tab==='collect'&&<form className="cn-form" onSubmit={async e=>{e.preventDefault();if(await act({action:'attach-navigation-evidence',detail,materialId:material,excerpt,effectiveDate:day,contribution,projectId:table?'':data.projectId}))setTab('review');}}>
+    {tab==='collect'&&<form className="cn-form" onSubmit={async e=>{e.preventDefault();if(await act({action:'attach-navigation-evidence',detail,materialId:material,excerpt,effectiveDate:day,contribution,quantification,projectId:table?'':data.projectId}))setTab('review');}}>
       <label>{ht('选择已归档材料')}<select required value={material} onChange={e=>setMaterial(e.target.value)}><option value="">{ht('请选择')}</option>{data.materials.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
       <div className="cn-actions"><button type="button" className="secondary" disabled={!material} onClick={()=>void act({action:'queue',materialIds:[material]})}>{ht('分析所选材料')}</button><button type="button" className="secondary" onClick={onInbox}><FolderOpen size={16}/>{ht('前往资料收件箱')}</button></div>
       <label>{ht('原文摘录')}<textarea required minLength={3} maxLength={2000} value={excerpt} onChange={e=>setExcerpt(e.target.value)}/></label>
+      {table&&<fieldset><legend>{ht('量化工具依据（可选，须引用同一材料）')}</legend>{Object.entries(quantificationLabels).map(([key,label])=><label key={key}>{ht(label)}<textarea maxLength={2000} value={quantification[key]||''} onChange={e=>setQuantification({...quantification,[key]:e.target.value})}/></label>)}</fieldset>}
       {!table&&<label>{ht('本人角色及贡献原文')}<textarea required minLength={3} maxLength={1000} value={contribution} onChange={e=>setContribution(e.target.value)}/></label>}
       <label>{ht('举证日期')}<input required type="date" max={data.scope.asOf} value={day} onChange={e=>setDay(e.target.value)}/></label><button className="primary" disabled={!table&&!data.projectId}>{ht('保存待核验依据')}</button>
     </form>}
@@ -277,7 +314,7 @@ function ReportSheets({student,report,unavailable}:{student:NonNullable<Props['s
   return <article className="cn-report">
     <section className="cn-sheet cn-cover"><span>{ht('AI教育管家')}</span><h1>{ht('学业导航诊断报告')}</h1><p>{report.student?.name||student.name} · {report.student?.school||student.school}</p><dl><dt>{ht('评估范围')}</dt><dd>{data.scope.term} · {data.scope.asOf}</dd><dt>{ht('确认学段')}</dt><dd>{data.stage===null?'—':ht(data.stageNames[data.stage])}</dd><dt>{ht('关联项目')}</dt><dd>{data.projectName||'—'}</dd><dt>{ht('规则版本')}</dt><dd>{data.ruleVersion} · {ht('规则试算')}</dd><dt>{ht('报告版本')}</dt><dd>{report.id}</dd></dl></section>
     <section className="cn-sheet"><h2>{ht('整体解读')}</h2><p>ANI {nfmt(data.ani.score)} · {ht('已举证')} {data.ani.facts}/{data.ani.total}，{ht('已规划')} {data.ani.plans}。</p>
-      <p>FEI {nfmt(data.fei.score)} · {ht('已举证')} {data.fei.facts}/{data.fei.total}，{ht('已规划')} {data.fei.plans}。</p><p>{ht('指数表示举证与规划覆盖，规划不代表已达成。未选择项目时不计算 PMI 与 LSI。')}</p><Peer data={data}/></section>
+      <p>FEI {nfmt(data.fei.score)} · {ht('已举证')} {data.fei.facts}/{data.fei.total}，{ht('已规划')} {data.fei.plans}。</p><p>{ht('新版12学段指标仅计算已核验证据，规划另列；PMI及兼容LSI沿用原方案加权，不是90/130要素指标。')}</p><Peer data={data}/></section>
     <section className="cn-sheet"><h2>{ht('诊断摘要')}</h2><Instruments data={data}/><TargetSummary data={data}/><p>{ht('连续核验级别')} {data.pmi?.level??'—'}/13</p></section>
     <section className="cn-sheet"><h2>{ht('学业导航表')}</h2><ReportMatrix data={data} table="ani"/></section>
     <section className="cn-sheet"><h2>{ht('未来就业表')}</h2><ReportMatrix data={data} table="fei"/></section>
@@ -363,7 +400,8 @@ export default function CareerNavigationPanel({student,tab,api,onTab,initialScop
         <button className="primary" onClick={openScope}>{ht(data.scopeConfirmed?'调整评估范围':'确认评估范围')}</button></div>
     </header>
     {message&&<p className="cn-notice" role="status">{ht(message)}</p>}
-    {matrix?<Panel title={indices[matrix]} aside={<span>{nfmt(data.assessed?data[matrix].score:null)} · {data[matrix].hits}/{data[matrix].total}</span>}>
+    {!isReport&&<ReferenceSummary data={data} table={matrix||undefined} open={d=>setDrawer(d)}/>}
+    {matrix?<Panel title={indices[matrix]} aside={<span>{nfmt(data.assessed?data[matrix].score:null)} · {data[matrix].facts}/{data[matrix].total}</span>}>
       <div className="cn-filters">{[['stage','按学段'],['all','全部点位'],['gaps','待补录']].map(([id,label])=><button key={id} aria-pressed={id===filter} onClick={()=>setFilter(id)}>{ht(label)}</button>)}
         {filter==='stage'&&<select aria-label={ht('选择学段')} value={filterStage??data.stage??''} onChange={e=>setFilterStage(Number(e.target.value))}><option value="" disabled>{ht('请选择')}</option>{data.stageNames.map((s,i)=><option key={s} value={i}>{ht(s)}</option>)}</select>}</div>
       <Matrix data={data} table={matrix} filter={filter==='stage'&&filterStage===null&&data.stage===null?'all':filter} currentStage={filterStage??data.stage} open={setDrawer}/>

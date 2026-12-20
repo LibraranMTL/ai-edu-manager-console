@@ -12,13 +12,23 @@ function compactWindowsRuntime(stageRoot, esbuild) {
     if (!fs.existsSync(root)) continue;
     for (const name of fs.readdirSync(root, { recursive: true })) {
       const target = path.join(root, name);
-      if (!name.endsWith('.cjs') || !fs.statSync(target).isFile()) continue;
+      if (!(name.endsWith('.cjs') || folder === 'electron' && name.endsWith('.js')) || !fs.statSync(target).isFile()) continue;
       // Keep trust policy source literal for the independent license-closure audit.
       if (path.basename(name) === 'license-trust-store.cjs') continue;
       const source = fs.readFileSync(target, 'utf8'), result = compactRuntimeSource(source, esbuild);
       audit.files++; audit.beforeBytes += Buffer.byteLength(source); audit.afterBytes += Buffer.byteLength(result);
       fs.writeFileSync(target, result);
     }
+  }
+  // Root-level native UI bridges bypass Vite's chunk minifier. Apply the same
+  // whitespace-only transform, preserving identifiers and syntax, before asar.
+  const dist = path.join(stageRoot, 'dist');
+  if (fs.existsSync(dist)) for (const name of fs.readdirSync(dist)) {
+    const target = path.join(dist, name);
+    if (!name.endsWith('.js') || !fs.statSync(target).isFile()) continue;
+    const source = fs.readFileSync(target, 'utf8'), result = compactRuntimeSource(source, esbuild);
+    audit.files++; audit.beforeBytes += Buffer.byteLength(source); audit.afterBytes += Buffer.byteLength(result);
+    fs.writeFileSync(target, result);
   }
   return audit;
 }

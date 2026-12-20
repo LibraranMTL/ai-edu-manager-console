@@ -41,8 +41,18 @@ function createAcademicReportDocument({type, student, view, periodDays = 90, cre
   } else {
     lines.push(text('评估范围')+': '+cell(view.scope.term),'',text('关联项目')+': '+cell(view.projectName||'—'),'',text('规则版本')+': '+cell(view.ruleVersion)+' · '+text('规则试算'),'');
     lines.push(en?'## Diagnostic summary':'## 诊断摘要','',
-      '| ANI | FEI | PMI | LSI |','| --- | --- | --- | --- |',
+      '| '+text('12学段举证ANI')+' | '+text('12学段举证FEI')+' | '+text('项目加权参考指数')+' | '+text('兼容综合指数')+' |','| --- | --- | --- | --- |',
       '| '+[view.ani.score,view.fei.score,view.pmi?.score,view.lsi].map(value=>value==null?'—':value.toFixed(2)).join(' | ')+' |','');
+    if(view.reference){
+      lines.push('## '+text('参考资料评分口径'),'');
+      for(const key of ['ani','fei']){
+        const r=view[key].reference;
+        if(r)lines.push(key.toUpperCase()+' '+text('量化工具覆盖')+': '+r.completed+'/'+r.total+' = '+r.score.toFixed(2)+'%; '+text('有材料')+': '+r.facts+'/'+r.total);
+        if(r&&key==='fei')lines.push(text('FEI主指标按16格等权；20%/10%/60%/10%另作参考加权，不混入主指标。')+' '+r.weightedScore.toFixed(2)+'%');
+      }
+      lines.push(text('量化工具覆盖要求同一条已核验证据包含标准化工具、结构化数据和学习曲线原文；规划、待核验及缺项资料不计完成。'),text('项目90点与130要素采用不同资料口径，完整逐项映射尚未确认，暂不输出这两个百分比及相应LSI；现有PMI保留为原方案加权参考。'),text('20%与80%仅为资料中的框架参考线，不代表能力、就业、交易或盈利概率。'),'');
+      for(const source of view.reference.sources)lines.push('- '+cell(source.title)+' · '+text(source.locator));
+    }
     if(view.target)lines.push((en?'Target: ':'目标：')+cell(view.target.title)+' · '+cell(view.target.due),'');
     if(view.progress)lines.push((en?'Evidence-backed completion: ':'已举证完成：')+view.progress.done+'/'+view.progress.total,'');
     for (const table of ['ani','fei']) {
@@ -59,11 +69,11 @@ function createAcademicReportDocument({type, student, view, periodDays = 90, cre
       for (let index=0;index<view.milestones.length;index++) {
         lines.push('- '+(index+1)+' · '+text(view.milestones[index])+' · '+cell(proof.levels[index]?.excerpt||text(view.requirements[index])));
       }
-      for (const [key,row] of Object.entries(proof.fields)) lines.push('- '+text(({name:'项目名称',baseline:'比较基准',qcd:'优化指标'})[key]||key)+' · '+cell(row?.excerpt||'—'));
+      for (const [key,row] of Object.entries(proof.fields)) lines.push('- '+text(({name:'项目名称',baseline:'比较基准',qcd:'优化指标',problem:'真实问题',testing:'测试标准',role:'本人贡献'})[key]||key)+' · '+cell(row?.excerpt||'—'));
       for (let index=0;index<view.groups.length;index++) lines.push('- '+text(view.groups[index])+' · '+cell(proof.groups[index+4]?.excerpt||'—'));
       references.push(...[...proof.levels,...Object.values(proof.fields),...Object.values(proof.groups)].filter(Boolean).map(row=>({id:row.id,materialId:row.materialId,sha256:row.sha256})));
     } else lines.push(text('尚未选择项目'));
-    lines.push('',text('指数表示举证与规划覆盖，规划不代表已达成。未选择项目时不计算 PMI 与 LSI。'));
+    lines.push('',text('新版12学段指标仅计算已核验证据，规划另列；PMI及兼容LSI沿用原方案加权，不是90/130要素指标。'));
   }
   const content=lines.join('\n')+'\n', contentSha256=digest(content);
   const id=crypto.randomUUID();

@@ -86,7 +86,9 @@ function createDispatchCapabilityGate({ probe, now = Date.now, onChange = () => 
     if(available)return {...base,decision:'dispatch',providerId:available.providerId,capability:available.capability};
     const refreshing=rows.find(r=>r.refreshing);
     if(refreshing)return {...base,decision:'wait',retryAt:refreshing.retryAt};
-    if(rows.every(r=>r.state==='unavailable'))return {...base,decision:'manual_fallback'};
+    if(rows.every(r=>r.state==='unavailable'))return request.allowManualFallback === false
+      ? {...base,decision:'wait',retryAt:Math.max(now()+15000,rows.length ? Math.min(...rows.map(r=>r.expiresAt || now()+60000)) : now()+60000),reasonCode:'providers_unavailable'}
+      : {...base,decision:'manual_fallback'};
     const unknown=rows.filter(r=>r.state==='unknown');
     if(unknown.every(r=>r.attempts>=6))return {...base,decision:'environment_help',retryAt:Math.min(...unknown.map(r=>r.windowAt+900000))};
     return {...base,decision:'wait',retryAt:Math.min(...unknown.filter(r=>r.attempts<6).map(r=>r.retryAt||now()+15000))};

@@ -12,7 +12,31 @@ test('real file analysis automatically produces a versioned profile and deduplic
 test('withdrawn or changed sources no longer support official profile or navigation',async t=>{const f=await fixture(t);await f.service.queue('student-a');await f.service.wait('student-a');let v=await f.service.overview('student-a');await f.service.action({action:'correct',studentId:'student-a',observationId:v.observations[0].id});v=await f.service.overview('student-a');assert.equal(v.scores.find(x=>x.dimensionId==='1a').publication,'candidate');fs.writeFileSync(f.materials[1].path,'已变更的内容');v=await f.service.overview('student-a');assert.equal(v.observations.length,0);assert.equal(v.navigation.ani.hits,0);});
 test('hallucinated quotation fails without changing observations or snapshot',async t=>{const f=await fixture(t,async()=>({observations:[{dimensionId:'1a',level:6,excerpt:'不存在的原文',observedAt:'2026-12-08',confidence:'high',assistance:'independent'}],navigation:[],projectEvidence:[]}));await f.service.queue('student-a');await f.service.wait('student-a');const v=await f.service.overview('student-a');assert.equal(v.observations.length,0);assert.equal(v.snapshots.length,0);assert.equal(v.jobs[0].status,'failed');});
 test('cross-student API and project selection fail closed',async t=>{const f=await fixture(t);await assert.rejects(()=>f.service.overview('student-b'));await assert.rejects(()=>f.service.action({action:'save-navigation',studentId:'student-a',patch:{projectId:'other-project'}}));});
-test('navigation planning is retained separately from evidence',async t=>{const f=await fixture(t);await f.service.action({action:'save-navigation',studentId:'student-a',patch:{goal:'阅读',plan:{table:'ani',pointId:1,goal:'共读',action:'每周共读',due:'2027-01-01'}}});const v=await f.service.overview('student-a');assert.equal(v.navigation.ani.plans,1);assert.equal(v.navigation.ani.facts,0);});
+test('navigation planning is retained separately from evidence',async t=>{const f=await fixture(t);await f.service.action({action:'save-navigation',studentId:'student-a',patch:{goal:'阅读',plan:{table:'ani',pointId:1,goal:'共读',action:'每周共读',due:'2027-01-01'}}});const v=await f.service.overview('student-a');assert.equal(v.navigation.ani.plans,1);assert.equal(v.navigation.ani.facts,0);assert.equal(v.navigation.ani.score,0);});
+
+test('source-bound quantification passes review once, is frozen in reports and disappears after source change',async t=>{
+ const f=await fixture(t),id='student-a';
+ const quantification={tool:'小禾表达',data:'感受后换',curve:'了游戏'};
+ const input={action:'attach-navigation-evidence',studentId:id,detail:{table:'ani',id:37},materialId:'m1',excerpt:'小禾表达感受后换了游戏。',effectiveDate:'2026-12-08',quantification};
+ await f.service.action({action:'save-navigation',studentId:id,patch:{scope:{term:'合成学期',asOf:'2026-12-09',stage:6,grade:10}}});
+ await assert.rejects(()=>f.service.action({...input,quantification:{tool:'不存在的工具原文'}}),/原文/);
+ await f.service.action(input);
+ let v=(await f.service.action({action:'career-overview',studentId:id})).navigation;
+ assert.equal(v.ani.reference.completed,0);
+ const record=v.ani.points[36].pending[0];
+ await f.service.action({action:'review-navigation',studentId:id,evidenceId:record.id,status:'approved'});
+ const saved=await f.service.action({action:'save-career-report',studentId:id});
+ assert.equal(saved.report.navigation.ani.reference.completed,1);
+ assert.match(saved.report.document.content,/24/);assert.match(saved.report.document.content,/130/);
+ await f.service.action(input);
+ v=(await f.service.action({action:'career-overview',studentId:id})).navigation;
+ assert.equal(v.ani.points[36].evidence.length,1);
+ fs.writeFileSync(f.materials[1].path,'来源已经变化');
+ v=(await f.service.action({action:'career-overview',studentId:id})).navigation;
+ assert.equal(v.ani.reference.completed,0);
+ const historical=await f.service.action({action:'career-report',studentId:id,reportId:saved.report.id});
+ assert.equal(historical.report.navigation.ani.reference.completed,1);assert.ok(historical.unavailable.includes(record.id));
+});
 test('one failed source does not block other sources or subsequent automatic batches',async t=>{
  const f=await fixture(t,async ({input})=>{
   if(input.material.id==='m0')throw Error('转写不可用');

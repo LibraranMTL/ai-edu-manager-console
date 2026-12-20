@@ -51,8 +51,14 @@ function prepareRoutingInput(text, context) {
 }
 // Only deterministic, fully readable content can authorize recycling. A model
 // assessment, extraction failure or missing project candidate cannot do so.
-function assessContent({ text = '', name = '', size, sourceType, truncated, blocked, partial }) {
-  if (truncated || blocked || partial) return { action: 'recover', reason: 'extraction_incomplete' };
+function assessContent({ text = '', name = '', size, sourceType, truncated, blocked, partial, warnings, hardBlocked, failed, error }) {
+  if (truncated || blocked || hardBlocked || failed || error) return { action: 'recover', reason: 'extraction_incomplete' };
+  // A successful text/OCR extraction still has visual coverage limits. Its
+  // quoted text may be classified, but cannot prove an entire file is empty
+  // or internal-only and therefore must never authorize automatic recycling.
+  if (partial) return require('./inbox-extraction-policy.cjs').readableScopedText({text,warnings,name})
+    ? {action:'classify',reason:'readable_text_with_scope_limitations'}
+    : {action:'recover',reason:'extraction_incomplete'};
   let submission;
   try { submission = JSON.parse(text); } catch { /* Ordinary document. */ }
   const captured = ['session', 'history'].includes(sourceType)

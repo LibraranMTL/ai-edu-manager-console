@@ -153,6 +153,7 @@ test('a later turn continues after an older build stale-finalized the native Age
     main.indexOf('function studentTerminalCaptureDevice(request)'),
   );
   const context = {
+    require: name => require(require('node:path').resolve(__dirname, '../electron', name)),
     crypto: require('node:crypto'),
     codexTurnAllowed: () => true,
     agentMemoryStore: () => store,
@@ -171,7 +172,7 @@ test('a later turn continues after an older build stale-finalized the native Age
       sessions.set(session.sessionId, session);
       return { session };
     },
-    appendMessages: (input) => appended.push(input),
+    appendMessages: (input) => { appended.push(input); return { session: sessions.get(input.sessionId), truncated: false }; },
   };
   vm.runInNewContext(`${lifecycleSource}\nthis.applyNormalizedLifecycleEvent = applyNormalizedLifecycleEvent;`, context);
   const result = context.applyNormalizedLifecycleEvent({ id: 'student-1' }, {

@@ -8,10 +8,12 @@ class CaptureHeavyWorkGate {
     this.now = now;
     this.lastStudentHeavy = new Map();
     this.lastLocalAgentReleasedAt = 0;
+    this.inboxTurnUntil = 0;
+    this.lastInboxReservation = null;
     this.lastBlock = { reason: '', retryAfterMs: 0 };
     this.onAvailable = typeof onAvailable === 'function' ? onAvailable : null;
   }
-  tryAcquire({ kind, studentId, sessionId, snapshot, resourceClass = 'heavy', requestOrigin = 'background', ignoreForegroundDelay = false }) {
+  tryAcquire({ kind, studentId, sessionId, snapshot, resourceClass = 'heavy', requestOrigin = 'background', ignoreForegroundDelay = false, inboxWaitMs = 0 }) {
     const scopedStudent = String(studentId || '');
     const normalizedResourceClass = resourceClass === 'network' ? 'network' : 'heavy';
     const normalizedKind = String(kind || 'background');
@@ -39,7 +41,21 @@ class CaptureHeavyWorkGate {
     if (scopedStudent && [...this.active.values()].some((entry) => entry.studentId === scopedStudent)) return wait('scope_busy');
     const previousHeavy = this.lastStudentHeavy.get(scopedStudent);
     if (studentCooldownEligible && normalizedResourceClass === 'heavy' && scopedStudent && previousHeavy && previousHeavy.sessionId !== String(sessionId || '') && now - previousHeavy.at < this.minStudentGapMs) return wait('student_cooldown', this.minStudentGapMs - (now - previousHeavy.at));
-    if (localAgentWork && normalizedResourceClass === 'heavy' && this.lastLocalAgentReleasedAt && now - this.lastLocalAgentReleasedAt < this.minLocalAgentGapMs) return wait('local_agent_cooldown', this.minLocalAgentGapMs - (now - this.lastLocalAgentReleasedAt));
+    if (localAgentWork && normalizedResourceClass === 'heavy') {
+      const available = this.lastLocalAgentReleasedAt + this.minLocalAgentGapMs;
+      if (this.lastLocalAgentReleasedAt && now < available) {
+        // Let a waiting classifier claim the first free slot after cooldown.
+        // A cancelled or stalled request must never starve other queues.
+        if (normalizedKind === 'agent_classification' && inboxWaitMs >= 60_000 &&
+            (this.lastInboxReservation === null || available - this.lastInboxReservation >= 60_000)) {
+          this.lastInboxReservation = available;
+          this.inboxTurnUntil = available + 10_000;
+        }
+        return wait('local_agent_cooldown',available-now);
+      }
+      if (now < this.inboxTurnUntil && normalizedKind !== 'agent_classification' && normalizedKind !== 'agent_probe' && requestOrigin !== 'user')
+        return wait('local_agent_busy',this.inboxTurnUntil-now);
+    }
     const coordinatedOptions = { studentId: scopedStudent, background: true, ignoreForegroundDelay: requestOrigin === 'user' || Boolean(ignoreForegroundDelay) };
     const coordinatedTypes = normalizedResourceClass === 'network' ? ['network'] : localAgentWork ? ['localAgent'] : ['heavy'];
     const releaseCoordinated = this.coordinator?.acquireExternal(
@@ -48,6 +64,7 @@ class CaptureHeavyWorkGate {
       return wait(this.coordinator.externalBlockReason(coordinatedTypes, coordinatedOptions) || 'resource_busy');
     this.lastBlock = { reason: '', retryAfterMs: 0 };
     const token = Symbol(`${kind || 'background'}:${sessionId || ''}`);
+    if (normalizedKind === 'agent_classification') this.inboxTurnUntil = 0;
     this.active.set(token, { kind: String(kind || 'background'), studentId: scopedStudent, sessionId: String(sessionId || ''), resourceClass: normalizedResourceClass, requestOrigin: String(requestOrigin || 'background') });
     let released = false;
     return ({ agentUsed = true } = {}) => {

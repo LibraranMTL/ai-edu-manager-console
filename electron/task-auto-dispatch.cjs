@@ -57,17 +57,23 @@ function automaticTaskDispatchDecision(task, options = {}) {
   if (!task?.id || !kinds.has(String(task.kind || ''))) return blocked('not_automatic_kind');
   if (!['pending', 'approved', 'queued'].includes(status)) return blocked('not_waiting_dispatch');
   if(task.capabilityWait&&Date.parse(task.capabilityWait.nextRetryAt||'')>now)return blocked('capability_wait',task.capabilityWait.nextRetryAt);
+  const reportRetry = task.weeklyRecovery?.reportRetry;
+  const reportRetryOwned = ['weekly_action', 'learning_profile', 'learning_changes', 'learning_stage'].includes(task.kind)
+    && reportRetry?.stopConfirmed === true && reportRetry.executionId === task.executionId
+    && reportRetry.attempt === Number(task.attempt || 0) && reportRetry.nextRetryAt === task.nextRetryAt
+    && ['settled', 'not_sent'].includes(task.executionPhase) && !options.executionUnresolved;
+  if (reportRetryOwned && Date.parse(task.nextRetryAt || '') > now) return blocked('report_retry_wait', task.nextRetryAt);
   if (Number(task.attempt || 0) > 0) {
     const unresolved = options.executionUnresolved || Boolean(task.executionId&&!['not_sent','settled'].includes(task.executionPhase))
       || ['waiting_result', 'reviewing', 'committing', 'publishing'].includes(String(task.settlementState || task.status || ''));
     if (unresolved) return blocked('execution_unknown');
     const retryOwned = Boolean((task.nextRetryAt&&!task.capabilityWait) || task.resourceRetryAt || task.retryRecovery)
       || ['failed', 'blocked', 'timed_out'].includes(status);
-    if (retryOwned) return blocked('retry_path_owned', String(task.nextRetryAt || task.resourceRetryAt || ''));
+    if (retryOwned && !reportRetryOwned) return blocked('retry_path_owned', String(task.nextRetryAt || task.resourceRetryAt || ''));
     // A waiting task with no execution identity, result, error, or retry owner
     // is an orphaned pre-send attempt. It is safe for the normal scheduler to
     // recover instead of remaining in the attempt>0 dead zone forever.
-    if (task.result || task.error) return blocked('retry_path_owned');
+    if ((task.result || task.error) && !reportRetryOwned) return blocked('retry_path_owned');
   }
   if (task.recovery?.manualOnly || task.manualOnly) return blocked('manual_only');
   if (task.automationSuspended) return blocked(String(task.automationSuspendedAt || 'student_automation_paused'));

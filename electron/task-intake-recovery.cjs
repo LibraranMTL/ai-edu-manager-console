@@ -1,10 +1,26 @@
 'use strict';
 
-const { classifyBatchClosure } = require('./task-closure-decision.cjs');
+const { classifyBatchClosure, intakeTaskResult } = require('./task-closure-decision.cjs');
+
+// This path only projects verified registrations onto interrupted task views.
+// It cannot dispatch work or modify an inbox item.
+async function completedIntakeProof(task, items, engine) {
+  if (task.kind !== 'smart_material_intake' || task.status !== 'failed' || task.adapterId !== 'internal'
+    || task.recoveryState !== 'host_confirmed_stopped' || task.error?.code !== 'INTERNAL_EXECUTION_INTERRUPTED'
+    || !task.executionId || !task.input?.sourceId || !items.length || items.length > 20
+    || task.input.itemIds?.length !== items.length || new Set(task.input.itemIds).size !== items.length
+    || !items.every((i,n)=>i?.id===task.input.itemIds[n] && i.sourceId===task.input.sourceId && i.status==='delivered'
+      && !i.manualLocked && !i.originalMissing && i.automatic && i.receipt?.ok && i.operationId && i.target?.type==='project'
+      && i.deliveryAttempt?.operationId===i.operationId && i.deliveryAttempt?.sha256===i.fingerprint?.sha256
+      && i.target.studentId===i.studentId && i.receipt.studentId===i.studentId && i.target.id===i.receipt.projectId)
+    || new Set(items.map(i=>i.operationId)).size!==items.length) return null;
+  for (const i of items) if (!await engine.verifyIntakeReceipt(i)) return null;
+  return items.map(i=>({id:i.id,revision:i.revision,operationId:i.operationId,recordId:i.receipt.recordId,sha256:i.fingerprint.sha256}));
+}
 
 // Only restore the waiting view. No item is dispatched, delivered or marked
 // successful here; the inbox retains ownership of its original receipts.
-function intakeRecoveryPatch(task, items, now = new Date().toISOString()) {
+function intakeRecoveryPatch(task, items, now = new Date().toISOString(), proof = null) {
   const ids = task.input?.itemIds;
   if (task.kind !== 'smart_material_intake' || task.status !== 'failed'
     || task.adapterId !== 'internal' || task.recoveryState !== 'host_confirmed_stopped'
@@ -15,6 +31,16 @@ function intakeRecoveryPatch(task, items, now = new Date().toISOString()) {
   if (items.some((item, i) => !item || String(item.id) !== String(ids[i])
     || String(item.sourceId) !== String(task.input.sourceId) || !allowed.has(item.status))) return null;
   const closure = classifyBatchClosure(items);
+  if (closure.phase==='completed' && closure.delivered===items.length && proof?.length===items.length &&
+      items.every((i,n)=>i.receipt?.ok && i.operationId && i.fingerprint?.sha256 && i.receipt.recordId && proof[n]?.id===i.id
+        && proof[n].operationId===i.operationId && proof[n].revision===i.revision && proof[n].recordId===i.receipt.recordId && proof[n].sha256===i.fingerprint.sha256)) {
+    const result=intakeTaskResult(items,task.result);
+    result.intakeRecovery={previousError:task.error,executionId:task.executionId,checkedAt:now,proof};
+    result.structuredOutput.itemStates=items.map(i=>({id:i.id,status:i.status,receipt:true,reasonCode:'',originalMissing:false}));
+    return {status:'succeeded',settlementState:'settled',businessOutcome:'completed',recoveryState:'intake_items_reconciled',
+      recoveryReason:'original_receipts_verified',recoveryCheckedAt:now,completedAt:now,nextRetryAt:'',autoRetry:false,
+      retryRecovery:null,error:null,result,updatedAt:now};
+  }
   // Completed batches need their own receipt validation; unfinished automatic
   // work must not be resumed implicitly by this recovery.
   if (!['receipt_pending', 'needs_user_action'].includes(closure.phase)) return null;
@@ -31,4 +57,4 @@ function intakeRecoveryPatch(task, items, now = new Date().toISOString()) {
   };
 }
 
-module.exports = { intakeRecoveryPatch };
+module.exports = { intakeRecoveryPatch, completedIntakeProof };

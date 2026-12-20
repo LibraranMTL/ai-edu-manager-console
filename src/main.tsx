@@ -6257,6 +6257,7 @@ function App() {
   const [activeSection, setActiveSection] = useState<Section>('home');
   const [navigationGroup, setNavigationGroup] = useState<NavigationGroup>('home');
   const [academicArea, setAcademicArea] = useState<'learning'|'development'|'career'|'guidance'>('learning');
+  const [learningMenuOpen, setLearningMenuOpen] = useState(false);
   const [activePageTab, setActivePageTab] = useState('home');
   const [studentPanelOpen, setStudentPanelOpen] = useState(false);
   const [agentSettingsTab, setAgentSettingsTab] = useState<AgentSettingsTab>('tools');
@@ -16550,6 +16551,7 @@ ${JSON.stringify(items, null, 2)}
   useEffect(()=>{if(navigationGroup!=='learning')return;const saved=readAcademicLocation(selectedStudent);setAcademicArea(saved.area);setActivePageTab(saved.tab);setActiveSection(saved.section as Section);if(saved.section==='knowledge-mastery')setGrowthView('learning');if(saved.area==='guidance')setGuidanceTab((academicTabs.guidance.find(t=>t.id===saved.tab)?.view||'overview') as GuidanceTab);},[selectedStudent?.id]);
 
   const openNavigationGroup = (group: NavigationGroup) => {
+    if (group === 'learning' || group === 'guidance') setLearningMenuOpen(true);
     setNavigationGroup(group);
     if (group === 'home') { setActivePageTab('home'); setActiveSection('home'); }
     if (group === 'collection') { setActivePageTab('collection-overview'); setActiveSection('inbox'); }
@@ -16573,6 +16575,7 @@ ${JSON.stringify(items, null, 2)}
   };
 
   const openWorkspaceTab = (group: NavigationGroup, tabId: string, section: Section, action?: () => void) => {
+    if (group === 'learning' || group === 'guidance') setLearningMenuOpen(true);
     setNavigationGroup(group === 'guidance' ? 'learning' : group);
     if(group==='learning'||group==='guidance'){const area=academicAreaForSection(section);setAcademicArea(area);saveAcademicLocation(selectedStudent?.id,{area,tab:tabId,section});}
     setActivePageTab(tabId);
@@ -17098,12 +17101,14 @@ ${JSON.stringify(items, null, 2)}
                   <React.Fragment key={item.id}><button
                     className={`${navigationGroup === item.id ? 'nav-item active' : 'nav-item'}${locked ? ' locked' : ''}`}
                     key={item.id}
-                    onClick={() => openNavigationGroup(item.id)}
+                    onClick={() => item.id === 'learning' && navigationGroup === 'learning' ? setLearningMenuOpen(value => !value) : openNavigationGroup(item.id)}
+                    aria-expanded={item.id === 'learning' ? learningMenuOpen : undefined}
+                    aria-controls={item.id === 'learning' ? 'academics-submenu' : undefined}
                     title={locked ? ht("该功能需要激活后使用") : ht(item.label)}
                   >
-                    <Icon size={19} /><span>{ht(item.label)}</span>{locked && <KeyRound size={15} />}
+                    <Icon size={19} /><span>{ht(item.label)}</span>{locked && <KeyRound size={15} />}{item.id === 'learning' && <span className="nav-chevron">{learningMenuOpen ? t('nav.collapse') : t('nav.expand')}</span>}
                   </button>
-                  {item.id==='learning' && navigationGroup==='learning' && <div className="academic-subnav" aria-label={ht('学业与成长子菜单')}>{(['learning','development','career','guidance'] as const).map(area=><button key={area} className={academicArea===area?'active':''} onClick={()=>{const first=academicTabs[area][0];openWorkspaceTab('learning',first.id,first.section as Section,area==='guidance'?()=>setGuidanceTab('overview'):undefined);setAcademicArea(area);saveAcademicLocation(selectedStudent?.id,{area,tab:first.id,section:first.section});}}>{ht(({learning:'学情中心',development:'学前成长',career:'生涯导航',guidance:'升学择业'})[area])}</button>)}</div>}
+                  {item.id==='learning' && learningMenuOpen && !locked && <div id="academics-submenu" className="academic-subnav" aria-label={ht('学业与成长子菜单')}>{(['learning','development','career','guidance'] as const).map(area=><button key={area} className={navigationGroup==='learning'&&academicArea===area?'active':''} onClick={()=>{const first=academicTabs[area][0];openWorkspaceTab('learning',first.id,first.section as Section,area==='guidance'?()=>setGuidanceTab('overview'):undefined);setAcademicArea(area);saveAcademicLocation(selectedStudent?.id,{area,tab:first.id,section:first.section});}}>{ht(({learning:'学情中心',development:'学前成长',career:'生涯导航',guidance:'升学择业'})[area])}</button>)}</div>}
                   </React.Fragment>
                 );
               })}
@@ -21087,6 +21092,7 @@ ${JSON.stringify(items, null, 2)}
                 api={bridge() as AgentControlApi}
                 onOpenTool={id => getAgentToolAdapter(id as AgentToolId).open(openExternal)}
                 onDownloadTool={id => openToolDownload(id as AgentToolId)}
+                onConnectors={() => setAgentSettingsTab('connection')}
                 onTasks={() => setActiveSection('tasks')} onCapture={() => setActiveSection('capture')} /></React.Suspense>
             )}
           </>

@@ -30,7 +30,24 @@ test('stage compaction excludes literal trust policy and non-runtime resources',
     const source = 'module.exports = { value: 1 };\n';
     for (const name of ['main.cjs', 'license-trust-store.cjs', 'view.js']) fs.writeFileSync(path.join(root, 'electron', name), source);
     const result = compactWindowsRuntime(root, esbuild);
-    assert.equal(result.files, 1); assert.ok(result.afterBytes < result.beforeBytes);
-    for (const name of ['license-trust-store.cjs', 'view.js']) assert.equal(fs.readFileSync(path.join(root, 'electron', name), 'utf8'), source);
+    assert.equal(result.files, 2); assert.ok(result.afterBytes < result.beforeBytes);
+    assert.equal(fs.readFileSync(path.join(root, 'electron', 'license-trust-store.cjs'), 'utf8'), source);
+    const resultJs={module:{exports:{}}};vm.runInNewContext(fs.readFileSync(path.join(root,'electron','view.js'),'utf8'),resultJs);
+    assert.equal(resultJs.module.exports.value,1);
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+test('native renderer bridge whitespace compaction preserves click callbacks and localized strings', () => {
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'edu-native-compact-'));
+  try {
+    fs.mkdirSync(path.join(root,'dist'));
+    const source='/*! Native UI license */\n(function () { const label = "展开 / Collapse"; window.callback = function handleToggle(value) { return {label, open: !value}; }; })();\n';
+    const file=path.join(root,'dist','host-ui-native.js');fs.writeFileSync(file,source);
+    const expected={window:{}};vm.runInNewContext(source,expected);
+    const result=compactWindowsRuntime(root,esbuild),actual={window:{}};
+    vm.runInNewContext(fs.readFileSync(file,'utf8'),actual);
+    assert.equal(result.files,1);assert.ok(result.afterBytes<result.beforeBytes);
+    for(const state of [false,true])assert.equal(JSON.stringify(actual.window.callback(state)),JSON.stringify(expected.window.callback(state)));
+    assert.match(fs.readFileSync(file,'utf8'),/Native UI license/);
+  } finally {fs.rmSync(root,{recursive:true,force:true});}
 });

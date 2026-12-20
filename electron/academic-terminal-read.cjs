@@ -23,7 +23,7 @@ async function readAcademicTerminal(action,studentId,input={}) {
   const fields=module==='preschool'?['rubricVersion','ageMonths','dimensions','objectives','scores','observations','materials','snapshots','periodDays','dashboard','preschoolReports','reportLocale','updatedAt']:['navigation','careerHistory'];
   const data=pick(result,fields);
   // Operational jobs and project/material selectors are not part of this read contract.
-  if(data.navigation)data.navigation=pick(data.navigation,['ani','fei','pmi','lsi','scope','scopeConfirmed','assessed','stage','goal','target','progress','projectName','projectProof','ruleVersion','stageNames','columns','milestones','requirements','groups']);
+  if(data.navigation)data.navigation=pick(data.navigation,['ani','fei','pmi','lsi','scope','scopeConfirmed','assessed','stage','goal','target','progress','projectName','projectProof','ruleVersion','stageNames','columns','milestones','requirements','groups','reference']);
   if(data.navigation){
     const catalog=require('../shared/host-ui-en.json'),n=data.navigation;
     n.english={stageNames:n.stageNames.map(value=>catalog[value]||value),columns:Object.fromEntries(Object.entries(n.columns).map(([key,values])=>[key,values.map(value=>catalog[value]||value)])),milestones:n.milestones.map(value=>catalog[value]||value),requirements:n.requirements.map(value=>catalog[value]||value)};

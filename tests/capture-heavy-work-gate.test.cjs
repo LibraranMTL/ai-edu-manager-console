@@ -4,6 +4,23 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { CaptureHeavyWorkGate } = require('../electron/capture-heavy-work-gate.cjs');
 
+test('sustained inbox waits get one bounded turn without bypassing cooldown or resource pressure',()=>{
+ let clock=100000;
+ const gate=new CaptureHeavyWorkGate({now:()=>clock,minLocalAgentGapMs:30000});
+ const other={kind:'agent_codex',studentId:'a',snapshot:{}};
+ const inbox={kind:'agent_classification',studentId:'b',inboxWaitMs:61000,snapshot:{}};
+ gate.tryAcquire(other)();
+ assert.equal(gate.tryAcquire(inbox),null);
+ clock+=30000;
+ assert.equal(gate.tryAcquire(other),null);
+ assert.equal(gate.tryAcquire({...inbox,snapshot:{captureActive:true}}),null);
+ gate.tryAcquire(inbox)();
+ assert.equal(gate.tryAcquire(other),null);
+ clock+=30000;gate.tryAcquire(other)();
+ assert.equal(gate.tryAcquire(inbox),null);
+ clock+=41000;gate.tryAcquire(other)();
+});
+
 test('shared heavy-work gate allows only one disk or CPU heavy task', () => {
   const gate = new CaptureHeavyWorkGate();
   const idle = { availableMemoryRatio: 0.7, idleSeconds: 120, cpuPercent: 10 };

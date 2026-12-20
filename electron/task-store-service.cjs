@@ -92,6 +92,17 @@ function createTaskStoreService({ request, onFault=()=>{}, onCommitted=()=>{}, n
         byId=new Map(value.tasks.map(task=>[String(task.id),task]));for(const task of value.tasks)indexTask(task);initialized=true;
       }catch(error){value=null;throw record(error);}
     },
+    taskIdsMatching({ kind, statuses, resourceDeferred = false }) {
+      assertHealthy();
+      const allowed = new Set(statuses);
+      const ids = [];
+      for (const task of byId.values()) {
+        if (!allowed.has(task.status) || kind && task.kind !== kind) continue;
+        if (resourceDeferred && (!task.resourceDeferredAt || !task.resourceAdapterId)) continue;
+        ids.push(String(task.id));
+      }
+      return ids;
+    },
     read(target,selection){assertHealthy();if(target!==file)throw new Error('任务目录发生变化');
       const ids=selection?.sourceId ? new Set(bySource.get(selection.sourceType+':'+selection.sourceId)||[]) : selection?.taskIds ? new Set(selection.taskIds.map(String)) : null;
       const draft=createTaskDraft(ids?{...value,tasks:[...ids].map(id=>byId.get(id)).filter(Boolean)}:value);

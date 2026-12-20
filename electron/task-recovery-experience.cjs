@@ -152,6 +152,15 @@ function recoveryPlan(task = {}, now = new Date().toISOString()) {
       canRetry: false, budget,
     };
   }
+  if (['weekly_action', 'learning_profile', 'learning_changes', 'learning_stage'].includes(task.kind)
+    && (task.capabilityWait || task.settlementState === 'technical_wait' || task.recoveryPlan?.action === 'technical_wait')) return {
+    version: VERSION, state: 'automatic', owner: 'system', cause: task.capabilityWait ? 'resource' : cause,
+    action: task.capabilityWait ? 'wait_for_provider' : 'technical_wait',
+    summary: task.capabilityWait ? '技术等待：正在复核调度中心的报告执行器。' : '技术等待：已有执行和成果已保留，等待相关条件恢复。',
+    nextAction: '无需复制旧指令；系统会优先复用可核验成果，不会重新派发未知执行。',
+    lastCheckedAt: String(task.recoveryCheckedAt || now), nextWakeAt: String(task.capabilityWait?.nextRetryAt || ''),
+    providerLabel: provenance.providerLabel, userSteps: [], canOpen: false, canConfirmStopped: false, canRetry: false, budget,
+  };
   if (task.executionMode === 'manual' && task.result?.packet?.promptPath && ['running', 'waiting_result'].includes(String(task.status || ''))) {
     return {
       version: VERSION, state: 'needs_user', owner: 'user', cause,

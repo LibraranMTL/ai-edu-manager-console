@@ -14,7 +14,7 @@ export function AgentHandoffChoice({ api, taskId, openTool, refresh }: { api: Ag
     setBusy(true);
     try { const response = JSON.parse(await api.agentControlAction!('handoffTarget', { taskId, providerId: selected }));
       if (!response.ok) throw Error(response.message); setMessage(response.data.message); refresh();
-      if (response.data.openable !== false) { if (response.data.custom) await api.agentControlAction!('openTool', { providerId: selected }); else openTool(selected); }
+      if (response.data.openable !== false) { if (response.data.website) await api.openExternalUrl?.(response.data.website); else if (response.data.custom) await api.agentControlAction!('openTool', { providerId: selected }); else openTool(selected); }
     } catch (e) { setMessage((e as Error).message); } finally { setBusy(false); }
   }
   return <div className="notice"><strong>{hs("后台通道已停止，等待一次手工交接", false, false)}</strong><p>{hs("请选择一个目标；同一任务的指令将复制到剪贴板。检查后手工发送，结果在此任务导入。", false, false)}</p>

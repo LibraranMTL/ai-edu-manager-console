@@ -1,6 +1,7 @@
 'use strict';
 
 const { ACTIVE_AGENT_TOOL_IDS, AUTO_CAPTURE_AGENT_IDS } = require('./agent-adapter-registry.cjs');
+const { EXECUTORS: DESKTOP_CONNECTORS } = require('./desktop-connector-executors.cjs');
 
 const SCHEMA = 'edu-manager.executor-adapter.v1';
 const VERSION = 1;
@@ -35,9 +36,10 @@ function validateManifest(value) {
 }
 
 function builtinExecutorManifests() {
-  return [...ACTIVE_AGENT_TOOL_IDS, 'llm-api'].map(id => manifest({
+  return [...new Set([...ACTIVE_AGENT_TOOL_IDS, ...Object.keys(DESKTOP_CONNECTORS), 'llm-api'])].map(id => manifest({
     id,
-    label: LABELS[id] || id,
+    label: DESKTOP_CONNECTORS[id]?.label || LABELS[id] || id,
+    ...(DESKTOP_CONNECTORS[id] ? { connectorHost: id, website: DESKTOP_CONNECTORS[id].website } : {}),
     custom: false,
     adapterKind: BUILTIN_STRUCTURED_IDS.includes(id) ? 'builtin-structured' : id === 'llm-api' ? 'llm-api' : id === 'codex' || id === 'workbuddy' ? 'managed' : 'handoff',
     connection: id === 'llm-api' ? 'api' : ['codex', 'workbuddy', ...BUILTIN_STRUCTURED_IDS].includes(id) ? 'managed' : 'handoff',

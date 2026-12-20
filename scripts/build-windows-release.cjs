@@ -262,8 +262,8 @@ function writeRuntimePackage() {
       electronLanguages,
       directories: { output: 'out' },
       files: ['dist/**/*', 'electron/**/*', 'shared/**/*', 'cloud-report-service/**/*', 'package.json'],
-      extraResources: [{ from: 'material-pdf-runtime', to: 'material-pdf-runtime' }],
-      asarUnpack: ['electron/invoke-agent.ps1', 'electron/capture-timeline-ocr.ps1', 'electron/project-knowledge-guard.ps1', 'electron/practice-print-gdi.ps1', 'electron/windows-firewall.ps1', 'dist/assets/pdf.worker*.mjs', 'electron/practice-rich-text.mjs'],
+      extraResources: [{ from: 'material-pdf-runtime', to: 'material-pdf-runtime' }, { from: 'inbox-model-runtime', to: 'inbox-model-runtime' }],
+      asarUnpack: ['electron/invoke-agent.ps1', 'electron/capture-timeline-ocr.ps1', 'electron/project-knowledge-guard.ps1', 'electron/practice-print-gdi.ps1', 'electron/windows-firewall.ps1', 'dist/assets/pdf.worker*.mjs', 'electron/practice-rich-text.mjs', 'electron/project-material-extract-worker.cjs'],
       win: {
         artifactName: `${artifactBase}.\${ext}`,
         icon: 'public/brand/robogala.ico',
@@ -401,6 +401,8 @@ function build() {
     recordPhase('copy-runtime-files');
     const stagedElectron = path.join(stageRoot, 'electron');
     copyDirectoryFiles(path.join(repoRoot, 'electron'), stagedElectron);
+    // Build-time source templates are already integrated into main.cjs and smart-inbox.cjs.
+    for (const name of ['inbox-recovery-engine-methods.txt', 'inbox-recovery-host-wiring.txt']) fs.rmSync(path.join(stagedElectron, name), { force: true });
     copyDirectoryFiles(path.join(repoRoot, 'shared'), path.join(stageRoot, 'shared'));
     for (const relative of cloudReportRuntime) {
       const destination = path.join(stageRoot, relative);
@@ -420,7 +422,7 @@ function build() {
     }
     // Keep editable JSON catalogues readable in source control while shipping
     // their equivalent compact representation in the size-bounded host runtime.
-    for (const name of ['host-ui-en.json', 'terminal-ui-en.json', 'development-rubric.json']) {
+    for (const name of ['host-ui-en.json', 'terminal-ui-en.json', 'development-rubric.json', 'career-reference-rules.json', 'project-workspace-templates.json']) {
       const file = path.join(stageRoot, 'shared', name);
       assertInside(file, path.join(stageRoot, 'shared'), 'shared catalogue compaction');
       const original = fs.readFileSync(file, 'utf8');
@@ -435,6 +437,9 @@ function build() {
     require('./build-practice-runtime.cjs').bundlePracticeRuntime(stageRoot, locateEsbuildModule());
     require('./build-project-material-extractor.cjs').bundleMaterialExtractor(stageRoot, locateEsbuildModule());
     require('./build-project-material-pdf.cjs').stagePdfRuntime(stageRoot);
+    const localModelRuntime = require('./stage-local-model-runtime.cjs');
+    localModelRuntime.stageLocalModelRuntime(stageRoot, locateEsbuildModule());
+    const stagedLocalModelProbe = localModelRuntime.verifyLocalModelRuntime(path.join(stageRoot, 'inbox-model-runtime'));
     fs.mkdirSync(path.join(stageRoot, 'public', 'brand'), { recursive: true });
     fs.copyFileSync(path.join(repoRoot, 'public', 'brand', 'robogala.ico'), path.join(stageRoot, 'public', 'brand', 'robogala.ico'));
     const runtimeCompaction = compactWindowsRuntime(stageRoot, locateEsbuildModule());
@@ -476,6 +481,8 @@ function build() {
       path.join(unpackedRoot, 'resources', 'material-pdf-runtime'), path.join(stageRoot, 'material-pdf-runtime'));
     const stagedCanvasRuntime = pdfRuntime.verifyCanvasRuntime(path.join(stageRoot, 'material-pdf-runtime'));
     const packagedCanvasRuntime = verifyPackagedCanvasRuntime(unpackedRoot);
+    const localModelRuntimeAudit = localModelRuntime.auditLocalModelRuntime(path.join(unpackedRoot, 'resources', 'inbox-model-runtime'), path.join(stageRoot, 'inbox-model-runtime'));
+    const packagedLocalModelProbe = localModelRuntime.verifyLocalModelRuntime(path.join(unpackedRoot, 'resources', 'inbox-model-runtime'), path.join(unpackedRoot, 'AI Education Manager Console.exe'));
     const asarFiles = asar.listPackage(appAsar);
     const packagedNodeModules = asarFiles.filter((name) => /^\\node_modules(?:\\|$)/.test(name));
     if (packagedNodeModules.length) throw new Error(`Minimal runtime package unexpectedly contains node_modules (${packagedNodeModules.length} entries).`);
@@ -736,6 +743,7 @@ function build() {
       package: {
         asarBytes,
         pdfRuntime: pdfRuntimeAudit,
+        localModelRuntime: { ...localModelRuntimeAudit, stagedProbe: stagedLocalModelProbe, packagedProbe: packagedLocalModelProbe },
         canvasRuntime: { staged: stagedCanvasRuntime, packaged: packagedCanvasRuntime },
         asarFiles: asarFiles.length,
         nodeModuleFiles: packagedNodeModules.length,

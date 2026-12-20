@@ -63,7 +63,8 @@ async function fixture(t) {
     },
     readProjects: () => [currentProject], readProjectMetadata: () => [currentProject], normalizeProject: (value) => value,
     getProjectMetadata: (id) => String(id) === String(currentProject?.id) ? currentProject : null,
-    normalizeProjectMetadata: (value) => value, ensureProjectWorkspace: (value) => value,
+    normalizeProjectMetadata: (value) => value, ensureProjectWorkspace: value => { if(value.materialStorageMode==='workspace-v1')throw Error('single delivery must not hydrate or rewrite staging/scan snapshots');return value; },
+    projectMaterialReadClient: () => ({ request: async (op) => { assert.equal(op, 'digest_projection'); return {status:'pending',pendingCount:1}; } }),
     isWorkspaceMaterialProject: (value) => value?.materialStorageMode === 'workspace-v1',
     findStudentByKey: (id) => id === student.id ? student : null,
     findStudent: (id) => id === student.id ? student : null,
@@ -73,10 +74,7 @@ async function fixture(t) {
     resolveConversationInboxAsset: () => ({ asset: conversationAsset, sourceScopeType: 'student',
       sourceScopeId: student.id, sourceScopeName: student.name }),
     stableGovernanceId: (...parts) => `delivery-${crypto.createHash('sha256').update(JSON.stringify(parts)).digest('hex')}`,
-    updateProjectRecord: (_id, change) => {
-      currentProject = change(currentProject);
-      return { project: currentProject, projects: [currentProject] };
-    },
+    updateProjectRecord: () => { throw Error('single delivery must use metadata updates'); },
     updateProjectMetadataRecord: (_id, change) => {
       currentProject = change(currentProject);
       return { project: currentProject, projects: [currentProject] };
@@ -98,6 +96,14 @@ function request(f) {
     sources: [{ sourceScopeType: 'student', sourceScopeId: f.student.id,
       assetId: f.conversationAsset.id }] });
 }
+
+test('rechecking a delivered workspace conversation preserves its intake receipt and never expands the full project',async t=>{
+ const f=await fixture(t),intakeAssociation={itemId:'inbox-1',operationId:'operation-1'},snapshot={path:f.source,sha256:f.conversationAsset.contentHash,assetId:f.conversationAsset.id,sourceStudentId:f.student.id,intakeAssociation};
+ const first=JSON.parse(await f.scope.deliverConversationMaterials(f.student.id,request(f),snapshot));assert.equal(first.ok,true,first.message);
+ const again=JSON.parse(await f.scope.deliverConversationMaterials(f.student.id,request(f)));assert.equal(again.ok,true,again.message);assert.equal(again.delivered,0);assert.equal(again.deduplicated,1);assert.equal(again.results[0].materialId,first.results[0].materialId);assert.deepEqual(again.results[0].intakeAssociation,intakeAssociation);assert.equal(f.deliveries().deliveries.length,1);
+ assert.equal((await createProjectMaterialHost(f.project).store.read()).materials.length,1);
+ const client=require('../electron/project-material-read-client.cjs').createProjectMaterialReadClient();t.after(()=>client.close());const projection=await client.request('digest_projection',{project:f.project});assert.equal(projection.materialCount,1);assert.equal(projection.pendingCount,1);
+});
 
 test('single conversation delivery never scans unrelated project contents and still enforces target scope', async t => {
   const f = await fixture(t);

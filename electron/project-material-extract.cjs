@@ -164,13 +164,13 @@ function createProjectMaterialExtractor({ store, parserVersion = EXTRACTOR_VERSI
     }).catch((error) => { if (!['ENOSPC', 'EACCES', 'EPERM'].includes(error.code)) throw error; });
     return cacheStored;
   }
-  async function extract(input, { signal, timeoutMs } = {}) {
+  async function extract(input, { signal, timeoutMs, refresh = false } = {}) {
     invariant(!signal?.aborted, 'cancelled', '资料提取已取消。');
     await verify(input);
     const descriptor = await describe(input), { keyData, key, root, format, image } = descriptor;
     return withCommitLock(`extraction:${root}:${key}`, async () => {
       invariant(!signal?.aborted, 'cancelled', '资料提取已取消。');
-      const cached = await readCached(input, descriptor);
+      const cached = refresh ? null : await readCached(input, descriptor);
       if (cached) return { ...cached.result, cacheHit: true, cacheKey: key, parserVersion };
       const release = await acquire(signal);
       let result;

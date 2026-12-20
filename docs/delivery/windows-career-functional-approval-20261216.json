@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-16",
+  "reason": "User-requested Academics and Growth fold/expand controls, plus the previously requested desktop-executor connection-management navigation. Student content is preserved.",
+  "changes": [
+    {
+      "file": "src/main.tsx",
+      "beforeBusinessSha256": "e23e495d4c8638847098610f5e196bb05c76e0d9362e41ae68aa3870582f8527",
+      "businessSha256": "0b4f4bed053ba7792edf15aac47eba45b734ae064bf88ad3d4f1f5ea160d0318"
+    }
+  ]
+}

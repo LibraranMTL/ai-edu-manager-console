@@ -129,10 +129,11 @@ function createSmartInboxHost(h) {
     const { realDirectory } = require('./download-inbox.cjs'); await realDirectory(path.dirname(file));
     return { path: file, stat };
   }
-  const engine = createSmartInbox({ directory: h.directory, localModel: h.localModel, localReviewIds: h.localReviewIds, forbiddenRoots: h.forbiddenRoots, context, fingerprintProjects, workspaceCandidates, automaticAllowed: h.automaticAllowed, studentHints: () => (h.students?.() || []).filter((s) => !s.archived && s.status !== 'archived').map((s) => ({ id: String(s.id), name: String(s.name || '') })), routingV2Enabled: h.routingV2Enabled !== false, automaticTriage: h.automaticTriage !== false, eventRecovery: h.eventRecovery !== false, learnedRulesEnabled: h.learnedRulesEnabled !== false, canReuseReceipt: (target) => {
+  const engine = createSmartInbox({ directory: h.directory, waitingRecovery: true, localModel: h.localModel, localReviewIds: h.localReviewIds, forbiddenRoots: h.forbiddenRoots, context, fingerprintProjects, workspaceCandidates, automaticAllowed: h.automaticAllowed, studentHints: () => (h.students?.() || []).filter((s) => !s.archived && s.status !== 'archived').map((s) => ({ id: String(s.id), name: String(s.name || '') })), routingV2Enabled: h.routingV2Enabled !== false, automaticTriage: h.automaticTriage !== false, eventRecovery: h.eventRecovery !== false, learnedRulesEnabled: h.learnedRulesEnabled !== false, canReuseReceipt: (target) => {
     const project = h.projects().find((p) => String(p.id) === target.id);
     return Boolean(project && h.isWorkspace(project));
-  }, acquire: h.acquire, acquireLocal: h.acquireLocal, waitingReason: h.waitingReason, beginBatch: h.beginBatch, endBatch: h.endBatch, settleItems: h.settleItems, changed: h.changed, onError: h.onError, extractorVersion: EXTRACTOR_VERSION, validateTarget: async (t) => {
+  }, projectRoots: () => h.projects().map(p=>({id:String(p.id),workspacePath:p.workspacePath})),
+  acquire: h.acquire, acquireLocal: h.acquireLocal, waitingReason: h.waitingReason, beginBatch: h.beginBatch, endBatch: h.endBatch, settleItems: h.settleItems, changed: h.changed, onError: h.onError, extractorVersion: EXTRACTOR_VERSION, validateTarget: async (t) => {
     const value = await h.validateTarget(t);
     if (t.categoryId) {
       const p = value.project;
@@ -149,10 +150,14 @@ function createSmartInboxHost(h) {
     return entries.filter((e) => e.lifecycleStatus !== 'trashed' && e.sourceScopeType !== 'project' && !['already_scoped', 'before_authorization'].includes(e.routingDisposition) && (!Number.isFinite(activationAt) || (() => {
       const eventAt = Date.parse(e.capturedSessionStartedAt || e.importedAt || '');
       return Number.isFinite(eventAt) && eventAt >= activationAt;
-    })()) && Boolean(e.sourceType === 'authorized_lifecycle') === (source.type === 'session') && !e.alreadyDelivered).map((e) => ({ name: path.basename(e.path || `${e.assetId}.md`), locator: JSON.stringify({ assetId: e.assetId, sourceScopeType: e.sourceScopeType, sourceScopeId: e.sourceScopeId }) }));
-  }, resolveEvent, async extract(item) {
+    })()) && Boolean(e.sourceType === 'authorized_lifecycle') === (source.type === 'session') && !e.alreadyDelivered).map((e) => ({
+      name: path.basename(e.path || e.assetId + '.md'),
+      locator: JSON.stringify({ assetId: e.assetId, sourceScopeType: e.sourceScopeType, sourceScopeId: e.sourceScopeId }),
+      resolveForDiscovery: e.resolveForDiscovery,
+    }));
+  }, resolveEvent, async extract(item, options) {
     const from = extraction(item);
-    return from.value.extract(from.input);
+    return from.value.extract(from.input, options);
   }, classify: (input) => routing.classify(input), recoveryIdentity: (id) => routing.recoveryIdentity(id), prepareAssociation: (item) => associations.prepare(item), async registerAssociation(item) {
     await associations.bind(item);
     try { return await handoffExtraction(item); }
@@ -190,7 +195,7 @@ function createSmartInboxHost(h) {
     const result = await associations.withdraw(item, previous);
     await h.recordCorrection?.(item, previous, result);
     return result;
-  }, reconcile: (item) => h.reconcile(item) });
+  }, confirmRegistration: (item) => h.confirmRegistration?.(item), reconcile: (item) => h.reconcile(item) });
   return { engine, context, fingerprintProjects, workspaceCandidates, routing, localModel: h.localModel, reconcileTaskBatches: () => h.settleItems?.(), async initialize() {
     await engine.bootstrap({ legacy: await h.legacySettings(), students: h.students() });
     await engine.recover();

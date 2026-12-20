@@ -46,6 +46,7 @@ function parseFixedResult(stdout, stderr, code) {
     if (failure) throw failure;
     throw Object.assign(new Error(`WorkBuddy 返回内容不是有效 JSON：${error.message}`), {
       code: 'AGENT_RESULT_INVALID', stage: 'completed', stopConfirmed: true,
+      rawClassificationOutput: Buffer.byteLength(stdout) <= 96 * 1024 ? stdout : undefined,
     });
   }
   let envelope;
@@ -58,6 +59,7 @@ function parseFixedResult(stdout, stderr, code) {
   catch (error) {
     throw Object.assign(new Error(`WorkBuddy 最终结果不是有效结构化 JSON：${error.message}`), {
       code: 'AGENT_RESULT_INVALID', stage: 'completed', stopConfirmed: true,
+      rawClassificationOutput: Buffer.byteLength(envelope.result) <= 96 * 1024 ? envelope.result : undefined,
     });
   }
 }

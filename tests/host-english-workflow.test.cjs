@@ -71,14 +71,18 @@ test('duplicate-only imports succeed without hiding import errors or a rejected 
 
 const evidence = [{ id: 'e1', status: 'confirmed', observation: 'The learner recorded three loads in a bridge experiment.' }, { id: 'e2', status: 'watching', observation: 'Data organization needs further observation.' }];
 const identity = { studentId: 'synthetic', periodStart: '2026-12-01', periodEnd: '2026-12-07', growthFingerprint: 'synthetic-growth' };
-function taskFor(kind) { return { kind, sourceType: 'student', sourceId: 'synthetic', input: { ...identity, reportLocale: 'en', eligibleEvidence: evidence, eligibleEvidenceIds: evidence.map(e => e.id) }, expectedOutput: { requiredSections: ['Learning strengths', 'Main challenges', 'Evidence sources'] } }; }
+function taskFor(kind) { return { kind, sourceType: 'student', sourceId: 'synthetic', input: { ...identity,
+  ...(kind === 'weekly_action' ? { date: identity.periodStart, weekStart: identity.periodStart, weekEnd: identity.periodEnd } : {}),
+  reportLocale: 'en', eligibleEvidence: evidence, eligibleEvidenceIds: evidence.map(e => e.id) }, expectedOutput: { requiredSections: ['Learning strengths', 'Main challenges', 'Evidence sources'] } }; }
 function response(task) { return { ...identity, sections: task.expectedOutput.requiredSections.map((heading, i) => ({ heading, points: i < evidence.length ? [{ text: evidence[i].observation, evidenceIds: [evidence[i].id] }] : [] })) }; }
 
-test('all three report kinds generate English with verifiable citations and conservative observations', async () => {
+test('all four report kinds generate English with verifiable citations and conservative observations', async () => {
   for (const kind of REPORT_KINDS) {
     const task = taskFor(kind);
     const content = await generateReportDraft({ task, updated: '2026-12-07', adapter: { generate: async ({ prompt }) => { assert.match(prompt, /Write every text value in English/); return response(task); } } });
-    assert.match(content, /report_locale: en/); assert.match(content, /\[Evidence:e1\]/); assert.match(content, /Under observation:/); assert.match(content, /Insufficient evidence/);
+    assert.match(content, /report_locale: en/); assert.match(content, /\[Evidence:e1\]/); assert.match(content, /Under observation:/);
+    if (kind === 'weekly_action') assert.match(content, /## Evidence sources\n\n- e1 \[Evidence:e1\]/);
+    else assert.match(content, /Insufficient evidence/);
     const options = { content, ...identity, reportLocale: 'en', expectedFingerprint: identity.growthFingerprint, growthIndex: { sourceFingerprint: identity.growthFingerprint, evidence }, sourceAccessible: () => true };
     assert.equal(validateReportDraftForAutoPublish(options).valid, true);
     assert.equal(validateReportDraftForAutoPublish({ ...options, content: content.replace('Under observation: ', '') }).valid, false);
@@ -139,12 +143,14 @@ test('a manual report resumes through a cold capability cache after resource coo
         findStudentByKey: () => ({ id: 'synthetic' }), toHostStudent: value => value,
         learningReportGeneration: { PROFILE: 'learning_report_generation.v1', reportInput: () => ({}) },
         checkLearningReportScope: () => ({}), agentControlPolicy: () => ({}),
-        require: () => ({ providersFor: () => ['llm-api'] }),
+        require: name => name === './weekly-action-recovery.cjs' ? require('../electron/weekly-action-recovery.cjs') : ({ providersFor: () => ['llm-api'] }),
+        recoveryBudget: require('../electron/task-recovery-experience.cjs').recoveryBudget,
         ensureTaskDispatchReadiness: async (_task, providers, profileId, _policy, _locked, wait) => {
           const request = { providers, profileId, configRevision: 'synthetic-after-cooldown' };
           return wait ? waitForCapabilityReady(gate, request) : gate.ensureReady(request);
         },
-        learningReportAdapter: async () => null,
+        learningReportAdapter: async () => ({ generate() {} }),
+        captureHeavyWorkGate: { tryAcquire: () => null }, captureTimelineResourceSnapshot: () => ({}), resourceGateMessage: () => 'synthetic busy',
         deferTaskForAdapter: () => ({ code: 'ADAPTER_CHECK_REACHED' }),
       });
       vm.runInContext(declaration.getText(parsed), context);

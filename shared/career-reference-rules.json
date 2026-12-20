@@ -1,0 +1,135 @@
+{
+  "version": "career-reference-20261216-v1",
+  "sources": [
+    {
+      "id": "three-tables",
+      "title": "科技教育“三张表”助您“带着项目去就业”.docx",
+      "locator": "表1、表2、表3及对应指数说明",
+      "ani": 24,
+      "fei": 16,
+      "pmi": 90,
+      "sha256": "843c99826c9016c5b323bcfeb0999da7f87f839f6e5c7ef311d60e8ab6637985"
+    },
+    {
+      "id": "general-2026",
+      "title": "学业导航通则（2026版）80中终稿印制1.docx",
+      "locator": "学业导航表、项目规划表、LESTEM指数对标模型",
+      "ani": 24,
+      "pmi": 130,
+      "sha256": "24b55de47650aaa9d5a0a3962542db89d6baaf93190d6b2806cbb9160de3c341"
+    },
+    {
+      "id": "poster",
+      "title": "学业导航通则挂图1.docx",
+      "locator": "学业导航与项目规划表的Q、C、D及本人职业目标",
+      "sha256": "81698d64bd93a942ee5bea32f0b4fa50af13c089e5ad7d6e063746759f1e3358"
+    }
+  ],
+  "stages": [
+    {
+      "label": "小学",
+      "detailStages": [
+        2,
+        3,
+        4
+      ],
+      "focus": "基础认知：积累六类知识，培养兴趣与真实问题意识",
+      "model": "知"
+    },
+    {
+      "label": "中学",
+      "detailStages": [
+        5,
+        6
+      ],
+      "focus": "综合应用：用真实项目整合六类能力，形成方案、仿真与功能验证",
+      "model": "力"
+    },
+    {
+      "label": "大学",
+      "detailStages": [
+        7,
+        8
+      ],
+      "focus": "创新突破：以项目1—7级组织课程、实验和本人贡献证据",
+      "model": "功"
+    },
+    {
+      "label": "就业创业",
+      "detailStages": [
+        9,
+        10,
+        11
+      ],
+      "focus": "效能提升：核验实际运行、成本、回款、独立核算和持续收益",
+      "model": "率效"
+    }
+  ],
+  "dimensions": [
+    {
+      "label": "语言",
+      "symbol": "L",
+      "standard": "文字要求类",
+      "indicator": "清楚陈述真实问题、约束、方案及可核对的论证"
+    },
+    {
+      "label": "数学",
+      "symbol": "M",
+      "standard": "数学模型类",
+      "indicator": "定义变量、模型、计算方法和验证数据"
+    },
+    {
+      "label": "效能",
+      "symbol": "E",
+      "standard": "量质效指标类",
+      "indicator": "记录质量、成本、时间及投入产出，比较实际改善"
+    },
+    {
+      "label": "科学",
+      "symbol": "S",
+      "standard": "计量单位类",
+      "indicator": "用原理、可重复实验、单位和测量解释现象"
+    },
+    {
+      "label": "工程",
+      "symbol": "E",
+      "standard": "产品与服务类",
+      "indicator": "通过设计、集成、测试和实际环境验证交付物"
+    },
+    {
+      "label": "技术",
+      "symbol": "T",
+      "standard": "工艺与方法类",
+      "indicator": "记录方法、工艺、工具及可复用操作过程"
+    }
+  ],
+  "feiWeights": [
+    0.2,
+    0.1,
+    0.6,
+    0.1
+  ],
+  "quantificationFields": [
+    "tool",
+    "data",
+    "curve"
+  ],
+  "projectBoundaries": [
+    {
+      "key": "problem",
+      "label": "真实问题",
+      "indicator": "问题、需求者、使用环境和约束"
+    },
+    {
+      "key": "testing",
+      "label": "测试标准",
+      "indicator": "测试方法、合格阈值、原始记录及可复核结论"
+    },
+    {
+      "key": "role",
+      "label": "本人贡献",
+      "indicator": "团队分工、本人完成部分及对应交付物"
+    }
+  ],
+  "pmiCoverageStatus": "element_mapping_unconfirmed"
+}

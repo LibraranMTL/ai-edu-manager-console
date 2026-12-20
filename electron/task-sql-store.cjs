@@ -307,7 +307,8 @@ function createTaskSqlStore({ legacyPath, migrate }) {
     const task=JSON.parse(row.payload_json);
     const attempt=task.executionId?stmt('SELECT * FROM task_execution_attempts WHERE execution_id=? AND task_id=?').get(task.executionId,task.id):null;
     const evidence=backlogRecovery.recoveryEvidence(task,attempt);
-    return {taskId:task.id,title:String(task.title||task.id).slice(0,500),expectedTaskRevision:row.task_revision,evidenceRevision:backlogRecovery.recoveryEvidenceRevision(task,evidence),
+    const activeAttempt = Boolean(stmt('SELECT 1 FROM task_execution_attempts WHERE active=1 AND (task_id=? OR work_key=?) LIMIT 1').get(task.id, task.workKey || ''));
+    return {taskId:task.id,title:String(task.title||task.id).slice(0,500),activeAttempt,expectedTaskRevision:row.task_revision,evidenceRevision:backlogRecovery.recoveryEvidenceRevision(task,evidence),
       ...backlogRecovery.planTaskRecovery(task,evidence),status:task.status,executionId:task.executionId||'',workKey:task.workKey||'',sourceType:task.sourceType,sourceId:task.sourceId};
   }
   function previewTaskRecovery(query={}){
@@ -391,12 +392,12 @@ function createTaskSqlStore({ legacyPath, migrate }) {
           COALESCE(NULLIF(queued_at,''),NULLIF(updated_at,''),?) AS queue_time
         FROM tasks WHERE status IN (?,?,?)
           AND (?=1 OR scheduled_at='' OR scheduled_at<=?)
-          AND (next_retry_at='' OR next_retry_at<=?)
+          AND (?=1 OR next_retry_at='' OR next_retry_at<=?)
           AND (resource_retry_at='' OR resource_retry_at<=?)
       ) SELECT payload_json,task_id,effective_priority,queue_time FROM runnable
       WHERE (?=0 OR effective_priority<? OR (effective_priority=? AND (queue_time>? OR (queue_time=? AND task_id>?))))
       ORDER BY effective_priority DESC,queue_time,task_id LIMIT ?`).all(
-      now,now,now,now,...states,query.retry?1:0,now,now,now,
+      now,now,now,now,...states,query.retry?1:0,now,query.includeDeferred === true ? 1 : 0,now,now,
       cursor?1:0,cursor?.priority??0,cursor?.priority??0,cursor?.queuedAt||'',cursor?.queuedAt||'',cursor?.taskId||'',
       Math.min(100,Number(query.limit)||20));
     const tasks = rows.map(row=>JSON.parse(row.payload_json));

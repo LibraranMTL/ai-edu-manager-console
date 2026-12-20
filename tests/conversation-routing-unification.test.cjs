@@ -102,7 +102,7 @@ test('UI has one delivery center and lifecycle capture is gated by student activ
   assert.match(main, /全局 Agent 授权已停用，新的自动会话采集已停止/);
   assert.match(main, /finalizeActiveLifecycleSessionsForStudent\(student, 'student-inactive'\)/);
   assert.match(main, /reason: 'student_reactivated'/);
-  assert.match(main, /routingDisposition: loc\.type === 'project' \? 'already_scoped'/);
+  assert.match(main, /conversationDiscovery\(\{\s*studentId: String\(student\.id\), indexFile: conversationIndexPath\(student\)/);
 });
 
 test('an existing history suggestion delivers locally after enabling automation and survives a repeated tick', async t => {

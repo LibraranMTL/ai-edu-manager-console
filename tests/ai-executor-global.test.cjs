@@ -43,7 +43,7 @@ test('concurrent global saves conflict instead of dropping changes; reenabling s
 });
 test('registry respects explicit API order and capability filtering', () => {
   const tools = [{ id: customId, kind: 'cli', name: 'CLI' }, { id: 'custom:aaaaaaaa-1234-1234-1234-123456789abc', kind: 'web', name: 'Web' }];
-  const list = registry.executorRegistry(tools); assert.equal(list.length, 17);
+  const list = registry.executorRegistry(tools); assert.equal(list.length, 20);
   const global = { ...control.globalDefaults(), enabled: true, order: [customId, 'llm-api', 'workbuddy', 'codex'] };
   assert.deepEqual(registry.routeProviders(global, profile, list), [customId, 'llm-api', 'workbuddy', 'codex', 'qclaw', 'openclaw', 'claude-code', 'trae', 'qoder-work']);
   assert.deepEqual(registry.routeProviders(global, 'research.v1', list), ['llm-api', 'workbuddy', 'codex']);
@@ -182,9 +182,9 @@ test('production task page uses live registry without connection probes and drop
     const start = source.indexOf(name); vm.runInContext(source.slice(start, source.indexOf('\n}', start) + 2), ctx);
   }
   let page = JSON.parse(await ctx.getTaskPage()); assert.equal(page.capabilities[customId].handoffOnly, true);
-  assert.equal(Object.keys(page.capabilities).length, 16);
+  assert.equal(Object.keys(page.capabilities).length, 19);
   tools = []; page = JSON.parse(await ctx.getTaskPage()); assert.equal(page.capabilities[customId], undefined);
-  assert.equal(Object.keys(page.capabilities).length, 15);
+  assert.equal(Object.keys(page.capabilities).length, 18);
 });
 
 test('a partial startup capability snapshot cannot hide the internal executor or force a manual packet', async () => {

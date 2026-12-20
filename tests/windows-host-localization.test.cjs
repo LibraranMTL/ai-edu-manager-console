@@ -126,8 +126,9 @@ test('presentation edits preserve the baseline or an explicitly approved layout 
   for (const { file, businessSha256 } of JSON.parse(fs.readFileSync(manifest)).changes) {
     const after = fs.readFileSync(path.join(root, file), 'utf8');
     const digest = crypto.createHash('sha256').update(JSON.stringify(businessProjection(after, file))).digest('hex');
-    const approved = [...approval.changes,...require('../docs/delivery/windows-academic-functional-approval-20261209.json').changes,...require('../docs/delivery/windows-ai-routing-functional-approval-20261211.json').changes,...require('../docs/delivery/windows-external-connector-scope-approval-20261210.json').changes].some(change => change.file === file && change.beforeBusinessSha256 === businessSha256 && change.businessSha256 === digest);
-    assert.ok(digest === businessSha256 || approved, file);
+    const approved = [...approval.changes,...require('../docs/delivery/windows-academic-functional-approval-20261209.json').changes,...require('../docs/delivery/windows-ai-routing-functional-approval-20261211.json').changes,...require('../docs/delivery/windows-external-connector-scope-approval-20261210.json').changes,...require('../docs/delivery/windows-career-functional-approval-20261216.json').changes].some(change => change.file === file && change.beforeBusinessSha256 === businessSha256 && change.businessSha256 === digest);
+    const inboxApproved=require('../docs/delivery/windows-inbox-recovery-functional-approval-20261218.json').changes.some(change=>change.file===file&&change.beforeBusinessSha256===businessSha256&&change.businessSha256===digest);
+    assert.ok(digest === businessSha256 || approved || inboxApproved, file);
   }
 });
 

@@ -1,7 +1,8 @@
 'use strict';
 const fs = require('node:fs/promises'), path = require('node:path'), crypto = require('node:crypto');
 const sync = require('node:fs');
-const VERSION = 'inbox-technical-recovery-v1';
+const VERSION = 'inbox-technical-recovery-v2';
+const P = require('./smart-inbox-policy.cjs');
 const digest = b => crypto.createHash('sha256').update(b).digest('hex');
 const inside = (root, file) => { const r=path.relative(path.resolve(root),path.resolve(file)); return r && !path.isAbsolute(r) && r!=='..' && !r.startsWith('..'+path.sep); };
 async function regular(file) {
@@ -25,28 +26,31 @@ function createTechnicalRecovery(h){
   let cursor='',busy=false;const previews=new Map();
   async function sourceEvidence(item,source){
     if(!['session','history'].includes(source.type))return null;
-    const loc=JSON.parse(item.locator);if(loc.sourceScopeType!=='student'||loc.sourceScopeId!==source.studentId||item.studentId!==source.studentId)throw Error('来源范围不支持自动恢复');
+    const loc=JSON.parse(item.locator);if(loc.sourceScopeType!=='student'||loc.sourceScopeId!==source.studentId||!P.studentScopeMatches(item,source))throw Error('来源范围或主体更正证据不支持自动恢复');
+    const subject=await h.student(item.studentId);if(!subject||subject.archived||subject.status==='archived')throw Error('资料主体不可用');
     const student=await h.student(source.studentId);if(!student||student.archived||student.status==='archived')throw Error('来源学生不可用');
     const root=path.join(student.rootPath,'Agent知识管理','对话历史'),indexFile=path.join(root,'conversation-index.json'),index=await read(indexFile);
     const indexed=(index.imports||[]).filter(x=>x.assetId===loc.assetId);if(indexed.length>1||indexed.some(invalidLife))throw Error('索引冲突或会话已回收');
     const asset=await read(path.join(root,'governance/assets',loc.assetId+'.json'));
     if(!inside(path.join(root,'imports'),asset.storedPath))throw Error('会话原件路径越界');
     const interaction=await read(path.join(root,'governance/interactions',asset.interactionId+'.json'));
-    if(invalidLife(asset)||invalidLife(interaction)||asset.studentId!==item.studentId||interaction.studentId!==item.studentId||interaction.assetId!==loc.assetId||asset.id!==loc.assetId||asset.contentHash!==item.fingerprint.sha256||interaction.contentHash!==item.fingerprint.sha256||await fingerprint(asset.storedPath)!==item.fingerprint.sha256)throw Error('原件、资产或交互证据不一致');
+    if(invalidLife(asset)||invalidLife(interaction)||asset.studentId!==source.studentId||interaction.studentId!==source.studentId||interaction.assetId!==loc.assetId||asset.id!==loc.assetId||asset.contentHash!==item.fingerprint.sha256||interaction.contentHash!==item.fingerprint.sha256||await fingerprint(asset.storedPath)!==item.fingerprint.sha256)throw Error('原件、资产或交互证据不一致');
     if(indexed.length&&(indexed[0].hash!==item.fingerprint.sha256||path.resolve(indexed[0].path)!==path.resolve(asset.storedPath)))throw Error('索引与资产不一致');
     if(!indexed.length&&(index.imports||[]).some(x=>x.hash===item.fingerprint.sha256))throw Error('相同指纹索引存在竞争关联');
-    const sessions=await h.sessions(item.studentId,loc.assetId),submissions=await h.submissions(loc.assetId);
+    const sessions=await h.sessions(source.studentId,loc.assetId),submissions=await h.submissions(loc.assetId);
     if(sessions.length!==1||submissions.length!==1)throw Error('会话或存储回执缺失／不唯一');
     const session=sessions[0],submission=submissions[0],receipt=submission.receipt;
     if(invalidLife(session)||!session.finalizedAt||session.conversationReceipt?.status!=='stored'||session.conversationReceipt?.interactionId!==asset.interactionId
-      ||invalidLife(submission)||submission.status!=='stored'||receipt?.status!=='stored'||receipt.studentId!==item.studentId||receipt.scopeType!=='student'||receipt.scopeId!==item.studentId||receipt.interactionId!==asset.interactionId)throw Error('存在删除记录、活动会话或存储范围不一致');
+      ||session.studentId!==source.studentId||session.conversationReceipt?.assetId!==loc.assetId
+      ||invalidLife(submission)||submission.status!=='stored'||receipt?.status!=='stored'||receipt.studentId!==source.studentId||receipt.scopeType!=='student'||receipt.scopeId!==source.studentId||receipt.interactionId!==asset.interactionId)throw Error('存在删除记录、活动会话或存储范围不一致');
+    if(session.conversationReceipt.submissionId!==receipt.submissionId||session.conversationReceipt.idempotencyKey!==receipt.idempotencyKey)throw Error('会话与提交回执不一致');
     return {indexFile,asset,interaction,indexed:!!indexed.length,session};
   }
   async function probe(item,source){
     const result={actions:[],blocked:[]};
     if(item.status==='execution_unknown'){
       try{const evidence=await h.execution?.(item);result.execution=evidence||null;
-        if(evidence?.bound&&evidence.ended&&item.execution?.stage==='result_rejected'){
+        if(evidence?.bound&&evidence.ended&&(item.execution?.stage==='result_rejected'||evidence.rejected===true)){
           result.executionSettled=true;result.actions.push('settle_rejected_execution');
         }else result.blocked.push(evidence?.bound?'已找到绑定资料的返回结果；旧执行结束和结果合法性仍待核验。':'尚无完整的旧执行结果与结束证据；保持等待，不重新派发。');
       }catch(e){result.blocked.push(e.message);}
@@ -83,9 +87,9 @@ function createTechnicalRecovery(h){
     }finally{if(fd){await fd.close();await fs.unlink(lock);}}
   }
   async function visit(selection,apply,automatic=false){return h.engine.technicalRecovery(selection,async(item,source)=>{
-    await h.authorize(item,source);const proof=await probe(item,source);
+    await h.authorize(item,source,{apply:!!apply,automatic:!!automatic});const proof=await probe(item,source);
     if(apply&&proof.source)await commitSource(item,source);
-    return {actions:proof.actions,blocked:proof.blocked,receipt:proof.receipt||null,sourceVerified:!!proof.source,executionSettled:!!proof.executionSettled};
+    return {actions:proof.actions,blocked:proof.blocked,receipt:proof.receipt||null,sourceVerified:!!proof.source,executionSettled:!!proof.executionSettled,executionProof:proof.execution||null};
   },{apply,automatic});}
   async function preview(input={}){
     const selected=await h.engine.recoveryCandidates(input);const results=[];
@@ -99,6 +103,6 @@ function createTechnicalRecovery(h){
     const results=[];for(const row of p.selected.filter(x=>input.itemIds.includes(x.id))){results.push(await visit(row,true));await new Promise(r=>setImmediate(r));}return {results};
   }
   async function background(){if(busy||!await h.enabled())return;busy=true;try{const rows=await h.engine.recoveryCandidates({after:cursor,limit:20}),start=Date.now();if(!rows.length){cursor='';return;}for(const row of rows){if(Date.now()-start>=2000)break;cursor=row.id;await visit(row,true,true);await new Promise(r=>setImmediate(r));}}finally{busy=false;}}
-  return {preview,recover,background,probe,commitSource};
+  return {preview,recover,background,probe,commitSource,sourceEvidence};
 }
 module.exports={createTechnicalRecovery,VERSION,fingerprint,read,inside,matchConversationReceipt};

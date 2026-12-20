@@ -51,18 +51,30 @@ function assertScope(scope, projectId) {
   if (text(scope.projectId) !== text(projectId)) throw Object.assign(new Error('项目报告写入范围与对象不一致。'), { code: 'subject_scope_forbidden' });
   if (!text(scope.actorRole) || !text(scope.actorId)) throw Object.assign(new Error('项目报告写入主体无效。'), { code: 'subject_scope_required' });
 }
-function openDatabase(dbPath) {
+function openDatabase(dbPath, checkedIdentity) {
   fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+  if (checkedIdentity) {
+    const current = fs.statSync(dbPath);
+    if (String(current.dev) !== checkedIdentity.dev || String(current.ino) !== checkedIdentity.ino) {
+      throw Object.assign(Error('项目报告数据库在完整性检查后发生替换。'), { code: 'project_report_db_replaced' });
+    }
+  }
   const db = new DatabaseSync(dbPath);
   const version = Number(db.prepare('PRAGMA user_version').get().user_version || 0);
+  if (checkedIdentity && version !== SCHEMA_VERSION) {
+    db.close();
+    throw Object.assign(Error('项目报告数据库版本在完整性检查后变化。'), { code: 'project_report_db_replaced' });
+  }
   if (version > SCHEMA_VERSION) { db.close(); throw Object.assign(new Error(`不支持的项目报告数据库版本：${version}`), { code: 'project_report_db_unsupported' }); }
   if (version > 0 && version < SCHEMA_VERSION) {
     const backupPath = `${dbPath}.pre-schema-v${SCHEMA_VERSION}-${stamp()}.sqlite3`;
     db.exec(`VACUUM INTO '${backupPath.replaceAll("'", "''")}'`);
   }
   db.exec(schemaSql());
-  const check = db.prepare('PRAGMA quick_check').get();
-  if (String(check.quick_check || check.integrity_check) !== 'ok') { db.close(); throw Object.assign(new Error('项目报告数据库完整性检查失败。'), { code: 'project_report_db_corrupt' }); }
+  if (!checkedIdentity) {
+    const check = db.prepare('PRAGMA quick_check').get();
+    if (String(check.quick_check || check.integrity_check) !== 'ok') { db.close(); throw Object.assign(new Error('项目报告数据库完整性检查失败。'), { code: 'project_report_db_corrupt' }); }
+  }
   return db;
 }
 function mapSnapshot(row) { return row ? json(row.snapshot_json, null) : null; }
@@ -77,9 +89,9 @@ function mapCompletionReceipt(row) { if (!row) return null; return { projectId: 
   archiveTransactionId: row.archive_transaction_id, snapshotId: row.snapshot_id, versionId: row.version_id,
   receiptHash: row.receipt_hash, receipt: json(row.receipt_json, {}), completedAt: row.completed_at, createdAt: row.created_at }; }
 
-function createProjectReportStore({ dbPath, now = Date.now } = {}) {
+function createProjectReportStore({ dbPath, now = Date.now, checkedIdentity } = {}) {
   if (!path.isAbsolute(dbPath || '')) throw new Error('Project report database path must be absolute');
-  const db = openDatabase(dbPath);
+  const db = openDatabase(dbPath, checkedIdentity);
   function generation() { return Number(db.prepare("SELECT value FROM project_report_meta WHERE key='generation'").get().value || 0); }
   function nextGeneration() { const next = generation() + 1; db.prepare("UPDATE project_report_meta SET value=? WHERE key='generation'").run(String(next)); return next; }
   function transaction(run) { db.exec('BEGIN IMMEDIATE'); try { const result = run(); db.exec('COMMIT'); return result; }
@@ -143,9 +155,13 @@ function createProjectReportStore({ dbPath, now = Date.now } = {}) {
       .get(text(projectId), text(versionId)));
     return version ? { snapshot: getSnapshot(version.snapshotId), version } : null;
   }
-  function listProjectReportVersions(projectId) { return db.prepare('SELECT * FROM project_report_versions WHERE project_id=? ORDER BY created_at DESC,version_id DESC')
-    .all(text(projectId)).map((row) => { const item = mapVersion(row); return { versionId: item.versionId, projectId: item.projectId,
-      snapshotId: item.snapshotId, reportType: item.reportType, policyVersion: item.policyVersion, generation: item.generation, createdAt: item.createdAt }; }); }
+  function listProjectReportVersions(projectId) {
+    return db.prepare(`SELECT version_id,project_id,snapshot_id,report_type,policy_version,generation,created_at
+      FROM project_report_versions WHERE project_id=? ORDER BY created_at DESC,version_id DESC`)
+      .all(text(projectId)).map(row => ({ versionId: row.version_id, projectId: row.project_id,
+        snapshotId: row.snapshot_id, reportType: row.report_type, policyVersion: row.policy_version,
+        generation: Number(row.generation), createdAt: row.created_at }));
+  }
   function getCompletionReceipt(projectId) {
     return mapCompletionReceipt(db.prepare('SELECT * FROM project_report_completion_receipts WHERE project_id=?').get(text(projectId)));
   }

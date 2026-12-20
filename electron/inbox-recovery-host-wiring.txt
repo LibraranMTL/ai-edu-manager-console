@@ -9,10 +9,11 @@ getSmartInbox = async function () {
     inboxRecoveryRuntime = inboxRecoveryLibrary.createTechnicalRecovery({
       engine, backupRoot:path.join(app.getPath('userData'),'smart-inbox','recovery-backups'),
       student:id=>findStudentByKey(id),
-      authorize: async item => {
+      authorize: async (item, source, operation={}) => {
+        if(engine.isHeld(item.id)&&operation.apply!==false)throw Error('资料已列入保留范围，不自动改写或重派');
         if(!publicLicenseStatus().active || !projectArchiveStartupReady || taskStoreGuard.status())throw Error('许可或存储未就绪');
         const student=findStudentByKey(item.studentId);
-        if(studentConversationCaptureBlocked(student))throw Error('学生已暂停、归档或不在授权范围');
+        if(studentConversationCaptureBlocked(student)||studentConversationCaptureBlocked(findStudentByKey(source.studentId)))throw Error('资料主体或原采集学生已暂停、归档或不在授权范围');
       },
       enabled: async()=>Boolean((await engine.cleanupPolicy()).technicalRecovery && taskAutomationEnabled() && projectArchiveStartupReady && taskPowerRecovery.canDispatch()),
       sessions:async(studentId,assetId)=>{
@@ -31,9 +32,8 @@ getSmartInbox = async function () {
       execution:async item=>{
         if(!/^[a-zA-Z0-9_-]+$/.test(item.executionId||''))return {bound:false};
         const file=path.join(app.getPath('userData'),'smart-inbox/raw-results',item.executionId+'.json');
-        let raw;try{raw=await inboxRecoveryLibrary.read(file);}catch(error){if(error.code==='ENOENT')return {bound:false};throw error;}
-        return {bound:raw.itemId===item.id&&raw.studentId===item.studentId&&raw.sha256===item.fingerprint.sha256,
-          ended:item.execution?.stage==='result_rejected'&&item.blockReason?.resultReceived===true&&item.blockReason?.processExitConfirmed===true};
+        let raw;try{raw=await inboxRecoveryLibrary.read(file);}catch(error){if(error.code!=='ENOENT')throw error;}
+        return require('./inbox-execution-evidence.cjs').executionEvidence(item,raw,item.executionId);
       },
       receipt:async item=>{
         if(!item.target||!item.operationId)throw Error('目标或操作编号缺失');

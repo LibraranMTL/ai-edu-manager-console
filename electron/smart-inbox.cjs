@@ -9,6 +9,7 @@ const { inspectConversation } = require('./smart-inbox-conversation.cjs');
 const { taskRetryDecision } = require('./task-recovery-policy.cjs');
 const Content = require('./smart-inbox-content.cjs');
 const { localRouting } = require("./inbox-local-routing.cjs");
+const { createLocalRecovery, failureKind } = require('./inbox-local-recovery.cjs');
 const within = (root, file) => {
   const rel = path.relative(root, file);
   return !rel || !path.isAbsolute(rel) && rel !== '..' && !rel.startsWith('..' + path.sep);
@@ -20,7 +21,7 @@ const safeId = (id) => {
   if (!/^[a-zA-Z0-9_-]{1,150}$/.test(id)) throw Error('记录编号无效');
   return id;
 };
-const SCOPE_NOTICES = /* @__PURE__ */ new Set(['仅提取文档可读正文；图片、图表、嵌入对象和版式不作为已完整识别的证据。', '修订删除内容不计入正文；批注与脚注单独标注，不能推断为最终定稿。', '公式不执行，缓存结果可能过期；隐藏表已明确标注，超链接不抓取外部内容。', '图片文字由OCR识别，可能存在漏字或误识别；图示和版式未被完整理解。']);
+const {normalizeExtraction}=require('./inbox-extraction-policy.cjs');
 const LEGACY_PRE_SEND = /后台通道未取得有效认证|需要重新登录并检测|已配置Agent尚不支持受控分类/;
 function legacyAgentBlock(message) {
   if (!LEGACY_PRE_SEND.test(message || '')) return null;
@@ -43,9 +44,16 @@ function reasonGroup(item) {
 }
 function createSmartInbox(host) {
   const root = host.directory, sources = new Map(), items = new Map(), rules = new Map(), userRules = new Map();
+  const automationScope=require('./inbox-automation-scope.cjs').createAutomationScope(root,()=>now());
+  let heldFingerprints=new Set();
+  function refreshHeldFingerprints(){heldFingerprints=new Set([...items.values()].filter(row=>automationScope.held(row.id)).map(row=>row.fingerprint?.sha256).filter(Boolean));}
   const cacheFiles = new Map(), itemOperations = new Map();
   const localRanks = /* @__PURE__ */ new Map();
   const localReviewIds = host.localReviewIds ? new Set(host.localReviewIds) : null;
+  async function workspaceDecision(item, source, context, text, conversation) {
+    const workspaceIds = await host.workspaceCandidates?.(item.studentId, [conversation.workspacePath, conversation.repositoryPath]) || [];
+    return require('./inbox-workspace-routing.cjs').workspaceRouting({item,source,context,text,conversation,workspaceIds});
+  }
   async function rankLocal(item, source, context, text, conversation) {
     const policy = host.localModel?.status();
     if (!policy?.enabled) return null;
@@ -69,7 +77,8 @@ function createSmartInbox(host) {
   const previews = new Map(), batches = new Map();
   const localProbeCursors = new Map();
   const agentDeferred = Symbol("agentDeferred");
-  const routingScopeHash = (context) => P.digest({ ...context, projects: context.projects.map(({ recentActivityAt, ...project }) => project) });
+  const projectEvidence = require('./inbox-project-evidence.cjs');
+  const routingScopeHash = (context) => P.digest(projectEvidence.stableScope(context));
   let readIndex = null;
   let cacheBytes = 0;
   let loaded, active = null, closed = false, blocked = '', turn = 0, commands = Promise.resolve();
@@ -107,6 +116,7 @@ function createSmartInbox(host) {
   }
   async function save(kind, record) {
     if (blocked) throw Error(blocked);
+    if(kind==='items'&&automationScope.held(record.id))throw Object.assign(Error('资料已列入保留范围，不自动改写或重派'),{code:'INBOX_ITEM_HELD'});
     const value = clone(record);
     try { await writeJsonAtomic(fileFor(kind, value.id), value); }
     catch (e) { blocked = `资料状态保存失败，已停止新执行：${e.message}`; throw e; }
@@ -129,6 +139,7 @@ function createSmartInbox(host) {
       for (const name of ['sources', 'items', 'rules', 'user-rules', 'rule-audit', 'decisions', 'snapshots', 'extractions', 'batches', 'analysis-budgets', 'raw-results']) {
         await fs.mkdir(path.join(root, name), { recursive: true }); await realDirectory(path.join(root, name));
       }
+      await automationScope.load();
       for (const [kind, map] of [['sources', sources], ['items', items], ['rules', rules], ['user-rules', userRules], ['batches', batches]]) {
         for await (const entry of await fs.opendir(path.join(root, kind))) {
           if (!entry.isFile() || !/^[a-zA-Z0-9_-]+\.json$/.test(entry.name)) continue;
@@ -138,6 +149,7 @@ function createSmartInbox(host) {
           map.set(value.id, value);
         }
       }
+      refreshHeldFingerprints();
       defaults = await read(path.join(root, 'defaults.json'), defaults);
       P.schedule(defaults.schedule);
       if (localReviewIds) return;
@@ -381,22 +393,36 @@ function createSmartInbox(host) {
       throw Object.assign(Error(error.code === 'original_missing' ? '源会话已移入回收站或彻底删除；如仍在回收站，请先恢复会话，否则请移除此待办记录。' : '原件已不存在，请移除待办记录，或恢复原件后重新扫描'), { code: 'original_missing' });
     }
   }
-  async function discover(source) {
+  async function discover(source, selection = null) {
+    const heldLocators=new Set([...items.values()].filter(row=>row.sourceId===source.id&&automationScope.held(row.id)).map(row=>row.locator));
+    const knownLocators=new Map();for(const row of items.values())if(row.sourceId===source.id&&row.fingerprint?.sha256){const group=knownLocators.get(row.locator)||[];group.push(row);knownLocators.set(row.locator,group);}
     const activationFloor = Date.parse(source.activationAt || '');
     const generation = source.revision, floor = Number.isFinite(activationFloor) ? activationFloor : source.allHistory ? 0 : Date.parse(source.createdAt) - 30 * 86400000;
     let count = 0;
     const seen = new Set();
     async function receive(entry) {
+      if(heldLocators.has(entry.locator))return;
       if (closed || !sources.get(source.id)?.enabled && !sources.get(source.id)?.pendingManual || sources.get(source.id)?.revision !== generation) throw Error('来源已暂停或修改');
       seen.add(entry.locator);
       const stat = entry.stat, modified = Math.max(stat.mtimeMs, stat.birthtimeMs || 0);
       const stableAge = host.stableAgeMs ?? 1500;
-      if (modified < floor || stableAge > 0 && now() - stat.mtimeMs < stableAge) return;
+      if (modified < floor || !selection?.verifiedFresh && stableAge > 0 && now() - stat.mtimeMs < stableAge) return;
       const key = P.digest([source.id, entry.locator, identity(stat)]);
+      if (selection?.expected && !selection.expected.has(key)) throw Error('采集期间会话版本变化');
+      if(automationScope.held(key))return;
       if (items.has(key)) {
         const old = items.get(key);
         if (old.originalMissing && ['review', 'ignored'].includes(old.status)) await save('items', { ...old, originalMissing: false, revision: old.revision + 1, message: '原件已恢复；可恢复待办或重新分析。' });
         return;
+      }
+      const previous=knownLocators.get(entry.locator);
+      if(previous?.length){
+        const resolved=await resolveSourceFile(source,entry.locator),fingerprint=await hashStableFile(resolved.path);
+        const same=previous.find(row=>row.fingerprint.sha256===fingerprint.sha256);
+        if(same){
+          if(same.originalMissing&&['review','ignored'].includes(same.status))await withItemLock(same.id,async()=>{const current=items.get(same.id);if(current?.originalMissing)await save('items',{...current,originalMissing:false,revision:current.revision+1,message:'原件已恢复，内容指纹未变化。'});});
+          return;
+        }
       }
       const ext = path.extname(entry.name).toLowerCase();
       if (!ALLOWED.has(ext) && !P.EXTRACTABLE.has(ext)) return;
@@ -425,8 +451,15 @@ function createSmartInbox(host) {
       }
     } else {
       for (const event of await host.events(source)) {
-        const resolved = await resolveSourceFile(source, event.locator);
-        await receive({ ...event, stat: resolved.stat }); await yieldTurn();
+        if(selection?.assetIds&&!selection.assetIds.has(JSON.parse(event.locator).assetId))continue;
+        if (heldLocators.has(event.locator)) continue;
+        // Discovery uses the index snapshot for this scan. Analysis and
+        // delivery still resolve and validate the current source separately.
+        const resolved = !selection && event.resolveForDiscovery
+          ? await event.resolveForDiscovery()
+          : await resolveSourceFile(source, event.locator);
+        if (resolved) await receive({ ...event, stat: resolved.stat });
+        await yieldTurn();
       }
     }
     if (['folder', 'download'].includes(source.type)) for (const old of items.values()) {
@@ -454,7 +487,11 @@ function createSmartInbox(host) {
       return save('items', { ...item, snapshotPath: destination2 });
     }
     const resolved = await resolveSourceFile(source, item.locator);
-    if (identity(resolved.stat) !== item.identity) throw Error('来源文件已变化，请重新扫描');
+    if (identity(resolved.stat) !== item.identity) {
+      const current = item.fingerprint && await hashStableFile(resolved.path);
+      if (!current || current.size !== item.fingerprint.size || current.sha256 !== item.fingerprint.sha256)
+        throw Object.assign(Error('来源文件已变化，请重新扫描'), { code: 'source_changed' });
+    }
     if (resolved.stat.size > MAX_BYTES) throw Error('文件超出容量限制');
     const directory = path.join(root, 'snapshots', item.id);
     await fs.mkdir(directory, { recursive: true });
@@ -476,19 +513,20 @@ function createSmartInbox(host) {
     stats.snapshots++;
     return save('items', { ...item, fingerprint, snapshotPath: destination });
   }
-  async function extraction(item) {
+  async function extraction(item, refresh = false) {
     if (!P.EXTRACTABLE.has(path.extname(item.name).toLowerCase())) throw Error('此格式保留手动导入，暂不支持智能分类');
     const key = P.digest([item.studentId || item.sourceId, item.fingerprint.sha256, path.extname(item.name).toLowerCase(), host.extractorVersion || 'v1']);
     const file = path.join(root, 'extractions', `${key}.json`), cached = await read(file, null);
-    if (cached?.schema === 3 && cached.sha256 === item.fingerprint.sha256) { stats.cacheHits++; return { ...cached.result, cacheFile: file }; }
-    const result = await host.extract(item);
+    if (!refresh && cached?.schema === 3 && cached.sha256 === item.fingerprint.sha256) { stats.cacheHits++; return { ...normalizeExtraction(cached.result), cacheFile: file }; }
+    if(refresh&&cached){const backup=path.join(root,'extraction-recovery-backups');await fs.mkdir(backup,{recursive:true});await writeJsonAtomic(path.join(backup,`${key}-${P.digest(cached)}.json`),cached);}
+    const result = await host.extract(item, {refresh});
     if (typeof result.text !== 'string') throw Error('内容提取未返回文本');
     const warnings = result.warnings || [];
     const truncated = Boolean(result.truncated || Buffer.byteLength(result.text) > 200 * 1024);
-    const blocked2 = warnings.some((w) => !SCOPE_NOTICES.has(w));
+    const blocked2 = normalizeExtraction(result,false).blocked;
     const partial = result.coverage === 'partial' || warnings.length > 0 && result.coverage !== 'complete';
     const text = Buffer.from(result.text).subarray(0, 200 * 1024).toString('utf8');
-    const value = { text, truncated, warnings, blocked: blocked2, partial };
+    const value = { text, truncated, warnings, blocked: blocked2, partial, hardBlocked: Boolean(result.blocked||result.failed||result.error) };
     await putCache(file, { schema: 3, studentId: item.studentId, sha256: item.fingerprint.sha256, result: value });
     stats.extracted++;
     return { ...value, cacheFile: file };
@@ -500,6 +538,8 @@ function createSmartInbox(host) {
     await writeJsonAtomic(fileFor('rule-audit', record.id), record);
   }
   async function checkCurrent(item, source, auto = false) {
+    if(auto&&!automationScope.permits(item))throw Object.assign(Error('自动处理范围已暂停或变化'),{code:'INBOX_SCOPE_PAUSED'});
+    if(automationScope.held(item.id)||heldFingerprint(item))throw Object.assign(Error('资料或相同内容的旧执行已保留，不重新派发'),{code:'INBOX_ITEM_HELD'});
     if (closed || blocked) throw Error(blocked || '已停止资料处理');
     const current = sources.get(source.id);
     if (!current || current.detached || current.revision !== source.revision) throw Error('来源设置已变化，需重新确认');
@@ -516,10 +556,10 @@ function createSmartInbox(host) {
       // though the file bytes and mtime remain unchanged. Preserve the fast
       // identity path, then fall back to a stable content check before
       // rejecting a manually reviewed suggestion.
-      if (!item.fingerprint?.sha256) throw Error('来源版本已变化，未投递旧建议');
+      if (!item.fingerprint?.sha256) throw Object.assign(Error('来源版本已变化，未投递旧建议'), { code: 'source_changed' });
       const currentFingerprint = await hashStableFile(resolved.path);
       if (currentFingerprint.size !== item.fingerprint.size || currentFingerprint.sha256 !== item.fingerprint.sha256) {
-        throw Error('来源版本已变化，未投递旧建议');
+        throw Object.assign(Error('来源版本已变化，未投递旧建议'), { code: 'source_changed' });
       }
     }
     if (item.fingerprint && (await hashStableFile(item.snapshotPath)).sha256 !== item.fingerprint.sha256) throw Error('快照校验失败');
@@ -649,13 +689,20 @@ function createSmartInbox(host) {
     return subject && host.automaticAllowed(subject.studentId) ? subject : null;
   }
   async function analysisKey(item, source, lightContext, runtime) {
+    lightContext = projectEvidence.stableScope(lightContext);
     return P.digest({ sourceId: source.id, sourcePolicy: [source.studentId, source.target, source.confidenceThreshold, source.autoAttributeShared], sha256: item.fingerprint.sha256, runtime, extractor: host.extractorVersion || 'v1', lightContext, rules: userRuleVersion(), policy: P.ANALYSIS_CONTRACT_VERSION, ownership: item.ownershipBasis, learned: [...rules.values()].filter((rule) => rule.sourceId === source.id).map((rule) => [rule.id, rule.active, rule.suspended, rule.target]).sort((a, b) => a[0].localeCompare(b[0])) });
+  }
+  function projectIdentity(item, source, text, projects) {
+    const direct = P.projectIdentityEvidence(text, projects, { allowProductAbbreviation:true });
+    if (direct || !host.projectRoots || !['session','history'].includes(source.type) ||
+        item.studentId !== source.studentId || !P.studentScopeMatches(item,source)) return direct;
+    return require('./inbox-project-evidence.cjs').referencedProject(text,projects,host.projectRoots(),item.studentId);
   }
   async function storedRouting(item, source, lightContext, text, fingerprint) {
     if (!item.analysisWork?.stages || !fingerprint || fingerprint.sha256 !== item.fingerprint?.sha256 || item.studentId !== lightContext.studentId || item.manualLocked || item.receipt || item.execution?.stage !== 'host_committed') return null;
     const runtime = await host.recoveryIdentity?.(item.studentId) || '';
     const sameWork = item.analysisWork.key === await analysisKey(item, source, lightContext, runtime);
-    const currentIdentity = P.projectIdentityEvidence(text, lightContext.projects, { allowProductAbbreviation: true });
+    const currentIdentity = projectIdentity(item,source,text,lightContext.projects);
     if (!sameWork && !currentIdentity) return null;
     const conversation = inspectConversation(text, host.studentHints?.() || [], item.studentId);
     if (conversation.studentConflict) return null;
@@ -704,8 +751,10 @@ function createSmartInbox(host) {
       }
     }
     if (!stages.length) return null;
-    const merged = P.mergeVerifiedRouting(stages, lightContext.projects), first = merged.suggestion.candidates[0];
-    const identity2 = currentIdentity;
+    const resolved = projectEvidence.reviewedStages(currentIdentity,stages,lightContext.projects,source.confidenceThreshold || .85);
+    const merged = P.mergeVerifiedRouting(resolved, lightContext.projects), first = merged.suggestion.candidates[0];
+    const identity2 = projectEvidence.confirmsReference(currentIdentity, resolved, source.confidenceThreshold || .85) ? currentIdentity : null;
+    if (resolved !== stages) identity2.reviewedRivals = stages[0].result.assessment.competingProjectIds;
     const agreeingStages = stages.filter((stage) => stage.result.candidates[0]?.id === first?.id && stage.result.candidates[0]?.score >= (source.confidenceThreshold || .85) && stage.result.candidates[0]?.evidence.trim().length >= 12);
     const identityEvidence = identity2 && first?.type === 'project' && first.id === identity2.projectId && (!identity2.abbreviated || new Set(agreeingStages.map((stage) => stage.purpose)).size >= 2) && identity2.competingIdentityIds.every((id) => merged.suggestion.assessment?.checkedProjectIds.includes(id)) && !merged.suggestion.conflict && first.score >= (source.confidenceThreshold || .85) && first.evidence.trim().length >= 12 && Content.quoteExists(text, first.evidence) && (!merged.suggestion.assessment || merged.suggestion.assessment.kind === 'project' && merged.suggestion.assessment.score >= (source.confidenceThreshold || .85) && !merged.suggestion.assessment.competingProjectIds.length) ? identity2 : null;
     const coverage = Boolean(identityEvidence) || sameWork && stages.every((stage) => stage.current) && (merged.coverage || lightContext.projects.length <= 5);
@@ -719,15 +768,23 @@ function createSmartInbox(host) {
       return await analyzeItem(item, source, remainingBytes, options);
     } catch (error) {
       if (error === agentDeferred) return { deferred: true, textBytes: 0 };
+      if (failureKind(error)) {
+        const parked = await localRecovery.park(items.get(item.id), error);
+        if (parked) return { ...parked, textBytes: 0 };
+      }
       throw error;
     }
   }
   async function analyzeItem(item, source, remainingBytes = 200 * 1024, { localOnly = false, onAgentUsed, verifiedOnly = false } = {}) {
     if (!P.studentScopeMatches(item, source)) return save('items', { ...item, status: 'review', reasonCode: 'student_conflict', message: '来源学生已修改，历史资料须人工核对' });
     if (!item.studentId && (!source.automatic || !source.autoAttributeShared)) return save('items', { ...item, status: 'review', message: '共享来源未开启自动投递；可确认学生后由 AI 分类。' });
-    const triageEnabled = host.automaticTriage !== false && item.automationEligible === true;
+    // An explicit, unexpired bounded recovery request authorizes the new
+    // local pipeline for its selected legacy records only. It never migrates
+    // all historical rows or releases protected executions.
+    const triageEnabled = host.automaticTriage !== false && (item.automationEligible === true || automationScope.limited() && automationScope.permits(item));
     await checkCurrent(item, source);
     item = await snapshot(item, source);
+    if(heldFingerprint(item))throw Object.assign(Error('相同内容的旧执行已保留，不重新派发'),{code:'INBOX_ITEM_HELD'});
     if (cleanup.enabled() && source.automatic && triageEnabled && item.fingerprint.size === 0)
       return { ...await cleanup.recycle(item, 'empty_content'), textBytes: 0 };
     const data = await extraction(item), textBytes = Buffer.byteLength(data.text);
@@ -787,6 +844,14 @@ function createSmartInbox(host) {
       stats.cacheHits++;
       if (stored.repairedExecutions.length) item = await save('items', { ...item, localResultRepair: { executionIds: stored.repairedExecutions, at: iso(), basis: 'source_bound_subject_discarded' } });
     }
+    if (!decision && triageEnabled && !suggestion.conflict && !suggestion.sensitive && !stored?.suggestion?.conflict && !stored?.suggestion?.sensitive) {
+      const workspace = await workspaceDecision(item, source, lightContext, data.text, conversation);
+      if (workspace) { decision = workspace; suggestion = {candidates:[{...workspace.target,score:1,evidence:workspace.evidence}],sensitive:false,conflict:false,reason:'原采集工作目录与正文产品证据一致'}; item = await save('items', {...item, workspaceRoutingEvidence: workspace}); }
+    }
+    if(!decision&&triageEnabled&&!suggestion.conflict&&!suggestion.sensitive&&!stored?.suggestion?.conflict&&!stored?.suggestion?.sensitive){
+      const report=require('./inbox-school-report-routing.cjs').schoolReportRouting({item,source:routingSource,context:lightContext,text:data.text,students:host.studentHints?.()||[],studentConflict:conversation.studentConflict});
+      if(report){decision=report;suggestion={candidates:[{...report.target,score:1,evidence:report.evidence}],sensitive:false,conflict:false,reason:'本机成绩报告模板与学生姓名核验一致，归入学生原始资料库。'};item=await save('items',{...item,schoolReportEvidence:report});}
+    }
     if (verifiedOnly && !decision) return { ...item, textBytes };
     let modelDecision = false;
     if (!decision) {
@@ -800,12 +865,16 @@ function createSmartInbox(host) {
         modelDecision = true;
       }
     }
+    if (!decision && !source.manualWork && projectEvidence.comparedWithoutTarget(item,lightContext.projects))
+      return review('已核对授权项目，未找到可信目标。保留原件，等待项目范围或归属证据更新。','routing_verification_incomplete');
     const fallbackDisabled = process.env.EDU_HISTORY_VERIFIED_ONLY === "1" || host.localModel?.status().agentFallback === false && !(process.env.EDU_SCOPED_WB_CHECK === "1" && process.env.EDU_TARGETED_PILOT);
     const verificationPending = item.reasonCode === 'routing_verification_incomplete' && item.execution?.stage === 'host_committed' && !item.routingRecoveryTrigger && !source.manualWork;
     const previousWork = item.analysisWork;
-    const boundRejected = previousWork?.key && (item.executionHistory || []).some((entry) => entry.resolution === 'verified_result_rejected' && entry.execution?.workKey === previousWork.key && entry.execution?.sha256 === item.fingerprint?.sha256);
+    const boundRejected = previousWork?.key && (item.executionHistory || []).some((entry) => ['verified_result_rejected','recovery_confirmed_rejected'].includes(entry.resolution) && entry.execution?.workKey === previousWork.key && entry.execution?.sha256 === item.fingerprint?.sha256);
     const legacyCalls = !previousWork && process.env.EDU_SCOPED_WB_CHECK === "1" && process.env.EDU_LEGACY_CARRY_ID === item.id && item.execution?.stage === 'host_committed' && item.execution.sha256 === item.fingerprint?.sha256 && item.execution.studentId === item.studentId ? Math.min(3, Math.max(0, Number(item.attempts) || 0)) : 0;
-    const priorRetry = previousWork?.key === workKey ? previousWork : { key: workKey, calls: boundRejected ? Math.max(0, Number(previousWork.calls) || 0) : legacyCalls, stages: {} };
+    const recoveryFloor=Math.max(item.recoveryProbe?.sha256===item.fingerprint?.sha256?Number(item.recoveryProbe.analysisCallsFloor||0):0,
+      item.execution?.sha256===item.fingerprint.sha256 && item.execution?.stage==='host_committed' && previousWork?.key===item.execution.workKey ? Number(previousWork?.calls||0) : 0);
+    const priorRetry = previousWork?.key === workKey ? previousWork : { key: workKey, calls: Math.max(recoveryFloor,boundRejected ? Math.max(0, Number(previousWork.calls) || 0) : legacyCalls), stages: {} };
     const verifiedStages = [];
     let budgetExhausted = false, agentSuppressed = false;
     const rememberStage = (purpose, result) => {
@@ -859,6 +928,7 @@ function createSmartInbox(host) {
       const budgetFile = fileFor('analysis-budgets', workKey), budget = await read(budgetFile, { calls: priorRetry.calls || 0 });
       const calls = Math.max(item.analysisWork?.key === workKey ? item.analysisWork.calls : priorRetry.calls, budget.calls);
       if (calls >= 3) { budgetExhausted = true; return null; }
+      if(!automationScope.permits(item))throw Object.assign(Error('自动处理范围已暂停或变化'),{code:'ROUTE_CHANGED'});
       if (fallbackDisabled || verificationPending) {
         agentSuppressed = true;
         return null;
@@ -871,9 +941,9 @@ function createSmartInbox(host) {
       item = await save('items', { ...item, status: 'analyzing', executionId, attempts: item.attempts + 1, blockReason: null, analysisWork: { ...item.analysisWork, calls: item.analysisWork.calls + 1 }, execution: { stage: 'qualifying', purpose, contextHash, workKey, sha256: item.fingerprint.sha256, studentId: item.studentId } });
       const outbound = Content.prepareRoutingInput(data.text, agentContext);
       if (outbound.redactions) item = await save('items', { ...item, routingPrivacy: { policyVersion: outbound.policyVersion, redactions: outbound.redactions, sourcePreserved: true } });
-      const result = await host.classify({ context: outbound.context, text: outbound.text, validationText: data.text, executionId, itemId: item.id, onAgentUsed, allowSourceSubjectFallback: source.studentId === item.studentId && !conversation.studentConflict && P.studentScopeMatches(item, source), onRawResult: async (raw) => {
+      const result = await host.classify({ context: outbound.context, text: outbound.text, validationText: data.text, executionId, itemId: item.id, onAgentUsed, allowSourceSubjectFallback: source.studentId === item.studentId && !conversation.studentConflict && P.studentScopeMatches(item, source), onRawResult: async (raw, wire) => {
         const payload = JSON.stringify(raw);
-        if (payload && Buffer.byteLength(payload) <= 200 * 1024) await writeJsonAtomic(fileFor('raw-results', executionId), { itemId: item.id, studentId: item.studentId, sha256: item.fingerprint.sha256, purpose, contextHash, scopeContextHash, workKey, raw, at: iso() });
+        if (payload && Buffer.byteLength(payload) <= 200 * 1024) await writeJsonAtomic(fileFor('raw-results', executionId), { itemId: item.id, studentId: item.studentId, sha256: item.fingerprint.sha256, purpose, contextHash, scopeContextHash, workKey, raw, wire, at: iso() });
       }, onStage: async (stage) => {
         if (stage.stage === 'not_sent' || stage.stage === 'possibly_sent') {
           await checkCurrent(item, source);
@@ -936,7 +1006,8 @@ function createSmartInbox(host) {
       if (reuse.suggestion) suggestion = reuse.suggestion;
       coverage ||= reuse.coverage;
       reusedStages = reuse.reusedStages;
-      const identity2 = P.projectIdentityEvidence(data.text, lightContext.projects, { allowProductAbbreviation: true }), first = suggestion.candidates[0];
+      const documentIdentity = projectIdentity(item,source,data.text,lightContext.projects);
+      const identity2 = require('./inbox-project-evidence.cjs').confirmsReference(documentIdentity,verifiedStages,source.confidenceThreshold || .85) ? documentIdentity : null, first = suggestion.candidates[0];
       const agreeingStages = verifiedStages.filter((stage) => stage.result.candidates[0]?.id === first?.id && stage.result.candidates[0]?.score >= (source.confidenceThreshold || .85) && stage.result.candidates[0]?.evidence.trim().length >= 12);
       if (identity2 && first?.type === 'project' && first.id === identity2.projectId && !suggestion.conflict && (!identity2.abbreviated || new Set(agreeingStages.map((stage) => stage.purpose)).size >= 2) && identity2.competingIdentityIds.every((id) => suggestion.assessment?.checkedProjectIds.includes(id)) && first.score >= (source.confidenceThreshold || .85) && first.evidence.trim().length >= 12 && Content.quoteExists(data.text, first.evidence) && (!suggestion.assessment || suggestion.assessment.kind === 'project' && suggestion.assessment.score >= (source.confidenceThreshold || .85) && !suggestion.assessment.competingProjectIds.length)) {
         coverage = true;
@@ -947,7 +1018,9 @@ function createSmartInbox(host) {
         if (Buffer.byteLength(JSON.stringify(reviewContext)) <= 100 * 1024) {
           const checked = await classifyStage('competition_review', reviewContext);
           if (checked) {
-            const reviewed = P.mergeVerifiedRouting(verifiedStages, lightContext.projects);
+            const resolved = projectEvidence.reviewedStages(documentIdentity,verifiedStages,lightContext.projects,source.confidenceThreshold || .85);
+            const reviewed = P.mergeVerifiedRouting(resolved, lightContext.projects);
+            if (resolved !== verifiedStages) identityEvidence = {...documentIdentity,reviewedRivals:verifiedStages[0].result.assessment.competingProjectIds};
             suggestion = reviewed.suggestion;
             coverage = reviewed.coverage;
             reusedStages = reviewed.reusedStages;
@@ -1022,7 +1095,7 @@ function createSmartInbox(host) {
     if (item.status === 'execution_unknown') {
       const saved = await classificationEvidence(item);
       if (saved) return { decision: saved };
-      if (cleanup.recoveryEnabled() && item.execution?.stage === 'result_rejected' && item.blockReason?.resultReceived === true && !item.receipt && !item.operationId) return { rejected: true };
+      if (cleanup.recoveryEnabled() && item.execution?.stage === 'result_rejected' && item.blockReason?.resultReceived === true && item.blockReason.category !== 'security' && !item.receipt && !item.operationId) return { rejected: true };
       return null;
     }
     const receipt = item.receipt || await host.reconcile?.(item);
@@ -1047,6 +1120,7 @@ function createSmartInbox(host) {
     if (!cleanup.recoveryEnabled()) return;
     let checked = 0;
     for (const item of items.values()) {
+      if (!batchMayRun(item)) continue;
       const source = sources.get(item.sourceId);
       const technical = item.status === 'review' && P.isTechnicalWait(item) && item.execution?.stage === 'host_committed' && item.automationEligible && !item.receipt && batchMayRun(item);
       if (technical && checked < 5 && source?.enabled && source.automatic && !source.detached && !item.manualLocked && host.eventRecovery !== false && host.automaticAllowed(item.studentId) && (passiveChecks.get(item.id) || 0) <= now()) {
@@ -1087,7 +1161,7 @@ function createSmartInbox(host) {
     const source=sources.get(id);
     if (!source || source.detached || !manual && !source.enabled) return;
     const resumeIds=Array.isArray(source.resumeItemIds)&&source.resumeItemIds.length?new Set(source.resumeItemIds):null;
-    const inScope = (item) => !item.technicalRecovery?.deliveryVerified && item.sourceId === id && (!resumeIds || resumeIds.has(item.id)) && (!item.automationBatchId || batches.get(item.automationBatchId)?.status !== 'paused');
+    const inScope = (item) => batchMayRun(item) && item.sourceId === id && (!resumeIds || resumeIds.has(item.id));
     let release, batchId, changed = false, agentUsed = false, localProgress = 0;
     try {
       if (!resumeIds && (source.pendingManual || !source.manualWork && (!source.nextRunAt || Date.parse(source.nextRunAt) <= now()))) {
@@ -1100,6 +1174,7 @@ function createSmartInbox(host) {
       const localEnabled = source.automatic && host.acquireLocal && host.localModel?.status().enabled === true;
       const localCandidate = (i) => i.automationEligible && !i.manualLocked && !i.receipt;
       const deferred = /* @__PURE__ */ new Set();
+      let localBusy = false;
       const agentEligible = (i) => !localEnabled || !localCandidate(i) || deferred.has(i.id);
       if (pendingAvailable && source.automatic && host.acquireLocal) {
         const candidates = [...items.values()].filter((i) => inScope(i) && due(i) && ['pending', 'retry'].includes(i.status) && localCandidate(i) && (localEnabled || i.execution?.stage === 'host_committed' && i.analysisWork?.stages));
@@ -1110,7 +1185,7 @@ function createSmartInbox(host) {
           if (performance.now() - started >= 2000 || delivered >= 5) break;
           const value = candidates[(cursor2 + checked2) % candidates.length];
           const permit = await host.acquireLocal(source, manual);
-          if (!permit) break;
+          if (!permit) { localBusy = true; break; }
           try {
             await withItemLock(value.id, async () => {
               const item = items.get(value.id);
@@ -1206,6 +1281,17 @@ function createSmartInbox(host) {
       let archiveAvailable = [...items.values()].some((i) => inScope(i) && i.status === 'archive_pending' && reconcileDue(i));
       const agentPending = pendingAvailable && [...items.values()].some((i) => inScope(i) && ['pending', 'retry'].includes(i.status) && due(i) && agentEligible(i));
       if (!agentPending && !archiveAvailable) {
+        // Preserve the first wait across retries so foreground activity cannot
+        // continuously reset the host's bounded delay for local work.
+        if (localBusy && pendingAvailable) {
+          const current = sources.get(id);
+          const waitingReason = host.waitingReason?.(source,manual) || '本机分类等待后台资源，系统将自动继续。';
+          if (current?.revision === source.revision && (!current.waitingSince || current.waitingReason !== waitingReason)) {
+            await save('sources',{...current,waitingSince:current.waitingSince || iso(),waitingReason});
+            changed = true;
+          }
+          return reconciled + localProgress;
+        }
         if (sources.get(id)?.waitingReason || sources.get(id)?.waitingSince) {
           await save('sources', { ...sources.get(id), waitingReason: '', waitingSince: '' });
           changed = true;
@@ -1265,7 +1351,26 @@ function createSmartInbox(host) {
       workQueue.sort((a, b) => Number(ready.has(b.id)) - Number(ready.has(a.id)));
       const turnLimit = host.localModel?.status().enabled ? 1 : 20;
       const batchItems = workQueue.slice(0, turnLimit).map((i) => ({ id: i.id, revision: i.revision || '', studentId: i.studentId || '', target: i.target || i.proposedTarget || null, sha256: i.fingerprint?.sha256 || '', attempts: Number(i.attempts || 0) }));
-      batchId = await host.beginBatch?.(source, manual, { sourceRevision: source.revision, items: batchItems });
+      try {
+        const resumeTechnical = workQueue.slice(0,turnLimit).every(i=>
+          recoverySafe(i,source,['pending','retry']) && i.fingerprint?.sha256 && i.execution?.stage==='host_committed' &&
+          i.execution.sha256===i.fingerprint.sha256 && i.execution.studentId===i.studentId &&
+          i.analysisWork?.key && i.execution.workKey===i.analysisWork.key && i.analysisWork.calls<3 &&
+          (i.routingRecoveryTrigger || i.recoveryProbe?.result==='evidence_ready'));
+        batchId = await host.beginBatch?.(source, manual, { sourceRevision: source.revision, items: batchItems, resumeTechnical });
+      } catch (error) {
+        if (error.code !== 'INTAKE_BATCH_EXISTS') throw error;
+        // An existing operation blocks only its own items. Keep its status
+        // and execution evidence intact and allow unrelated items to run.
+        let parked=0;
+        for (const value of workQueue.slice(0,turnLimit)) await withItemLock(value.id,async()=>{
+          const current=items.get(value.id);
+          if (current!==value || !inScope(current) || !['pending','retry'].includes(current.status)) return;
+          await save('items',{...current,nextRetryAt:new Date(now()+300000).toISOString(),message:'已有批次，等待核验原任务，不重复派发。'});
+          parked++;
+        });
+        return localProgress+parked;
+      }
       if (sources.get(id)?.error || sources.get(id)?.waitingReason || sources.get(id)?.waitingSince) {
         await save('sources', { ...sources.get(id), error: '', waitingReason: '', waitingSince: '' });
       }
@@ -1291,11 +1396,23 @@ function createSmartInbox(host) {
             const current = items.get(value.id);
             if (!current || e.code === 'original_missing' || ['delivery_reconcile', 'archive_pending', 'delivered', 'ignored'].includes(current.status)) return;
             const unknown = e.code === 'execution_unknown';
+            if (unknown && current.execution?.stage === 'result_rejected' && current.executionId
+              && cleanup.recoveryEnabled() && batchMayRun(current) && !current.receipt && !current.operationId
+              && !current.manualLocked && !e.resultStorageFailed && e.blockReason?.resultReceived === true) {
+              const raw = await read(fileFor('raw-results', current.executionId), null);
+              const failed = {...current, blockReason:e.blockReason};
+              const proof = require('./inbox-execution-evidence.cjs').executionEvidence(failed, raw, current.executionId);
+              if (proof.rejected && proof.ended) {
+                await resumeRejectedResult(failed);
+                return;
+              }
+            }
             const retry = taskRetryDecision({ ...current, attempt: current.attempts, maxAttempts: 3 }, { code: e.code, message: e.message }, { now: now(), stopConfirmed: e.stopConfirmed === true });
             const resourceRetry = e.blockReason?.category === 'resource' && e.blockReason.recoverable;
             const mayRetry = !e.blockReason && retry.autoRetry || resourceRetry && (retry.autoRetry || e.code === 'EXECUTOR_CIRCUIT_OPEN');
             const validationFailure = !unknown && /^ROUTING_[A-Z_]+$/.test(e.code || '');
-            await save('items', { ...current, status: unknown ? 'execution_unknown' : mayRetry ? 'retry' : 'review', ...validationFailure ? { reasonCode: 'classification_invalid', lastValidationError: { code: e.code, message: e.message, at: iso() } } : {}, blockReason: e.blockReason || null, nextRetryAt: mayRetry ? retry.nextRetryAt || new Date(now() + 60_000).toISOString() : '', message: validationFailure ? `分类核验待恢复：${e.message}；资料和已核验结果保留，无需人工分类。` : e.message });
+            const contextChanged = e.code === 'ROUTE_CHANGED' && ['qualifying','not_sent'].includes(current.execution?.stage);
+            await save('items', { ...current, status: unknown ? 'execution_unknown' : mayRetry ? 'retry' : 'review', ...validationFailure ? { reasonCode: 'classification_invalid', lastValidationError: { code: e.code, message: e.message, at: iso() } } : {}, ...contextChanged ? { reasonCode:'routing_context_changed', execution:{...current.execution,stage:'not_sent'}, recoveryProbe:{...current.recoveryProbe,key:'',settled:false,nextProbeAt:'',sha256:current.fingerprint.sha256,analysisCallsFloor:require('./inbox-execution-evidence.cjs').retainedAnalysisCalls(current)} } : {}, blockReason: e.blockReason || null, nextRetryAt: mayRetry ? retry.nextRetryAt || new Date(now() + 60_000).toISOString() : '', message: validationFailure ? `分类核验待恢复：${e.message}；资料和已核验结果保留，无需人工分类。` : e.message });
           });
         }
         await yieldTurn();
@@ -1318,8 +1435,9 @@ function createSmartInbox(host) {
     }
   }
   function batchMayRun(item) {
-    return !item.technicalRecovery?.deliveryVerified && (!item.automationBatchId || batches.get(item.automationBatchId)?.status !== 'paused');
+    return automationScope.permits(item) && !item.technicalRecovery?.deliveryVerified && (!item.automationBatchId || batches.get(item.automationBatchId)?.status !== 'paused');
   }
+  function heldFingerprint(item){return !!item.fingerprint?.sha256&&heldFingerprints.has(item.fingerprint.sha256);}
   async function wakeRelevant() {
     if (host.eventRecovery === false || !host.automaticAllowed()) return;
     const contexts = new Map();
@@ -1339,7 +1457,7 @@ function createSmartInbox(host) {
         const changed = source.wakeHash && source.wakeHash !== hash;
         if (source.wakeHash !== hash || !source.projectScopeHash) await save('sources', { ...sources.get(source.id), wakeHash: hash, projectScopeHash: contextHash, runtimeIdentity, routingConfigHash: configHash });
         for (const row of items.values()) {
-          if (row.sourceId !== source.id || !row.automationEligible || row.manualLocked || row.originalMissing || !batchMayRun(row)) continue;
+          if (row.sourceId !== source.id || !row.automationEligible || row.manualLocked || row.originalMissing || row.localRecovery || !batchMayRun(row)) continue;
           const recoverable = row.blockReason?.recoverable === true && row.blockReason.category !== 'unknown';
           const localUpgrade = row.status === 'review' && row.reasonCode === 'classification_review' && row.execution?.stage === 'host_committed' && row.routingEvidence?.policyVersion !== P.ROUTING_POLICY_VERSION;
           const localPolicy = host.localModel?.status();
@@ -1396,22 +1514,107 @@ function createSmartInbox(host) {
       await yieldTurn();
     }
   }
+  function recoveryReason(item){return ['awaiting_local_model','local_model_suggestion','agent_fallback_disabled','routing_verification_incomplete','routing_context_changed','analysis_budget_exhausted','classification_review','classification_invalid','capture_recovery_verified','extraction_incomplete','no_candidate'].includes(item?.reasonCode);}
+  function recoverySafe(item,source,states=['review','retry']){return item&&!item.manualLocked&&!item.originalMissing&&!item.receipt&&!item.operationId&&!item.technicalRecovery?.deliveryVerified&&states.includes(item.status)&&(!item.execution||['host_committed','not_sent'].includes(item.execution.stage))&&(!item.executionId||!!item.execution)&&P.studentScopeMatches(item,source)&&host.automaticAllowed(item.studentId||source.studentId);}
+  async function recoverWaiting(ids){
+    if(host.waitingRecovery!==true||!cleanup.recoveryEnabled()||!host.automaticAllowed())return 0;
+    const selected=ids?new Set(ids):null;let count=0,checked=0;
+    for(const before of items.values()){
+      if(closed||checked>=2)break;
+      const source=sources.get(before.sourceId);
+      if(selected&&!selected.has(before.id)||!source?.enabled||!source.automatic||source.detached||!batchMayRun(before)||!recoveryReason(before)||!recoverySafe(before,source)||before.recoveryProbe?.nextProbeAt&&Date.parse(before.recoveryProbe.nextProbeAt)>now())continue;
+      const permit=await (host.acquireLocal||host.acquire)?.call(host,source,false);if(!permit)break;checked++;
+      let attemptedProbe=null;
+      try{await withItemLock(before.id,async()=>{
+        if(items.get(before.id)!==before)return;
+        await checkCurrent(before,source,true);
+        const context=await host.context(before.studentId,{mode:'light'}),model=host.localModel?.status();
+        const key=P.digest([routingScopeHash(context),source.revision,before.fingerprint?.sha256,host.extractorVersion||'v1',model?.version,model?.phase,model?.autoDeliver,model?.agentFallback,before.automationEligible===true||automationScope.limited()&&automationScope.permits(before),'local-recovery-v5']);
+        const previous=before.recoveryProbe,keyUnchanged=previous?.key===key;
+        const attempts=keyUnchanged?previous.attempts||0:0;
+        const probe={key,at:iso(),attempts,nextProbeAt:new Date(now()+5*60_000).toISOString(),settled:true,sha256:before.fingerprint?.sha256,analysisCallsFloor:Math.max(before.analysisWork?.calls||0,previous?.analysisCallsFloor||0)};
+        const extractionKey=P.digest([source.revision,before.fingerprint?.sha256,host.extractorVersion||'v1']);
+        probe.extractionKey=extractionKey;probe.extractionAttempts=previous?.extractionKey===extractionKey?previous.extractionAttempts||0:0;
+        attemptedProbe=probe;
+        if(keyUnchanged&&previous.settled){await save('items',{...before,recoveryProbe:{...previous,nextProbeAt:probe.nextProbeAt}});return;}
+        let item=before;
+        if(item.reasonCode==='awaiting_local_model'&&model?.enabled&&model.phase!=='ready'){
+          void host.localModel.ensure?.().catch(e=>host.onError?.(e));
+          await save('items',{...item,recoveryProbe:{...probe,settled:false,nextProbeAt:new Date(now()+15_000).toISOString(),result:'model_wait'}});return;
+        }
+        if(item.reasonCode==='extraction_incomplete'){
+          if(probe.extractionAttempts>=3){await save('items',{...item,recoveryProbe:{...probe,result:'extraction_budget_exhausted'}});return;}
+          probe.attempts=attempts+1;probe.extractionAttempts++;
+          let data=await extraction(item);
+          if(!data.text.trim()||data.blocked||data.truncated)data=await extraction(item,true);
+          const content=Content.assessContent({...data,name:item.name,size:item.fingerprint.size,sourceType:source.type});
+          await checkCurrent(item,source,true);
+          if(!data.text.trim()||data.blocked||data.truncated||content.action==='recover'){
+            await save('items',{...item,recoveryProbe:{...probe,settled:probe.extractionAttempts>=3,result:'extraction_incomplete'},message:'本机提取仍不完整，保留原件和已有执行，稍后自动复核。'});return;
+          }
+          item=await save('items',{...item,extractionBlocked:false,truncated:false,extractionPartial:data.partial,extractionWarnings:data.warnings,localRecovery:null});
+        }
+        const preview=await previewOne(item);
+        const canClassify=preview.eligible&&preview.suggestedAction==='classify'&&!projectEvidence.comparedWithoutTarget(item,context.projects)&&Math.max(item.analysisWork?.calls||0,probe.analysisCallsFloor||0)<3&&process.env.EDU_HISTORY_VERIFIED_ONLY!=='1'&&host.localModel?.status().agentFallback!==false;
+        if(preview.eligible&&['deliver','ignore'].includes(preview.suggestedAction)||canClassify){
+          await checkCurrent(item,source,true);
+          await save('items',{...item,status:'pending',nextRetryAt:'',blockReason:null,recoveryProbe:{...probe,result:'evidence_ready'},message:'本机已复核来源与恢复条件，自动继续；保留原执行和分析预算。'});count++;
+        }else await save('items',{...item,recoveryProbe:{...probe,result:'evidence_wait'},message:preview.reason||item.message});
+      });}catch(error){
+        const current=items.get(before.id);
+        if(current&&recoverySafe(current,source))await save('items',{...current,recoveryProbe:{...current.recoveryProbe,...attemptedProbe,at:iso(),nextProbeAt:new Date(now()+5*60_000).toISOString(),settled:!!attemptedProbe&&attemptedProbe.extractionAttempts>=3,result:error.code||'local_recovery_wait'},message:`自动恢复等待：${error.message}`});
+        host.onError?.(error);
+      }finally{permit();}
+    }
+    return count;
+  }
+  async function automationStatus(){
+    let request,error='';try{request=await automationScope.request();}catch(e){error=e.message;}
+    const state=automationScope.status(),expired=!!request&&Date.parse(request.expiresAt)<=now();
+    const selected=request?.items||[],selectedItems=selected.map(row=>items.get(row.id)).filter(Boolean);
+    const recoveryPendingCount=selectedItems.filter(row=>recoveryReason(row)&&!row.recoveryProbe?.settled).length;
+    return {...state,recoveryPendingCount,running:!closed,processing:!!active,automaticEnabled:host.automaticAllowed(),error:error||state.error,expired,sourceName:sources.get(request?.sourceId)?.name||'',selectedCount:selected.length,studentIds:[...new Set(selected.map(row=>row.studentId))],selectedItems:selectedItems.map(({name,status,reasonCode})=>({name,status,reasonCode})),pendingCount:selectedItems.filter(row=>['pending','retry','analyzing','delivering','archive_pending'].includes(row.status)).length,technicalCount:selectedItems.filter(row=>row.status==='review').length,expiresAt:request?.expiresAt||'',recoverWaiting:request?.recoverWaiting===true,modelPhase:host.localModel?.status().phase||'disabled'};
+  }
+  let scopedResumeTimer=null, scopedIdleRounds=0, scopedResumeKey='', scopedStarting=false;
+  async function scopedState(){
+    if(closed||blocked)return null;
+    const request=await automationScope.request();if(!request)return null;
+    const source=sources.get(request.sourceId);
+    const plan=require('./inbox-scoped-continuation.cjs').scopedPlan(request,source,items,now(),id=>host.automaticAllowed(id),batchMayRun);
+    if(plan)return {source,plan};
+    if(host.waitingRecovery===true&&request.recoverWaiting&&source?.enabled&&source.automatic&&request.sourceRevision===source.revision&&Date.parse(request.expiresAt)>now()){
+      const rows=request.items.map(row=>{const item=items.get(row.id);return item&&item.sourceId===source.id&&item.studentId===row.studentId&&item.fingerprint?.sha256===row.sha256&&item.revision>=row.revision&&batchMayRun(item)&&(['delivered','ignored'].includes(item.status)||recoverySafe(item,source))?item:null;});
+      if(rows.some(row=>!row))return null;
+      const waits=rows.filter(row=>recoveryReason(row)&&recoverySafe(row,source));
+      if(waits.length)return {source,plan:{ids:request.items.map(row=>row.id),bind:false,recoveryOnly:true,delay:Math.max(0,Math.min(...waits.map(row=>Date.parse(row.recoveryProbe?.nextProbeAt||'')||now()))-now()),key:P.digest(request)}};
+    }
+    return null;
+  }
+  function scheduleScoped(state,progress=0){
+    if(scopedResumeTimer){clearTimeout(scopedResumeTimer);scopedResumeTimer=null;}
+    if(closed||blocked||!state)return;
+    if(scopedResumeKey!==state.plan.key){scopedIdleRounds=0;scopedResumeKey=state.plan.key;}
+    scopedIdleRounds=progress?0:Math.min(5,scopedIdleRounds+1);
+    const delay=state.plan.delay>0?Math.min(state.plan.delay,15*60_000):progress?50:Math.min(60_000,1000*2**scopedIdleRounds);
+    scopedResumeTimer=setTimeout(()=>{scopedResumeTimer=null;void tick().catch(e=>host.onError?.(e));},delay);scopedResumeTimer.unref?.();
+  }
   async function tick() {
-    if (process.env.EDU_SCOPED_WB_CHECK === "1") {
-      if (!process.env.EDU_TARGETED_PILOT) return;
+    await init();
+    if (automationScope.limited()) {
+      if(scopedStarting)return active;
+      scopedStarting=true;
+      try {
       await init();
       if (closed || blocked || active) return active;
-      const request = JSON.parse(await fs.readFile(process.env.EDU_TARGETED_PILOT, 'utf8'));
-      const ids = request.items.map((x) => x.id), source = sources.get(request.sourceId);
-      if (!source || !source.enabled || !source.automatic || source.detached || !Array.isArray(source.resumeItemIds) || source.resumeItemIds.length !== ids.length || source.resumeItemIds.some((id) => !ids.includes(id))) return;
-      const work2 = processSource(source.id, true);
-      active = work2;
-      try {
-        await work2;
-      } finally {
-        active = null;
-      }
+      if(scopedResumeTimer){clearTimeout(scopedResumeTimer);scopedResumeTimer=null;}
+      const state=await scopedState();if(!state)return;
+      if(state.plan.delay>0){scheduleScoped(state);return;}
+      if(state.plan.recoveryOnly){const progress=await recoverWaiting(state.plan.ids);scheduleScoped(await scopedState(),progress);return;}
+      if(state.plan.bind)await save('sources',{...state.source,resumeItemIds:state.plan.ids});
+      const work2=processSource(state.source.id,true);active=work2;let progress=0;
+      try{progress=await work2||0;}finally{active=null;scheduleScoped(await scopedState(),progress);}
       return;
+      } finally { scopedStarting=false; }
     }
     if (localReviewIds) return;
     await init();
@@ -1420,6 +1623,8 @@ function createSmartInbox(host) {
     const work = (async () => {
       await cleanup.sweep();
       await cleanup.recheck();
+      await recoverLocalFailures();
+      await recoverWaiting();
       await resumeVerifiedSourceReviews();
       await wakeRelevant();
       progress = await batchRuntime.process() || progress;
@@ -1430,7 +1635,7 @@ function createSmartInbox(host) {
       for (let n = 0; n < ordered.length; n++) {
         const s = sources.get(round[n].id);
         const pending = [...items.values()].some((i) => i.sourceId === s.id && batchMayRun(i) && ['pending', 'retry'].includes(i.status) && (!i.nextRetryAt || Date.parse(i.nextRetryAt) <= now()));
-        const reconciling = [...items.values()].some((i) => i.sourceId === s.id && ['execution_unknown', 'delivery_reconcile', 'archive_pending'].includes(i.status) && (!i.nextReconcileAt || Date.parse(i.nextReconcileAt) <= now()) && Number(i.reconcileAttempts || 0) < 3);
+        const reconciling = [...items.values()].some((i) => i.sourceId === s.id && batchMayRun(i) && ['execution_unknown', 'delivery_reconcile', 'archive_pending'].includes(i.status) && (!i.nextReconcileAt || Date.parse(i.nextReconcileAt) <= now()) && Number(i.reconcileAttempts || 0) < 3);
         if (!s.detached && (s.pendingManual || s.manualWork && (pending || reconciling) || host.automaticAllowed() && s.enabled && (pending || reconciling || s.nextRunAt && Date.parse(s.nextRunAt) <= now()))) {
           progress = Boolean(await processSource(s.id, Boolean(s.pendingManual || s.manualWork))) || progress;
         }
@@ -1448,6 +1653,36 @@ function createSmartInbox(host) {
         return s && !s.detached && batchMayRun(i) && (s.manualWork || s.enabled && host.automaticAllowed(s.studentId)) && (['pending', 'retry'].includes(i.status) && (!i.nextRetryAt || Date.parse(i.nextRetryAt) <= now()) || ['execution_unknown', 'delivery_reconcile', 'archive_pending'].includes(i.status) && (!i.nextReconcileAt || Date.parse(i.nextReconcileAt) <= now()) && Number(i.reconcileAttempts || 0) < 3);
       })) setImmediate(() => tick().catch((e) => host.onError?.(e)));
     }
+  }
+  const localRecovery = createLocalRecovery({ now, iso, hash: hashStableFile, extractorVersion: host.extractorVersion || 'v1',
+    stableAgeMs: host.stableAgeMs ?? 1500, maxBytes: MAX_BYTES, resolve: resolveItemFile,
+    get: id => items.get(id), save: item => save('items', item), allowed: (item, source) => {
+      const current = sources.get(source.id);
+      return current?.revision === source.revision && current.enabled && current.automatic && !current.detached
+        && batchMayRun(item) && host.automaticAllowed(item.studentId || source.studentId);
+    } });
+  async function recoverLocalFailures(ids) {
+    await init();
+    const selected = ids ? new Set(ids) : null, result = [], started = performance.now();
+    for (const value of items.values()) {
+      if (closed || result.length >= 8 || result.length && performance.now() - started > 1000) break;
+      if (selected && !selected.has(value.id)) continue;
+      const source = sources.get(value.sourceId);
+      if (!source?.enabled || !source.automatic || source.detached || !batchMayRun(value) || !host.automaticAllowed(value.studentId || source.studentId) || !localRecovery.safe(value)) continue;
+      if (!value.localRecovery && !(value.status === 'retry' && failureKind({ message: value.message }))) continue;
+      if (value.localRecovery?.nextProbeAt && Date.parse(value.localRecovery.nextProbeAt) > now()) continue;
+      await withItemLock(value.id, async () => {
+        let item = items.get(value.id);
+        if (item !== value) return;
+        if (!item.localRecovery) item = await localRecovery.park(item, { message: value.message.replace(/^本地投递等待恢复：/, '') });
+        try { item = await localRecovery.probe(item, source); }
+        catch (error) { host.onError?.(error); }
+        if (item?.localRecovery && item === items.get(item.id)) await save('items', { ...item,
+          localRecovery: { ...item.localRecovery, nextProbeAt: new Date(now() + 5 * 60_000).toISOString() } });
+        result.push({ id: value.id, status: items.get(value.id)?.status, supersededBy: items.get(value.id)?.supersededBy || '' });
+      });
+    }
+    return result;
   }
   function independentSample(item) {
     return item.conversationSessionId || item.analysisBatch || item.id;
@@ -1706,7 +1941,8 @@ function createSmartInbox(host) {
     const key = P.digest([item.studentId || item.sourceId, fingerprint.sha256, path.extname(item.name).toLowerCase(), host.extractorVersion || 'v1']);
     const cached = await read(path.join(root, 'extractions', `${key}.json`), null);
     if (cached?.schema === 3 && cached.sha256 === fingerprint.sha256 && typeof cached.result?.text === 'string') {
-      return { text: cached.result.text, fingerprint, source: 'existing_extraction_cache', truncated: Boolean(cached.result.truncated || cached.result.blocked) };
+      const normalized=normalizeExtraction(cached.result);
+      return { text: normalized.text, fingerprint, source: 'existing_extraction_cache', truncated: Boolean(normalized.truncated || normalized.blocked) };
     }
     const extension = path.extname(item.name).toLowerCase();
     if (!['.md', '.txt', '.csv'].includes(extension)) return { text: '', fingerprint, source: 'not_extracted', truncated: false };
@@ -1717,6 +1953,7 @@ function createSmartInbox(host) {
   async function previewOne(item, extraRule = null) {
     const source = sources.get(item.sourceId);
     const base = { id: item.id, revision: item.revision, sourceId: item.sourceId, sourceRevision: source?.revision || 0, studentId: item.studentId, name: item.name, status: item.status, eligible: false, suggestedAction: 'confirm', reason: '' };
+    if(automationScope.held(item.id)||heldFingerprint(item))return {...base,suggestedAction:'wait',reason:'资料或相同内容的旧执行已保留，不重新派发'};
     if (!source || source.detached) return { ...base, reason: '来源不存在或已解除关联' };
     if (item.manualLocked) return { ...base, reason: '人工锁定的资料保持原处理结果' };
     if (['execution_unknown', 'delivery_reconcile', 'archive_pending'].includes(item.status)) {
@@ -1756,10 +1993,15 @@ function createSmartInbox(host) {
     }
     const stored = host.automaticTriage !== false && routingItem.automationEligible ? await storedRouting(routingItem, source, context, data.text, data.fingerprint) : null;
     if (stored?.decision) return { ...base, eligible: true, fingerprint: data.fingerprint, suggestedAction: 'deliver', target: stored.decision.target, reusedStages: stored.reusedStages, identityEvidence: stored.identityEvidence, candidateComplete: stored.coverage, reason: `复用已核验结果，项目归属明确${stored.decision.target.provisional ? '，细分类别暂存项目收件箱' : ''}；无需新增模型调用。` };
+    const workspace = !stored?.suggestion?.conflict && !stored?.suggestion?.sensitive && await workspaceDecision({...routingItem, fingerprint:data.fingerprint}, source, context, data.text, conversation);
+    if (workspace) return {...base,eligible:true,fingerprint:data.fingerprint,suggestedAction:'deliver',target:workspace.target,reason:'原采集工作目录与正文产品证据一致',identityEvidence:workspace};
+    const report=!stored?.suggestion?.conflict&&!stored?.suggestion?.sensitive&&require('./inbox-school-report-routing.cjs').schoolReportRouting({item:{...routingItem,fingerprint:data.fingerprint},source:routingSource,context,text:data.text,students:host.studentHints?.()||[],studentConflict:conversation.studentConflict});
+    if(report)return {...base,eligible:true,fingerprint:data.fingerprint,suggestedAction:'deliver',target:report.target,reason:'本机成绩报告模板与学生姓名核验一致，归入学生原始资料库。',identityEvidence:report};
     const quick = await rankLocal({ ...routingItem, fingerprint: data.fingerprint }, routingSource, context, data.text, conversation);
     if (quick?.decision) return { ...base, eligible: quick.action === 'deliver', fingerprint: data.fingerprint, suggestedAction: quick.action === 'deliver' ? 'deliver' : 'confirm', target: quick.decision.target, reason: "本机语义候选通过授权范围与正文证据核验。" };
     if (quick?.action === 'wait') return { ...base, suggestedAction: 'wait', reason: "等待本机模型，未派发 Agent。" };
     if (quick?.action === 'review') return { ...base, reason: quick.reason };
+    if (projectEvidence.comparedWithoutTarget(item,context.projects)) return { ...base,suggestedAction:'wait',reason:'项目比较已完成，证据不足以投递，等待新的归属证据。' };
     if (Number(item.analysisWork?.calls || 0) >= 3 && (P.isTechnicalWait(item) || stored && !stored.decision && !stored.suggestion.conflict)) return { ...base, suggestedAction: 'wait', fingerprint: data.fingerprint, reason: '现有预算已用满且核验证据未完整，等待服务、上下文或晚到结果变化后自动恢复；不转人工分类。' };
     const candidates = P.selectRoutingCandidates({ context, text: data.text, item, ruleMatch: match });
     const canRecallAll = Buffer.byteLength(JSON.stringify(context)) <= 100 * 1024;
@@ -1818,6 +2060,89 @@ function createSmartInbox(host) {
     return { results };
   }
   return {
+    async prepareConversationSelection({sourceId, sourceRevision, studentId, expectedRevision, assets}) {
+      await init();
+      return serial(async () => {
+        const source = sources.get(sourceId);
+        function guard() {
+          const scope = automationScope.status(), current = sources.get(sourceId);
+          if (active || closed || blocked || scope.error || scope.mode !== 'paused' || scope.revision !== expectedRevision
+            || !source || current?.revision !== sourceRevision || source.revision !== sourceRevision || !source.enabled
+            || !source.automatic || source.detached || !['session','history'].includes(source.type)
+            || !studentId || source.studentId !== studentId || !host.automaticAllowed(studentId)
+            || current.resumeItemIds?.length) throw Error('请在空闲暂停状态核对会话来源、学生和范围版本');
+        }
+        guard();
+        if (!Array.isArray(assets) || !assets.length || assets.length > 20
+          || assets.some(a => !/^conversation-asset-[a-zA-Z0-9_-]{1,100}$/.test(a?.assetId) || !/^[a-f0-9]{64}$/.test(a.sha256))
+          || new Set(assets.map(a => a.assetId)).size !== assets.length
+          || new Set(assets.map(a => a.sha256)).size !== assets.length) throw Error('指定会话或指纹无效');
+        await host.context(studentId, {mode:'light'});
+        const events = await host.events(source);
+        const selected = [];
+        for (const {assetId, sha256} of assets) {
+          const matches = events.filter(e => JSON.parse(e.locator).assetId === assetId);
+          if (matches.length !== 1) throw Error('会话不在唯一有效来源中');
+          const entry = matches[0], locator = JSON.parse(entry.locator);
+          if (locator.sourceScopeType !== 'student' || locator.sourceScopeId !== studentId) throw Error('会话采集范围不匹配');
+          const file = await resolveSourceFile(source, entry.locator);
+          const id = P.digest([source.id, entry.locator, identity(file.stat)]);
+          const prev = items.get(id);
+          if (automationScope.held(id) || heldFingerprints.has(sha256)
+            || [...items.values()].some(i => i.id !== id && (i.locator === entry.locator || i.fingerprint?.sha256 === sha256))
+            || prev && (prev.status !== 'pending' || prev.executionId || prev.execution || prev.manualLocked || prev.receipt
+              || prev.operationId || prev.attempts || prev.studentId !== studentId || prev.sourceRevision !== sourceRevision))
+            throw Error('会话已有处理记录或相同内容已保留');
+          if (!file.stat.isFile() || file.stat.isSymbolicLink() || file.stat.size > MAX_BYTES || !file.stat.size
+            || now() - file.stat.mtimeMs < (host.stableAgeMs ?? 1500) || (await hashStableFile(file.path)).sha256 !== sha256)
+            throw Error('会话文件尚未稳定或指纹已变化');
+          selected.push({id, assetId, sha256});
+        }
+        guard();
+        await discover(source, {assetIds:new Set(selected.map(a => a.assetId)), expected:new Set(selected.map(a => a.id))});
+        const rows = [];
+        for (const {id, sha256} of selected) await withItemLock(id, async () => {
+          guard();
+          const row = items.get(id);
+          if (!row || row.status !== 'pending' || row.manualLocked || row.execution || row.receipt || row.operationId) throw Error('会话已变化或不符合采集条件');
+          const saved = await snapshot(row, source);
+          if (saved.fingerprint.sha256 !== sha256) throw Error('快照指纹与所选会话不符');
+          rows.push({id, sha256, studentId, revision:saved.revision});
+        });
+        guard();
+        host.changed?.();
+        return {sourceId, sourceRevision, items:rows};
+      });
+    },
+    async registerRecoveredConversations(parentId, sourceRevision, assetIds, proofDigest) {
+      await init();const parent=items.get(parentId),source=sources.get(parent?.sourceId);
+      if(!parent||!source||source.revision!==sourceRevision||!['session','history'].includes(source.type)||!Array.isArray(assetIds)||!assetIds.length||assetIds.length>20||new Set(assetIds).size!==assetIds.length)throw Error('恢复来源范围变化');
+      await checkCurrent(parent,source);const selected=new Set(assetIds);
+      await discover(source,{assetIds:selected,verifiedFresh:true});const rows=[];
+      for(const row of items.values()){
+        if(row.sourceId!==source.id||!selected.has(JSON.parse(row.locator).assetId))continue;
+        let saved=row;if(!saved.fingerprint)saved=await snapshot(saved,source);
+        if(saved.status==='pending')saved=await save('items',{...saved,status:'review',reasonCode:'capture_recovery_verified',captureRecoveryOf:{itemId:parent.id,sha256:parent.fingerprint.sha256,proofDigest},message:'已核验完整分段来源，等待自动分类与投递。'});
+        if(parent.studentId!==source.studentId&&!['delivered','ignored'].includes(saved.status)){
+          if(!parent.studentConfirmation?.reassigned||!P.studentScopeMatches(parent,source))throw Error('原学生更正证据不支持派生来源');
+          saved=await save('items',{...saved,studentId:parent.studentId,studentConfirmation:{...parent.studentConfirmation,identity:saved.identity,parentRequestId:parent.studentConfirmation.requestId,requestId:'capture-recovery-'+proofDigest,at:iso()}});
+        }
+        rows.push({id:saved.id,studentId:saved.studentId,revision:saved.revision,sha256:saved.fingerprint.sha256,status:saved.status});
+      }
+      if(rows.length!==assetIds.length)throw Error('完整分段未能唯一登记到收件箱');return rows;
+    },
+    async restoreCapturedSource(expected, restore) {
+      await init();return withItemLock(expected.itemId,async()=>{
+        const item=items.get(expected.itemId),source=sources.get(item?.sourceId);
+        if(item?.captureRecovery?.proofDigest===expected.proofDigest)return {outcome:'already_recovered',id:item.id,recovery:item.captureRecovery};
+        if(!item||item.revision!==expected.itemRevision||item.fingerprint?.sha256!==expected.sha256||source?.revision!==expected.sourceRevision||item.manualLocked||!['review','retry'].includes(item.status)||item.receipt||item.operationId||item.execution&&!['host_committed','not_sent'].includes(item.execution.stage))throw Error('来源恢复条件变化');
+        await checkCurrent(item,source);const recovered=await restore(clone(item),clone(source));
+        await checkCurrent(items.get(item.id),source);await fs.mkdir(path.join(root,'recovery-audit'),{recursive:true});await writeJsonAtomic(path.join(root,'recovery-audit',item.id+'-capture-'+item.revision+'.json'),{at:iso(),before:item,recovered});
+        const after=await save('items',{...item,status:'ignored',manualLocked:true,revision:item.revision+1,captureRecovery:recovered,reasonCode:'capture_source_replaced',message:`完整来源已恢复为${recovered.derived.length}个分段；原件与恢复证明保留。`,lastDecision:{action:'verified_capture_replaced',at:iso()}});
+        host.changed?.();return {outcome:'recovered',id:after.id,status:after.status,recovery:recovered};
+      });
+    },
+    recoverLocalFailures,
     async recoveryCandidates(query = {}) {
       await init();
       const ids = query.itemIds && new Set(query.itemIds.map(String));
@@ -1861,6 +2186,7 @@ function createSmartInbox(host) {
             previousStatus: item.status,
             previousExecutionId: item.executionId || '',
             sourceVerified: evidence.sourceVerified
+            ,executionProof: evidence.executionProof || null
           };
           if (item.status === 'delivered' && item.technicalRecovery?.deliveryVerified && evidence.receipt && !evidence.sourceVerified && !evidence.executionSettled && item.receipt?.recordId === evidence.receipt.recordId) return { ...detail, outcome: "already_verified", status: item.status };
           await fs.mkdir(path.join(root, "recovery-audit"), { recursive: true });
@@ -1872,6 +2198,7 @@ function createSmartInbox(host) {
             ...item,
             technicalRecovery: metadata,
             revision: item.revision + 1,
+            ...evidence.executionSettled ? { recoveryProbe: { ...item.recoveryProbe, key:'', settled:false, nextProbeAt:'', result:'execution_settled', sha256:item.fingerprint.sha256, analysisCallsFloor:Math.max(require('./inbox-execution-evidence.cjs').retainedAnalysisCalls(item),Number(evidence.executionProof?.analysisCallsFloor)||0) } } : {},
             ...evidence.executionSettled ? { executionHistory: [...item.executionHistory || [], { executionId: item.executionId, execution: item.execution, blockReason: item.blockReason, resolution: "recovery_confirmed_rejected", at: iso() }], executionId: '', execution: null } : {},
             ...evidence.sourceVerified ? { originalMissing: false } : {},
             ...evidence.receipt ? { receipt: evidence.receipt } : {},
@@ -1994,6 +2321,7 @@ function createSmartInbox(host) {
     async recover() {
       await init();
       for (const item of items.values()) {
+        if(automationScope.held(item.id))continue;
         if (item.status === 'analyzing') {
           const safe = ['qualifying', 'not_sent'].includes(item.execution?.stage);
           await save('items', { ...item, status: safe ? 'pending' : 'execution_unknown', message: safe ? '上次尚未发送正文，将自动继续' : '上次分类结果待核对，不自动重派' });
@@ -2078,8 +2406,11 @@ function createSmartInbox(host) {
     },
     async sources() {
       await init();
-      return { sources: [...sources.values()].map(clone), defaults: clone(defaults), running: Boolean(active), error: blocked, statistics: { ...stats } };
+      return { sources: [...sources.values()].map(clone), defaults: clone(defaults), running: Boolean(active), error: blocked, statistics: { ...stats }, automation: await automationStatus() };
     },
+    isLimitedMode:()=>automationScope.limited(),
+    isHeld:id=>automationScope.held(id),
+    async setAutomationScope(input){await init();return serial(async()=>{const result=await automationScope.update(input);refreshHeldFingerprints();host.changed?.();setImmediate(()=>tick().catch(error=>host.onError?.(error)));return result;});},
     async setDefaults(input) {
       await init();
       const s = P.schedule(input.schedule);
@@ -2152,6 +2483,18 @@ function createSmartInbox(host) {
       if (!i) throw Error('资料不存在');
       return clone(i);
     },
+    async verifyIntakeReceipt(expected) {
+      await init();
+      return withItemLock(expected.id,async()=>{
+        const item=items.get(expected.id);
+        if (!item || item.status!=='delivered' || automationScope.held(item.id) || heldFingerprint(item)
+            || !item.receipt?.ok || item.revision!==expected.revision || item.operationId!==expected.operationId
+            || item.receipt.recordId!==expected.receipt?.recordId || item.fingerprint?.sha256!==expected.fingerprint?.sha256) return false;
+        await host.validateTarget(item.target);
+        await verifyReceipt(item,item.receipt);
+        return items.get(item.id)===item && await host.confirmRegistration?.(item)===true;
+      });
+    },
     async openOriginal(id) {
       await init();
       const i = items.get(id);
@@ -2164,6 +2507,7 @@ function createSmartInbox(host) {
     },
     async close() {
       closed = true;
+      if(scopedResumeTimer){clearTimeout(scopedResumeTimer);scopedResumeTimer=null;}
       await active?.catch(() => {
       });
       await commands.catch(() => {

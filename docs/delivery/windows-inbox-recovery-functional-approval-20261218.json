@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-18",
+  "reason": "User requested automatic waiting/extraction recovery, project evidence reuse, and a visible automatic-processing mode and bounded scope. This records the authorized UI business change; test evidence is recorded separately.",
+  "changes": [
+    {
+      "file": "src/SmartInboxPanel.tsx",
+      "beforeBusinessSha256": "5fddaf890dcadd6c10e0f1e5455d1633dc489e37ff8a4eece7d36c6b7d52380a",
+      "businessSha256": "59646c7994c02e31e3f0664c977a6b9ce2d45e0b9b033abbbaabd0b776515743"
+    }
+  ]
+}

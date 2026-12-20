@@ -15,7 +15,7 @@ test('M2 report generation uses the unified task center and an internal governed
   assert.match(auto, /'project_overall_report'/);
   assert.match(main, /project_overall_report:\s*new Set\(\['read_project_report_snapshot'\]\)/);
   assert.match(main, /generate_project_overall_report/);
-  assert.match(main, /projectReportService\(\)\.settleUpdate/);
+  assert.match(main, /\(await projectReportService\(\)\)\.settleUpdate/);
   assert.match(service, /kind:\s*'project_overall_report'/);
   assert.match(service, /taskKey\s*=\s*sha256/);
 });

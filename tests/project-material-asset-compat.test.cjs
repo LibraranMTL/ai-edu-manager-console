@@ -104,7 +104,7 @@ test('host compatibility adapter accepts assets beyond the former 5000-row JSON 
   let writes = 0;
   const scope = { createProjectMaterialAssetCompatibility, ProjectMaterialError: MaterialError,
     readAssetIndex: () => assets, upsertAssetFromFile: (file, context) => { writes++; return { assetId: 'asset-new', sha1: f.record.sha1, size: f.record.size, references: [{ spaceType: 'project', spaceId: f.project.id, path: file, role: context.role }] }; },
-    updateProjectRecord: (_id, change) => { f.project = change(f.project); return { project: f.project }; }, mergeUnique: (values) => [...new Set(values)] };
+    updateProjectMetadataRecord: (_id, change) => { f.project = change(f.project); return { project: f.project }; }, mergeUnique: (values) => [...new Set(values)] };
   bind(scope, 'projectMaterialAssetCompatibility');
   const result = await scope.projectMaterialAssetCompatibility(f.project, f.host).syncAccepted(f.record.materialId);
   assert.equal(result.assetId, 'asset-new');

@@ -46,6 +46,7 @@ test('actual scheduler only starts active students and propagates automatic orig
 test('execution rechecks latest activity but manual routing and submitted homework remain usable',async()=>{
  let checks=0;const task={id:'t',sourceId:'a',sourceType:'student',kind:'weekly_action'};
  const ctx={...policy,taskExecutionUnresolved,findUnresolvedDispatchConflict,agentControlStore:()=>({read:()=>({})}),taskPowerRecovery:{canDispatch:()=>true},projectArchiveRuntime:{assertAccess(){}},readTaskStore:()=>({tasks:[task]}),findStudentByKey:()=>({activityStatus:'paused'}),validateTaskPermissionDeclaration:()=>{checks++;return {ok:false,message:'manual reached permissions'};}};
+ ctx.weeklyActionRecoveryPending=new Set();
  vm.createContext(ctx);vm.runInContext(fn('executeTaskByAdapterCore'),ctx);
  assert.equal(JSON.parse(await ctx.executeTaskByAdapterCore('t','auto',{automatic:true})).reason,'student_automation_paused');assert.equal(checks,0);
  assert.equal(JSON.parse(await ctx.executeTaskByAdapterCore('t','auto')).message,'manual reached permissions');assert.equal(checks,1);

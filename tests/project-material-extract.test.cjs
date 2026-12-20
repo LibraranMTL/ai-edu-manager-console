@@ -35,6 +35,14 @@ async function archive(entries) {
   return zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
 }
 
+test('controlled extraction refresh preserves the last good cache on failure and never alters source bytes',async t=>{
+ const f=await fixture(t),bytes=Buffer.from('synthetic image bytes'),input=await f.add('refresh.png',bytes);let calls=0,fail=false;
+ const extractor=createProjectMaterialExtractor({store:f.store,imageRunner:async()=>{calls++;if(fail)throw Error('OCR unavailable');return {text:calls===1?'previous verified text':'recovered verified text',warnings:[]};}});
+ assert.equal((await extractor.extract(input)).text,'previous verified text');assert.equal((await extractor.extract(input)).cacheHit,true);assert.equal(calls,1);
+ fail=true;await assert.rejects(extractor.extract(input,{refresh:true}),/OCR unavailable/);assert.equal((await extractor.extract(input)).text,'previous verified text');
+ fail=false;assert.equal((await extractor.extract(input,{refresh:true})).text,'recovered verified text');assert.equal((await extractor.extract(input)).cacheHit,true);assert.deepEqual(await fs.readFile(path.join(f.workspace,'refresh.png')),bytes);
+});
+
 test('inbox and project extraction scopes currently OCR identical bytes separately, then cache locally', async t => {
   const inbox = await fixture(t), project = await fixture(t); let calls = 0;
   const bytes = Buffer.from('synthetic image bytes; injected OCR runner only');

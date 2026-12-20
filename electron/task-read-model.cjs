@@ -34,6 +34,8 @@ function taskPresentation(task) {
   const projectMaterialPaused = task.automationSuspendedAt === 'project_material_processing_paused';
   const explicitManual = Boolean(task.recovery?.manualOnly || task.manualOnly || handoff && !['running', 'reviewing'].includes(task.status) || task.trigger === 'manual' && task.automaticExecution !== true || waitingStatus && !futureScheduled && task.automaticExecution !== true && !AUTOMATIC_TASK_KINDS.has(String(task.kind || '')));
   const plan = recoveryPlan(task);
+  const reportTechnicalWait = ['weekly_action', 'learning_profile', 'learning_changes', 'learning_stage'].includes(task.kind)
+    && task.settlementState === 'technical_wait' && !unknown;
   let automationState = 'blocked';
   if (['succeeded', 'archived'].includes(task.status)) automationState = 'completed';
   else if (unknown) automationState='execution_unknown';
@@ -42,6 +44,7 @@ function taskPresentation(task) {
   else if (approvalRequired) automationState = 'approval_required';
   else if (reconcileExhausted) automationState='execution_unknown';
   else if (task.kind === 'smart_material_intake' && ['automatic_pending', 'receipt_pending', "technical_wait", "source_unavailable"].includes(task.settlementState)) automationState = 'waiting_dispatch';
+  else if (reportTechnicalWait) automationState = 'technical_wait';
   else if (awaitingReceipt) automationState = 'running';
   else if (capabilityWait) automationState = task.capabilityWait.exhausted?'environment_help':'waiting_dispatch';
   else if (businessManual || awaiting || explicitManual) automationState = 'manual_handoff';

@@ -24,8 +24,9 @@ function auditHostLocalization(){
  for(const row of manifest.changes){
   const source=fs.readFileSync(path.join(root,row.file),'utf8');
   const digest=crypto.createHash('sha256').update(JSON.stringify(businessProjection(source,row.file))).digest('hex');
-  const approved=[...layoutApproval.changes,...require('../docs/delivery/windows-academic-functional-approval-20261209.json').changes,...require('../docs/delivery/windows-external-connector-scope-approval-20261210.json').changes,...require('../docs/delivery/windows-ai-routing-functional-approval-20261211.json').changes].some(change=>change.file===row.file&&change.beforeBusinessSha256===row.businessSha256&&change.businessSha256===digest);
-  if(digest!==row.businessSha256&&!approved)errors.push({code:'BUSINESS_PROJECTION_CHANGED',file:row.file});
+  const approved=[...layoutApproval.changes,...require('../docs/delivery/windows-academic-functional-approval-20261209.json').changes,...require('../docs/delivery/windows-external-connector-scope-approval-20261210.json').changes,...require('../docs/delivery/windows-ai-routing-functional-approval-20261211.json').changes,...require('../docs/delivery/windows-career-functional-approval-20261216.json').changes].some(change=>change.file===row.file&&change.beforeBusinessSha256===row.businessSha256&&change.businessSha256===digest);
+  const inboxApproved=require('../docs/delivery/windows-inbox-recovery-functional-approval-20261218.json').changes.some(change=>change.file===row.file&&change.beforeBusinessSha256===row.businessSha256&&change.businessSha256===digest);
+  if(digest!==row.businessSha256&&!approved&&!inboxApproved)errors.push({code:'BUSINESS_PROJECTION_CHANGED',file:row.file});
   for(const binding of protectedBindings[row.file]||[])if(source.includes(binding))errors.push({code:'USER_CONTENT_TRANSLATION',binding});
   const tree=ts.createSourceFile(row.file,source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
   const programDictionaries=new Set();

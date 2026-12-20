@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const source = fs.readFileSync(path.join(__dirname, '../electron/main.cjs'), 'utf8');
+const source = fs.readFileSync(path.join(__dirname, '../electron/main.cjs'), 'utf8').replace(/\r\n/g, '\n');
 const start = source.indexOf('async function executeTaskByAdapterCore(');
 const end = source.indexOf('\n}\n', start) + 2;
 assert(start >= 0 && end > start);
@@ -16,6 +16,7 @@ function fixture(kind, status = 'approved') {
   const store = { tasks: [task] };
   const calls = [];
   const context = vm.createContext({
+    weeklyActionRecoveryPending: new Set(),
     taskPowerRecovery: { canDispatch: () => true }, projectArchiveRuntime: { assertAccess() {} }, RESEARCH_KINDS: new Set(['guidance_research_check','guidance_plan_refresh','competition_research_check']),
     readTaskStore: () => store, findStudentByKey: () => ({ id: 'student-1' }),
     agentControlStore: () => ({ read: () => ({ global: { enabled: true } }) }),

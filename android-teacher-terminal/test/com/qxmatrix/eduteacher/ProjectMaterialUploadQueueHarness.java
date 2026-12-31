@@ -14,6 +14,7 @@ public final class ProjectMaterialUploadQueueHarness {
         File root = Files.createTempDirectory("teacher-material-queue-").toFile();
         try {
             persistenceAndLostReceipt(root);
+            preDomainQueue(root);
             partialAndAuthorization(root);
             runtimeScopeStopsOldHostContact(root);
             strictAcknowledgements(root);
@@ -26,6 +27,23 @@ public final class ProjectMaterialUploadQueueHarness {
         }
     }
 
+    private static void preDomainQueue(File parent) throws Exception {
+        File root = new File(parent, "pre-domain");
+        ProjectMaterialUploadQueue queue = queue(root);
+        ProjectMaterialUploadQueue.Item item = enqueue(queue, "old-domain", "student-a", "project-a", "generation-1", "legacy");
+        File record = new File(new File(root, "records"), "old-domain.properties");
+        java.util.Properties values = new java.util.Properties();
+        try (java.io.FileInputStream input = new java.io.FileInputStream(record)) { values.load(input); }
+        values.remove("domainIntent");
+        try (java.io.FileOutputStream output = new java.io.FileOutputStream(record)) { values.store(output, "pre-domain fixture"); }
+        ProjectMaterialUploadQueue reopened = queue(root);
+        ProjectMaterialUploadQueue.Item restored = find(reopened, "old-domain");
+        equal(restored.domainIntent, "auto", "old queue automatic domain default");
+        equal(restored.studentId, item.studentId, "legacy student fixed");
+        equal(restored.targetId, item.targetId, "legacy target fixed");
+        equal(restored.sha256, item.sha256, "legacy hash fixed");
+        check(reopened.payload(restored).isFile(), "legacy private bytes retained");
+    }
     private static void persistenceAndLostReceipt(File parent) throws Exception {
         File root = new File(parent, "persistence");
         ProjectMaterialUploadQueue queue = queue(root);

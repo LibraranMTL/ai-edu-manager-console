@@ -4,9 +4,11 @@
 
 ## 当前正式版
 
-**0.1.8 / versionCode9**，2026-12-09。包名`com.qxmatrix.eduteacher`，沿用原升级证书。
+0.1.9 统一资料上传入口，保留学生原始资料库、健康档案原始资料库和关联项目库；原始资料库自动识别健康资料。沿用原签名证书。请先升级配套 Windows 主机至 0.25.4 r22 安全归档接口 v2，再覆盖安装教师端；旧版主机的学生上传会安全暂停，不清除配对、资料或队列。
 
-[下载APK](https://www.greatbg.com/download/AI-edu-manager-teacher-terminal-0.1.8.apk) · [发布及真机记录](../docs/delivery/android-teacher-0.1.8-release.md) · [版本、哈希与证书](../docs/delivery/android-teacher-0.1.8-release.json)
+**0.1.9 / versionCode10**，2026-12-31。包名`com.qxmatrix.eduteacher`，沿用原升级证书。
+
+[下载APK](https://www.greatbg.com/download/AI-edu-manager-teacher-terminal-0.1.9.apk) · [发布及真机记录](../docs/delivery/android-teacher-0.1.9-release.md)
 
 首页为基础设置、资料搜集上传、教育档案。成长规划统一打开学前成长、生涯导航、规划总览、选题建议和推荐比赛。学前成长有四标签，生涯导航有五标签；按原学生和项目授权只读读取主机结果。
 

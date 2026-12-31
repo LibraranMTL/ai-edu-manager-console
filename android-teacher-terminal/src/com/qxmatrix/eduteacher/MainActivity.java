@@ -116,8 +116,8 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     static final int REQUEST_CAPTURE_STUDENT_QR = 8110;
     static final int REQUEST_AUTO_DELIVERY_FOLDER = 8111;
     static final int REQUEST_IMPORT_CONVERSATION_FILE = 8112;
-    static final String VERSION_NAME = "0.1.8";
-    static final int VERSION_CODE = 9;
+    static final String VERSION_NAME = "0.1.9";
+    static final int VERSION_CODE = 10;
     static final String CONNECTION_BACKUP_KIND = "ai-edu-manager-teacher-connection-backup";
     static final int CONNECTION_BACKUP_VERSION = 1;
     static final String UPDATE_MANIFEST_URL = "https://www.greatbg.com/download/edu-manager-version.json";
@@ -980,7 +980,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         root.addView(collapsiblePanel(com.qxmatrix.terminallearning.TerminalUiLocale.t("基础设置"), com.qxmatrix.terminallearning.TerminalUiLocale.t("连接、系统和学生选择入口集中在这里。"), basicContent));
 
         LinearLayout materialContent = stack();
-        materialContent.addView(collapsiblePanel(com.qxmatrix.terminallearning.TerminalUiLocale.t("上传资料到主机"), com.qxmatrix.terminallearning.TerminalUiLocale.t("选择学生原始资料库或该学生关联项目原始资料库。"), uploadCard));
+        materialContent.addView(collapsiblePanel(com.qxmatrix.terminallearning.TerminalUiLocale.t("上传资料到主机"), com.qxmatrix.terminallearning.TerminalUiLocale.t("选择学生原始资料库、健康档案或关联项目原始资料库。"), uploadCard));
         materialContent.addView(collapsiblePanel(com.qxmatrix.terminallearning.TerminalUiLocale.t("导入智能体对话"), com.qxmatrix.terminallearning.TerminalUiLocale.t("分享或粘贴当前对话，选择学生后一次确认发送。"), conversationImportCard));
         materialContent.addView(collapsiblePanel(com.qxmatrix.terminallearning.TerminalUiLocale.t("屏幕资料采集"), com.qxmatrix.terminallearning.TerminalUiLocale.t("采集、预览、清理并上传到所选学生或关联项目。"), captureCard));
         materialContent.addView(collapsiblePanel(com.qxmatrix.terminallearning.TerminalUiLocale.t("自动投递文件夹"), com.qxmatrix.terminallearning.TerminalUiLocale.t("选择固定学生及资料库后持续收集上传。"), autoDeliveryPanel));
@@ -4262,6 +4262,8 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         }
         final ArrayList<UploadTarget> targets = new ArrayList<UploadTarget>();
         targets.add(new UploadTarget("student", selectedStudent.id, selectedStudent.name + "原始资料库", selectedStudent.id));
+        targets.add(new UploadTarget("student", selectedStudent.id, selectedStudent.name + (com.qxmatrix.terminallearning.TerminalUiLocale.isEnglish() ? " · Health records" : " · 健康档案原始资料库"), selectedStudent.id, "health"));
+
         List<LearningProject> bound = projectsForSelectedStudent();
         for (LearningProject project : bound) {
             targets.add(new UploadTarget("project", project.id, project.name + "项目原始资料库", selectedStudent.id));
@@ -4414,23 +4416,53 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         return getSharedPreferences(PREFS, MODE_PRIVATE).getString(PREF_HOST_DATA_GENERATION, "").trim();
     }
 
+    private boolean healthRefreshScheduled;
+    private int healthRefreshAttempts;
+    private void scheduleHealthReceiptRefresh() {
+        if(healthRefreshScheduled||healthRefreshAttempts>=6||isFinishing()||isDestroyed())return;
+        healthRefreshScheduled=true;
+        final String base=normalizedBaseUrl(),token=dataToken();
+        getWindow().getDecorView().postDelayed(()->{
+            if(isFinishing()||isDestroyed()||!base.equals(normalizedBaseUrl())||!token.equals(dataToken())){
+                healthRefreshScheduled=false;
+                return;
+            }
+            healthRefreshAttempts++;
+            new Thread(()->{
+                try{
+                    ProjectMaterialUploadQueue.RuntimeScope runtime=verifyMaterialRuntimeScope(base,token);
+                    materialUploadQueue.refreshPublications(new TeacherMaterialQueueTransport(MainActivity.this,runtime,token),runtime);
+                }catch(Exception ignored){}
+                runOnUiThread(()->{
+                    healthRefreshScheduled=false;
+                    if(!isFinishing()&&!isDestroyed())refreshMaterialUploadQueueUi();
+                });
+            }).start();
+        },20000L);
+    }
+
     void refreshMaterialUploadQueueUi() {
         if (materialUploadQueue == null) return;
         try {
             List<ProjectMaterialUploadQueue.Item> items = materialUploadQueue.list();
+            boolean followPublication=false;
             int pending = 0;
             int received = 0;
             int unknown = 0;
             int paused = 0;
             int failed = 0;
             for (ProjectMaterialUploadQueue.Item item : items) {
-                if (ProjectMaterialUploadQueue.STATE_RECEIVED.equals(item.state)) received++;
+                if (ProjectMaterialUploadQueue.STATE_RECEIVED.equals(item.state)) {
+                    received++;
+                    if("pending".equals(item.indicatorStatus)&&item.publicationChecks<6)followPublication=true;
+                }
                 else if (ProjectMaterialUploadQueue.STATE_RECEIPT_UNKNOWN.equals(item.state)) unknown++;
                 else if (ProjectMaterialUploadQueue.STATE_PAUSED_AUTH.equals(item.state)
                     || ProjectMaterialUploadQueue.STATE_PAUSED_SCOPE.equals(item.state)) paused++;
                 else if (ProjectMaterialUploadQueue.STATE_FAILED.equals(item.state)) failed++;
                 else pending++;
             }
+            if(followPublication)scheduleHealthReceiptRefresh();else healthRefreshAttempts=0;
             StringBuilder summary = new StringBuilder(com.qxmatrix.terminallearning.TerminalUiLocale.t("持久上传记录：待处理 ") + pending + com.qxmatrix.terminallearning.TerminalUiLocale.t(" · 待核对 ") + unknown
                 + com.qxmatrix.terminallearning.TerminalUiLocale.t(" · 已暂停 ") + paused + com.qxmatrix.terminallearning.TerminalUiLocale.t(" · 已接收 ") + received + com.qxmatrix.terminallearning.TerminalUiLocale.t(" · 失败 ") + failed + "。"
                 + (unknown > 0 ? com.qxmatrix.terminallearning.TerminalUiLocale.t("\n待核对项会保留原学生/项目和原请求，先查回执，不会整批盲目重传。") : ""));
@@ -4440,6 +4472,13 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
                 summary.append("\n").append(shown + 1).append(". ").append(item.filename)
                     .append(" → ").append(item.targetName.length() > 0 ? item.targetName : item.targetId)
                     .append(com.qxmatrix.terminallearning.TerminalUiLocale.t("〔学生 ")).append(item.studentId).append("〕· ").append(materialQueueStateLabel(item.state));
+                    if (ProjectMaterialUploadQueue.STATE_RECEIVED.equals(item.state) && item.archiveStatus.matches("archived|held|reused")) {
+                        boolean en=com.qxmatrix.terminallearning.TerminalUiLocale.isEnglish();
+                        boolean held="held".equals(item.archiveStatus);
+                        summary.append("\n   ").append(held?(en?"Original retained only":"仅保留原件"):
+                            "reused".equals(item.archiveStatus)?(en?"Original reused":"复用原件"):(en?"Archived":"已归档"))
+                            .append(" · ").append(item.studentId).append(held?"":"/健康/raw").append(" · ").append(item.requestId).append(com.qxmatrix.terminallearning.HealthIntake.indicator(item.indicatorStatus,en));
+                    }
                 shown++;
             }
             if (items.size() > shown) summary.append(com.qxmatrix.terminallearning.TerminalUiLocale.t("\n…另有 ")).append(items.size() - shown).append(com.qxmatrix.terminallearning.TerminalUiLocale.t(" 条本机上传记录"));
@@ -4497,6 +4536,9 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
                         @Override public void run() {
                             uploadInProgress = false;
                             status(message);
+                            if (uploadResultText != null) uploadResultText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.isEnglish()
+                                ? "Queue check completed. See the current status below."
+                                : "队列核对已完成，当前状态请查看下方持久上传记录。");
                             refreshMaterialUploadQueueUi();
                             if (reload) loadStudents();
                         }
@@ -4668,14 +4710,15 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         StringBuilder text = new StringBuilder();
         String targetName = target == null ? (selectedStudent == null ? "当前学生原始资料库" : selectedStudent.name + "原始资料库") : target.name;
         if (success == total) text.append("最近上传结果：全部成功，").append(success).append(" 个资料已进入主机。");
-        else if (success == 0) text.append("最近上传结果：全部失败，共 ").append(total).append(" 个。");
-        else text.append("最近上传结果：部分成功，成功 ").append(success).append(" 个，失败 ").append(total - success).append(" 个。");
+        else if (com.qxmatrix.terminallearning.TerminalUiLocale.isEnglish())
+            text.append("Some items are not yet confirmed. See the current queue status below.");
+        else text.append("部分资料尚未确认接收，请查看下方持久上传记录中的当前状态。");
         if (success > 0) text.append("\n已上传到：").append(targetName).append("。");
         if (failureLabels.size() > 0) {
-            text.append("\n失败资料：");
+            text.append(com.qxmatrix.terminallearning.TerminalUiLocale.isEnglish() ? "\nItems requiring attention:" : "\n待处理资料：");
             int limit = Math.min(3, failureLabels.size());
             for (int i = 0; i < limit; i++) text.append("\n").append(i + 1).append(". ").append(failureLabels.get(i));
-            if (failureLabels.size() > limit) text.append("\n... 还有 ").append(failureLabels.size() - limit).append(" 个失败资料");
+            if (failureLabels.size() > limit) text.append(com.qxmatrix.terminallearning.TerminalUiLocale.isEnglish() ? "\n... More items: " : "\n... 其他待处理资料：").append(failureLabels.size() - limit);
         }
         uploadResultText.setText(text.toString());
         updateSharedUploadButton();
@@ -6808,7 +6851,12 @@ class UploadTarget {
     final String name;
     final String studentId;
 
+    final String domainIntent;
     UploadTarget(String type, String id, String name, String studentId) {
+        this(type,id,name,studentId,"auto");
+    }
+    UploadTarget(String type, String id, String name, String studentId, String intent) {
+        this.domainIntent = intent;
         this.type = type;
         this.id = id;
         this.name = name;
@@ -7851,6 +7899,7 @@ class UploadMaterialsTask implements Runnable {
                 request.filename = fileName;
                 request.sourceType = captureFile ? "android_screenshot" : "android_terminal_file";
                 request.extraQuery = activity.materialUploadExtraQuery(uri);
+                request.domainIntent = target.domainIntent;
                 ProjectMaterialUploadQueue.Item queued = activity.materialUploadQueue.enqueue(request,
                     new ProjectMaterialUploadQueue.Source() {
                         @Override public InputStream open() throws Exception {
@@ -7948,7 +7997,7 @@ class TeacherMaterialQueueTransport implements ProjectMaterialUploadQueue.Transp
                 + "&uploadId=" + activity.encode(item.requestId);
             JSONObject json = requestJson("GET", url, item, null, true);
             JSONObject receipt = json.optJSONObject("receipt");
-            return new ProjectMaterialUploadQueue.ReceiptResult(
+            ProjectMaterialUploadQueue.ReceiptResult result = new ProjectMaterialUploadQueue.ReceiptResult(
                 json.optString("status", ""), json.optString("hostId", ""),
                 json.optString("dataGeneration", ""),
                 json.optString("targetType", ""), json.optString("targetId", ""),
@@ -7957,6 +8006,9 @@ class TeacherMaterialQueueTransport implements ProjectMaterialUploadQueue.Transp
                 receipt == null ? "" : receipt.optString("sha256", ""),
                 receipt == null ? "" : receipt.optString("materialId", ""),
                 receipt == null ? 0 : receipt.optInt("materialVersion", 0));
+            result.archiveStatus=json.optString("archiveStatus","");
+            result.indicatorStatus=json.optString("indicatorStatus","");
+            return result;
         } catch (ProjectMaterialUploadQueue.QueueTransportException error) {
             throw error;
         } catch (Exception error) {
@@ -7972,6 +8024,11 @@ class TeacherMaterialQueueTransport implements ProjectMaterialUploadQueue.Transp
             UploadTarget target = new UploadTarget(item.targetType, item.targetId, item.targetName, item.studentId);
             String url = legacyCompatibleUploadUrl(runtime.baseUrl, target, item.filename);
             url += "&uploadId=" + activity.encode(item.requestId) + item.extraQuery;
+            if ("student".equals(item.targetType)) {
+                String domain = com.qxmatrix.terminallearning.HealthIntake.intent(item.filename,item.domainIntent);
+                com.qxmatrix.terminallearning.HealthIntake.probe(runtime.baseUrl,token,item.studentId,item.dataGeneration,domain);
+                url += "&domainIntent="+domain;
+            }
             JSONObject json = requestJson("POST", url, item, stablePayload, false);
             JSONObject file = null;
             JSONArray files = json.optJSONArray("files");
@@ -7987,12 +8044,15 @@ class TeacherMaterialQueueTransport implements ProjectMaterialUploadQueue.Transp
                 || receiptId.length() == 0 || evidence.optLong("size", -1L) < 0
                 || evidence.optString("sha256", "").length() == 0
                 || (files != null && files.length() != 1);
-            return new ProjectMaterialUploadQueue.UploadResult(
+            ProjectMaterialUploadQueue.UploadResult result = new ProjectMaterialUploadQueue.UploadResult(
                 receiptStatus, json.optString("hostId", ""), json.optString("dataGeneration", ""),
                 json.optString("targetType", ""), json.optString("targetId", ""),
                 json.optString("studentId", ""), receiptId,
                 evidence.optLong("size", -1L), evidence.optString("sha256", ""),
                 evidence.optString("materialId", ""), evidence.optInt("materialVersion", 0), legacy);
+            result.archiveStatus=json.optString("archiveStatus","");
+            result.indicatorStatus=json.optString("indicatorStatus","");
+            return result;
         } catch (ProjectMaterialUploadQueue.QueueTransportException error) {
             throw error;
         } catch (Exception error) {
@@ -8045,6 +8105,7 @@ class TeacherMaterialQueueTransport implements ProjectMaterialUploadQueue.Transp
         try {
             connection = (HttpURLConnection) new URL(url).openConnection();
             connection.setConnectTimeout(8000);
+            connection.setInstanceFollowRedirects(false);
             connection.setReadTimeout(payload == null ? 15000 : 45000);
             connection.setRequestMethod(method);
             connection.setRequestProperty("Accept", "application/json");

@@ -1,14 +1,15 @@
 {
   "status": "stable",
-  "name": "0.1.8",
-  "code": 9,
-  "tag": "teacher-en-018-20261209-r5",
-  "previousPublishedName": "0.1.7",
-  "previousPublishedCode": 8,
+  "name": "0.1.9",
+  "code": 10,
+  "tag": "r22-upload-simple-v2-20261231",
+  "previousPublishedName": "0.1.8",
+  "previousPublishedCode": 9,
   "certificateSha256": "1987F41D62C09282426FD92373633BEA4369D4ADAE697CD435D7CE982B581EC2",
-  "physicalAcceptance": "passed-HUAWEI-TAS-AL00-Android12-English-home-growth-planning-and-update-check",
-  "sha256": "FC78637F1BD1FDA413200A62A3173F57C3C76CCE65C7636BA936950E17A717B7",
-  "bytes": 1975420,
-  "publishedAt": "2026-12-09T14:59:03.688439+00:00",
-  "acceptanceReport": "../docs/delivery/android-teacher-0.1.8-release.md"
+  "physicalAcceptance": "new-build-device-ui-pending",
+  "sha256": "E30E08A577EE0DA9FACC6916559786B8BB7A8586C93AA99C89C003CF7DD7E813",
+  "bytes": 2094204,
+  "publishedAt": "2026-12-31T12:04:41.772788+00:00",
+  "acceptanceReport": "../docs/delivery/android-teacher-0.1.9-release.md",
+  "minimumHost": "0.25.4 r22"
 }

@@ -4,7 +4,7 @@ $realScriptRoot = $PSScriptRoot
 $realProjectRoot = Split-Path -Parent $realScriptRoot
 $candidateTag = [Environment]::GetEnvironmentVariable('EDU_ANDROID_TEACHER_CANDIDATE_TAG','Process')
 if ($candidateTag -and $candidateTag -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$') { throw 'Invalid candidate tag' }
-$artifactName = "AI-edu-manager-teacher-terminal-0.1.8$(if($candidateTag){'-'+$candidateTag}).apk"
+$artifactName = "AI-edu-manager-teacher-terminal-0.1.9$(if($candidateTag){'-'+$candidateTag}).apk"
 
 function Assert-LastExitCode {
   param([string]$Step)
@@ -77,6 +77,7 @@ try {
     (Join-Path $projectRoot 'android-shared\src\com\qxmatrix\terminallearning\TerminalLearningDialog.java'),
     (Join-Path $projectRoot 'android-shared\src\com\qxmatrix\terminallearning\AcademicsGrowthDialog.java'),
     (Join-Path $projectRoot 'android-shared\src\com\qxmatrix\terminallearning\TerminalUiLocale.java'),
+    (Join-Path $projectRoot 'android-shared\src\com\qxmatrix\terminallearning\HealthIntake.java'),
     (Join-Path $projectRoot 'android-shared\src\com\qxmatrix\terminallearning\UiSystemMessageTranslator.java'),
     (Join-Path $projectRoot 'android-shared\src\com\qxmatrix\markdown\MarkdownReadOnlyDialog.java'),
     (Join-Path $scriptRoot 'src\com\qxmatrix\eduteacher\ProjectMaterialUploadQueue.java'),

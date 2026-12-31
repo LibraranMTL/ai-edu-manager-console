@@ -92,10 +92,10 @@ test('student candidate and teacher release expose their expected Android versio
   assert.ok(student.includes(`VERSION_CODE = ${code}`));
   assert.ok(studentManifest.includes(`android:versionName="${name}"`));
   assert.ok(studentManifest.includes(`android:versionCode="${code}"`));
-  assert.match(teacher, /VERSION_NAME = "0\.1\.8"/u);
-  assert.match(teacher, /VERSION_CODE = 9/u);
-  assert.match(teacherManifest, /android:versionName="0\.1\.8"/u);
-  assert.match(teacherManifest, /android:versionCode="9"/u);
+  assert.match(teacher, /VERSION_NAME = "0\.1\.9"/u);
+  assert.match(teacher, /VERSION_CODE = 10/u);
+  assert.match(teacherManifest, /android:versionName="0\.1\.9"/u);
+  assert.match(teacherManifest, /android:versionCode="10"/u);
 });
 
 test('the minimal Android payload is accepted by the live host normalizer', () => {

@@ -9,7 +9,7 @@ const vm = require('node:vm');
 const hostSource = require('node:fs').readFileSync(path.join(__dirname, '../electron/main.cjs'), 'utf8');
 function hostFixture() {
   const state = { students: [{ id: 'a', name: '测试甲', languageProfile: { primaryLanguage: 'en', supportLanguage: 'zh-CN' } }], writes: 0 };
-  const context = vm.createContext({ path, require: require('node:module').createRequire(path.join(__dirname, '../electron/main.cjs')), checkedLanguageProfile, studentActivity: require('../electron/student-automation-policy.cjs').studentActivity, disabledPeriodicTaskGroups: require('../electron/student-automation-policy.cjs').disabledPeriodicTaskGroups, sanitizeName: value => String(value), isKnownAgentSource: () => true, isActiveAgentTool: () => true,
+  const context = vm.createContext({ path, hostLanguage:require('../shared/host-language.cjs'), assertOutsideHealth:()=>{}, healthIntakeRuntime:null, require: require('node:module').createRequire(path.join(__dirname, '../electron/main.cjs')), checkedLanguageProfile, studentActivity: require('../electron/student-automation-policy.cjs').studentActivity, disabledPeriodicTaskGroups: require('../electron/student-automation-policy.cjs').disabledPeriodicTaskGroups, sanitizeName: value => String(value), isKnownAgentSource: () => true, isActiveAgentTool: () => true,
     getStudentRootDir: name => path.join(os.tmpdir(), 'qa-no-write', name), getRawDir: name => name + '/raw', getSummaryDir: name => name + '/summary', normalizeMaterialSources: value => value || [],
     readStudentsIndex: () => state.students, ensureStudentLoginIds: students => ({ students }), assertStudentCapacity: () => {}, isDeepStrictEqual: require('node:util').isDeepStrictEqual,
     writeStudentsIndex: students => { state.students = JSON.parse(JSON.stringify(students)); state.writes++; }, readDevices: () => [], migrateTerminalDevices: () => ({ changed: false }), writeDevices: () => { throw Error('不得改动设备'); },
@@ -19,12 +19,13 @@ function hostFixture() {
     agentControlStore: () => ({ read: () => ({ global: { enabled: true } }) }), capturedConversationRoutingPolicy: () => ({ enabled: true, authorizedAt: '' }),
     getSmartInbox: async () => ({ syncConversationRouting: async () => {}, tick: async () => {} }),
     prepareAgentKnowledgeAccess: () => '{"ok":true}', parseJsonObject: value => JSON.parse(value) });
-  vm.runInContext(hostSource.slice(hostSource.indexOf('function toHostStudent(student)'), hostSource.indexOf('let planningGuidanceServiceInstance')), context);
+  vm.runInContext(hostSource.slice(hostSource.indexOf('function residenceFields(student,existing)'), hostSource.indexOf('let planningGuidanceServiceInstance')), context);
   return { state, sync: value => JSON.parse(context.syncStudentsIndex(JSON.stringify(value))) };
 }
 test('real Windows student normalization preserves language preferences for older callers and validates explicit edits atomically', () => {
   const { state, sync } = hostFixture();
-  assert.equal(sync([{ id: 'a', name: '测试甲', goal: '更新目标' }]).ok, true);
+  const first=sync([{ id: 'a', name: '测试甲', goal: '更新目标' }]);
+  assert.equal(first.ok, true, first.message);
   assert.deepEqual(state.students[0].languageProfile, { primaryLanguage: 'en', supportLanguage: 'zh-CN' });
   state.students[0].activityStatus='paused';state.students[0].pauseAutomaticTasksWhenInactive=false;
   assert.equal(sync([{id:'a',name:'测试甲',goal:'旧客户端更新'}]).ok,true);

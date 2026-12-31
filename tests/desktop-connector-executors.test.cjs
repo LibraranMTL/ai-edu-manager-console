@@ -5,6 +5,9 @@ const { EXECUTORS, connectorState } = require('../electron/desktop-connector-exe
 const registry = require('../electron/ai-executor-registry.cjs');
 const { normalizeGlobal, globalDefaults } = require('../electron/agent-control-plane.cjs');
 const channel = require('../electron/agent-task-channel.cjs');
+const { isActiveAgentTool, AUTO_CAPTURE_AGENT_IDS } = require('../electron/agent-adapter-registry.cjs');
+const fs = require('node:fs');
+const path = require('node:path');
 
 test('desktop connectors have unique manual task channels and cannot enter automatic routes through MCP', () => {
   const list = registry.executorRegistry();
@@ -16,6 +19,8 @@ test('desktop connectors have unique manual task channels and cannot enter autom
     assert.equal(item.label, spec.label);
     assert.equal(item.handoff, true);
     assert.deepEqual(item.automaticProfiles, []);
+    assert.equal(isActiveAgentTool(id), true);
+    assert.equal(AUTO_CAPTURE_AGENT_IDS.includes(id), false);
     assert.equal(global.providerModes[id], 'manual_only');
     assert.equal(channel.agentTaskChannel('D:/synthetic', id).agentId, id);
     assert.equal(channel.handoffAgentCapabilities()[id].automatic, false);
@@ -25,6 +30,18 @@ test('desktop connectors have unique manual task channels and cannot enter autom
   }
   assert.equal(global.providerModes.codex, 'disabled');
   assert.deepEqual(global.order, old.order);
+});
+
+test('tool control lists the same connector profiles as the default tool selector', () => {
+  const ui = fs.readFileSync(path.join(__dirname, '../src/main.tsx'), 'utf8');
+  assert.match(ui, /import desktopConnectorTools from '\.\.\/shared\/desktop-connector-tools\.json'/);
+  assert.match(ui, /name: desktopConnectorTools\.doubao\.label/);
+  for (const id of ['dumate', 'qwenwork', 'kimiwork']) {
+    assert.ok(ui.includes(`${id}: desktopConnectorProfile('${id}')`));
+  }
+  assert.doesNotMatch(ui, /additionalAgentToolEntrypoints/);
+  assert.match(ui, /agentToolOptions\.map\(\(baseTool\)/);
+  assert.match(ui, /agentToolOptions\.map\(\(item\) => \(\s*<option value=\{item\.id\}/);
 });
 
 test('MCP status reflects host policy and revocation without executing a task', () => {

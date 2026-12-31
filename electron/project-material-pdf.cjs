@@ -41,7 +41,7 @@ async function runPdfWorker(input, { signal, timeoutMs = 180000, imageRunner, la
           try {
             await fs.writeFile(file, message.png, { flag: 'wx' });
             await onPagePreview?.(file, lastPage);
-            const result = await imageRunner({ path: file }, { signal: local.signal, language, timeoutMs: Math.min(timeoutMs, 45000) });
+            const result = await imageRunner({ path: file, ...(input.healthPages?{healthPages:true}:{}) }, { signal: local.signal, language, timeoutMs: Math.min(timeoutMs, 45000) });
             invariant(typeof result?.text === 'string' && Buffer.byteLength(result.text) <= 2 * 1024 * 1024, 'invalid_extraction', 'PDF页面OCR正文无效。');
             reply = { type: 'ocr-result', pageNumber: lastPage, text: result.text };
           } catch (error) {

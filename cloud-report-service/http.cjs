@@ -114,6 +114,8 @@ function createHttpServer(options) {
   const handleRemoteMcp = createRemoteMcpHandler(service);
   let renewalRuntime = { status: 'not_checked', lastCheckedAt: null, lastError: null };
   const renewPublicContent = () => {
+    try { service.expert.purge(); }
+    catch { console.error('expert disclosure expiry maintenance failed'); }
     const lastCheckedAt = new Date((options.now || Date.now)()).toISOString();
     try {
       const result = publicContent.renewIfDue();
@@ -246,7 +248,7 @@ function createHttpServer(options) {
       service.verifyViewerProof(token, req.method, req.url, req.headers);
       req.verifyBody = bytes => service.verifyBody(token, bytes, req.headers);
       if (['GET', 'DELETE'].includes(req.method)) req.verifyBody(Buffer.alloc(0));
-      if (req.method === 'GET' && route === '/health') return json(res, 200, { ok: true, service: 'edu-cloud-documents', version: serviceVersion, contracts: [1, 2], materialCategories: require('./v2-contract.cjs').MATERIAL_CATEGORIES, schema: { ...service.schemaStatus(), publicContent: publicContent.schemaStatus() },
+      if (req.method === 'GET' && route === '/health') return json(res, 200, { ok: true, service: 'edu-cloud-documents', version: serviceVersion, contracts: [1, 2], expertSnapshotVersion: 2, materialCategories: require('./v2-contract.cjs').MATERIAL_CATEGORIES, schema: { ...service.schemaStatus(), publicContent: publicContent.schemaStatus() },
         materialIndex: materialIndexer?.status() || { enabled: false }, capabilities: ['profile-sync', 'material-sync', 'remote-agent-mcp', 'cloud-inbox', 'student-archive',
           'viewer-student-relinquish', 'current-revision-index', 'async-pdf-docx-extraction', 'oauth-pkce', 'public-course-manifest', 'public-course-revocations',
           'public-course-sync-receipts', 'public-course-operations', 'public-learning-card-packs'] });
@@ -500,6 +502,20 @@ function createHttpServer(options) {
           'cache-control': 'no-store', 'x-content-type-options': 'nosniff',
         });
         return res.end(item.content);
+      }
+      const expertRoute = route.match(/^\/v2\/expert\/(resolve|issue|receipt|revoke|list|preview|download|link|redeem)$/);
+      if (expertRoute) {
+        res.setHeader('Cache-Control','no-store');
+        const action=expertRoute[1];
+        if(req.method==='GET'&&['list','preview','download','link','redeem'].includes(action))
+          return json(res,200,service.expert.read(token,action,Object.fromEntries(url.searchParams)));
+        if(req.method==='POST'&&['resolve','issue','receipt','revoke'].includes(action)){
+          const body=await readJson(req,action==='issue'?28*1024*1024:16384);
+          if(action==='resolve')return json(res,200,service.expert.resolve(token,body));
+          if(action==='issue')return json(res,201,service.expert.issue(token,body));
+          return json(res,200,service.expert.owner(token,body,action==='revoke'));
+        }
+        return json(res,405,{error:'Method not allowed'});
       }
       const healthListMatch = route.match(/^\/v2\/students\/([a-zA-Z0-9_-]{8,96})\/health-records$/);
       if (healthListMatch && req.method === 'GET') {

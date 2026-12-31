@@ -29,7 +29,7 @@ function publicCard(card) {
   if (card.status === 'completed') { content.answer = card.content.answer; content.explanation = card.content.explanation; }
   return { ...Object.fromEntries(['id','studentId','status','template','languagePolicy','createdAt','startedAt','completedAt','supersededAt','purpose','resourceRef','resourceType','layout','generationKey','inputFingerprint','planRevision','businessActionKey','review'].filter(key => card[key] !== undefined).map(key => [key, card[key]])), content };
 }
-function createPracticeCards({ resolveStudentDir, snapshot, generate, readLanguageProfile = async () => undefined, now = () => new Date(), enqueueReview, applyLearning, extractAnswer, resolveResource }) {
+function createPracticeCards({ onLedgerChange, resolveStudentDir, snapshot, generate, readLanguageProfile = async () => undefined, now = () => new Date(), enqueueReview, applyLearning, extractAnswer, resolveResource }) {
   const queues = new Map(), pending = new Map();
   async function load(id) {
     const root = path.join(await resolveStudentDir(id), 'practice-cards'); await fs.mkdir(root, { recursive: true });
@@ -47,7 +47,7 @@ function createPracticeCards({ resolveStudentDir, snapshot, generate, readLangua
     const original = path.join(root, 'store.json'), backup = path.join(root, 'store.before-0.20.1.json');
     try { await fs.copyFile(original, backup, require('node:fs').constants.COPYFILE_EXCL); } catch (error) { if (!['ENOENT','EEXIST'].includes(error.code)) throw error; }
     const persisted = { ...value, cards: value.cards.map(card => { if (!card.resourceRef || !resolveResource) return card; const { content, ...reference } = card; return reference; }) };
-    const temp = path.join(root, `${crypto.randomUUID()}.tmp`); try { await fs.writeFile(temp, JSON.stringify(persisted), { flag: 'wx', mode: 0o600 }); await fs.rename(temp, original); } finally { await fs.rm(temp, { force: true }); }
+    const temp = path.join(root, `${crypto.randomUUID()}.tmp`); try { await fs.writeFile(temp, JSON.stringify(persisted), { flag: 'wx', mode: 0o600 }); await fs.rename(temp, original); onLedgerChange?.(String(value.studentId)); } finally { await fs.rm(temp, { force: true }); }
   }
   function change(id, operation) { const next = (queues.get(id) || Promise.resolve()).catch(() => {}).then(async () => { const { root, value } = await load(id); const result = await operation(value, root); await save(root, value); return result; }); queues.set(id, next); next.finally(() => { if (queues.get(id) === next) queues.delete(id); }).catch(() => {}); return next; }
   async function dashboard(id) {

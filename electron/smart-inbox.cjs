@@ -393,6 +393,20 @@ function createSmartInbox(host) {
       throw Object.assign(Error(error.code === 'original_missing' ? '源会话已移入回收站或彻底删除；如仍在回收站，请先恢复会话，否则请移除此待办记录。' : '原件已不存在，请移除待办记录，或恢复原件后重新扫描'), { code: 'original_missing' });
     }
   }
+  async function screenSource(source,entry,file,expected){
+    if(!host.screenCollection)return {allowed:true};
+    const revision=source.revision;
+    const current=()=>!closed&&sources.get(source.id)?.revision===revision;
+    const sid=source.studentId||source.target?.studentId||'';
+    return host.screenCollection({file,name:path.basename(entry.name),source:'smart_inbox',sid:String(sid),
+      requestId:entry.id,expected,isCurrent:current});
+  }
+  async function requireEducation(item,source=sources.get(item.sourceId),file=item.snapshotPath,hash=item.fingerprint?.sha256){
+    if(!host.screenCollection)return;
+    if(!source||!file)throw Error('Collection source unavailable');
+    const decision=await screenSource(source,item,file,hash);
+    if(!decision.allowed)throw Object.assign(Error('资料已隔离 / Private material isolated'),{code:'private_collection'});
+  }
   async function discover(source, selection = null) {
     const heldLocators=new Set([...items.values()].filter(row=>row.sourceId===source.id&&automationScope.held(row.id)).map(row=>row.locator));
     const knownLocators=new Map();for(const row of items.values())if(row.sourceId===source.id&&row.fingerprint?.sha256){const group=knownLocators.get(row.locator)||[];group.push(row);knownLocators.set(row.locator,group);}
@@ -414,6 +428,16 @@ function createSmartInbox(host) {
         const old = items.get(key);
         if (old.originalMissing && ['review', 'ignored'].includes(old.status)) await save('items', { ...old, originalMissing: false, revision: old.revision + 1, message: '原件已恢复；可恢复待办或重新分析。' });
         return;
+      }
+      if(host.screenCollection){
+        const ext=path.extname(entry.name).toLowerCase();
+        if(!ALLOWED.has(ext)&&!P.EXTRACTABLE.has(ext)||!stat.size||stat.size>MAX_BYTES)return;
+        const original=await resolveSourceFile(source,entry.locator);
+        if(identity(original.stat)!==identity(stat))return;
+        try{
+          const decision=await screenSource(source,{id:key,name:entry.name},original.path,original.sha256);
+          if(!decision.allowed)return;
+        }catch{return} // Keep the original eligible for a later scan.
       }
       const previous=knownLocators.get(entry.locator);
       if(previous?.length){
@@ -487,6 +511,7 @@ function createSmartInbox(host) {
       return save('items', { ...item, snapshotPath: destination2 });
     }
     const resolved = await resolveSourceFile(source, item.locator);
+    await requireEducation(item,source,resolved.path);
     if (identity(resolved.stat) !== item.identity) {
       const current = item.fingerprint && await hashStableFile(resolved.path);
       if (!current || current.size !== item.fingerprint.size || current.sha256 !== item.fingerprint.sha256)
@@ -514,6 +539,7 @@ function createSmartInbox(host) {
     return save('items', { ...item, fingerprint, snapshotPath: destination });
   }
   async function extraction(item, refresh = false) {
+    await requireEducation(item);
     if (!P.EXTRACTABLE.has(path.extname(item.name).toLowerCase())) throw Error('此格式保留手动导入，暂不支持智能分类');
     const key = P.digest([item.studentId || item.sourceId, item.fingerprint.sha256, path.extname(item.name).toLowerCase(), host.extractorVersion || 'v1']);
     const file = path.join(root, 'extractions', `${key}.json`), cached = await read(file, null);
@@ -605,6 +631,10 @@ function createSmartInbox(host) {
     return { ...item, snapshotPath, archivePath: '', retainedOriginalPath: item.receipt.path, sourceRemovedAt, storageOptimization: { version: 1, at: iso(), releasedSnapshot: !snapshotPath, releasedArchive: false } };
   }
   async function deliverItem(item, source, destination, automatic = false) {
+    if(host.screenCollection){
+      const file=item.snapshotPath||item.receipt?.path||(await resolveSourceFile(source,item.locator)).path;
+      await requireEducation(item,source,file);
+    }
     const selected = P.target(destination);
     if (source.studentId && selected.studentId !== source.studentId && !(selected.studentId === item.studentId && item.studentConfirmation?.reassigned && P.studentScopeMatches(item, source))) throw Error('目标学生超出来源范围');
     if (item.studentConfirmation && selected.studentId !== item.studentId) throw Error('目标超出已确认学生范围，不能跨学生投递');
@@ -1933,6 +1963,7 @@ function createSmartInbox(host) {
   async function previewText(item, source) {
     const resolved = await resolveSourceFile(source, item.locator);
     const fingerprint = await hashStableFile(resolved.path);
+    await requireEducation(item,source,resolved.path,fingerprint.sha256);
     if (identity(resolved.stat) !== item.identity && !item.fingerprint?.sha256) throw Error('原件版本已变化');
     if (item.fingerprint?.sha256 && fingerprint.sha256 !== item.fingerprint.sha256) throw Error('原件指纹已变化');
     if (item.snapshotPath && item.fingerprint?.sha256) {
@@ -2060,6 +2091,7 @@ function createSmartInbox(host) {
     return { results };
   }
   return {
+    sourceDirectories:()=>[...sources.values()].map(s=>s.folder).filter(Boolean),
     async prepareConversationSelection({sourceId, sourceRevision, studentId, expectedRevision, assets}) {
       await init();
       return serial(async () => {

@@ -13,7 +13,7 @@ const CACHE_SCHEMA = 'edu-manager.project-material-extraction.v1';
 const TEXT_LIMIT = 2 * 1024 * 1024;
 const CACHE_LIMIT = 256 * 1024 * 1024;
 const IMAGE_FORMATS = new Set(['jpg', 'jpeg', 'png', 'bmp', 'tif', 'tiff', 'webp']);
-const DOCUMENT_FORMATS = new Set(['txt', 'md', 'csv', 'json', 'jsonl', 'yaml', 'yml', 'xml', 'html', 'htm', 'log', 'docx', 'pptx', 'xlsx']);
+const DOCUMENT_FORMATS = new Set(['txt', 'md', 'csv', 'json', 'jsonl', 'yaml', 'yml', 'xml', 'html', 'htm', 'log', 'docx', 'pptx', 'xlsx', 'ofd']);
 const sha = (value) => crypto.createHash('sha256').update(value).digest('hex');
 // In-process host capabilities only. No renderer/Agent-supplied cache records.
 const extractionCapabilities = new WeakMap();
@@ -64,13 +64,14 @@ async function runDocumentWorker(input, format, { signal, timeoutMs = 60000, wor
 function ocrScriptPath() {
   return path.join(__dirname, 'capture-timeline-ocr.ps1').replace(/app\.asar([\\/])/, 'app.asar.unpacked$1');
 }
-async function runImageOcr(input, { signal, timeoutMs = 45000, language = 'zh-CN' } = {}) {
+async function runImageOcr(input, { signal, timeoutMs = 45000, language = 'zh-CN', forceNative = false } = {}) {
+  if (input.healthPages&&!forceNative) { const localOcr = require('./health-local-ocr.cjs'); if (localOcr.runtimeRoot()) return localOcr.recognize(input, { signal, timeoutMs }); }
   invariant(process.platform === 'win32', 'unsupported', '当前系统没有可用的Windows图片文字识别通道。');
   invariant(/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(language), 'invalid_extraction_options', 'OCR语言配置无效。');
   invariant(!signal?.aborted, 'cancelled', '资料提取已取消。');
   return new Promise((resolve, reject) => {
     execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', ocrScriptPath(),
-      '-ImagePath', input.path, '-LanguageTag', language], { windowsHide: true, timeout: timeoutMs,
+      '-ImagePath', input.path, '-LanguageTag', language, ...(input.healthPages?['-HealthLayout']:[])], { windowsHide: true, timeout: timeoutMs,
       maxBuffer: 4 * 1024 * 1024, encoding: 'utf8', signal }, (error, stdout) => {
       if (signal?.aborted) { reject(cancelled()); return; }
       if (error) { reject(new MaterialError('ocr_failed', '本机OCR未成功完成，请检查语言包或稍后重试。')); return; }
@@ -82,7 +83,8 @@ async function runImageOcr(input, { signal, timeoutMs = 45000, language = 'zh-CN
         const message=reason.includes('No Windows OCR language')?'本机未安装可用的 OCR 语言包。请在 Windows 语言设置中安装文字识别组件，或改为文字作答。':reason.includes('dimensions exceed')?'图片尺寸超过本机 OCR 限制，请裁剪或缩小图片后提交修改稿。':'本机 OCR 未成功识别，请查看原件、重新上传清晰图片或改为文字作答。';
         reject(new MaterialError('ocr_failed', message, { diagnostic: reason.slice(0,1000) }));return;
       }
-      resolve({ text: result.text, warnings: ['图片文字由OCR识别，可能存在漏字或误识别；图示和版式未被完整理解。',...(result.languageFallback?[`本机未安装所选 OCR 语言 ${language}，已使用 ${result.language} 本地识别。请核对识别正文，必要时安装对应语言包或改为文字作答。`]:[])], language: result.language, languageFallback: result.languageFallback===true });
+      const text=input.healthPages?require('./health-layout.cjs').layout(result.words,String(result.text||'')):result.text;
+      resolve({ text, ...(input.healthPages?{geometryRows:require('./health-layout.cjs').geometricRows(result.words)}:{}), warnings: ['图片文字由OCR识别，可能存在漏字或误识别；图示和版式未被完整理解。',...(result.languageFallback?[`本机未安装所选 OCR 语言 ${language}，已使用 ${result.language} 本地识别。请核对识别正文，必要时安装对应语言包或改为文字作答。`]:[])], language: result.language, languageFallback: result.languageFallback===true });
     });
   });
 }
@@ -124,6 +126,7 @@ function createProjectMaterialExtractor({ store, parserVersion = EXTRACTOR_VERSI
     const options = image || format === 'pdf' ? { language: ocrLanguage, platform: process.platform, osRelease: os.release(),
       bridgeHash: (await hashStableFile(ocrScriptPath())).sha256 } : {};
     if (format === 'pdf') options.pdfParser = 'pdfjs6.3.289-canvas1.0.9-paged-v1';
+    if (['html', 'htm'].includes(format)) options.htmlParser = 'parse5-readable-v1';
     const keyData = { schema: CACHE_SCHEMA, projectId: store.projectId, sha256: input.sha256, format, parserVersion, options };
     const key = sha(JSON.stringify(keyData)), root = await cacheRoot();
     return { keyData, key, root, format, image };

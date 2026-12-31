@@ -9,7 +9,7 @@ const ACTIVE_AGENT_TOOL_IDS = Object.freeze([
   'claude-code',
   'chatgpt',
   'claude',
-  'doubao',
+  ...Object.keys(require('../shared/desktop-connector-tools.json')),
   'hermes',
   'trae',
   'qoder-work',

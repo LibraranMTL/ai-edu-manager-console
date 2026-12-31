@@ -20,6 +20,7 @@ const productionFiles = [
   'backup-scheduler.cjs',
   'backup.cjs',
   'document-stream.cjs',
+  'expert-snapshots.cjs',
   'http.cjs',
   'maintenance.cjs',
   'material-indexer.cjs',
@@ -147,7 +148,21 @@ async function main() {
       const resolved=require.resolve(name+'/package.json',{paths:[process.cwd()]});
       if(!resolved.startsWith(root)) throw new Error('runtime module escaped package: '+name);
     }
-    require('./material-index-worker.cjs');`], {
+    require('./material-index-worker.cjs');
+    const fs=require('node:fs'),os=require('node:os'),crypto=require('node:crypto');
+    const dir=fs.mkdtempSync(path.join(os.tmpdir(),'edu-cloud-candidate-smoke-'));
+    let app;
+    (async()=>{
+      try{
+        app=require('./http.cjs').createHttpServer({dataDir:dir,adminToken:crypto.randomUUID()+crypto.randomUUID(),materialIndexer:false});
+        await new Promise((resolve,reject)=>{app.server.once('error',reject);app.server.listen(0,'127.0.0.1',resolve)});
+        const response=await fetch('http://127.0.0.1:'+app.server.address().port+'/health');
+        const health=await response.json();
+        if(!response.ok||health.expertSnapshotVersion!==2)throw new Error('candidate expert v2 capability unavailable');
+      } finally {
+        await app?.close();fs.rmSync(dir,{recursive:true,force:true});
+      }
+    })().catch(error=>{console.error(error.message);process.exitCode=1});`], {
     cwd: packageRoot,
   });
 

@@ -1,5 +1,9 @@
+import type {PreviewBridge} from './HealthDesk';
+import {HealthTransfers,type TransferWatch} from './HealthTransfers';
+import {ResidenceFields,HealthRecords} from './HealthRecords';
 import { ht, hf, hs, hostGradeDisplayName, useHostUiLocale, setHostUiLocale, hostUiReady, defaultHostUiLocale, isNativeWindowsHost } from './host-ui-locale';
 import { brandAssetsForLocale } from './brand-assets';
+import desktopConnectorTools from '../shared/desktop-connector-tools.json';
 import React, { useEffect, useMemo, useState } from 'react';
 const HostLearningWorkflow = React.lazy(() => import('./HostLearningWorkflow').then(m => ({ default: m.HostLearningWorkflow })));
 import { createRoot } from 'react-dom/client';
@@ -54,6 +58,7 @@ import {
   FolderInput,
   FolderOpen,
   Home,
+  HeartPulse,
   Inbox,
   Gauge,
   ImageUp,
@@ -110,8 +115,8 @@ function MarkdownView(props: { content: string; onMermaidNodeClick?: (nodeId: st
 const studentLoginQrDataUrlCache = new Map<string, string>();
 const loadQrCode = () => import('qrcode').then((module) => module.default);
 
-type Section = 'development' | 'career-navigation' | 'home' | 'student-overview' | 'collection-overview' | 'photo-upload' | 'audio-capture' | 'share-capture' | 'learning-cards' | 'learning-companion' | 'knowledge-mastery' | 'topic-suggestions' | 'competition-recommendations' | 'guidance' | 'courses' | 'init' | 'inbox' | 'assets' | 'projects-new' | 'projects-existing' | 'growth' | 'reports' | 'cloud-reports' | 'cloud-learning-materials' | 'cloud-documents' | 'archive' | 'qa' | 'memory' | 'capture' | 'agent-capabilities' | 'soul' | 'rules' | 'conversation' | 'tasks' | 'settings';
-type NavigationGroup = 'home' | 'collection' | 'learning' | 'projects' | 'guidance' | 'knowledge' | 'courses' | 'settings';
+type Section = 'health' | 'development' | 'career-navigation' | 'home' | 'student-overview' | 'collection-overview' | 'photo-upload' | 'audio-capture' | 'share-capture' | 'learning-cards' | 'learning-companion' | 'knowledge-mastery' | 'topic-suggestions' | 'competition-recommendations' | 'guidance' | 'courses' | 'init' | 'inbox' | 'assets' | 'projects-new' | 'projects-existing' | 'growth' | 'reports' | 'cloud-reports' | 'cloud-learning-materials' | 'cloud-documents' | 'archive' | 'qa' | 'memory' | 'capture' | 'agent-capabilities' | 'soul' | 'rules' | 'conversation' | 'tasks' | 'settings';
+type NavigationGroup = 'health' | 'home' | 'collection' | 'learning' | 'projects' | 'guidance' | 'knowledge' | 'courses' | 'settings';
 type CourseSubmenu = 'learning' | 'management';
 type SettingsSubmenu = 'basic' | 'connection' | 'collaboration' | 'agent-qa';
 type AgentSettingsTab = 'tools' | 'data' | 'connection' | 'cloud' | 'skills';
@@ -137,6 +142,9 @@ type AgentToolId =
   | 'chatgpt'
   | 'claude'
   | 'doubao'
+  | 'dumate'
+  | 'qwenwork'
+  | 'kimiwork'
   | 'coze'
   | 'fastgpt';
 type PeriodicTaskGroup = 'learning_reports' | 'learning_cards' | 'preschool_growth' | 'career_navigation' | 'admissions_career' | 'competition_recommendations';
@@ -148,11 +156,8 @@ const periodicTaskGroupOptions: Array<{ id: PeriodicTaskGroup; label: string; hi
   { id: 'admissions_career', label: '升学择业', hint: '自动规划版本更新' },
   { id: 'competition_recommendations', label: '比赛推荐', hint: '自动比赛推荐来源检查' },
 ];
-const additionalAgentToolEntrypoints = [
-  { name: '千问办公', url: 'https://qwenwork.cn/', detail: '支持手动配置本机 MCP；教育管家连接尚未安装' },
-  { name: '百度搭子', url: 'https://dumate.baidu.com/app', detail: '支持连接应用；教育管家连接尚未安装' },
-  { name: 'Kimi Work', url: 'https://www.kimi.com/products/kimi-work', detail: '支持个人插件和 MCP；教育管家连接尚未安装' },
-] as const;
+type DesktopConnectorToolId = keyof typeof desktopConnectorTools;
+const desktopConnectorToolIds = new Set<string>(Object.keys(desktopConnectorTools));
 type AgentKnowledgeKind = 'memory' | 'soul' | 'rule' | 'conversation';
 type StorageMode = 'app_private' | 'downloads_export' | 'obsidian_vault';
 type KnowledgeBaseMode = 'standard' | 'adopted';
@@ -246,6 +251,8 @@ type Student = {
   address?: string;
   guardian?: string | Record<string, unknown>;
   goal: string;
+  nationality?: string;
+  residenceVisaStatus?: string;
   birthDate?: string;
   manualAgeBand?: string;
   currentRegion?: string;
@@ -1489,6 +1496,11 @@ type AndroidBridge = {
   cloudReportEnrollSource?: (input: { serverUrl: string; localStudentId: string; profileFields?: string[]; materialCategories?: string[] }) => Promise<string>;
   cloudReportSetUpload?: (studentId: string, enabled: boolean) => Promise<string>;
   cloudReportSetUploadScope?: (studentId: string, input: { profileFields: string[]; materialCategories: string[] }) => Promise<string>;
+  expertReceived?: (action:string,input?:Record<string,unknown>)=>Promise<string>;
+  studentHealth?: (studentId:string,action:string,input?:Record<string,unknown>)=>Promise<string>;
+  healthPreview?: PreviewBridge;
+  onHealthTransfer?: TransferWatch;
+  onHealthRevision?: (listener:(sid:string,revision:string)=>void)=>()=>void;
   cloudReportGetExpertConsultationDraft?: (studentId: string) => Promise<string>;
   cloudReportSaveExpertConsultationDraft?: (studentId: string, draft: Record<string, unknown>) => Promise<string>;
   cloudReportClearExpertConsultationDraft?: (studentId: string) => Promise<string>;
@@ -1759,6 +1771,7 @@ type MarkdownFile = {
 };
 
 type LearningReport = {
+  expertRevision?:string;
   id: LearningReportId;
   title: string;
   fileName: string;
@@ -2874,6 +2887,24 @@ const projectWorkspaceFolderErrors = (value: string) => {
   return errors;
 };
 
+function desktopConnectorProfile(id: DesktopConnectorToolId): AgentToolProfile {
+  const { label, website } = desktopConnectorTools[id];
+  return {
+    id, name: label, category: 'platform',
+    supportsLocalFiles: false, supportsAgentCreation: false,
+    supportsPersonaSetting: false, supportsMemorySetting: false,
+    supportsScheduledTask: false, supportsSubAgent: false, supportsProjectRules: false,
+    supportsMemoryFile: false, supportsPersonaFile: false, supportsConversationExport: false,
+    supportsMemoryPaste: true, supportsSoulPaste: true,
+    openMode: 'url', ruleFiles: ['AGENT.md'],
+    memoryLocations: [], personaLocations: [], conversationLocations: [],
+    installUrls: { web: website }, openLabel: label,
+    copyTargetLabel: '复制到当前 Agent',
+    digestTargetLabel: '手动执行',
+    personaTargetLabel: '人设管理', memoryTargetLabel: '记忆管理',
+  };
+}
+
 const agentToolProfiles: Record<AgentToolId, AgentToolProfile> = {
   qclaw: {
     id: 'qclaw',
@@ -3241,8 +3272,8 @@ const agentToolProfiles: Record<AgentToolId, AgentToolProfile> = {
   },
   doubao: {
     id: 'doubao',
-    name: '豆包',
-    category: 'web-app',
+    name: desktopConnectorTools.doubao.label,
+    category: 'platform',
     supportsLocalFiles: false,
     supportsAgentCreation: false,
     supportsPersonaSetting: true,
@@ -3260,13 +3291,16 @@ const agentToolProfiles: Record<AgentToolId, AgentToolProfile> = {
     memoryLocations: [],
     personaLocations: [],
     conversationLocations: [],
-    installUrls: { web: 'https://www.doubao.com/' },
+    installUrls: { web: desktopConnectorTools.doubao.website },
     openLabel: '打开豆包',
     copyTargetLabel: '复制到豆包对话或智能体设置中',
     digestTargetLabel: '可粘贴到豆包对话中手动执行',
     personaTargetLabel: '豆包智能体人设 / 提示词',
     memoryTargetLabel: '豆包智能体记忆 / 背景资料',
   },
+  dumate: desktopConnectorProfile('dumate'),
+  qwenwork: desktopConnectorProfile('qwenwork'),
+  kimiwork: desktopConnectorProfile('kimiwork'),
   coze: {
     id: 'coze',
     name: 'Coze',
@@ -3346,7 +3380,7 @@ function installStatusKeyForTool(toolId: AgentToolId): keyof AgentToolInstallSta
   if (toolId === 'ima.copilot') return 'imaCopilot';
   if (toolId === 'qoder-work') return 'qoderWork';
   if (toolId === 'claude-code') return 'claudeCode';
-  if (toolId === 'coze' || toolId === 'fastgpt') return undefined;
+  if (toolId === 'coze' || toolId === 'fastgpt' || toolId === 'dumate' || toolId === 'qwenwork' || toolId === 'kimiwork') return undefined;
   return toolId;
 }
 
@@ -4443,6 +4477,8 @@ const defaultDraft: StudentDraft = {
   phone: '',
   email: '',
   goal: '建立长期学情档案，持续整理学习资料，并辅助家长做升学与能力发展判断',
+  nationality: '',
+  residenceVisaStatus: '',
   birthDate: '',
   manualAgeBand: '',
   currentRegion: '',
@@ -4470,10 +4506,16 @@ function ageFromBirthDate(value?: string, now = new Date()) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '');
   if (!match) return null;
   const birth = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
-  if (Number.isNaN(birth.getTime()) || birth > now) return null;
+  if (Number.isNaN(birth.getTime()) || birth > now || birth.getFullYear() !== Number(match[1]) || birth.getMonth() !== Number(match[2]) - 1 || birth.getDate() !== Number(match[3])) return null;
   let age = now.getFullYear() - birth.getFullYear();
   if (now.getMonth() < birth.getMonth() || (now.getMonth() === birth.getMonth() && now.getDate() < birth.getDate())) age -= 1;
   return age >= 0 && age <= 120 ? age : null;
+}
+
+function normalizeBirthDateInput(value?: string) {
+  const raw = (value || '').normalize('NFKC').trim();
+  const match = /^(\d{4})[-/年]?(\d{2})[-/月]?(\d{2})日?$/.exec(raw);
+  return match ? `${match[1]}-${match[2]}-${match[3]}` : raw;
 }
 
 const seedStudents: Student[] = [
@@ -6368,6 +6410,8 @@ function App() {
   const [materialSourceFiles, setMaterialSourceFiles] = useState<MaterialSourceCandidate[]>([]);
   const [materialSourceBusyAction, setMaterialSourceBusyAction] = useState('');
   const [selectedMaterialSourcePaths, setSelectedMaterialSourcePaths] = useState<string[]>([]);
+  const importEnglish=useHostUiLocale().startsWith('en');
+  const [importDomain,setImportDomain]=useState({sid:'',value:'auto'});
   const [materialImportTargetKey, setMaterialImportTargetKey] = useState('student');
   const [materialImportRecords, setMaterialImportRecords] = useState<MaterialImportRecord[]>([]);
   const [selectedMaterialImportRecordIds, setSelectedMaterialImportRecordIds] = useState<string[]>([]);
@@ -7060,6 +7104,7 @@ function App() {
   useEffect(() => {
     const nextStudentId = selectedStudent?.id || '';
     if (selectedStudentIdRef.current !== nextStudentId) {
+      setPathBindingMessage('');
       captureTimelineRequestRef.current += 1;
       setCaptureTimelineEvents([]);
       setCaptureTimelineSegments([]);
@@ -7225,6 +7270,9 @@ function App() {
     chatgpt: false,
     claude: false,
     doubao: false,
+    dumate: false,
+    qwenwork: false,
+    kimiwork: false,
     coze: false,
     fastgpt: false,
   };
@@ -7246,7 +7294,7 @@ function App() {
   );
   const platformCourseEditAllowed = !isWindows || licenseCapability('platform_course_edit');
   const platformCoursePublishAllowed = !isWindows || licenseCapability('platform_course_publish');
-  const restrictedSections = new Set<Section>(['development','career-navigation','student-overview', 'collection-overview', 'photo-upload', 'audio-capture', 'share-capture', 'learning-cards', 'learning-companion', 'knowledge-mastery', 'topic-suggestions', 'competition-recommendations', 'guidance', 'init', 'inbox', 'assets', 'projects-new', 'projects-existing', 'growth', 'cloud-reports', 'cloud-learning-materials', 'cloud-documents', 'qa', 'memory', 'capture', 'agent-capabilities', 'soul', 'rules', 'conversation', 'tasks']);
+  const restrictedSections = new Set<Section>(['health','development','career-navigation','student-overview', 'collection-overview', 'photo-upload', 'audio-capture', 'share-capture', 'learning-cards', 'learning-companion', 'knowledge-mastery', 'topic-suggestions', 'competition-recommendations', 'guidance', 'init', 'inbox', 'assets', 'projects-new', 'projects-existing', 'growth', 'cloud-reports', 'cloud-learning-materials', 'cloud-documents', 'qa', 'memory', 'capture', 'agent-capabilities', 'soul', 'rules', 'conversation', 'tasks']);
   const expertAuthorizationFlow = Boolean(expertConsultationSource)
     && activeSection === 'settings'
     && settingsSubmenu === 'agent-qa'
@@ -10322,6 +10370,8 @@ ${sourceText}`;
       email: student.email ?? '',
       goal: student.goal,
       languageProfile: student.languageProfile,
+      nationality: student.nationality ?? '',
+      residenceVisaStatus: student.residenceVisaStatus ?? '',
       birthDate: student.birthDate,
       manualAgeBand: student.manualAgeBand,
       currentRegion: student.currentRegion,
@@ -10737,7 +10787,7 @@ ${sourceText}`;
     setStudentEditDraft(current => current ? { ...current, aiRouting } : current);
   };
 
-  const saveSelectedStudentProfile = () => {
+  const saveSelectedStudentProfile = async () => {
     if (!selectedStudent || !studentEditDraft) return;
     if (isWindows && !windowsLicenseActive) {
       setDigestMessage('未激活状态仅支持只读浏览，激活后可保存学生资料。');
@@ -10745,11 +10795,17 @@ ${sourceText}`;
       return;
     }
     const cleanName = sanitizeName(studentEditDraft.name);
+    const birthDate = normalizeBirthDateInput(studentEditDraft.birthDate);
+    if (birthDate && ageFromBirthDate(birthDate) === null) {
+      setDigestMessage(language === 'en' ? 'Enter a valid birth date as YYYY-MM-DD before saving.' : '出生日期无效，请按 YYYY-MM-DD 填写完整日期后保存。');
+      return;
+    }
     const next = students.map((student) =>
       student.id === selectedStudent.id
         ? {
             ...student,
             ...studentEditDraft,
+            birthDate,
             name: cleanName,
             agentTool: getAgentToolProfile(studentEditDraft.agentTool).id,
             digestTime: studentEditDraft.digestTime || '21:30',
@@ -10757,7 +10813,21 @@ ${sourceText}`;
           }
         : student,
     );
-    persist(next);
+    await persist(next);
+    if (isWindows && bridge()?.getStudents) {
+      let verified = false;
+      for (let attempt = 0; attempt < 5 && !verified; attempt += 1) {
+        try {
+          const result = JSON.parse(await bridge()!.getStudents!());
+          verified = result.ok && result.students?.some((student: Student) => student.id === selectedStudent.id && (student.birthDate || '') === birthDate);
+        } catch { /* A subsequent read may complete after the index write. */ }
+        if (!verified) await new Promise(resolve => setTimeout(resolve, 250));
+      }
+      if (!verified) {
+        setDigestMessage(language === 'en' ? 'Student profile save could not be verified. Please retry.' : '未能确认学生资料已写入主机，请重试保存。');
+        return;
+      }
+    }
     setDigestMessage(`已保存「${cleanName}」的学生资料。`);
     window.setTimeout(() => setDigestMessage(''), 2600);
   };
@@ -11660,7 +11730,10 @@ ${sourceText}`;
       'qoder-work': 'https://qoderwork.com/',
       chatgpt: 'https://chatgpt.com/',
       claude: 'https://claude.ai/',
-      doubao: 'https://www.doubao.com/',
+      doubao: desktopConnectorTools.doubao.website,
+      dumate: desktopConnectorTools.dumate.website,
+      qwenwork: desktopConnectorTools.qwenwork.website,
+      kimiwork: desktopConnectorTools.kimiwork.website,
       coze: 'https://www.coze.cn/',
       fastgpt: 'https://fastgpt.in/',
       obsidian: 'obsidian://open',
@@ -11827,7 +11900,7 @@ ${sourceText}`;
     const boundProject = availableImportProjectsForStudent(student.id).find((project) => project.id === targetKey);
     return boundProject
       ? { type: 'project', id: boundProject.id, name: boundProject.name, studentId: student.id }
-      : { type: 'student', id: student.id, name: student.name, studentId: student.id };
+      : { type: 'student', id: student.id, name: student.name, studentId: student.id, domainIntent:importDomain.sid===student.id?importDomain.value:'auto' };
   };
 
   const importFilesForStudent = async (student: Student) => {
@@ -15531,7 +15604,10 @@ ${JSON.stringify(items, null, 2)}
       'qoder-work': 'https://qoderwork.com/',
       chatgpt: 'https://chatgpt.com/',
       claude: 'https://claude.ai/',
-      doubao: 'https://www.doubao.com/',
+      doubao: desktopConnectorTools.doubao.website,
+      dumate: desktopConnectorTools.dumate.website,
+      qwenwork: desktopConnectorTools.qwenwork.website,
+      kimiwork: desktopConnectorTools.kimiwork.website,
       coze: 'https://www.coze.cn/',
       fastgpt: 'https://fastgpt.in/',
     };
@@ -15974,20 +16050,22 @@ ${JSON.stringify(items, null, 2)}
   };
 
   const openStudentRawDir = async (student: Student) => {
-    if (isWindows && !windowsLicenseActive) {
-      setHostServiceMessage('未激活状态仅支持控制台内只读浏览，激活后可打开本机原始资料库。');
-      return;
-    }
-    const raw = await bridge()?.openStudentRawDir?.(student.id);
-    if (!raw) {
-      setHostServiceMessage('当前环境不支持打开学生原始资料库。');
-      return;
-    }
+    if (!isWindows || !windowsLicenseActive || pathBindingBusy) return;
+    setPathBindingBusy(true);
+    setPathBindingMessage('');
     try {
+      const raw = await bridge()?.openStudentRawDir?.(student.id);
+      if (selectedStudentIdRef.current !== student.id) return;
+      if (!raw) {
+        setPathBindingMessage('当前环境不支持打开学生原始资料库。');
+        return;
+      }
       const result = JSON.parse(raw) as { ok?: boolean; message?: string; path?: string };
-      setHostServiceMessage(result.ok ? `已打开原始资料库：${result.path}` : result.message || '打开原始资料库失败。');
+      setPathBindingMessage(result.ok ? '已打开原始资料库：' + result.path : result.message || '打开原始资料库失败。');
     } catch {
-      setHostServiceMessage('打开原始资料库结果解析失败。');
+      if (selectedStudentIdRef.current === student.id) setPathBindingMessage('打开原始资料库失败。');
+    } finally {
+      setPathBindingBusy(false);
     }
   };
 
@@ -16554,6 +16632,7 @@ ${JSON.stringify(items, null, 2)}
     if (group === 'learning' || group === 'guidance') setLearningMenuOpen(true);
     setNavigationGroup(group);
     if (group === 'home') { setActivePageTab('home'); setActiveSection('home'); }
+    if (group === 'health') { setActivePageTab('health'); setActiveSection('health'); }
     if (group === 'collection') { setActivePageTab('collection-overview'); setActiveSection('inbox'); }
     if (group === 'learning') { const saved=readAcademicLocation(selectedStudent); setAcademicArea(saved.area); setActivePageTab(saved.tab); setActiveSection(saved.section as Section);if(saved.section==='knowledge-mastery')setGrowthView('learning');if(saved.area==='guidance')setGuidanceTab((academicTabs.guidance.find(t=>t.id===saved.tab)?.view||'overview') as GuidanceTab); if(saved.area==='guidance'){const view=academicTabs.guidance.find(t=>t.id===saved.tab)?.view;setGuidanceTab((view||'overview') as GuidanceTab);} }
     if (group === 'projects') { setActivePageTab('project-knowledge'); setProjectPageMode('list'); setActiveSection('projects-existing'); }
@@ -16830,6 +16909,7 @@ ${JSON.stringify(items, null, 2)}
     ))
     .sort((left, right) => Number(left.rule.order ?? 0) - Number(right.rule.order ?? 0));
   const sectionTitle = (section: Section) => {
+    if (section === 'health') return '健康管理';
     if (section === 'inbox') return activePageTab === 'screen-capture' ? '屏幕采集' : activePageTab === 'materials-import' ? '资料导入' : '收集与整理';
     if (section === 'tasks' && isWindows) return '资料整理';
     if (section === 'archive' && activePageTab === 'student-profile') return '学生档案';
@@ -16858,7 +16938,7 @@ ${JSON.stringify(items, null, 2)}
     if (section === 'settings' && settingsSubmenu === 'collaboration') return t('nav.collaboration.settings');
     if (section === 'settings' && settingsSubmenu === 'agent-qa') return t('nav.agent.settings');
     const map: Record<Section, TranslationKey> = {
-      development:'nav.education', 'career-navigation':'nav.education',
+      health:'nav.archive', development:'nav.education', 'career-navigation':'nav.education',
       home: 'nav.home',
       'student-overview': 'nav.home',
       'collection-overview': 'nav.inbox',
@@ -16896,6 +16976,7 @@ ${JSON.stringify(items, null, 2)}
     return t(map[section]);
   };
   const sectionDescription = () => {
+    if (activeSection === 'health') return '查看当前学生的健康总览、资料、分析报告和设置。';
     if(activeSection==='development')return '从日常材料持续观察发展变化，自动汇成成长记录与阶段报告。';
     if(activeSection==='career-navigation')return '结合当前依据与阶段目标，查看学业、未来就业和项目准备情况。';
     if (activeSection === 'home') return '查看资料进入、自动消化、成长沉淀和报告更新；通常只需处理一个下一步。';
@@ -17091,6 +17172,7 @@ ${JSON.stringify(items, null, 2)}
                 { id: 'home' as NavigationGroup, label: '学情工作台', icon: Home },
                 { id: 'collection' as NavigationGroup, label: '收集与整理', icon: Inbox },
                 { id: 'learning' as NavigationGroup, label: '学业与成长', icon: BookOpen },
+                { id: 'health' as NavigationGroup, label: '健康管理', icon: HeartPulse },
                 { id: 'projects' as NavigationGroup, label: '项目与成果', icon: FolderOpen },
                 { id: 'knowledge' as NavigationGroup, label: '知识与协作', icon: Bot },
                 { id: 'courses' as NavigationGroup, label: '精选课程', icon: Play },
@@ -17682,6 +17764,12 @@ ${JSON.stringify(items, null, 2)}
           </section>
         )}
 
+        {!shouldBlockForAgentInstall && !isLicenseRestrictedSection && isWindows && activeSection === 'health' && (
+          !selectedStudent ? <section className="panel"><p>{ht('请先新建或选择学生档案，再使用健康管理。')}</p></section> :
+          !bridge()?.studentHealth || !bridge()?.healthPreview ? <section className="panel"><p role="alert">{ht('当前主机不支持健康管理，请更新主机版本。')}</p></section> :
+          <HealthRecords key={selectedStudent.id} id={selectedStudent.id} name={selectedStudent.name} api={bridge()!.studentHealth!} preview={bridge()!.healthPreview!} watch={bridge()!.onHealthRevision} progress={bridge()!.onHealthTransfer}
+            expert={(reportType,reportRevision)=>openExpertConsultation('windows_report',{studentId:selectedStudent.id,reportType,reportRevision})}/>
+        )}
         {!shouldBlockForAgentInstall && !isLicenseRestrictedSection && activeSection === 'student-overview' && (
           <section className="panel planning-panel">
             <div className="panel-heading"><div><h2>{hs("学生总览", false, false)}</h2><p>{hs("仅汇总授权范围内的学生、项目与资料处理状态；不会改变当前学生。", false, false)}</p></div><button className="secondary compact" onClick={() => void loadStudentOverview()}><RefreshCw size={16} />{hs("刷新摘要", false, false)}</button></div>
@@ -18265,6 +18353,7 @@ ${JSON.stringify(items, null, 2)}
                 <label>
                   {hs("人工年龄段（可选）", false, false)}<input value={draft.manualAgeBand || ''} onChange={(event) => setDraft({ ...draft, manualAgeBand: event.target.value })} placeholder={ht("例如：12—14岁")} disabled={Boolean(draft.birthDate)} />
                 </label>
+                <ResidenceFields value={draft} change={fields=>setDraft({...draft,...fields})} />
                 <label>
                   {hs("当前地区", false, false)}<input value={draft.currentRegion || ''} onChange={(event) => setDraft({ ...draft, currentRegion: event.target.value })} placeholder={ht("省/市或国家/地区")} />
                 </label>
@@ -18527,6 +18616,12 @@ ${JSON.stringify(items, null, 2)}
                   </select>
                 </label>
               )}
+              {normalizedMaterialImportTargetKey(selectedStudent)==='student'&&<label>{importEnglish?'Material type':'资料类型'}
+                <select value={importDomain.sid===selectedStudent.id?importDomain.value:'auto'} onChange={e=>setImportDomain({sid:selectedStudent.id,value:e.target.value})}>
+                  <option value="auto">{importEnglish?'Automatic':'自动识别'}</option>
+                  <option value="health">{importEnglish?'Health records':'健康档案'}</option>
+                  <option value="education">{importEnglish?'Education':'教育资料'}</option>
+                </select></label>}
               <button className={pendingDigestValue(selectedStudent) === 0 && submittedDigestValue(selectedStudent) === 0 ? 'secondary workflow-action next' : 'secondary workflow-action optional'} onClick={() => importFilesForStudent(selectedStudent)}>
                 <FileDown size={18} />
                 {isWindows ? ht("1. 导入本机资料") : ht("1. 导入下载文件")}
@@ -20454,11 +20549,13 @@ ${JSON.stringify(items, null, 2)}
               </div>
               <FileText size={22} />
             </div>
-            {isWindows && <ExpertConsultationCard sourcePage="windows_report" className="report-expert-consultation" onAuthorize={() => {
+            {isWindows && learningReports.some(r=>r.id===selectedLearningReportId&&r.expertRevision) && <ExpertConsultationCard sourcePage="windows_report" className="report-expert-consultation" onAuthorize={() => {
               const report = learningReports.find((item) => item.id === selectedLearningReportId);
+              if(!report?.expertRevision||!selectedStudent)return;
               openExpertConsultation('windows_report', {
+                studentId:selectedStudent.id,
                 reportType: selectedLearningReportId,
-                reportRevision: report?.updatedAt || 'not_generated',
+                reportRevision: report.expertRevision,
                 suggestedMaterialCategories: ['learning_report'],
               });
             }} />}
@@ -20780,6 +20877,8 @@ ${JSON.stringify(items, null, 2)}
               <button className="secondary danger" onClick={() => deleteStudent(selectedStudent)} disabled={!windowsLicenseActive}>
                 {hs("删除学生记录", false, false)}</button>
             </div>
+            {isWindows && bridge()?.studentHealth && <HealthRecords key={selectedStudent.id} id={selectedStudent.id} name={selectedStudent.name} api={bridge()!.studentHealth!} preview={bridge()!.healthPreview!} watch={bridge()!.onHealthRevision} progress={bridge()!.onHealthTransfer}
+              expert={(reportType,reportRevision)=>openExpertConsultation('windows_report',{studentId:selectedStudent.id,reportType,reportRevision})}/>}
             {studentEditDraft && (
               <section className="student-profile-editor">
                 {isWindows && <button className="secondary compact" type="button" onClick={() => selectedStudent && openStudentCareerAssessment(selectedStudent.id)}>{ht('学业导航评估')}</button>}
@@ -20820,12 +20919,13 @@ ${JSON.stringify(items, null, 2)}
                     {hs("当前目标", false, false)}<textarea value={studentEditDraft.goal} onChange={(event) => setStudentEditDraft({ ...studentEditDraft, goal: event.target.value })} />
                   </label>
                   <label>
-                    {hs("出生日期（可选）", false, false)}<input type="date" value={studentEditDraft.birthDate || ''} onChange={(event) => setStudentEditDraft({ ...studentEditDraft, birthDate: event.target.value })} />
-                    <small className="inline-hint">{ageFromBirthDate(studentEditDraft.birthDate) === null ? ht("未填写时使用人工年龄段。") : hf("当前动态计算：{0} 岁", [ageFromBirthDate(studentEditDraft.birthDate)])}</small>
+                    {hs("出生日期（可选）", false, false)}<input type="text" inputMode="numeric" placeholder="YYYY-MM-DD" maxLength={14} value={studentEditDraft.birthDate || ''} onChange={(event) => setStudentEditDraft({ ...studentEditDraft, birthDate: event.target.value })} onBlur={()=>setStudentEditDraft(current=>current?{...current,birthDate:normalizeBirthDateInput(current.birthDate)}:current)}/>
+                    <small className="inline-hint">{studentEditDraft.birthDate&&ageFromBirthDate(normalizeBirthDateInput(studentEditDraft.birthDate))===null?(language==='en'?'Enter a complete valid date (YYYY-MM-DD).':'请填写完整有效日期（YYYY-MM-DD）。'):ageFromBirthDate(normalizeBirthDateInput(studentEditDraft.birthDate)) === null ? ht("未填写时使用人工年龄段。") : hf("当前动态计算：{0} 岁", [ageFromBirthDate(normalizeBirthDateInput(studentEditDraft.birthDate))])}</small>
                   </label>
                   <label>
                     {hs("人工年龄段（可选）", false, false)}<input value={studentEditDraft.manualAgeBand || ''} onChange={(event) => setStudentEditDraft({ ...studentEditDraft, manualAgeBand: event.target.value })} placeholder={ht("例如：12—14岁")} disabled={Boolean(studentEditDraft.birthDate)} />
                   </label>
+                  <ResidenceFields value={studentEditDraft} change={fields=>setStudentEditDraft({...studentEditDraft,...fields})} />
                   <label>
                     {hs("当前地区", false, false)}<input value={studentEditDraft.currentRegion || ''} onChange={(event) => setStudentEditDraft({ ...studentEditDraft, currentRegion: event.target.value })} placeholder={ht("省/市或国家/地区")} />
                   </label>
@@ -20849,6 +20949,9 @@ ${JSON.stringify(items, null, 2)}
                     {hs("保存学生资料", false, false)}</button>
                   {isWindows && (
                     <>
+                      <button type="button" className="secondary" onClick={() => void openStudentRawDir(selectedStudent)} disabled={!windowsLicenseActive || pathBindingBusy}>
+                        <FolderOpen size={18} />
+                        {hs("当前学生原始资料库", false, false)}</button>
                       <button type="button" className="secondary" onClick={() => void rebindSelectedAdoptedWorkspace('raw')} disabled={!windowsLicenseActive || pathBindingBusy}>
                         <FolderOpen size={18} />
                         {hs("手工选择原始资料库", false, false)}</button>
@@ -21049,6 +21152,7 @@ ${JSON.stringify(items, null, 2)}
                 <div className="agent-status-compact-list">
                   {agentToolOptions.map((baseTool) => {
                     const tool = getAgentToolProfile(baseTool.id);
+                    const connector = desktopConnectorToolIds.has(tool.id);
                     const install = installForTool(tool.id);
                     const opened = toolOpenState[tool.id];
                     const workbuddyLabel = tool.id !== 'workbuddy' ? ''
@@ -21060,7 +21164,7 @@ ${JSON.stringify(items, null, 2)}
                       <article className="agent-status-line" key={tool.id}>
                         <div className="agent-status-main">
                           <strong>{ht(tool.name)}</strong>
-                          <span>{install?.installed ? hf("已安装{0}", [install.version ? ` ${ht(install.version)}` : '']) : ht("未检测到安装")}</span>
+                          <span>{connector ? ht("手动执行") : install?.installed ? hf("已安装{0}", [install.version ? ` ${ht(install.version)}` : '']) : ht("未检测到安装")}</span>
                           {(install?.appPath || install?.exePath) && <small>{install.appPath || install.exePath}</small>}
                         </div>
                         <span className={tool.openMode === 'url' ? 'status ok' : opened ? 'status ok' : 'status warn'}>
@@ -21072,15 +21176,11 @@ ${JSON.stringify(items, null, 2)}
                           <button className="secondary compact" onClick={() => openToolDownload(tool.id)}>
                             {tool.openMode === 'url' ? ht("入口") : ht("下载")}
                           </button>
+                          {connector && <button className="secondary compact" onClick={() => setAgentSettingsTab('connection')}>{ht("Agent连接管理")}</button>}
                         </div>
                       </article>
                     );
                   })}
-                  {additionalAgentToolEntrypoints.map((tool) => <article className="agent-status-line" key={tool.name}>
-                    <div className="agent-status-main"><strong>{ht(tool.name)}</strong><span>{ht(tool.detail)}</span></div>
-                    <span className="status warn">{hs("等待连接验收", false, false)}</span>
-                    <div className="agent-status-actions"><button className="secondary compact" onClick={async () => { const opened = await bridge()?.openExternalUrl?.(tool.url); if (!opened) window.open(tool.url, '_blank'); }}><ExternalLink size={16} />{hs("打开官网", false, false)}</button></div>
-                  </article>)}
                 </div>
                 <div className="actions">
                   <button className="secondary" onClick={refreshInstallStatus}>
@@ -23584,6 +23684,17 @@ ${JSON.stringify(items, null, 2)}
                   <button className="secondary" onClick={exportHostLogs}>
                     {hs("导出诊断日志", false, false)}</button>
                 </div>
+                {isWindows && bridge()?.studentHealth && <HealthTransfers id="" api={bridge()!.studentHealth!}
+                  progress={bridge()!.onHealthTransfer} refresh={result=>{
+                    if(Array.isArray(result.studentRecords)){
+                      const restored=normalizeStudents(result.studentRecords as Student[]);
+                      setStudents(restored);
+                      saveStudents(restored);
+                    }
+                    if(result.studentId)setSelectedId(result.studentId);
+                    refreshAssets();
+                    refreshHostServiceStatus();
+                  }}/>}
                 <div className="notice muted">
                   <strong>{hs("导出到 Android 单机版（U盘）", false, false)}</strong>
                   <p>{hs("按学生导出完整档案、关联学习项目和有效课程；采用可续传目录，不生成容易卡住的大型 ZIP。", false, false)}</p>
@@ -24142,7 +24253,7 @@ function AgentToolCompactSelector({
         <select value={value} onChange={(event) => onChange(event.target.value as AgentToolId)} disabled={disabled}>
           {legacy && <option value={value}>{ht(tool.name)}{hs("（旧配置，已停止适配）", true, false)}</option>}
           {agentToolOptions.map((item) => (
-            <option value={item.id} key={item.id}>{item.name}</option>
+            <option value={item.id} key={item.id}>{ht(item.name)}</option>
           ))}
         </select>
       </label>

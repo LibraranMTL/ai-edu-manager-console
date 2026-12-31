@@ -15,10 +15,11 @@ async function temporary(t) {
 const answer = input => ({ candidates: [{ studentId: input.context.studentId, type: 'project', id: input.context.projects[0].id,
   categoryId: '', score: .98, evidence: input.context.projects[0].id, reason: '项目编号' }], sensitive: false, conflict: false, reason: '' });
 
-for (const partial of [false, true]) test(`real DOCX extraction and real task store: ${partial ? 'incomplete visual extraction preserves originals without sending student content' : 'complete trusted delivery'}`, async t => {
+for (const variant of ['complete text', 'readable text with visuals', 'visual only']) test(`real DOCX extraction and real task store: ${variant}`, async t => {
+  const partial = variant !== 'complete text', visualOnly = variant === 'visual only';
   const directory = await temporary(t), source = path.join(directory, 'source'); await fs.mkdir(source);
   const JSZip = require('node:module').createRequire(require.resolve('exceljs'))('jszip'), zip = new JSZip();
-  zip.file('word/document.xml', `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>project-a 教育实验记录</w:t>${partial ? '<w:drawing/>' : ''}</w:r></w:p></w:body></w:document>`);
+  zip.file('word/document.xml', `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r>${visualOnly ? '' : '<w:t>project-a 教育实验记录</w:t>'}${partial ? '<w:drawing/>' : ''}</w:r></w:p></w:body></w:document>`);
   const original = path.join(source, 'report.docx'); await fs.writeFile(original, await zip.generateAsync({ type: 'nodebuffer' }));
   await fs.utimes(original, new Date(Date.now() - 5000), new Date(Date.now() - 5000));
   const taskHost = await require('./helpers/smart-inbox-task-host.cjs').createTaskHost(path.join(directory, 'tasks'));
@@ -53,14 +54,14 @@ for (const partial of [false, true]) test(`real DOCX extraction and real task st
     if (item.status === 'delivered') break;
     await new Promise(setImmediate);
   }
-  assert.equal(item.truncated, false); assert.equal(item.extractionPartial, partial);
-  if (partial) {
+  if (visualOnly) {
     assert.equal(calls, 0); assert.equal(delivered, 0);
     assert.equal(item.status, 'review'); assert.equal(item.reasonCode, 'extraction_incomplete');
-    assert.match(item.message, /不完整/); await fs.access(original);
+    await fs.access(original);
     await h.engine.requestScan(s.id); await h.engine.tick();
     assert.equal(calls, 0); assert.equal(delivered, 0); return;
   }
+  assert.equal(item.truncated, false); assert.equal(item.extractionPartial, partial);
   assert.equal(calls, 2);
   assert.equal(item.status, 'delivered'); assert.equal(delivered, 1);
   assert.ok(categoryReads >= 1);

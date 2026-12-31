@@ -2,6 +2,7 @@ import React, {useEffect, useRef, useState} from 'react';
 import {Archive, ArrowDown, ArrowRight, ArrowUp, BarChart3, CheckCircle2, FileText, FolderOpen, RefreshCw, Search, X} from 'lucide-react';
 import {ht, hf, useHostUiLocale} from './host-ui-locale';
 import './preschool-growth.css';
+import {PreschoolHealth,type HealthBridge,type WatchHealth} from './HealthWorkspace';
 import {MarkdownView} from './MarkdownView';
 
 type TextPair = {zh:string; en:string};
@@ -41,7 +42,7 @@ type View = {
 type Props = {
   student:{id:string;name:string;birthDate?:string}|null;
   mode:'development';tab:string;
-  api?:{academicsGrowthAction?:(input:unknown)=>Promise<unknown>};
+  api?:{academicsGrowthAction?:(input:unknown)=>Promise<unknown>;studentHealth?:HealthBridge;onHealthRevision?:WatchHealth};
   onTab?:(tab:string)=>void;
   onExpert?:(reportId:string)=>void;
 };
@@ -184,6 +185,8 @@ export default function AcademicsGrowthPanel({student,tab,api,onTab,onExpert}:Pr
       <small>{ht('更新于')} {formatDate(data.updatedAt)}</small><button className="secondary" disabled={busy} onClick={()=>void act({action:'queue'})}><RefreshCw size={15}/>{ht('更新资料分析')}</button>
     </div>
     {message&&<div className="pg-notice" role="status">{ht(message)}</div>}
+    {api?.studentHealth&&['development-dashboard','development-records'].includes(currentTab)&&
+      <PreschoolHealth key={student.id} baselineVersion={data.updatedAt} birthDate={student.birthDate} id={student.id} api={api.studentHealth} watch={api.onHealthRevision}/>}
     {currentTab==='development-dashboard'&&<>
       <div className="pg-kpis">
         <div className="pg-kpi"><span>{ht('已观察指标')}<FileText size={19}/></span><strong>{dashboard.observed} / {dashboard.total}</strong><small>{hf('{0}项待积累',[dashboard.total-dashboard.observed])}</small><div className="pg-bar"><i style={{width:dashboard.observed*100/dashboard.total+'%'}}/></div></div>
@@ -219,6 +222,8 @@ export default function AcademicsGrowthPanel({student,tab,api,onTab,onExpert}:Pr
         <nav aria-label={ht('成长指标列表')}>{objectives.filter(o=>(!domain||dashboard.domains.find(d=>d.id===domain)?.objectives.includes(o.id))&&(!search|| (o.id+' '+localized(o.labels)).toLowerCase().includes(search.toLowerCase()))).map(o=><button className={objective.id===o.id?'active':''} key={o.id} onClick={()=>setSelected(o.id)}><b>{o.id}</b><span>{localized(o.labels)}</span></button>)}</nav>
       </aside>
       <main className="pg-indicator-main">
+        {api?.studentHealth&&['4','5','6','7'].includes(objective.id)&&
+          <PreschoolHealth key={student.id} baselineVersion={data.updatedAt} birthDate={student.birthDate} id={student.id} api={api.studentHealth} watch={api.onHealthRevision} objective={objective.id}/>}
         <Panel title="目标总分与年龄期望"><h2 className="pg-objective-title">{objective.id} · {localized(objective.labels)}</h2>
           <div className="pg-chart-row"><div><Trend objective={objective} snapshots={checkpoints} formatDate={formatDate}/></div><div className="pg-current"><span>{ht('当前总分')}</span><strong>{objective.total??'—'}</strong><span>{ht(classification[objective.classification]||'证据或规则不足')}</span>
             {objective.band&&<small>{ht('年龄期望范围')} {objective.band.low}—{objective.band.high}</small>}

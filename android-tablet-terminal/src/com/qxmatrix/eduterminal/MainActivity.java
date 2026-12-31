@@ -5037,10 +5037,11 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         }
         final ArrayList<UploadTarget> targets = new ArrayList<UploadTarget>();
         targets.add(new UploadTarget("student", studentId, studentName + "原始资料库", studentId));
+        targets.add(new UploadTarget("student", studentId, studentName + (com.qxmatrix.terminallearning.TerminalUiLocale.isEnglish() ? " · Health records" : " · 健康档案"), studentId, "health"));
+        targets.add(new UploadTarget("student", studentId, studentName + (com.qxmatrix.terminallearning.TerminalUiLocale.isEnglish() ? " · Education" : " · 教育资料"), studentId, "education"));
         for (LearningProject project : projectsForSelectedStudent()) targets.add(new UploadTarget("project", project.id, project.name, studentId));
         String[] labels = new String[targets.size()];
-        for (int i = 0; i < targets.size(); i++) labels[i] = ("project".equals(targets.get(i).type) ? "项目资料 · " : "学生原始资料库 · ")
-            + targets.get(i).name.replace("原始资料库", "");
+        for (int i = 0; i < targets.size(); i++) labels[i] = targets.get(i).uploadLabel();
         final AlertDialog targetDialog = new AlertDialog.Builder(this)
             .setTitle(com.qxmatrix.terminallearning.TerminalUiLocale.f("分享文件 · 选择投递位置\n当前学生：{0} · {1} 项\n请确认文件属于本人", studentName, entries.size()))
             .setSingleChoiceItems(labels, -1, null).setNegativeButton(com.qxmatrix.terminallearning.TerminalUiLocale.t("稍后处理"), new DialogInterface.OnClickListener() {
@@ -5322,6 +5323,13 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
                     message.append("\n").append(i + 1).append(". ").append(entry.fileName)
                         .append(com.qxmatrix.terminallearning.TerminalUiLocale.t("\n   状态：")).append(uploadEntryStateLabel(entry))
                         .append(com.qxmatrix.terminallearning.TerminalUiLocale.t("\n   位置：")).append(uploadEntryTargetLabel(entry));
+                    if (entry.state==ProjectMaterialUploadQueue.State.RECEIVED && entry.archiveStatus.matches("archived|held|reused")) {
+                        boolean en=com.qxmatrix.terminallearning.TerminalUiLocale.isEnglish();
+                        boolean held="held".equals(entry.archiveStatus);
+                        message.append("\n   ").append(held?(en?"Original retained only":"仅保留原件"):
+                            "reused".equals(entry.archiveStatus)?(en?"Original reused":"复用原件"):(en?"Archived":"已归档"))
+                            .append(" · ").append(entry.studentId).append(held?"":"/健康/raw").append(" · ").append(entry.requestId).append(com.qxmatrix.terminallearning.HealthIntake.indicator(entry.indicatorStatus,en));
+                    }
                 }
             }
             setUploadQueueText(message.toString());
@@ -5428,6 +5436,8 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         }
         final ArrayList<UploadTarget> targets = new ArrayList<UploadTarget>();
         targets.add(new UploadTarget("student", selectedStudent.id, selectedStudent.name + "原始资料库", selectedStudent.id));
+        targets.add(new UploadTarget("student", selectedStudent.id, selectedStudent.name + (com.qxmatrix.terminallearning.TerminalUiLocale.isEnglish() ? " · Health records" : " · 健康档案"), selectedStudent.id, "health"));
+        targets.add(new UploadTarget("student", selectedStudent.id, selectedStudent.name + (com.qxmatrix.terminallearning.TerminalUiLocale.isEnglish() ? " · Education" : " · 教育资料"), selectedStudent.id, "education"));
         List<LearningProject> bound = projectsForSelectedStudent();
         for (LearningProject project : bound) {
             targets.add(new UploadTarget("project", project.id, project.name, selectedStudent.id));
@@ -5440,8 +5450,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         final String[] labels = new String[targets.size()];
         for (int i = 0; i < targets.size(); i++) {
             UploadTarget target = targets.get(i);
-            labels[i] = ("project".equals(target.type) ? "项目资料 · " : "学生原始资料库 · ")
-                + target.name.replace("原始资料库", "");
+            labels[i] = target.uploadLabel();
         }
         final int initialChecked = checked;
         final AlertDialog targetDialog = new AlertDialog.Builder(this)
@@ -8776,7 +8785,18 @@ class UploadTarget {
     final String name;
     final String studentId;
 
+    String uploadLabel() {
+        if (!"auto".equals(domainIntent)) return name;
+        boolean english = com.qxmatrix.terminallearning.TerminalUiLocale.isEnglish();
+        return ("project".equals(type) ? (english ? "Project" : "项目资料") : (english ? "Automatic" : "自动识别"))
+            + " · " + name.replace("原始资料库", "");
+    }
+    final String domainIntent;
     UploadTarget(String type, String id, String name, String studentId) {
+        this(type,id,name,studentId,"auto");
+    }
+    UploadTarget(String type, String id, String name, String studentId, String intent) {
+        this.domainIntent = intent;
         this.type = type;
         this.id = id;
         this.name = name;
@@ -9822,7 +9842,7 @@ class EnqueueProjectMaterialsTask implements Runnable {
                 if (input == null) throw new SecurityException("文件读取授权已失效");
                 ProjectMaterialUploadQueue.Metadata metadata = new ProjectMaterialUploadQueue.Metadata(
                     hostId, dataGeneration, deviceId, studentId, target.type, target.id, fileName,
-                    descriptor.sourceType, descriptor.attributionQuery, descriptor.sourceReference);
+                    descriptor.sourceType, descriptor.attributionQuery, descriptor.sourceReference, target.domainIntent);
                 ProjectMaterialUploadQueue.Entry queuedEntry = activity.projectMaterialUploadQueue.enqueue(input, metadata);
                 if (activity.studentCollectionInbox != null && "file".equals(uri.getScheme()) && uri.getPath() != null) {
                     activity.studentCollectionInbox.markQueuedByPayloadPath(uri.getPath(), queuedEntry.requestId);

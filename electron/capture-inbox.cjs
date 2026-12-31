@@ -6,7 +6,7 @@ const { hashStableFile } = require('./project-materials.cjs');
 const { realDirectory } = require('./download-inbox.cjs');
 const MAX_BYTES = 20 * 1024 * 1024;
 const allowed = new Set(['.jpg', '.jpeg', '.png', '.webp', '.wav', '.mp3', '.m4a', '.ogg', '.webm', '.mp4', '.pdf', '.docx', '.txt', '.md']);
-function createCaptureInbox({ resolveStudentDir, deliver, onReceived = () => {} }) {
+function createCaptureInbox({ resolveStudentDir, deliver, routePrivate, onReceived = () => {} }) {
   const queues = new Map();
   const scanStatus = new Map();
   async function scope(id) {
@@ -42,6 +42,9 @@ function createCaptureInbox({ resolveStudentDir, deliver, onReceived = () => {} 
       if (!Buffer.isBuffer(bytes) || !bytes.length || bytes.length > MAX_BYTES) throw Error('单项资料须为 1 字节至 20 MiB');
       const sha256 = crypto.createHash('sha256').update(bytes).digest('hex');
       const event = String(input.sourceEventId || '').slice(0, 100), device = String(input.sourceDeviceId || 'windows-host').slice(0, 100);
+      const receipt = await routePrivate?.(String(id), { ...input, name, bytes });
+      if (receipt) return { privateReceipt: receipt, duplicate: receipt.archiveStatus==='reused',
+        item: {itemId:receipt.uploadId, studentId:String(id), status:'delivered', receipt} };
       if (event && value.items.some(item => item.sourceEventId === event && item.sourceDeviceId === device && item.sha256 !== sha256)) throw Error('同一提交编号对应不同内容，未接收');
       const duplicate = value.items.find(item => event && item.sourceEventId === event && item.sourceDeviceId === device && item.sha256 === sha256);
       if (duplicate) return { item: duplicate, duplicate: true };
@@ -78,6 +81,12 @@ function createCaptureInbox({ resolveStudentDir, deliver, onReceived = () => {} 
         const result = await receiveInto(id, { name: entry.name, sourceChannel: 'auto_folder', sourceEventId: eventId, bytes }, root, value);
         const latest = await fs.lstat(file);
         if (latest.size !== after.size || latest.mtimeMs !== after.mtimeMs) throw Error('资料在接收期间变化，保留目录中的原件');
+        if (result.privateReceipt) {
+          if (crypto.createHash('sha256').update(await fs.readFile(file)).digest('hex') !== result.privateReceipt.sha256) throw Error('文件变化');
+          await fs.unlink(file);
+          if (!result.duplicate) received++;
+          continue;
+        }
         // Retain the staging copy until verified delivery; record its exact identity
         // before moving so recovery can clean it without a directory-wide sweep.
         const archivedName = `${crypto.randomUUID()}${path.extname(entry.name)}`;

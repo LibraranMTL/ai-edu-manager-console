@@ -129,7 +129,7 @@ function createSmartInboxHost(h) {
     const { realDirectory } = require('./download-inbox.cjs'); await realDirectory(path.dirname(file));
     return { path: file, stat };
   }
-  const engine = createSmartInbox({ directory: h.directory, waitingRecovery: true, localModel: h.localModel, localReviewIds: h.localReviewIds, forbiddenRoots: h.forbiddenRoots, context, fingerprintProjects, workspaceCandidates, automaticAllowed: h.automaticAllowed, studentHints: () => (h.students?.() || []).filter((s) => !s.archived && s.status !== 'archived').map((s) => ({ id: String(s.id), name: String(s.name || '') })), routingV2Enabled: h.routingV2Enabled !== false, automaticTriage: h.automaticTriage !== false, eventRecovery: h.eventRecovery !== false, learnedRulesEnabled: h.learnedRulesEnabled !== false, canReuseReceipt: (target) => {
+  const engine = createSmartInbox({ screenCollection:h.screenCollection, directory: h.directory, waitingRecovery: true, localModel: h.localModel, localReviewIds: h.localReviewIds, forbiddenRoots: h.forbiddenRoots, context, fingerprintProjects, workspaceCandidates, automaticAllowed: h.automaticAllowed, studentHints: () => (h.students?.() || []).filter((s) => !s.archived && s.status !== 'archived').map((s) => ({ id: String(s.id), name: String(s.name || '') })), routingV2Enabled: h.routingV2Enabled !== false, automaticTriage: h.automaticTriage !== false, eventRecovery: h.eventRecovery !== false, learnedRulesEnabled: h.learnedRulesEnabled !== false, canReuseReceipt: (target) => {
     const project = h.projects().find((p) => String(p.id) === target.id);
     return Boolean(project && h.isWorkspace(project));
   }, projectRoots: () => h.projects().map(p=>({id:String(p.id),workspacePath:p.workspacePath})),

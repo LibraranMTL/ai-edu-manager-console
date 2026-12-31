@@ -99,21 +99,26 @@ function createProjectReportStore({ dbPath, now = Date.now, checkedIdentity } = 
   function saveSnapshot(scope, snapshot, commitKey) {
     assertScope(scope, snapshot?.projectId); commitKey = text(commitKey);
     if (!commitKey || !/^[a-f0-9]{64}$/i.test(text(snapshot?.inputFingerprint))) throw Object.assign(new Error('项目快照提交键或指纹无效。'), { code: 'project_report_snapshot_invalid' });
-    const content = stableJson(snapshot), contentHash = sha256(content);
-    const existing = db.prepare('SELECT * FROM project_report_snapshots WHERE project_id=? AND commit_key=?').get(snapshot.projectId, commitKey);
+    const existing = db.prepare('SELECT snapshot_id,as_of,content_hash FROM project_report_snapshots WHERE project_id=? AND commit_key=?').get(snapshot.projectId, commitKey);
     if (existing) {
+      // Scheduled snapshots use a content-derived key. Re-polling the same
+      // evidence later must not change the original assessment time.
+      const scheduledKey = sha256(['project-report-snapshot', snapshot.projectId, snapshot.inputFingerprint, snapshot.authorizationVersion].join('\n'));
+      const repeat = scheduledKey === commitKey && existing.snapshot_id === snapshot.snapshotId && Number.isFinite(Date.parse(snapshot.asOf));
+      const contentHash = sha256(stableJson(repeat ? { ...snapshot, asOf: existing.as_of } : snapshot));
       if (existing.content_hash !== contentHash) throw Object.assign(new Error('相同提交键对应不同项目快照。'), { code: 'project_report_commit_conflict' });
-      return mapSnapshot(existing);
+      return getSnapshot(existing.snapshot_id);
     }
     const duplicate = db.prepare('SELECT * FROM project_report_snapshots WHERE project_id=? AND input_fingerprint=? AND authorization_version=?')
       .get(snapshot.projectId, snapshot.inputFingerprint, text(snapshot.authorizationVersion));
     if (duplicate) return mapSnapshot(duplicate);
-    const snapshotId = text(snapshot.snapshotId) || `project-report-snapshot-${contentHash.slice(0, 24)}`;
+    const snapshotId = text(snapshot.snapshotId) || `project-report-snapshot-${sha256(stableJson(snapshot)).slice(0, 24)}`;
     const value = { ...snapshot, snapshotId };
+    const content = stableJson(value);
     return transaction(() => {
       db.prepare(`INSERT INTO project_report_snapshots(snapshot_id,project_id,commit_key,input_fingerprint,as_of,authorization_version,content_hash,snapshot_json,created_at)
         VALUES(?,?,?,?,?,?,?,?,?)`).run(snapshotId, snapshot.projectId, commitKey, snapshot.inputFingerprint, snapshot.asOf,
-          text(snapshot.authorizationVersion), sha256(stableJson(value)), stableJson(value), nowIso(now));
+          text(snapshot.authorizationVersion), sha256(content), content, nowIso(now));
       nextGeneration();
       return structuredClone(value);
     });

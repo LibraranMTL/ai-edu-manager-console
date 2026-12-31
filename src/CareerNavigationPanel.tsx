@@ -2,6 +2,7 @@ import React, {useEffect, useRef, useState} from 'react';
 import {ArrowRight, ChevronRight, Compass, FileText, Flag, FolderOpen, Printer, RefreshCw, UserRound, X} from 'lucide-react';
 import {ht, hostGradeDisplayName, useHostUiLocale} from './host-ui-locale';
 import './career-navigation.css';
+import {NavigationSheet,ProjectSheet,WorksheetReport} from './CareerWorksheets';
 import {MarkdownView} from './MarkdownView';
 
 type Table = 'ani' | 'fei';
@@ -240,24 +241,6 @@ function TargetForm({data,defaultGoal,onSave}:{data:Navigation;defaultGoal:strin
     <div className="cn-actions"><button className="secondary" value="draft">{ht('保存候选目标')}</button><button className="primary" value="confirm">{ht('确认目标')}</button></div>
   </form>;
 }
-function Matrix({data,table,filter,currentStage,open}:{data:Navigation;table:Table;filter:string;currentStage:number|null;open?:(d:Detail)=>void}) {
-  const points=data[table].points.filter(p=>filter==='all'||(filter==='stage'?p.stage===currentStage:
-    !p.evidence.length&&(currentStage===null||p.stage===currentStage||p.pending.length)));
-  const rows=[...points].sort((a,b)=>b.stage-a.stage||a.column-b.column);
-  return <div className="cn-table-wrap"><table className="cn-table"><thead><tr>{['点位','学段','维度','证据或规划','状态'].map(h=><th key={h}>{ht(h)}</th>)}</tr></thead>
-    <tbody>{rows.map(p=><tr key={p.id} className={p.stage===data.stage?'cn-current-row':''}><td>{open?<button className="cn-link" onClick={()=>open({table,id:p.id})}>{table.toUpperCase()} {p.id}</button>:p.id}</td>
-      <td>{ht(data.stageNames[p.stage])}</td><td>{ht(data.columns[table][p.column])}</td>
-      <td>{p.evidence[0]?.excerpt||p.plans[0]?.goal||p.pending[0]?.excerpt||'—'}</td><td><Chip status={p.status}/></td></tr>)}</tbody></table>
-    {!rows.length&&<p className="cn-empty">{ht('当前无可显示的点位')}</p>}</div>;
-}
-function ProjectTable({data,open}:{data:Navigation;open?:(d:Detail)=>void}) {
-  const rows=[...reverse(data.milestones).map((name,i)=>({name,kind:'level' as const,key:String(13-i),hint:data.requirements[12-i],proof:data.projectProof?.levels[12-i]})),
-    ...Object.entries(core).map(([key,name])=>({kind:'field' as const,key,name,hint:data.reference?.projectBoundaries?.find(p=>p.key===key)?.indicator||'',proof:data.projectProof?.fields[key]})),
-    ...data.groups.map((name,i)=>({kind:'group' as const,key:String(i+4),name,hint:'',proof:data.projectProof?.groups[i+4]}))];
-  return <div className="cn-table-wrap"><table className="cn-table"><thead><tr><th>{ht('里程碑与要素')}</th><th>{ht('证据要求或摘录')}</th><th>{ht('状态')}</th></tr></thead><tbody>
-    {rows.map(({kind,key,name,hint,proof})=><tr key={kind+key}><td>{open?<button className="cn-link" onClick={()=>open({kind,key})}>{kind==='level'?key+' · ':''}{ht(name)}</button>:ht(name)}</td><td>{proof?.excerpt||(hint?ht(hint):'—')}</td><td><Chip status={proof?proof.reviewStatus||'pending':'missing'}/></td></tr>)}
-  </tbody></table></div>;
-}
 function PointDrawer({data,detail,act,onInbox,close,message}:{data:Navigation;detail:Detail;act:(input:Record<string,unknown>)=>Promise<boolean>;onInbox:()=>void;close:()=>void;message:string}) {
   const table='table' in detail?detail.table:null;
   const point=table&&'id' in detail?data[table].points[detail.id-1]:null;
@@ -301,14 +284,12 @@ function PointDrawer({data,detail,act,onInbox,close,message}:{data:Navigation;de
     </form>}
   </Drawer>;
 }
-function ReportMatrix({data,table}:{data:Navigation;table:Table}) {
-  return <div className="cn-table-wrap"><table className="cn-table"><thead><tr><th>{ht('学段')}</th>
-    {data.columns[table].map(col=><th key={col}>{ht(col)}</th>)}</tr></thead><tbody>
-    {reverse(data.stageNames).map((stage,i)=><tr key={stage}><th>{ht(stage)}</th>{data[table].points.filter(p=>p.stage===11-i).map(p=>
-      <td key={p.id}>{p.id} <Chip status={p.status}/></td>)}</tr>)}</tbody></table></div>;
-}
 function ReportSheets({student,report,unavailable}:{student:NonNullable<Props['student']>;report:Report;unavailable:string[]}) {
-  if(report.document)return <article className="cn-report" lang={report.document.reportLocale}><MarkdownView content={report.document.content}/></article>;
+  const locale=useHostUiLocale();
+  if(report.document)return <article className="cn-report" lang={report.document.reportLocale}>
+    <WorksheetReport data={report.navigation} content={report.document.content} locale={report.document.reportLocale}
+      unavailable={unavailable.length} render={content=><MarkdownView content={content}/>}/>
+  </article>;
   const data=report.navigation;
   const gap=data.progress.gaps.slice(0,3);
   return <article className="cn-report">
@@ -316,9 +297,9 @@ function ReportSheets({student,report,unavailable}:{student:NonNullable<Props['s
     <section className="cn-sheet"><h2>{ht('整体解读')}</h2><p>ANI {nfmt(data.ani.score)} · {ht('已举证')} {data.ani.facts}/{data.ani.total}，{ht('已规划')} {data.ani.plans}。</p>
       <p>FEI {nfmt(data.fei.score)} · {ht('已举证')} {data.fei.facts}/{data.fei.total}，{ht('已规划')} {data.fei.plans}。</p><p>{ht('新版12学段指标仅计算已核验证据，规划另列；PMI及兼容LSI沿用原方案加权，不是90/130要素指标。')}</p><Peer data={data}/></section>
     <section className="cn-sheet"><h2>{ht('诊断摘要')}</h2><Instruments data={data}/><TargetSummary data={data}/><p>{ht('连续核验级别')} {data.pmi?.level??'—'}/13</p></section>
-    <section className="cn-sheet"><h2>{ht('学业导航表')}</h2><ReportMatrix data={data} table="ani"/></section>
-    <section className="cn-sheet"><h2>{ht('未来就业表')}</h2><ReportMatrix data={data} table="fei"/></section>
-    <section className="cn-sheet"><h2>{ht('项目规划表')}</h2>{data.projectId?<ProjectTable data={data}/>:<p>{ht('尚未选择项目')}</p>}</section>
+    <section className="cn-sheet"><h2>{ht('学业导航表')}</h2><NavigationSheet locale={locale} data={data} table="ani"/></section>
+    <section className="cn-sheet"><h2>{ht('未来就业表')}</h2><NavigationSheet locale={locale} data={data} table="fei"/></section>
+    <section className="cn-sheet"><h2>{ht('项目规划表')}</h2><ProjectSheet locale={locale} data={data}/></section>
     <section className="cn-sheet"><h2>{ht('行动与依据')}</h2><ol>{gap.map(p=><li key={p.table+p.pointId}>{ht('补充举证')} {p.table.toUpperCase()} {p.pointId} · {p.due}</li>)}{gap.length<3&&data.pmi&&data.pmi.level<13&&<li>{ht('下一站')} · {ht(data.requirements[data.pmi.level])}</li>}{!gap.length&&!data.pmi&&<li>{ht('设置目标并安排检查日期')}</li>}</ol>
       {data.projectProof&&[...data.projectProof.levels,...Object.values(data.projectProof.fields),...Object.values(data.projectProof.groups)].filter(r=>r?.reviewStatus==='approved').map((r,i)=><p key={i}>PMI · {r?.effectiveDate} · {r?.excerpt} · {r?.sourceUri}</p>)}
       {unavailable.length>0&&<p className="cn-note">{ht('部分历史来源已失效或撤回')} · {unavailable.length}</p>}
@@ -328,13 +309,13 @@ function ReportSheets({student,report,unavailable}:{student:NonNullable<Props['s
 }
 
 export default function CareerNavigationPanel({student,tab,api,onTab,initialScope,onInbox,onEditStudent,onPlanProject,onExpert}:Props) {
-  useHostUiLocale();
+  const locale=useHostUiLocale();
   const [data,setData]=useState<Navigation|null>(null);
   const [history,setHistory]=useState<History[]>([]);
   const [message,setMessage]=useState('');
   const [busy,setBusy]=useState(false);
   const [drawer,setDrawer]=useState<'scope'|'target'|Detail|null>(initialScope?'scope':null);
-  const [filter,setFilter]=useState('stage');
+  const [filter,setFilter]=useState('all');
   const [filterStage,setFilterStage]=useState<number|null>(null);
   const [report,setReport]=useState<Report|null>(null);
   const [unavailable,setUnavailable]=useState<string[]>([]);
@@ -400,13 +381,14 @@ export default function CareerNavigationPanel({student,tab,api,onTab,initialScop
         <button className="primary" onClick={openScope}>{ht(data.scopeConfirmed?'调整评估范围':'确认评估范围')}</button></div>
     </header>
     {message&&<p className="cn-notice" role="status">{ht(message)}</p>}
-    {!isReport&&<ReferenceSummary data={data} table={matrix||undefined} open={d=>setDrawer(d)}/>}
-    {matrix?<Panel title={indices[matrix]} aside={<span>{nfmt(data.assessed?data[matrix].score:null)} · {data[matrix].facts}/{data[matrix].total}</span>}>
+    {!isReport&&!matrix&&tab!=='career-pmi'&&<ReferenceSummary data={data} open={d=>setDrawer(d)}/>}
+    {matrix?<><Panel title={indices[matrix]} aside={<span>{nfmt(data.assessed?data[matrix].score:null)} · {data[matrix].facts}/{data[matrix].total}</span>}>
       <div className="cn-filters">{[['stage','按学段'],['all','全部点位'],['gaps','待补录']].map(([id,label])=><button key={id} aria-pressed={id===filter} onClick={()=>setFilter(id)}>{ht(label)}</button>)}
         {filter==='stage'&&<select aria-label={ht('选择学段')} value={filterStage??data.stage??''} onChange={e=>setFilterStage(Number(e.target.value))}><option value="" disabled>{ht('请选择')}</option>{data.stageNames.map((s,i)=><option key={s} value={i}>{ht(s)}</option>)}</select>}</div>
-      <Matrix data={data} table={matrix} filter={filter==='stage'&&filterStage===null&&data.stage===null?'all':filter} currentStage={filterStage??data.stage} open={setDrawer}/>
-    </Panel>:tab==='career-pmi'?<><Panel title="项目评估" aside={<button className="secondary" onClick={onPlanProject}>{ht('创建项目草稿')}</button>}><div className="cn-actions"><button className="secondary" onClick={openScope}>{ht('关联项目')}</button><strong>{data.projectName||ht('尚未选择项目')}</strong>{data.pmi&&<span>PMI {nfmt(data.assessed?data.pmi.score:null)} · {ht('连续核验级别')} {data.pmi.level}/13 · {ht('核心要素')} {data.pmi.coreCount}/3 · {ht('支撑要素')} {data.pmi.groupCount}/12</span>}</div></Panel>
-      {data.projectId&&<><ProjectRoute data={data} open={setDrawer}/><Panel title="项目证据"><ProjectTable data={data} open={setDrawer}/></Panel></>}</>:isReport?<>
+      <NavigationSheet locale={locale} data={data} table={matrix} filter={filter==='stage'&&filterStage===null&&data.stage===null?'all':filter} currentStage={filterStage??data.stage} open={setDrawer}/>
+    </Panel><ReferenceSummary data={data} table={matrix} open={d=>setDrawer(d)}/></>:tab==='career-pmi'?<><Panel title="项目评估" aside={<button className="secondary" onClick={onPlanProject}>{ht('创建项目草稿')}</button>}><div className="cn-actions"><button className="secondary" onClick={openScope}>{ht('关联项目')}</button><strong>{data.projectName||ht('尚未选择项目')}</strong>{data.pmi&&<span>PMI {nfmt(data.assessed?data.pmi.score:null)} · {ht('连续核验级别')} {data.pmi.level}/13 · {ht('核心要素')} {data.pmi.coreCount}/3 · {ht('支撑要素')} {data.pmi.groupCount}/12</span>}</div></Panel>
+      <Panel title="项目证据"><ProjectSheet locale={locale} data={data} open={data.projectId?setDrawer:undefined}/></Panel>
+      {data.projectId&&<ProjectRoute data={data} open={setDrawer}/>}<ReferenceSummary data={data} open={setDrawer}/></>:isReport?<>
       <div className="cn-actions"><button className="secondary" disabled={busy} onClick={save}><RefreshCw size={15}/>{ht('生成当前诊断报告')}</button>{report&&<><select aria-label={ht('报告版本')} value={report.id} onChange={e=>void openReport(e.target.value)}>{reverse(history).map(h=><option key={h.id} value={h.id}>{h.scope.asOf} · {h.at.slice(11,19)} · {h.id.slice(0,8)}</option>)}</select><button className="primary" onClick={print}><Printer size={16}/>{ht('打印 / 保存 PDF')}</button></>}</div>
       {report?<ReportSheets student={student} report={report} unavailable={unavailable}/>:<p className="cn-empty">{ht('确认评估范围后可生成诊断报告。')}</p>}
     </>:<>

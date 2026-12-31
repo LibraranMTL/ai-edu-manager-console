@@ -262,8 +262,8 @@ function writeRuntimePackage() {
       electronLanguages,
       directories: { output: 'out' },
       files: ['dist/**/*', 'electron/**/*', 'shared/**/*', 'cloud-report-service/**/*', 'package.json'],
-      extraResources: [{ from: 'material-pdf-runtime', to: 'material-pdf-runtime' }, { from: 'inbox-model-runtime', to: 'inbox-model-runtime' }],
-      asarUnpack: ['electron/invoke-agent.ps1', 'electron/capture-timeline-ocr.ps1', 'electron/project-knowledge-guard.ps1', 'electron/practice-print-gdi.ps1', 'electron/windows-firewall.ps1', 'dist/assets/pdf.worker*.mjs', 'electron/practice-rich-text.mjs', 'electron/project-material-extract-worker.cjs'],
+      extraResources: [{ from: 'material-pdf-runtime', to: 'material-pdf-runtime' }, { from: 'inbox-model-runtime', to: 'inbox-model-runtime' }, { from: 'health-ocr-runtime', to: 'health-ocr-runtime' }],
+      asarUnpack: ['electron/invoke-agent.ps1', 'electron/capture-timeline-ocr.ps1', 'electron/project-knowledge-guard.ps1', 'electron/practice-print-gdi.ps1', 'electron/windows-firewall.ps1', 'dist/assets/pdf.worker*.mjs', 'electron/practice-rich-text.mjs', 'electron/project-material-extract-worker.cjs', 'electron/health-local-ocr-worker.cjs', 'electron/quick-capture-topmost.exe'],
       win: {
         artifactName: `${artifactBase}.\${ext}`,
         icon: 'public/brand/robogala.ico',
@@ -318,6 +318,32 @@ function verifyPackagedCanvasRuntime(unpackedRoot) {
   return { executable, canvasRoot: expectedCanvasRoot, resolved: report.resolved, pngBytes: Number(report.pngBytes || 0) };
 }
 
+function verifyPackagedHealthRuntime(unpackedRoot) {
+  const executable = path.join(unpackedRoot, 'AI Education Manager Console.exe');
+  const probePath = path.join(stageRoot, 'packaged-health-runtime-probe.cjs');
+  const probe = [
+    "'use strict';",
+    "const fs=require('node:fs'),path=require('node:path'),os=require('node:os');",
+    "const source=path.join(process.resourcesPath,'app.asar','electron');",
+    "const {createHealthIntake}=require(path.join(source,'health-intake.cjs'));",
+    "const {createCanvas}=require(path.join(process.resourcesPath,'material-pdf-runtime','canvas'));",
+    "const root=fs.mkdtempSync(path.join(os.tmpdir(),'edu-health-packaged-probe-'));",
+    "const sid='STU-004',student={id:sid,name:'Synthetic',birthDate:'2022-01-01'};",
+    "const intake=createHealthIntake({root,studentById:id=>id===sid?student:null,hostId:()=> 'probe',generation:()=> 'probe'});",
+    "(async()=>{const canvas=createCanvas(900,420),ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,900,420);ctx.fillStyle='black';ctx.font='36px Arial';",
+    "['SYNTHETIC CHECK-UP','Student ID: STU-004','Record date: 2025-12-01','Height: 110 cm','Weight: 19 kg'].forEach((line,i)=>ctx.fillText(line,40,55+i*70));",
+    "const result=await intake.submit({sid,op:'packaged-health-probe',name:'checkup.png',actor:()=>({type:'admin'}),bytes:canvas.toBuffer('image/png')});",
+    "const view=intake.snapshot(sid);const fields=view.records[0]?.fields;",
+    "if(result.archiveStatus!=='archived'||fields?.height?.value!==110||fields?.weight?.value!==19||view.preschool[0]?.fields?.height?.value!==110)throw Error('packaged_health_intake_probe_failed');",
+    "console.log(JSON.stringify({archiveStatus:result.archiveStatus,healthFields:2,preschoolLinked:true,synthetic:true}));",
+    "})().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{intake.close();fs.rmSync(root,{recursive:true,force:true})});"
+  ].join('\n');
+  fs.writeFileSync(probePath, probe, 'utf8');
+  const result = run(executable,[probePath],{capture:true,env:{...process.env,ELECTRON_RUN_AS_NODE:'1'}});
+  const report = JSON.parse(String(result.stdout || '').trim().split(/\r?\n/).at(-1));
+  if(!report.synthetic||report.healthFields!==2||!report.preschoolLinked)throw Error('Packaged health runtime probe returned invalid result.');
+  return report;
+}
 function publishFile(source, destination) {
   const temporary = `${destination}.new`;
   if (fs.existsSync(temporary)) fs.unlinkSync(temporary);
@@ -431,12 +457,15 @@ function build() {
       fs.writeFileSync(file, compact, 'utf8');
     }
     compileLifecycleHook(path.join(stageRoot, 'electron', 'agent-lifecycle-hook.cs'), path.join(stageRoot, 'electron', 'agent-lifecycle-hook.exe'));
+    compileLifecycleHook(path.join(stageRoot, 'electron', 'quick-capture-topmost.cs'), path.join(stageRoot, 'electron', 'quick-capture-topmost.exe'));
     bundleCourseImportRuntime();
     bundleConnectorLifecycleRuntime();
     bundleSkillArchiveRuntime(repoRoot, stageRoot, locateEsbuildModule());
     require('./build-practice-runtime.cjs').bundlePracticeRuntime(stageRoot, locateEsbuildModule());
     require('./build-project-material-extractor.cjs').bundleMaterialExtractor(stageRoot, locateEsbuildModule());
+    require('./build-project-material-extractor.cjs').bundleHealthPackage(stageRoot, locateEsbuildModule());
     require('./build-project-material-pdf.cjs').stagePdfRuntime(stageRoot);
+    require('./stage-health-ocr-runtime.cjs').stageHealthOcrRuntime(repoRoot, stageRoot);
     const localModelRuntime = require('./stage-local-model-runtime.cjs');
     localModelRuntime.stageLocalModelRuntime(stageRoot, locateEsbuildModule());
     const stagedLocalModelProbe = localModelRuntime.verifyLocalModelRuntime(path.join(stageRoot, 'inbox-model-runtime'));
@@ -483,6 +512,8 @@ function build() {
     const packagedCanvasRuntime = verifyPackagedCanvasRuntime(unpackedRoot);
     const localModelRuntimeAudit = localModelRuntime.auditLocalModelRuntime(path.join(unpackedRoot, 'resources', 'inbox-model-runtime'), path.join(stageRoot, 'inbox-model-runtime'));
     const packagedLocalModelProbe = localModelRuntime.verifyLocalModelRuntime(path.join(unpackedRoot, 'resources', 'inbox-model-runtime'), path.join(unpackedRoot, 'AI Education Manager Console.exe'));
+    const healthOcrRuntimeAudit = require('./stage-health-ocr-runtime.cjs').auditHealthOcrRuntime(path.join(unpackedRoot, 'resources', 'health-ocr-runtime'), path.join(stageRoot, 'health-ocr-runtime'));
+    const packagedHealthProbe = verifyPackagedHealthRuntime(unpackedRoot);
     const asarFiles = asar.listPackage(appAsar);
     const packagedNodeModules = asarFiles.filter((name) => /^\\node_modules(?:\\|$)/.test(name));
     if (packagedNodeModules.length) throw new Error(`Minimal runtime package unexpectedly contains node_modules (${packagedNodeModules.length} entries).`);
@@ -499,7 +530,7 @@ function build() {
     for (const terminalEntry of ['\\electron\\terminal-main.cjs', '\\electron\\terminal-preload.cjs']) {
       if (asarFiles.includes(terminalEntry)) throw new Error(`Host package unexpectedly contains separate terminal entry: ${terminalEntry}`);
     }
-    for (const relative of ['electron/growth-current-view.cjs', 'electron/report-evidence-archive.cjs', 'electron/project-evidence-reference.cjs', 'electron/project-archive-runtime.cjs', 'electron/project-archive-startup.cjs', 'electron/project-archive-transaction.cjs', 'electron/project-material-evidence.cjs', 'electron/project-material-access.cjs', 'electron/project-material-promotion.cjs', 'electron/project-material-extract.cjs', 'electron/project-material-extract-worker.cjs',
+    for (const relative of ['electron/growth-current-view.cjs', 'electron/report-evidence-archive.cjs', 'electron/project-evidence-reference.cjs', 'electron/project-archive-runtime.cjs', 'electron/project-archive-startup.cjs', 'electron/project-archive-transaction.cjs', 'electron/project-material-evidence.cjs', 'electron/project-material-access.cjs', 'electron/project-material-promotion.cjs', 'electron/project-material-extract.cjs', 'electron/project-material-extract-worker.cjs', 'electron/health-local-ocr-worker.cjs',
       'electron/project-material-pdf.cjs', 'electron/project-material-pdf-worker.cjs']) {
       if (!asarFiles.includes(`\\${relative.replaceAll('/', '\\')}`)) throw new Error(`Packaged material extraction runtime is missing: ${relative}`);
       const staged = fs.readFileSync(path.join(stageRoot, relative));
@@ -743,6 +774,7 @@ function build() {
       package: {
         asarBytes,
         pdfRuntime: pdfRuntimeAudit,
+        healthOcrRuntime: { ...healthOcrRuntimeAudit, packagedProbe: packagedHealthProbe },
         localModelRuntime: { ...localModelRuntimeAudit, stagedProbe: stagedLocalModelProbe, packagedProbe: packagedLocalModelProbe },
         canvasRuntime: { staged: stagedCanvasRuntime, packaged: packagedCanvasRuntime },
         asarFiles: asarFiles.length,

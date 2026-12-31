@@ -65,7 +65,7 @@ function validateSectionedReport(content, requiredSections = []) {
   return { valid: errors.length === 0, errors };
 }
 
-function publishValidatedReport({ stagingPath, draftPath, publishPath, updated, type = 'learning_report', target = '学生 / 家长 / 教师' }) {
+function publishValidatedReport({ stagingPath, draftPath, publishPath, updated, period, type = 'learning_report', target = '学生 / 家长 / 教师' }) {
   const sourcePath = stagingPath || draftPath;
   if (!sourcePath || !publishPath || !fs.existsSync(sourcePath)) {
     return { ok: false, message: '报告生成结果不存在，不能发布。' };
@@ -82,6 +82,17 @@ function publishValidatedReport({ stagingPath, draftPath, publishPath, updated, 
       : published.replace(/^---\s*$/m, `---\nupdated: ${date}`);
   } else {
     published = `---\ntype: ${type}\ntarget: ${target}\nupdated: ${date}\nstatus: published\n---\n\n${published}`;
+  }
+  // A task owns its reporting interval. Never derive it from the publish timestamp.
+  if(period){
+    const valid=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
+    if(valid(period.start)&&valid(period.end)&&period.start<=period.end){
+      published=published.replace(/^---\r?\n([\s\S]*?)\r?\n---/,(_,header)=>{
+        const rest=header.split(/\r?\n/).filter(line=>!/^(?:week_start|week_end|period_start|period_end|periodStart|periodEnd|startDate|endDate):/i.test(line));
+        const prefix=type==='weekly_action'?'week':'period';
+        return ['---',...rest,prefix+'_start: '+period.start,prefix+'_end: '+period.end,'---'].join('\n');
+      });
+    }
   }
   const temporaryPath = `${publishPath}.publishing-${process.pid}-${Date.now()}`;
   try {

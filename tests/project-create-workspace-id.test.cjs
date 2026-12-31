@@ -36,6 +36,7 @@ test('new workspace-v1 project uses its generated id for the first digest and re
     normalizeProjectStagingItem: (value) => value,
     isWorkspaceMaterialProject: (project) => project.materialStorageMode === 'workspace-v1',
     projectStagingProjection: () => [],
+    readProjectStagingSync: project => { observed.registry=project.id; return []; },
     readProjectMaterialIndexSync: (project) => { observed.registry = project.id; return { materials: [] }; },
     normalizeMaterialConfiguration: (project) => ({ materialStorageMode: project.materialStorageMode, materialRegistryVersion: 1 }),
     normalizeMaterialAutomation: require('../electron/project-material-automation.cjs').normalizeMaterialAutomation,

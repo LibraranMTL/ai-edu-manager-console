@@ -9,6 +9,14 @@ const { readProjectExternalRoots } = require('./project-external-roots.cjs');
 const { projectMaterialRecordKind, materialContentGroupId } = require('./project-material-automation.cjs');
 
 const registryCache = new Map();
+const taskSummaries = new Map();
+// Limit by serialized size as well as count. This is not a JS heap budget.
+const CACHE_BYTES = 96 * 1024 * 1024;
+let registryBytes = 0;
+function forgetRegistry(key) {
+  const old = registryCache.get(key);
+  if (old) { registryBytes -= old.bytes; registryCache.delete(key); }
+}
 const CATEGORY_PROJECTION_LIMIT = 500;
 const CATEGORY_PROJECTION_BYTES = 2 * 1024 * 1024;
 const keyPath = (value) => process.platform === 'win32' ? value.toLowerCase() : value;
@@ -34,7 +42,7 @@ function normalizeMaterialConfiguration(project) {
 // Synchronous callers in the existing host may read ONLY this metadata index.
 // No source-directory enumeration, existence check or content hashing occurs.
 // Both readers validate the same registry contract; all writes stay in store.
-function cachedProjectMaterialIndexSync(project) {
+function cachedProjectMaterialIndexSync(project, taskOnly = false) {
   identifier(project.id, '项目ID');
   invariant(path.isAbsolute(project.managerPath || ''), 'invalid_root', '项目管理目录无效。');
   let file;
@@ -49,28 +57,100 @@ function cachedProjectMaterialIndexSync(project) {
     invariant(stat.isFile(), 'registry_corrupt', '项目登记不是文件。');
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
-    return { schema: MATERIAL_SCHEMA, projectId: project.id, revision: 0, materials: [],
+    const empty = { schema: MATERIAL_SCHEMA, projectId: project.id, revision: 0, materials: [],
       categories: [], receipts: [], commits: [], knowledge: [], updatedAt: '' };
+    return taskOnly ? taskStateFromIndex(project, empty) : empty;
   }
   const cacheKey = JSON.stringify([project.id, keyPath(file)]);
   const stamp = `${stat.mtimeMs}:${stat.ctimeMs}:${stat.size}:${stat.ino}`;
+  const summary = taskOnly && taskSummaries.get(cacheKey);
+  if (summary && summary.stamp === stamp) return { ...summary.value };
   let data = registryCache.get(cacheKey)?.stamp === stamp ? registryCache.get(cacheKey).data : null;
   if (!data) {
+    forgetRegistry(cacheKey);
+    const retain = !taskOnly && stat.size <= CACHE_BYTES;
+    while (retain && registryCache.size && (registryBytes + stat.size > CACHE_BYTES || registryCache.size >= 32)) {
+      forgetRegistry(registryCache.keys().next().value);
+    }
     try { data = JSON.parse(fs.readFileSync(file, 'utf8')); }
     catch (error) { throw new MaterialError('registry_corrupt', '项目资料登记无法读取，不能回退扫描旧目录。', { cause: error.message }); }
     validateRegistry(data, project.id);
-    registryCache.delete(cacheKey);
-    registryCache.set(cacheKey, { stamp, data });
-    while (registryCache.size > 32) registryCache.delete(registryCache.keys().next().value);
+    if (retain) {
+      registryCache.set(cacheKey, { stamp, data, bytes: stat.size });
+      registryBytes += stat.size;
+    }
+  }
+  if (taskOnly) {
+    const value = taskStateFromIndex(project, data);
+    const after = fs.statSync(file);
+    if ([after.mtimeMs, after.ctimeMs, after.size, after.ino].join(':') !== stamp)
+      throw Object.assign(new Error('来源在读取期间变化'), {code:'TASK_SOURCE_CHANGED'});
+    taskSummaries.set(cacheKey, { stamp, value });
+    if (taskSummaries.size > 128) taskSummaries.delete(taskSummaries.keys().next().value);
+    return { ...value };
   }
   return data;
+}
+
+// Only store a scalar summary after validation. No project records escape.
+function readProjectTaskStateSync(project) {
+  return cachedProjectMaterialIndexSync(project, true);
+}
+
+function digestGroupKey(item) {
+  return String(item.sha256 || '').toLowerCase() + '|' + (item.processing?.pipelineVersion || 'project-material-v1');
+}
+function taskStateFromIndex(project, index) {
+  const groups = new Map();
+  let failed = false, submittedCount = 0, lastDigestAt = '';
+  for (const item of index.materials) {
+    if (item.adoption.state !== 'accepted' || item.availability === 'missing' || item.availability === 'unavailable'
+      || item.processing.state === 'completed' || projectMaterialRecordKind(item) !== 'user_material') continue;
+    const key = digestGroupKey(item);
+    let group = groups.get(key);
+    if (!group) {
+      group = { materialId: item.materialId, relativePath: item.location.relativePath, sha1: item.sha1, running: false };
+      groups.set(key, group);
+    }
+    if (item.processing.state === 'running' && !group.running) { group.running = true; submittedCount++; }
+    if (item.processing.state === 'failed' || item.processing.state === 'unsupported') failed = true;
+  }
+  for (const commit of index.commits) if (commit.committedAt > lastDigestAt) lastDigestAt = commit.committedAt;
+  const scope = { type: 'project', id: String(project.id) };
+  const taskDigestKey = groups.size ? require('./digest-batch.cjs').digestIdempotencyKey(scope, Array.from(groups.values()))
+    : 'project_digest:' + project.id + ':idle';
+  return { registryRevision: index.revision, pendingCount: groups.size, submittedCount,
+    status: submittedCount ? 'digesting' : failed ? 'failed' : groups.size ? 'pending' : 'idle',
+    taskDigestKey, digestBatchId: '', lastDigestAt, updatedAt: index.updatedAt || '' };
+}
+
+function readProjectStagingSync(project, legacyItems) {
+  const index = cachedProjectMaterialIndexSync(project);
+  return require('./project-staging-projection.cjs').projectStagingProjection(project, index, legacyItems);
+}
+
+// Report snapshot reads check the registry twice. A validated cache entry
+// is replaced, never mutated. Share only a deep-frozen JSON tree. The
+// editable-index API below still returns its own mutable copy.
+function readProjectReportRegistrySync(project) {
+  const index = cachedProjectMaterialIndexSync(project);
+  if (Object.isFrozen(index)) return index;
+  const stack = [index];
+  while (stack.length) {
+    const value = stack.pop();
+    for (const child of Object.values(value)) {
+      if (child && typeof child === 'object') stack.push(child);
+    }
+    Object.freeze(value);
+  }
+  return index;
 }
 
 function readProjectMaterialIndexSync(project) {
   return structuredClone(cachedProjectMaterialIndexSync(project));
 }
 function readProjectMaterialDigestProjectionSync(project) {
-  return projectMaterialDigestProjection(project, cachedProjectMaterialIndexSync(project));
+  return digestFromValidatedIndex(project, cachedProjectMaterialIndexSync(project));
 }
 
 function readProjectMaterialCategoriesSync(project) {
@@ -90,6 +170,9 @@ function readProjectMaterialCategoriesSync(project) {
 
 function projectMaterialDigestProjection(project, index) {
   validateRegistry(index, project.id);
+  return digestFromValidatedIndex(project, index);
+}
+function digestFromValidatedIndex(project, index) {
   const business = index.materials.filter((item) => projectMaterialRecordKind(item) === 'user_material');
   const adopted = business.filter((item) => item.adoption.state === 'accepted');
   const available = adopted.filter((item) => !['missing', 'unavailable'].includes(item.availability));
@@ -100,7 +183,7 @@ function projectMaterialDigestProjection(project, index) {
   const groupByContent = (records) => {
     const groups = new Map();
     for (const item of records) {
-      const key = `${String(item.sha256 || '').toLowerCase()}|${item.processing?.pipelineVersion || 'project-material-v1'}`;
+      const key = digestGroupKey(item);
       const group = groups.get(key) || [];
       group.push(item);
       groups.set(key, group);
@@ -347,4 +430,4 @@ function createProjectMaterialHost(project, { externalRoots = {} } = {}) {
 }
 
 module.exports = { isWorkspaceMaterialProject, normalizeMaterialConfiguration, readProjectMaterialIndexSync,
-  readProjectMaterialCategoriesSync, readProjectMaterialDigestProjectionSync, projectMaterialDigestProjection, createProjectMaterialHost };
+  readProjectReportRegistrySync, readProjectTaskStateSync, readProjectStagingSync, readProjectMaterialCategoriesSync, readProjectMaterialDigestProjectionSync, projectMaterialDigestProjection, createProjectMaterialHost };

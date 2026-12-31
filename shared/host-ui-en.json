@@ -1,4 +1,8 @@
 {
+  "健康管理": "Health management",
+  "查看当前学生的健康总览、资料、分析报告和设置。": "View the current student's health overview, materials, analysis reports and settings.",
+  "请先新建或选择学生档案，再使用健康管理。": "Create or select a student profile before opening health management.",
+  "当前主机不支持健康管理，请更新主机版本。": "This host does not support health management. Update the host.",
   "项目工作空间不可用，未创建替代目录。": "The project workspace is unavailable. No replacement directory was created.",
   "正在处理": "Processing",
   "本机成绩报告模板与学生姓名核验一致，归入学生原始资料库。": "The local report template and student name are verified. Deliver to the student's original-materials library.",
@@ -6021,6 +6025,7 @@
   "手工选题结果已校验并保存。": "Manual topic selection results verified and saved.",
   "手工选择文件": "Manually select file",
   "手工选择学生知识库": "Manually select student knowledge base",
+  "当前学生原始资料库": "Current student's original materials library",
   "手工选择原始资料库": "Manually select original materials library",
   "手工选择资料结果无法解析。": "Unable to parse the manual material selection result.",
   "手工选择资料失败：{0}": "Manual material selection failed: {0}",

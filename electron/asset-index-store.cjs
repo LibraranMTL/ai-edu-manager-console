@@ -1130,6 +1130,24 @@ function makeStoreApi(db, options) {
     return row?.asset_id ? getAssetDetail(row.asset_id) : null;
   }
 
+  // Only a single, unshared student raw reference may leave this index.
+  // Never cascade a reclassification into projects, aliases or another student.
+  function detachStudentOriginal(assetId,studentId,file) {
+    const asset=getAssetDetail(assetId);
+    if(!asset)return;
+    const same=p=>p&&path.resolve(p).toLowerCase()===path.resolve(file).toLowerCase();
+    if(!same(asset.path)||asset.aliases.length||asset.references.some(r=>
+        r.spaceType!=='student'||String(r.spaceId)!==studentId||!same(r.path)||r.quarantineOperationId))
+      throw Object.assign(Error('shared_source'),{code:'shared_source'});
+    transaction(()=>{
+      invalidateSummary();
+      db.prepare('DELETE FROM asset_search WHERE rowid=(SELECT rowid FROM assets WHERE asset_id=?)').run(assetId);
+      db.prepare('DELETE FROM asset_references WHERE asset_id=?').run(assetId);
+      db.prepare('DELETE FROM asset_aliases WHERE asset_id=?').run(assetId);
+      db.prepare('DELETE FROM assets WHERE asset_id=?').run(assetId);
+    });
+  }
+
   function replaceReferences(assetId, references) {
     const resolvedId = resolveAssetId(assetId);
     if (!resolvedId) return null;
@@ -1494,7 +1512,7 @@ function makeStoreApi(db, options) {
 
   return {
     dbPath, db, resolveAssetId, upsertAsset, replaceAll, readAll, listAssets,
-    searchAssets: request => listAssets(request, request?.query), getAssetDetail, findByFingerprint, summary,
+    searchAssets: request => listAssets(request, request?.query), getAssetDetail, findByFingerprint, detachStudentOriginal, summary,
     referencesFor, replaceReferences, patchAsset, listVersionGroup, importSnapshot,
     queryDetails, detailsByIds, detailBatches,
     listDuplicateGroups, listDuplicateOperations, createDuplicateOperation, duplicateOperation, updateDuplicateOperation, updateDuplicateEntry, setReferenceQuarantine,

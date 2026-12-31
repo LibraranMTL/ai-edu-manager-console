@@ -1,0 +1,14 @@
+{
+  "尿胆原": "qualitative_or_quantitative_scale",
+  "尿酮体": "qualitative_or_quantitative_scale",
+  "D-二聚体": "assay_basis_feu_or_ddu",
+  "HIV抗原/抗体": "assay_index_and_method",
+  "丙型肝炎抗体": "assay_index_and_method",
+  "乙肝表面抗原": "assay_method",
+  "梅毒特异性抗体": "assay_index_and_method",
+  "促甲状腺激素受体抗体": "assay_method_and_unit",
+  "总白蛋白比值": "denominator_unclear",
+  "糖化白蛋白": "measurement_scale_unclear",
+  "糖化血清蛋白-果糖胺": "unit_and_measurement_unclear",
+  "红细胞分布宽度": "cv_or_sd_unclear"
+}

@@ -12,7 +12,8 @@ test('student presentation preserves the established comparisons and every contr
     for(const node of [...tree.statements].reverse())if(ts.isFunctionDeclaration(node)&&['TerminalBrand','TerminalLanguageControl','useGrowthReaderLocale'].includes(node.name?.text))source=source.slice(0,node.pos)+source.slice(node.end);
     const digest=crypto.createHash('sha256').update(JSON.stringify(businessProjection(source,row.file))).digest('hex');
     const approved=require('../docs/delivery/windows-academic-functional-approval-20261209.json').changes.some(change=>change.file===row.file&&change.beforeBusinessSha256===row.businessSha256&&change.businessSha256===digest);
-    assert.ok(digest===row.businessSha256||approved,row.file);
+    const healthMatch=require('../docs/delivery/windows-health-functional-delta-20261228.json').changes.some(change=>change.file===row.file&&change.beforeBusinessSha256===row.businessSha256&&change.businessSha256===digest);
+    assert.ok(digest===row.businessSha256||approved||healthMatch,row.file);
   }
 });
 test('locale IPC writes only the local UI preference and keeps native dialog data verbatim',()=>{

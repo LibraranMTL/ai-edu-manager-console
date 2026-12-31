@@ -226,7 +226,7 @@ function createAcademicsGrowthService(deps){
    const value=career(id,state.s,state.live);
    const {materials,projects,revision,...frozen}=value;
    const person=student(id);const profile={name:person.name,school:person.school||''};
-   const fingerprint=hash([frozen,profile,require('../shared/report-language-policy.cjs').resolveReportLanguage(person).locale]);
+   const fingerprint=hash(['career-worksheets-v1',frozen,profile,require('../shared/report-language-policy.cjs').resolveReportLanguage(person).locale]);
    s.careerReports ||= [];
    const previous=s.careerReports.at(-1);
    if(previous?.fingerprint===fingerprint)return {ok:true,report:previous};

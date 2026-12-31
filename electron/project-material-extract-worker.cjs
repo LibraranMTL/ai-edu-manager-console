@@ -52081,7 +52081,11 @@ async function extractDocument({ input, format }) {
   }
   invariant(bytes.length <= LIMITS.input && crypto4.createHash("sha256").update(bytes).digest("hex") === input.sha256, "source_changed", "提取的固定版本字节校验失败。");
   let result;
-  if (TEXT_FORMATS.has(format)) {
+  if (["html", "htm"].includes(format)) {
+    result = require('./inbox-document-formats.cjs').htmlText(decodeText(bytes), textCollector());
+  } else if (format === "ofd") {
+    result = require('./inbox-document-formats.cjs').ofdText(await officeArchive(bytes, format), parseXml, textCollector());
+  } else if (TEXT_FORMATS.has(format)) {
     const text = decodeText(bytes).trim();
     invariant(!text.includes("\0"), "unsupported_encoding", "文本包含二进制空字符，需要正确的解码器。");
     result = { text, warnings: [] };

@@ -1,3 +1,4 @@
+import {ExpertScope,ExpertReceived} from './HealthRecords';
 import materialCategoryContract from '../shared/material-category-contract.json';
 import { ht, hf, hs, useHostUiLocale } from './host-ui-locale';
 import React, { useEffect, useRef, useState } from 'react';
@@ -28,6 +29,8 @@ export type CloudReportApi = {
   cloudReportEnrollSource?: (input: { serverUrl: string; localStudentId: string; profileFields?: string[]; materialCategories?: string[]; authorizationPurpose: AuthorizationPurpose; authorizationExpiresAt: number }) => Promise<string>;
   cloudReportSetUpload?: (studentId: string, enabled: boolean) => Promise<string>;
   cloudReportSetUploadScope?: (studentId: string, input: { profileFields: string[]; materialCategories: string[]; authorizationPurpose: AuthorizationPurpose; authorizationExpiresAt: number }) => Promise<string>;
+  expertReceived?: (action:string,input?:Record<string,unknown>)=>Promise<string>;
+  studentHealth?: (studentId:string,action:string,input?:Record<string,unknown>)=>Promise<string>;
   cloudReportGetExpertConsultationDraft?: (studentId: string) => Promise<string>;
   cloudReportSaveExpertConsultationDraft?: (studentId: string, draft: Partial<ExpertDraft>) => Promise<string>;
   cloudReportClearExpertConsultationDraft?: (studentId: string) => Promise<string>;
@@ -78,6 +81,10 @@ async function unwrap<T>(work: Promise<string> | undefined): Promise<T> {
 }
 
 export function CloudDocumentsPanel({ api, localStudents, mode = 'settings', focusedStudentId = '', expertIntent = false, expertSourcePage, expertContext }: { api?: CloudReportApi; localStudents: Student[]; mode?: 'settings' | 'reports' | 'materials'; focusedStudentId?: string; expertIntent?: boolean; expertSourcePage?: 'windows_home' | 'windows_report' | 'windows_career_navigation'; expertContext?: ExpertContext }) {
+  const scopedKind=expertContext?.reportType||'';
+  const learningScope=['stage','profile','changes','daily'].includes(scopedKind);
+  const fixedScope=!!(expertIntent&&expertContext?.studentId&&expertContext.reportRevision&&
+    (scopedKind.startsWith('health_')||scopedKind==='combined_report'||learningScope));
   useHostUiLocale();
   const [page, setPage] = useState<'connection' | 'results' | 'agents' | 'inbox'>(mode === 'settings' ? 'connection' : 'results');
   const [serverUrl, setServerUrl] = useState('https://www.greatbg.com/edu-cloud');
@@ -190,29 +197,29 @@ export function CloudDocumentsPanel({ api, localStudents, mode = 'settings', foc
   }
   useEffect(() => {
     let active = true;
-    if (page === 'connection' && api?.cloudReportSettings) void unwrap<{ serverUrl: string; bound: boolean }>(api.cloudReportSettings()).then(settings => {
+    if (!fixedScope && page === 'connection' && api?.cloudReportSettings) void unwrap<{ serverUrl: string; bound: boolean }>(api.cloudReportSettings()).then(settings => {
       if (active) { setServerUrl(settings.serverUrl); setServerBound(settings.bound); }
     }).catch(error => { if (active) setNotice(error.message); });
     return () => { active = false; };
-  }, [api, page]);
+  }, [api, page, fixedScope]);
   useEffect(() => {
-    if (page !== 'results') return;
+    if (fixedScope || page !== 'results') return;
     void Promise.allSettled([
       api?.cloudReportListStudents ? refreshStudents() : Promise.resolve(),
       api?.cloudReportListCachedStudents ? refreshCache() : Promise.resolve(),
     ]);
-  }, [api, page]);
-  useEffect(() => { if (page === 'inbox' && api?.cloudReportListInbox) void refreshInbox(false).catch(error => setNotice((error as Error).message)); }, [api, page]);
+  }, [api, page, fixedScope]);
+  useEffect(() => { if (!fixedScope && page === 'inbox' && api?.cloudReportListInbox) void refreshInbox(false).catch(error => setNotice((error as Error).message)); }, [api, page, fixedScope]);
   useEffect(() => {
     setPreview('');
-    if (page !== 'results' || !selectedCloudId) { if (!selectedCloudId) { setReports([]); setDocuments([]); } return; }
+    if (fixedScope || page !== 'results' || !selectedCloudId) { if (!selectedCloudId) { setReports([]); setDocuments([]); } return; }
     const work = tab === 'reports' ? refreshReports(selectedCloudId) : tab === 'materials' ? refreshMaterials(selectedCloudId) : refreshDocuments(selectedCloudId);
     void work.catch(error => setNotice((error as Error).message));
-  }, [page, selectedCloudId, tab]);
+  }, [page, selectedCloudId, tab, fixedScope]);
   useEffect(() => {
-    if (page !== 'connection' || !selectedLocalId) return;
+    if (fixedScope || page !== 'connection' || !selectedLocalId) return;
     void Promise.allSettled([refreshUploadStatus(selectedLocalId), refreshExpertDraft(selectedLocalId)]);
-  }, [page, selectedLocalId]);
+  }, [page, selectedLocalId, fixedScope]);
   useEffect(() => { if (expertIntent) setAuthorizationPurpose('expert_interpretation'); }, [expertIntent]);
 
   function confirmedAuthorization() {
@@ -236,6 +243,12 @@ export function CloudDocumentsPanel({ api, localStudents, mode = 'settings', foc
   }
   const consultationLocked = Boolean(expertDraftStatus?.draft && (!expertDraftStatus.authorizationValid || !expertDraftStatus.reviewed));
 
+  if(fixedScope&&expertContext?.studentId&&expertContext.reportRevision){
+    const matched=localStudents.find(s=>s.id===expertContext.studentId&&s.id===focusedStudentId);
+    if(!matched||!api?.studentHealth)return <p>{ht('当前学生不存在')}</p>;
+    return <ExpertScope key={matched.id+expertContext.reportRevision} api={api.studentHealth}
+      id={matched.id} name={matched.name} type={learningScope?'learning_report':scopedKind} kind={learningScope?scopedKind:undefined} revisionId={expertContext.reportRevision}/>;
+  }
   return <section className="cloud-documents-screen" aria-label={mode === 'reports' ? ht("云端学情报告") : mode === 'materials' ? ht("云端学习资料") : ht("云端同步设置")}>
     <header className="cloud-documents-header">
       <div><h2>{mode === 'reports' ? ht("云端学情报告") : mode === 'materials' ? ht("云端学习资料") : ht("云端同步设置")}</h2><p>{mode === 'settings' ? ht("连接与授权、同步结果、外部 Agent 云端访问和成果收件箱分开管理，进入哪一页才读取哪一类数据。") : mode === 'reports' ? ht("浏览获准学生的当前正式报告与历史修订；下载副本与本机正式档案保持隔离。") : ht("浏览五类教育资料的当前修订，并按需下载或正式导入本机学生资料库。")}</p></div>
@@ -249,6 +262,7 @@ export function CloudDocumentsPanel({ api, localStudents, mode = 'settings', foc
     {notice && <div className="notice cloud-notice" role="status">{ht(notice)}</div>}
 
     {page === 'connection' && <div className="cloud-page" data-cloud-page="connection">
+      {api?.expertReceived&&<ExpertReceived api={api.expertReceived}/>}
       <div className="cloud-page-intro"><div><strong>{hs("上传与下载设置", false, false)}</strong><p>{hs("连接只需配置一次；按学生和资料类别管理上传，并向获准设备开放下载。", false, false)}</p></div></div>
       <details className="cloud-setup" open><summary>{hs("云端服务设置与连接测试", false, false)}</summary>
         <label>{hs("HTTPS 服务地址", false, false)}<input value={serverUrl} disabled={busy || serverBound} onChange={event => setServerUrl(event.target.value)} /></label>

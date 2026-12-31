@@ -2112,10 +2112,24 @@ async function downloadProjectMaterialVersion(projectId, materialId, version, ti
     message: '已保存本地副本；编辑此副本不会自动同步或覆盖主机原文。' };
 }
 
-function uploadFile(filePath, target, metadata = {}) {
+async function uploadFile(filePath, target, metadata = {}) {
+  const frozen=readConfig();
+  if(target?.type!=='project'){
+    const sid=String(target?.id||'');
+    if(!sid||sid!==String(frozen.currentStudent?.id||''))throw Error('上传目标已变化，原件保留在本机。');
+    if(['health','education'].includes(target.domainIntent))metadata={...metadata,domainIntent:target.domainIntent};
+    const domainIntent=require('./terminal-upload.cjs').uploadDomain(path.basename(filePath),metadata);
+    const query=new URLSearchParams({targetType:'student',targetId:sid,studentId:sid,intakeProbe:'2',domainIntent});
+    const support=await requestJson('/api/uploads/receipt?'+query,{timeoutMs:10000,token:frozen.sessionToken});
+    if(support.intakeContract!==2||support.studentId!==sid||!support.dataGeneration||
+       metadata.dataGeneration&&metadata.dataGeneration!==support.dataGeneration)throw Error('主机暂不支持安全归档或代次已变化，原件保留在本机。');
+    metadata={...metadata,dataGeneration:support.dataGeneration};
+  }
   return new Promise((resolve, reject) => {
     try {
       const config = readConfig();
+      if(config.sessionToken!==frozen.sessionToken||config.hostUrl!==frozen.hostUrl||
+         config.currentStudent?.id!==frozen.currentStudent?.id)throw Error('上传会话已变化。');
       const hostUrl = normalizeHostUrl(config.hostUrl);
       if (!hostUrl || !config.sessionToken || !config.currentStudent?.id) throw new Error('请先扫码或输入学生 ID。');
       const stat = fs.statSync(filePath);
@@ -2251,6 +2265,12 @@ async function runTerminalUploadQueue(options = {}) {
     }
     const explicitIds = new Set((options.queueIds || []).map(String));
     const queue = readTerminalUploadQueue(terminalUploadQueuePath());
+    const {needsPublicationUpdate,refreshPublication}=require('./terminal-upload.cjs');
+    for(const item of queue.items.filter(i=>i.studentId===currentStudentId&&i.hostId===scopeState.observed.hostId&&
+        i.dataGeneration===scopeState.observed.dataGeneration&&needsPublicationUpdate(i)).slice(0,2)){
+      const receipt=await refreshPublication(item,()=>verifyQueuedUploadReceipt(item));
+      await updateTerminalUploadItem(item,{receipt});
+    }
     const candidates = queue.items.filter((item) => item.state !== 'received'
       && item.studentId === currentStudentId
       && (!explicitIds.size || explicitIds.has(item.queueId))
@@ -3234,7 +3254,7 @@ function registerIpc() {
   });
   ipcMain.handle('terminal:acknowledge-upload-generation', () => acknowledgeCurrentHostGeneration());
   ipcMain.handle('terminal:choose-files', async (_event, target) => {
-    const result = await dialog.showOpenDialog(mainWindow, { title: '选择要上传到主机的学习资料', properties: ['openFile', 'multiSelections'], filters: [{ name: '学习资料', extensions: ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'pdf', 'txt', 'md', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'csv', 'zip'] }] });
+    const result = await dialog.showOpenDialog(mainWindow, { title: '选择要上传到主机的资料', properties: ['openFile', 'multiSelections'], filters: [{ name: '学习资料', extensions: ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'pdf', 'txt', 'md', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'csv', 'zip', 'ofd', 'mp3', 'mp4', 'm4a', 'mov', 'wav', 'webm', 'ogg', 'aac', 'flac'] }] });
     if (result.canceled) return { ok: false, cancelled: true, total: 0 };
     return uploadPaths(result.filePaths, target, { sourceType: 'windows_terminal_file' });
   });

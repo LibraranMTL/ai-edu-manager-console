@@ -1,3 +1,4 @@
+import {indicatorReceipt,intakeMessage} from './health-receipt';
 import { ht, hf, hs, useHostUiLocale } from './terminal-ui-locale';
 import { brandAssetsForLocale } from './brand-assets';
 import { terminalUiReady, changeTerminalUiLocale, terminalTargetDisplayName } from './terminal-ui-locale';
@@ -40,7 +41,7 @@ type Project = { id: string; name: string; studentIds?: string[]; status?: strin
     list?: boolean; originalDownload?: boolean; classificationSuggest?: boolean; classificationWrite?: boolean;
     knowledgeRead?: boolean; evidenceRead?: boolean;
   } } };
-type UploadTarget = { type: 'student' | 'project'; id: string; name: string; studentId: string };
+type UploadTarget = { domainIntent?: string; type: 'student' | 'project'; id: string; name: string; studentId: string };
 type CaptureMode = 'smart' | 'change' | 'interval';
 type CaptureOptions = { mode?: CaptureMode; policyName?: string; durationMinutes?: number };
 type TerminalConfig = {
@@ -63,7 +64,7 @@ type CaptureSession = { id: string; status: string; sourceName: string; sourceTy
 type Course = { courseId: string; name: string; provider: string; url: string; allowedHosts: string[]; coverUrl: string; summary: string; gradeRange: string[]; languages: string[]; accountRequirement: string; legalNotice: string; offlineOpenUntil: string };
 type CourseCatalogResponse = { ok: boolean; schemaVersion?: 2; hostId?: string; projectionRevision?: string; manifestRevision?: string; policyRevision?: string; studentId?: string; courses?: Course[]; disclaimer?: string };
 type Progress = { status: string; current?: number; total?: number; filename?: string; success?: number; failed?: number; pending?: number; delivered?: number };
-type UploadQueueItem = { queueId: string; uploadId: string; state: 'queued' | 'uploading' | 'receipt_unknown' | 'received'; hostId: string; dataGeneration: string; studentId: string; target: UploadTarget; filename: string; size: number; sourceType: string; attempt: number; createdAt?: string; updatedAt?: string; receivedAt?: string; lastError?: string; pauseCode?: string; receipt?: { materialId?: string; materialVersion?: number; receivedAt?: string } | null };
+type UploadQueueItem = { queueId: string; uploadId: string; state: 'queued' | 'uploading' | 'receipt_unknown' | 'received'; hostId: string; dataGeneration: string; studentId: string; target: UploadTarget; filename: string; size: number; sourceType: string; attempt: number; createdAt?: string; updatedAt?: string; receivedAt?: string; lastError?: string; pauseCode?: string; receipt?: { archiveStatus?:string;indicatorStatus?:string;folder?:string|null;materialId?: string; materialVersion?: number; receivedAt?: string } | null };
 type UploadQueueState = { version: number; updatedAt?: string; total: number; counts: Record<string, number>; items: UploadQueueItem[]; hostScope?: { hostId?: string; dataGeneration?: string }; observedHostScope?: { hostId?: string; dataGeneration?: string } };
 type LearningReport = { id: string; title: string; summary?: string; updatedAt?: string; status?: string };
 type ArchiveFile = { path: string; name?: string };
@@ -987,10 +988,15 @@ function TerminalApp() {
       ...boundProjects.map((project) => ({ type: 'project' as const, id: project.id, name: `${project.name}项目原始资料库`, studentId: selectedStudent.id })),
     ];
   }, [selectedStudent, boundProjects]);
-  const selectedTarget = useMemo(
-    () => targets.find((target) => targetKey(target) === selectedTargetKey) || targets[0] || null,
-    [targets, selectedTargetKey],
-  );
+  const uploadStudentId=selectedStudent?.id||"";
+  const domainEnglish=academicLocale.startsWith('en');
+  const [domainChoice,setDomainChoice]=useState({sid:'',intent:'auto'});
+  const domainIntent=domainChoice.sid===uploadStudentId?domainChoice.intent:'auto';
+  const setDomainIntent=(intent:string)=>setDomainChoice({sid:uploadStudentId,intent});
+  const selectedTarget = useMemo(() => {
+    const target=targets.find(item=>targetKey(item)===selectedTargetKey)||targets[0];
+    return target?.type==='student'?{...target,domainIntent}:target||null;
+  },[targets,selectedTargetKey,domainIntent]);
   const todayKey = useMemo(() => {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -1951,8 +1957,10 @@ function TerminalApp() {
                 ? hf("{0} 个等待发送 · {1} 个接收结果待核对", [queuedUploadCount, unknownUploadCount])
                 : hf("已记录 {0} 个主机接收回执", [uploadQueue.counts.received || 0])}</small>
               {uploadGenerationChanged ? <small className="student-agent-capture-warning">{hs("主机资料代次已变化，旧记录已停止自动重放；请先核对，再确认新代次用于后续上传。", false, false)}</small> : null}
+              {uploadQueue.items.filter(item=>item.state==='received'&&item.studentId===selectedStudent?.id&&item.receipt?.archiveStatus).slice(0,5).map(item=>
+                <small key={item.queueId}>{item.studentId} · {item.receipt?.archiveStatus==='held'?(academicLocale.startsWith('en')?'Original retained only':'仅保留原件'):item.receipt?.archiveStatus==='reused'?(academicLocale.startsWith('en')?'Original reused':'复用原件'):(academicLocale.startsWith('en')?'Archived':'已归档')} · {item.receipt?.folder||'—'} · {item.uploadId}{indicatorReceipt(item.receipt?.indicatorStatus,academicLocale.startsWith('en'))}</small>)}
               {uploadQueue.items.find((item) => item.state === 'receipt_unknown')?.lastError
-                ? <small className="student-agent-capture-warning">{uploadQueue.items.find((item) => item.state === 'receipt_unknown')?.lastError}</small>
+                ? <small className="student-agent-capture-warning">{intakeMessage(uploadQueue.items.find((item) => item.state === 'receipt_unknown')?.lastError,domainEnglish)}</small>
                 : null}
             </div>
             <div>
@@ -1975,6 +1983,11 @@ function TerminalApp() {
 
         {activePrimaryModule === 'collection' && reminderVisible ? <section className="student-reminder-strip" role="status">
           <div><strong>{hs("记得提交本日学习资料", false, false)}</strong><span>{hs("作业、笔记、试卷或截图都可以。", false, false)}</span></div>
+          {selectedTarget?.type==='student'&&<label>{domainEnglish?'Material type':'资料类型'} <select disabled={busy || !!mediaCaptureMode || !!captureSession} value={domainIntent} onChange={event=>setDomainIntent(event.target.value)}>
+        <option value="auto">{domainEnglish?'Automatic':'自动识别'}</option>
+        <option value="health">{domainEnglish?'Health records':'健康档案'}</option>
+        <option value="education">{domainEnglish?'Education':'教育资料'}</option>
+      </select></label>}
           <button className="terminal-primary" onClick={uploadFiles} disabled={busy || !selectedTarget}>{hs("现在上传", false, false)}</button>
           <button className="student-reminder-dismiss" onClick={dismissReminderToday}>{hs("稍后再说", false, false)}</button>
         </section> : null}

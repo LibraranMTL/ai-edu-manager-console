@@ -55,24 +55,49 @@ function createAcademicReportDocument({type, student, view, periodDays = 90, cre
     }
     if(view.target)lines.push((en?'Target: ':'目标：')+cell(view.target.title)+' · '+cell(view.target.due),'');
     if(view.progress)lines.push((en?'Evidence-backed completion: ':'已举证完成：')+view.progress.done+'/'+view.progress.total,'');
+    const state={evidence:'已举证',both:'举证＋规划',pending:'待核验',plan:'已规划',missing:'缺资料',approved:'已核验',rejected:'已驳回',revoked:'已撤回'};
+    const row=values=>'| '+values.map(cell).join(' | ')+' |';
+    const header=values=>[row(values),row(values.map(()=>'---'))];
+    const appendix=[];
+    const status=proof=>text(state[proof?.reviewStatus]||state[proof?'pending':'missing']);
     for (const table of ['ani','fei']) {
-      lines.push('## '+text(table==='ani'?'学业导航表':'未来就业表'),'','| '+[text('点位'),text('学段'),text('维度'),text('状态'),text('证据或规划')].join(' | ')+' |','| --- | --- | --- | --- | --- |');
-      for (const point of view[table].points) {
-        const state={evidence:'已举证',both:'举证＋规划',pending:'待核验',plan:'已规划',missing:'缺资料'};
-        lines.push('| '+[table.toUpperCase()+' '+point.id,text(view.stageNames[point.stage]),text(view.columns[table][point.column]),text(state[point.status]||point.status),point.evidence[0]?.excerpt||point.pending[0]?.excerpt||point.plans[0]?.goal||'—'].map(cell).join(' | ')+' |');
-        references.push(...[...point.evidence,...point.pending].map(row=>({id:row.id,materialId:row.materialId,sha256:row.sha256})));
+      const columns=view.columns[table];
+      lines.push('','## '+text(table==='ani'?'学业导航表':'未来就业表'),'',...header([text('学段'),...columns.map(label=>text(label))]));
+      for (let i=view.stageNames.length-1;i>=0;i--) {
+        const points=view[table].points.filter(p=>p.stage===i);
+        lines.push(row([text(view.stageNames[i]),...columns.map((_,index)=>{
+          const point=points.find(p=>p.column===index);
+          if(!point)return '—';
+          const summary=point.evidence[0]?.excerpt||point.pending[0]?.excerpt||point.plans[0]?.goal;
+          if(summary)appendix.push('- '+table.toUpperCase()+' '+point.id+' · '+cell(summary));
+          references.push(...[...point.evidence,...point.pending].map(item=>({id:item.id,materialId:item.materialId,sha256:item.sha256})));
+          return point.id+' · '+text(state[point.status]||point.status);
+        })]));
       }
     }
     lines.push('','## '+text('项目规划表'),'');
     const proof=view.projectProof;
-    if (proof) {
-      for (let index=0;index<view.milestones.length;index++) {
-        lines.push('- '+(index+1)+' · '+text(view.milestones[index])+' · '+cell(proof.levels[index]?.excerpt||text(view.requirements[index])));
-      }
-      for (const [key,row] of Object.entries(proof.fields)) lines.push('- '+text(({name:'项目名称',baseline:'比较基准',qcd:'优化指标',problem:'真实问题',testing:'测试标准',role:'本人贡献'})[key]||key)+' · '+cell(row?.excerpt||'—'));
-      for (let index=0;index<view.groups.length;index++) lines.push('- '+text(view.groups[index])+' · '+cell(proof.groups[index+4]?.excerpt||'—'));
-      references.push(...[...proof.levels,...Object.values(proof.fields),...Object.values(proof.groups)].filter(Boolean).map(row=>({id:row.id,materialId:row.materialId,sha256:row.sha256})));
-    } else lines.push(text('尚未选择项目'));
+    if (!proof) lines.push(text('尚未选择项目'),'');
+    lines.push(...header([en?'Q · Level':'Q · 级别',text('里程碑与要素'),text('证据要求或摘录'),en?'C · CNY 10,000':'C · 万元',en?'D · Date':'D · 日期',text('状态')]));
+    for(let i=view.milestones.length-1;i>=0;i--){
+      const item=proof?.levels[i];
+      lines.push(row([i+1,text(view.milestones[i]),item?.excerpt||text(view.requirements[i]),'—',item?.effectiveDate||'—',status(item)]));
+    }
+    const fields={name:'项目名称',baseline:'比较基准',qcd:'优化指标',problem:'真实问题',testing:'测试标准',role:'本人贡献'};
+    for(const key of [7,8,9,'name','baseline','qcd',4,5,6,10,11,12,13,14,15,'problem','testing','role']){
+      const group=typeof key==='number';
+      const item=group?proof?.groups[key]:proof?.fields[key];
+      const id=group?(key===15?'15–17':key):({name:1,baseline:2,qcd:3})[key]||'—';
+      lines.push(row([id,text(group?view.groups[key-4]:fields[key]),item?.excerpt||(key==='name'?view.projectName:'')||'—','—',item?.effectiveDate||'—',status(item)]));
+    }
+    if(proof) references.push(...[...proof.levels,...Object.values(proof.fields),...Object.values(proof.groups)].filter(Boolean).map(item=>({id:item.id,materialId:item.materialId,sha256:item.sha256})));
+    if(proof){
+      const addLong=(label,item)=>{if(item?.excerpt?.length>38)appendix.push('- PMI · '+text(label)+' · '+cell(item.excerpt));};
+      view.milestones.forEach((label,i)=>addLong(label,proof.levels[i]));
+      Object.entries(fields).forEach(([key,label])=>addLong(label,proof.fields[key]));
+      view.groups.forEach((label,i)=>addLong(label,proof.groups[i+4]));
+    }
+    lines.push('','## '+text('证据或规划'),'',...appendix);
     lines.push('',text('新版12学段指标仅计算已核验证据，规划另列；PMI及兼容LSI沿用原方案加权，不是90/130要素指标。'));
   }
   const content=lines.join('\n')+'\n', contentSha256=digest(content);

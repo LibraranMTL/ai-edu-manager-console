@@ -19,7 +19,9 @@ function bind(scope, name) {
 
 async function fixture(t) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'edu-host-source-'));
+  let intake;
   t.after(async () => {
+    intake?.close();
     assert.equal(path.dirname(root), path.resolve(os.tmpdir()));
     assert.ok(path.basename(root).startsWith('edu-host-source-'));
     await fs.rm(root, { recursive: true, force: true });
@@ -35,7 +37,8 @@ async function fixture(t) {
   let currentProject = project;
   const assetCalls = [];
   const scope = {
-    fs: fsSync, path, crypto, projectUploadRecoveryIssues: [],
+    fs: fsSync, path, crypto, require: require('node:module').createRequire(path.join(__dirname,'../electron/main.cjs')), projectUploadRecoveryIssues: [],
+    ALLOWED_UPLOAD_EXTENSIONS: new Set(['.txt']),
     createProjectMaterialHost, createProjectUploadIntake, stageProjectDirectImport,
     readProjects: () => [currentProject], readProjectMetadata: () => [currentProject],
     getProjectMetadata: (id) => String(id) === currentProject.id ? currentProject : null,
@@ -70,6 +73,9 @@ async function fixture(t) {
     mergeUnique: (items) => [...new Set(items)],
     notify: () => {}, getHostServiceStatus: () => '{}',
   };
+  intake=require('../electron/health-intake.cjs').createHealthIntake({root:path.join(root,'health'),studentById:scope.findStudent,hostId:()=> 'test',generation:()=> '1'});
+  scope.healthIntake=()=>intake;
+  for(const fn of ['submitHostMaterial','splitHostMaterials','privateImportResult'])bind(scope,fn);
   bind(scope, 'importWorkspaceMaterialSourceFiles');
   bind(scope, 'importMaterialSourceFiles');
   bind(scope, 'importFiles');
@@ -83,7 +89,7 @@ test('host material source import uses workspace original and skips duplicate by
   const target = JSON.stringify({ type: 'project', id: f.project.id });
   const first = JSON.parse(await f.scope.importMaterialSourceFiles(f.student.id,
     JSON.stringify([f.source]), target));
-  assert.equal(first.imported, 1);
+  assert.equal(first.imported, 1, first.message);
   assert.equal(first.records[0].sourceType, 'host_material_source');
   assert.ok(first.records[0].materialId);
   const again = JSON.parse(await f.scope.importMaterialSourceFiles(f.student.id,
@@ -108,7 +114,7 @@ test('Windows host manual file picker imports a project original through the sam
   });
   assert.equal(f.scope.importFiles(f.student.id, JSON.stringify({ type: 'project', id: f.project.id })), true);
   const result = await receipt;
-  assert.equal(result.imported, 1);
+  assert.equal(result.imported, 1, result.message);
   const index = await createProjectMaterialHost(f.project).store.read();
   assert.equal(index.materials.length, 1);
   assert.equal(index.materials[0].sources[0].type, 'host_manual_import');
@@ -156,7 +162,7 @@ test('host material source import resumes after asset binding interruption', asy
 test('host source duplicate check does not hide a missing registered original', async (t) => {
   const f = await fixture(t);
   const first = await f.scope.importWorkspaceMaterialSourceFiles(f.student, f.project, [f.source], []);
-  assert.equal(first.imported, 1);
+  assert.equal(first.imported, 1, first.message);
   await fs.rm(first.records[0].path);
   const restored = await f.scope.importWorkspaceMaterialSourceFiles(f.student, f.project, [f.source], []);
   assert.equal(restored.imported, 1);

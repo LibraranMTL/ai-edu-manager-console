@@ -137,6 +137,10 @@ function render(state) {
 }
 
 window.QuickCapture.onState(render);
+// The initial push can precede localization and renderer subscription.
+window.QuickCapture.invoke('state').then(result => {
+  if (result?.ok && result.state) render(result.state);
+}).catch(error => showMessage(hut(error?.message) || hut("操作未完成")));
 window.hostUiLocalization?.onLocale(() => {
   renderMode();
   if (!screenSetup) return;
@@ -152,9 +156,10 @@ for (const id of ['collect', 'organize', 'learning', 'project-mentor']) {
     clearTimeout(hoverTimer);
     hoverTimer = setTimeout(() => {
       const action = id === 'collect' ? 'collect-menu' : id === 'organize' ? 'organize-menu' : id === 'project-mentor' ? 'project-mentor' : 'learning';
-      window.QuickCapture.invoke(action).catch(() => {});
+      window.QuickCapture.invoke(action, { hover: true }).catch(() => {});
     }, 90);
   });
+  $(id).addEventListener('mouseleave', () => clearTimeout(hoverTimer));
 }
 
 document.addEventListener('keydown', event => {

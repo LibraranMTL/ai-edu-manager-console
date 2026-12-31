@@ -1,0 +1,259 @@
+{
+  "height": [
+    "身高",
+    "Height",
+    "cm",
+    "身高|身长|height|stature"
+  ],
+  "weight": [
+    "体重",
+    "Weight",
+    "kg",
+    "体重|weight"
+  ],
+  "head": [
+    "头围",
+    "Head circumference",
+    "cm",
+    "头围|head circumference"
+  ],
+  "waist": [
+    "腰围",
+    "Waist circumference",
+    "cm",
+    "腰围|waist circumference"
+  ],
+  "bmi": [
+    "体质指数",
+    "BMI",
+    "kg/m²",
+    "体质指数|体重指数|BMI"
+  ],
+  "sbp": [
+    "收缩压",
+    "Systolic BP",
+    "mmHg",
+    "收缩压|SBP|systolic blood pressure"
+  ],
+  "dbp": [
+    "舒张压",
+    "Diastolic BP",
+    "mmHg",
+    "舒张压|DBP|diastolic blood pressure"
+  ],
+  "pulse": [
+    "脉搏",
+    "Pulse",
+    "bpm",
+    "心率|脉搏|heart rate|pulse"
+  ],
+  "spo2": [
+    "血氧饱和度",
+    "Oxygen saturation",
+    "%",
+    "血氧饱和度|SpO2"
+  ],
+  "temperature": [
+    "体温",
+    "Temperature",
+    "°C",
+    "体温|body temperature"
+  ],
+  "wbc": [
+    "白细胞计数",
+    "WBC",
+    "10⁹/L",
+    "白细胞计数|白细胞|WBC"
+  ],
+  "rbc": [
+    "红细胞计数",
+    "RBC",
+    "10¹²/L",
+    "红细胞计数|红细胞|RBC"
+  ],
+  "hgb": [
+    "血红蛋白",
+    "Hemoglobin",
+    "g/L",
+    "血红蛋白浓度|血红蛋白|HGB|haemoglobin|hemoglobin"
+  ],
+  "plt": [
+    "血小板计数",
+    "Platelets",
+    "10⁹/L",
+    "血小板计数|血小板|PLT|platelets"
+  ],
+  "hct": [
+    "红细胞压积",
+    "Hematocrit",
+    "%",
+    "红细胞压积|HCT|hematocrit"
+  ],
+  "glucose": [
+    "血糖",
+    "Glucose",
+    "mmol/L",
+    "血糖|葡萄糖|GLU|glucose"
+  ],
+  "fasting": [
+    "空腹血糖",
+    "Fasting glucose",
+    "mmol/L",
+    "空腹血糖|FPG|fasting glucose"
+  ],
+  "hba1c": [
+    "糖化血红蛋白",
+    "HbA1c",
+    "%",
+    "糖化血红蛋白|HbA1c"
+  ],
+  "alt": [
+    "谷丙转氨酶",
+    "ALT",
+    "U/L",
+    "谷丙转氨酶|丙氨酸氨基转移酶|ALT"
+  ],
+  "ast": [
+    "谷草转氨酶",
+    "AST",
+    "U/L",
+    "谷草转氨酶|天门冬氨酸氨基转移酶|AST"
+  ],
+  "chol": [
+    "总胆固醇",
+    "Total cholesterol",
+    "mmol/L",
+    "总胆固醇|TC|total cholesterol"
+  ],
+  "tg": [
+    "甘油三酯",
+    "Triglycerides",
+    "mmol/L",
+    "甘油三酯|TG|triglycerides"
+  ],
+  "creatinine": [
+    "肌酐",
+    "Creatinine",
+    "μmol/L",
+    "肌酐|CREA|creatinine"
+  ],
+  "uric": [
+    "尿酸",
+    "Uric acid",
+    "μmol/L",
+    "尿酸|uric acid"
+  ],
+  "crp": [
+    "C反应蛋白",
+    "CRP",
+    "mg/L",
+    "C反应蛋白|C反应蛋白(快速)|CRP|C-reactive protein"
+  ],
+  "neutrophils_pct": ["中性粒细胞百分比", "Neutrophils %", "%", "中性粒细胞百分比|中性粒细胞比率|NEUT%"],
+  "neutrophils_abs": ["中性粒细胞绝对值", "Neutrophils absolute", "10⁹/L", "中性粒细胞绝对值|中性粒细胞计数"],
+  "lymphocytes_pct": ["淋巴细胞百分比", "Lymphocytes %", "%", "淋巴细胞百分比|淋巴细胞比率|LYMPH%"],
+  "lymphocytes_abs": ["淋巴细胞绝对值", "Lymphocytes absolute", "10⁹/L", "淋巴细胞绝对值|淋巴细胞计数"],
+  "monocytes_pct": ["单核细胞百分比", "Monocytes %", "%", "单核细胞百分比|单核细胞比率"],
+  "monocytes_abs": ["单核细胞绝对值", "Monocytes absolute", "10⁹/L", "单核细胞绝对值|单核细胞计数"],
+  "eosinophils_pct": ["嗜酸细胞百分比", "Eosinophils %", "%", "嗜酸细胞百分比|嗜酸性粒细胞百分比"],
+  "eosinophils_abs": ["嗜酸细胞绝对值", "Eosinophils absolute", "10⁹/L", "嗜酸细胞绝对值|嗜酸性粒细胞绝对值"],
+  "basophils_pct": ["嗜碱细胞百分比", "Basophils %", "%", "嗜碱细胞百分比|嗜碱性粒细胞百分比"],
+  "basophils_abs": ["嗜碱细胞绝对值", "Basophils absolute", "10⁹/L", "嗜碱细胞绝对值|嗜碱性粒细胞绝对值"],
+  "mcv": ["平均红细胞容积", "MCV", "fL", "平均红细胞容积|MCV"],
+  "mch": ["平均红细胞蛋白含量", "MCH", "pg", "平均红细胞蛋白含量|平均红细胞血红蛋白含量|MCH"],
+  "mchc": ["平均红细胞血红蛋白浓度", "MCHC", "g/L", "平均红细胞血红蛋白浓度|MCHC"],
+  "rdw_cv": ["红细胞分布宽度CV", "RDW-CV", "%", "红细胞分布宽度CV|RDW-CV"],
+  "mpv": ["平均血小板体积", "MPV", "fL", "平均血小板体积|MPV"],
+  "pdw": ["血小板分布宽度", "PDW", "fL", "血小板分布宽度|PDW"],
+  "large_platelet_ratio": ["大血小板比率", "Large platelet ratio", "%", "大血小板比率|大血小板比例"],
+  "ldl": ["低密度脂蛋白胆固醇", "LDL cholesterol", "mmol/L", "低密度脂蛋白胆固醇|LDL-C"],
+  "hdl": ["高密度脂蛋白胆固醇", "HDL cholesterol", "mmol/L", "高密度脂蛋白胆固醇|HDL-C"],
+  "urea": ["尿素", "Urea", "mmol/L", "尿素|urea"],
+  "total_bilirubin": ["总胆红素", "Total bilirubin", "μmol/L", "总胆红素|total bilirubin"],
+  "direct_bilirubin": ["直接胆红素", "Direct bilirubin", "μmol/L", "直接胆红素|direct bilirubin"],
+  "indirect_bilirubin": ["间接胆红素", "Indirect bilirubin", "μmol/L", "间接胆红素|indirect bilirubin"],
+  "total_protein": ["总蛋白", "Total protein", "g/L", "总蛋白|total protein"],
+  "albumin": ["白蛋白", "Albumin", "g/L", "白蛋白|albumin"],
+  "globulin": ["球蛋白", "Globulin", "g/L", "球蛋白|globulin"],
+  "prealbumin": ["前白蛋白", "Prealbumin", "mg/L", "前白蛋白|prealbumin"],
+  "alp": ["碱性磷酸酶", "Alkaline phosphatase", "U/L", "碱性磷酸酶|ALP"],
+  "ggt": ["γ-谷氨酰基转移酶", "GGT", "U/L", "γ-谷氨酰基转移酶|谷氨酰转肽酶|GGT"],
+  "ldh": ["乳酸脱氢酶", "LDH", "U/L", "乳酸脱氢酶|LDH"],
+  "sodium": ["钠", "Sodium", "mmol/L", "钠|血清钠|sodium"],
+  "potassium": ["钾", "Potassium", "mmol/L", "钾|血清钾|potassium"],
+  "chloride": ["氯", "Chloride", "mmol/L", "氯|血清氯|chloride"],
+  "calcium": ["血清钙", "Serum calcium", "mmol/L", "血清钙|serum calcium"],
+  "phosphate": ["血清磷", "Serum phosphate", "mmol/L", "血清磷|serum phosphate"],
+  "magnesium": ["血清镁", "Serum magnesium", "mmol/L", "血清镁|serum magnesium"],
+  "tsh": ["促甲状腺激素", "TSH", "mIU/L", "促甲状腺激素|TSH"],
+  "ft3": ["游离三碘甲状腺原氨酸", "Free T3", "pmol/L", "游离三碘甲状腺原氨酸|FT3"],
+  "ft4": ["游离甲状腺素", "Free T4", "ng/dL", "游离甲状腺素|FT4"],
+  "esr": ["红细胞沉降率", "ESR", "mm/h", "红细胞沉降率|血沉|ESR"],
+  "homocysteine": ["同型半胱氨酸", "Homocysteine", "μmol/L", "同型半胱氨酸|homocysteine"],
+  "lipoprotein_a": ["脂蛋白(a)", "Lipoprotein(a)", "mg/L", "脂蛋白(a)|脂蛋白（a）|Lipoprotein(a)"],
+  "apoa1": ["载脂蛋白A1", "Apolipoprotein A1", "g/L", "载脂蛋白A1|Apolipoprotein A1"],
+  "lung_nodule_max_bilateral": ["双肺小结节最大径", "Maximum bilateral pulmonary nodule diameter", "mm", "双肺小结节最大径"],
+  "gallbladder_ap": ["胆囊前后径", "Gallbladder AP diameter", "cm", "胆囊前后径"],
+  "gallbladder_wall": ["胆囊壁厚度", "Gallbladder wall thickness", "cm", "胆囊壁厚度"],
+  "common_bile_duct": ["胆总管内径", "Common bile duct diameter", "cm", "胆总管内径"],
+  "portal_vein": ["门静脉内径", "Portal vein diameter", "cm", "门静脉内径"],
+  "cervical_node_max": ["颈部淋巴结最大径", "Maximum cervical lymph node diameter", "mm", "颈部淋巴结最大径"],
+  "ecg_rate": ["心电图心率", "ECG heart rate", "bpm", "心电图心率 HR|心电图心率"],
+  "ck_mb_mass": ["CK-MB 质量浓度", "CK-MB mass", "ng/mL", "CK-MB|肌酸激酶同工酶质量浓度"],
+  "troponin_i": ["心肌肌钙蛋白I", "Cardiac troponin I", "ng/mL", "心肌肌钙蛋白I"],
+  "creatine_kinase": ["磷酸肌酸激酶", "Creatine kinase", "U/L", "磷酸肌酸激酶|肌酸激酶"],
+  "myoglobin": ["肌红蛋白", "Myoglobin", "ng/mL", "肌红蛋白"],
+  "ck_mb_activity": ["肌酸激酶同工酶活性", "CK-MB activity", "U/L", "肌酸激酶同工酶含量|肌酸激酶同工酶活性"],
+  "lvef": ["左心室射血分数", "Left ventricular ejection fraction", "%", "左心室射血分数 EF|左心室射血分数"],
+  "hbdh": ["α-羟丁酸脱氢酶", "Alpha-hydroxybutyrate dehydrogenase", "U/L", "α-羟丁酸脱氢酶"],
+  "procalcitonin": ["降钙素原", "Procalcitonin", "ng/mL", "降钙素原"],
+  "thyroglobulin_ab": ["甲状腺球蛋白抗体", "Thyroglobulin antibody", "IU/mL", "甲状腺球蛋白抗体"],
+  "tpo_ab": ["甲状腺过氧化物酶抗体", "Thyroid peroxidase antibody", "IU/mL", "甲状腺过氧化物酶抗体"],
+  "co2": ["二氧化碳", "Carbon dioxide", "mmol/L", "二氧化碳"],
+  "osmolality": ["渗透压", "Osmolality", "mOsm/kg", "渗透压"],
+  "fasting_c_peptide": ["空腹C肽", "Fasting C-peptide", "ng/mL", "空腹C肽"],
+  "fasting_insulin": ["空腹胰岛素", "Fasting insulin", "μIU/mL", "空腹胰岛素"],
+  "afu": ["Alpha-L-岩藻糖苷酶", "Alpha-L-fucosidase", "U/L", "Alpha-L-岩藻糖苷酶|α-L-岩藻糖苷酶"],
+  "lap": ["亮氨酸氨基肽酶", "Leucine aminopeptidase", "U/L", "亮氨酸氨基肽酶"],
+  "total_bile_acids": ["总胆汁酸", "Total bile acids", "μmol/L", "总胆汁酸"],
+  "cholinesterase": ["胆碱酯酶", "Cholinesterase", "U/L", "胆碱酯酶"],
+  "ada": ["腺苷脱氨酶", "Adenosine deaminase", "U/L", "腺苷脱氨酶"],
+  "free_beta_hcg": ["人绒毛膜促性腺激素游离β亚基", "Free beta hCG", "ng/mL", "人绒毛膜促性腺激素游离β亚基"],
+  "total_psa": ["总前列腺特异性抗原", "Total PSA", "ng/mL", "总前列腺特异性抗原"],
+  "free_psa": ["游离前列腺特异性抗原", "Free PSA", "ng/mL", "游离前列腺特异性抗原"],
+  "afp": ["甲胎蛋白", "Alpha-fetoprotein", "ng/mL", "甲胎蛋白"],
+  "cea": ["癌胚抗原", "CEA", "ng/mL", "癌胚抗原"],
+  "nse": ["神经元特异性烯醇化酶", "Neuron-specific enolase", "ng/mL", "神经元特异性烯醇化酶"],
+  "ca242": ["糖类抗原242", "CA 242", "U/mL", "糖类抗原242"],
+  "ca125": ["糖类抗原CA-125", "CA 125", "U/mL", "糖类抗原CA-125"],
+  "ca199": ["糖类抗原CA19-9", "CA 19-9", "U/mL", "糖类抗原CA19-9"],
+  "cyfra21_1": ["细胞角蛋白19片段", "Cytokeratin 19 fragment", "ng/mL", "细胞角蛋白19片段"],
+  "pgi": ["胃蛋白酶原Ⅰ", "Pepsinogen I", "ng/mL", "胃蛋白酶原I|胃蛋白酶原Ⅰ"],
+  "pgii": ["胃蛋白酶原Ⅱ", "Pepsinogen II", "ng/mL", "胃蛋白酶原II|胃蛋白酶原Ⅱ"],
+  "scc": ["鳞状上皮细胞癌相关抗原", "Squamous cell carcinoma antigen", "ng/mL", "鳞状上皮细胞癌相关抗原"],
+  "amylase": ["淀粉酶", "Amylase", "U/L", "淀粉酶"],
+  "lipase": ["脂肪酶", "Lipase", "U/L", "脂肪酶"],
+  "urine_specific_gravity": ["尿比重", "Urine specific gravity", "SG", "尿比重"],
+  "urine_ph": ["尿酸碱度", "Urine pH", "pH", "尿酸碱度|尿液pH"],
+  "ag_ratio": ["白蛋白/球蛋白", "Albumin/globulin ratio", "ratio", "白蛋白/球蛋白|白球比"],
+  "ast_alt_ratio": ["谷草/谷丙", "AST/ALT ratio", "ratio", "谷草/谷丙"],
+  "free_total_psa_ratio": ["F-PSA/T-PSA", "Free/total PSA ratio", "ratio", "F-PSA/T-PSA"],
+  "pgi_ii_ratio": ["PGI/PGII", "Pepsinogen I/II ratio", "ratio", "PGI/PGII"],
+  "apoa_b_ratio": ["载脂蛋白A1/B", "Apolipoprotein A1/B ratio", "ratio", "载脂蛋白A1/B"],
+  "anion_gap": ["阴离子间隙", "Anion gap", "mmol/L", "阴离子间隙"],
+  "glycated_albumin_pct": ["糖化白蛋白比率", "Glycated albumin percentage", "%", "糖化白蛋白比率"],
+  "plateletcrit": ["血小板压积", "Plateletcrit", "%", "血小板压积"],
+  "urine_epithelial_count": ["尿上皮细胞", "Urine epithelial cells per volume", "/μL", "尿上皮细胞"],
+  "urine_epithelial_hpf": ["尿上皮细胞(高倍视野)", "Urine epithelial cells per high-power field", "/HPF", "尿上皮细胞(高倍视野)"],
+  "urine_wbc_count": ["尿白细胞", "Urine leukocytes per volume", "/μL", "尿白细胞"],
+  "urine_wbc_hpf": ["尿白细胞(高倍视野)", "Urine leukocytes per high-power field", "/HPF", "尿白细胞(高倍视野)"],
+  "urine_rbc_count": ["尿红细胞", "Urine erythrocytes per volume", "/μL", "尿红细胞"],
+  "urine_rbc_hpf": ["尿红细胞(高倍视野)", "Urine erythrocytes per high-power field", "/HPF", "尿红细胞(高倍视野)"],
+  "urine_cast_count": ["尿管型", "Urine casts per volume", "/μL", "尿管型"],
+  "urine_cast_lpf": ["尿管型(低倍视野)", "Urine casts per low-power field", "/LPF", "尿管型(低倍视野)"],
+  "urine_bacteria_count": ["尿细菌", "Urine bacteria per volume", "/μL", "尿细菌"],
+  "pr3_elisa_ru": ["抗蛋白酶3抗体(ELISA)", "Proteinase 3 antibody (ELISA)", "RU/ml", "抗蛋白酶3抗体(ELISA)|抗蛋白酶3抗体（ELISA）"],
+  "mpo_elisa_ru": ["抗髓过氧化物酶抗体(ELISA)", "Myeloperoxidase antibody (ELISA)", "RU/ml", "抗髓过氧化物酶抗体(ELISA)|抗髓过氧化物酶抗体（ELISA）"],
+  "platelet_mean_distribution_width": ["血小板平均分布宽度", "Platelet mean distribution width", "fL", "血小板平均分布宽度"],
+  "right_subclavian_ostial_posterior_wall": ["右侧锁骨下动脉开口后壁增厚", "Right subclavian artery ostial posterior wall thickening", "mm", "右侧锁骨下动脉开口后壁增厚"]
+}

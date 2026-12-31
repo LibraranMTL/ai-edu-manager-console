@@ -217,7 +217,15 @@ public class AutoDeliveryJobService extends JobService {
             ? base + "/api/projects/" + encode(targetId) + "/materials?filename=" + encode(file.name) + "&studentId=" + encode(studentId)
             : base + "/api/students/" + encode(targetId) + "/materials?filename=" + encode(file.name);
         url += "&uploadId=" + encode("android-auto-" + signature) + "&sourceType=android_auto_delivery";
+        String generation = "";
+        if ("student".equals(targetType)) {
+            String domain = com.qxmatrix.terminallearning.HealthIntake.intent(file.name,true);
+            generation = com.qxmatrix.terminallearning.HealthIntake.probe(base,token,studentId,"",domain);
+            url += "&domainIntent="+domain;
+        }
         HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
+        connection.setInstanceFollowRedirects(false);
+        if (!generation.isEmpty()) connection.setRequestProperty("X-Edu-Data-Generation",generation);
         connection.setConnectTimeout(8000);
         connection.setReadTimeout(45000);
         connection.setRequestMethod("POST");
@@ -237,6 +245,14 @@ public class AutoDeliveryJobService extends JobService {
         int code = connection.getResponseCode();
         String response = readText(code >= 200 && code < 300 ? connection.getInputStream() : connection.getErrorStream());
         if (code < 200 || code >= 300) throw new Exception(response.length() > 0 ? response : "HTTP " + code);
+        if(!generation.isEmpty()){
+            JSONObject reply=new JSONObject(response);
+            if(reply.has("archiveStatus")&&(!"received_verified".equals(reply.optString("status"))||
+                !studentId.equals(reply.optString("studentId"))||!generation.equals(reply.optString("dataGeneration"))||
+                !reply.optString("archiveStatus").matches("archived|reused|held")||
+                !reply.optString("indicatorStatus").matches("published|partial|pending|none")))
+                throw new java.io.IOException("health_receipt_unverified");
+        }
     }
 
     static void result(SharedPreferences prefs, String message, int uploaded, int failed) {

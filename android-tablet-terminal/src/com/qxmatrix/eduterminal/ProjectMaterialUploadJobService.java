@@ -106,6 +106,13 @@ public final class ProjectMaterialUploadJobService extends JobService {
                 for (ProjectMaterialUploadQueue.Entry entry : entries) {
                     if (entry.state == ProjectMaterialUploadQueue.State.RECEIVED) {
                         received += 1;
+                        if ("pending".equals(entry.indicatorStatus)&&entry.publicationChecks<6&&scope.credentialAvailable
+                            &&entry.hostId.equals(scope.hostId)&&entry.deviceId.equals(scope.deviceId)
+                            &&entry.studentId.equals(scope.studentId)&&entry.dataGeneration.equals(scope.dataGeneration)) {
+                            try { entry=queryReceipt(queue,entry,base,token); }
+                            catch(Exception ignored){ entry=queue.applyReceipt(entry.requestId,"scope_unverifiable","",entry.dataGeneration); }
+                            if ("pending".equals(entry.indicatorStatus)&&entry.publicationChecks<6)retry=true;
+                        }
                         continue;
                     }
                     if (entry.state == ProjectMaterialUploadQueue.State.PAUSED_PERMISSION
@@ -162,6 +169,7 @@ public final class ProjectMaterialUploadJobService extends JobService {
                     }
                     ProjectMaterialUploadQueue.Entry current = queue.get(entry.requestId);
                     if (current != null && current.state == ProjectMaterialUploadQueue.State.RECEIVED) {
+                        if("pending".equals(current.indicatorStatus))retry=true;
                         rememberCaptureDelivery(context, current);
                         received += 1;
                     }
@@ -210,7 +218,7 @@ public final class ProjectMaterialUploadJobService extends JobService {
         }
         String sha256 = receipt == null ? "" : receipt.optString("sha256", "");
         return queue.applyReceipt(entry.requestId, response.optString("status", ""), sha256,
-            response.optString("dataGeneration", ""));
+            response.optString("dataGeneration", ""),response.optString("archiveStatus",""),response.optString("indicatorStatus",""));
     }
 
     private static ProjectMaterialUploadQueue.Entry uploadThenVerify(ProjectMaterialUploadQueue queue,
@@ -223,6 +231,11 @@ public final class ProjectMaterialUploadJobService extends JobService {
             : base + "/api/students/" + encode(entry.targetId) + "/materials?filename=" + encode(entry.fileName);
         url += "&uploadId=" + encode(entry.requestId) + "&sourceType=" + encode(entry.sourceType);
         if (entry.attributionQuery.length() > 0) url += "&" + entry.attributionQuery;
+        if ("student".equals(entry.targetType)) {
+            String domain = com.qxmatrix.terminallearning.HealthIntake.intent(entry.fileName,entry.domainIntent);
+            com.qxmatrix.terminallearning.HealthIntake.probe(base,token,entry.studentId,entry.dataGeneration,domain);
+            url+="&domainIntent="+domain;
+        }
         JSONObject response = requestJson(url, token, entry, entry.payloadFile());
         String returnedGeneration = response.optString("dataGeneration", "");
         if (entry.dataGeneration.length() > 0 && returnedGeneration.length() > 0
@@ -236,6 +249,7 @@ public final class ProjectMaterialUploadJobService extends JobService {
     private static JSONObject requestJson(String urlText, String token,
             ProjectMaterialUploadQueue.Entry upload, File payload) throws Exception {
         HttpURLConnection connection = (HttpURLConnection) new URL(urlText).openConnection();
+        connection.setInstanceFollowRedirects(false);
         connection.setConnectTimeout(8000);
         connection.setReadTimeout(upload == null ? 15000 : 60000);
         connection.setRequestProperty("Accept", "application/json");

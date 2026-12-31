@@ -915,13 +915,56 @@ function createCloudReportRuntime({ dataDir, protect, unprotect, resolveReportDi
         profileFields: DEFAULT_PROFILE_FIELDS, materialCategories: DEFAULT_MATERIAL_CATEGORIES, healthObjectScope: state.healthObjectScopes?.[studentId] || [], savedUploadScope,
         uploadScopePersistence: savedUploadScope ? 'local_requires_enrollment' : 'default' };
   }
+  async function expertReceived(action,input={}) {
+    if(!state.viewerToken||!['list','preview','download'].includes(action))throw Error('请先出示接收配对码');
+    const {grantId,studentId,objectId,revisionId,type,sha256}=input;
+    const query=action==='list'?'':'?'+new URLSearchParams({grantId,studentId,objectId,revisionId,type,sha256,purpose:'expert_interpretation'});
+    const route='/v2/expert/'+action+query;
+    const viewer={serverUrl:state.serverUrl,deviceId:state.viewerDeviceId,token:token('viewer')};
+    const result=await request(viewer.serverUrl,route,viewer.token,{headers:viewerProof('GET',route)});
+    if(viewer.serverUrl!==state.serverUrl||viewer.deviceId!==state.viewerDeviceId||viewer.token!==token('viewer'))
+      throw Error('接收身份已变化，请重新查询');
+    if(action==='list')return result;
+    const bytes=Buffer.from(result.data||'','base64');
+    if(!bytes.length||result.type!==type||result.objectId!==objectId||result.revisionId!==revisionId||revisionId!==sha256||
+        crypto.createHash('sha256').update(bytes).digest('hex')!==sha256)throw Error('文件版本校验失败');
+    return bytes;
+  }
+  function expertOwnerScope(studentId) {
+    const b=state.bindings[studentId];
+    if(!b||b.sourceDeviceId!==state.sourceDeviceId||!b.cloudStudentId||!state.serverUrl)throw Error('请先绑定学生云端来源');
+    return {serverUrl:state.serverUrl,sourceDeviceId:state.sourceDeviceId,cloudStudentId:b.cloudStudentId};
+  }
+  async function expertSnapshot(action,studentId,body) {
+    if(!['resolve','issue','receipt','revoke'].includes(action))throw Error('无效的咨询操作');
+    const activeShare=action==='resolve'||action==='issue';
+    const scope=activeShare?expertOwnerScope(studentId):body.ownerScope||expertOwnerScope(studentId);
+    if(scope.serverUrl!==state.serverUrl||scope.sourceDeviceId!==state.sourceDeviceId||!scope.cloudStudentId)
+      throw Error('原授权云端来源不可用，撤销等待原来源恢复');
+    const remote=scope.cloudStudentId;
+    if(activeShare){
+      // Recheck immediately before issuing bytes, including retries after a server downgrade.
+      const support=await request(state.serverUrl,'/health');
+      if(support.expertSnapshotVersion!==2)throw Error('当前服务不支持版本授权，文件保留在本机');
+    }
+    if(activeShare){
+      const current=expertAuthorizationVersion(studentId);
+      if(!current||current!==body.binding||!current.endsWith(':confirmed'))throw Error('当前学生授权已变化');
+      if(body.ownerScope&&JSON.stringify(body.ownerScope)!==JSON.stringify(expertOwnerScope(studentId)))throw Error('当前学生授权已变化');
+    }
+    if(action==='issue'){
+      const fingerprint=expertScopeFingerprint(remote,body);
+      if(body.scopeFingerprint&&body.scopeFingerprint!==fingerprint)throw Error('授权清单校验失败');
+      body={...body,scopeFingerprint:fingerprint};
+    }
+    const {binding,ownerScope,...args}=body;
+    return sourceRequest('/v2/expert/'+action,{...args,studentId:remote});
+  }
   function expertAuthorizationVersion(studentId) {
     const id = String(studentId || '');
     const profile = v2ProfileEnabled ? resolveStudentProfile(id) : null;
     if (!profile || profile.archived === true || profile.status === 'archived') return '';
-    const binding = state.bindings[id];
-    if (!binding || binding.sourceDeviceId !== state.sourceDeviceId || !binding.enabled) return '';
-    return `cloud-upload:${binding.cloudStudentId || ''}:${binding.serverVerifiedAt || 0}:${binding.pendingUploadScope ? 'pending' : 'confirmed'}`;
+    return expertBinding(state,id);
   }
   function normalizeExpertDraft(studentId, input = {}) {
     const id = String(studentId || '').trim();
@@ -974,8 +1017,24 @@ function createCloudReportRuntime({ dataDir, protect, unprotect, resolveReportDi
     setHealthUploadScope, uploadHealthRecord, listCloudHealthRecords,
     cloudStudentIdsForLocalStudents, issueRemoteAgentSession, remoteAgentSessionStatus, revokeRemoteAgentSession, listCloudInbox,
     leaseCloudInboxSubmission, downloadCloudInboxAttachment, settleCloudInboxSubmission,
-    getExpertConsultationDraft, saveExpertConsultationDraft, clearExpertConsultationDraft };
+    expertReceived, expertSnapshot, expertOwnerScope, getExpertConsultationDraft, saveExpertConsultationDraft, clearExpertConsultationDraft };
 }
 
-module.exports = { createCloudReportRuntime, checkedServerUrl, DEFAULT_PROFILE_FIELDS, MATERIAL_CATEGORIES, DEFAULT_MATERIAL_CATEGORIES,
+function expertBinding(state,id){
+    const binding = state.bindings[id];
+    if (!binding || binding.sourceDeviceId !== state.sourceDeviceId || !binding.enabled) return '';
+    return `cloud-upload:${crypto.createHash('sha256').update(JSON.stringify([state.serverUrl,state.sourceDeviceId,binding.cloudStudentId||'',binding.serverVerifiedAt||0])).digest('hex')}:${binding.pendingUploadScope||binding.pendingServerWriteState===false?'pending':'confirmed'}`;
+}
+// A local preview must not start watchers, cloud synchronization or authorization.
+async function peekExpertBinding(dataDir,id){
+  try{
+    const state=JSON.parse(await fs.readFile(path.join(dataDir,'cloud-report-state.json'),'utf8'));
+    return state.version===1&&state.sourcePrivateKey?expertBinding(state,id):'';
+  }catch{return ''}
+}
+function expertScopeFingerprint(remote,{recipient,purpose,expiresAt,authorizationVersion,objects}){
+  return crypto.createHash('sha256').update(JSON.stringify({studentId:remote,recipient,purpose,expiresAt,authorizationVersion,
+    objects:objects.map(({type,objectId,revisionId,sha256})=>({type,objectId,revisionId,sha256}))})).digest('hex');
+}
+module.exports = { expertScopeFingerprint, peekExpertBinding, createCloudReportRuntime, checkedServerUrl, DEFAULT_PROFILE_FIELDS, MATERIAL_CATEGORIES, DEFAULT_MATERIAL_CATEGORIES,
   usesV2UploadScope };

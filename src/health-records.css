@@ -1,0 +1,84 @@
+.health-records{color:inherit;border:1px solid #94a3b849;border-radius:14px;padding:18px;min-width:0;max-width:100%;overflow-wrap:anywhere;margin:12px 0}
+.health-records h3,.health-records p{margin:8px 0}
+.health-head,.health-records summary,.health-head>div,.health-records label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.health-head,.health-records summary{justify-content:space-between}
+.health-records summary{font-weight:600;cursor:pointer;padding:12px 0}
+.health-records details{border-top:1px solid #94a3b849;margin-top:10px}
+.health-records details p,.health-records small{font-size:13px;line-height:1.7}
+.health-records input[type=checkbox]{width:18px;height:18px;flex:0 0 18px;margin:4px}
+.health-records button{min-height:32px;padding:6px 12px;border-radius:8px;white-space:normal;cursor:pointer;max-width:100%}
+.health-records button:disabled{opacity:.55;cursor:default}
+.health-records pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:10px;background:#94a3b818}
+.health-records [role=alert],.health-records b{color:#b44921}
+@media print{.health-records button{display:none}}
+
+.health-records button{background:#fff;color:#17485a;border:1px solid #98b8c3;font-weight:600;transition:background .15s}
+.health-records button.primary,.health-records button.share-version{color:#fff;background:#086665;border-color:#086665}
+.health-records button:not(:disabled):hover{box-shadow:0 0 0 2px #0b777725}
+.health-records label{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;margin:10px 0}
+.health-records label span{line-height:1.5}
+.health-records .scope-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.health-records .fingerprint{font-family:Consolas,monospace;font-size:12px;color:#426776}
+.health-records .scope-note{font-size:13px;line-height:1.6}
+.health-records details>summary:before{content:'›';font-size:20px}
+.health-records details[open]>summary:before{transform:rotate(90deg)}
+.health-records details>summary{justify-content:flex-start}
+.health-records details>summary button{margin-left:auto}
+.health-records input[inputmode=numeric]{max-width:100%}
+.hw-area{margin:16px 0;color:inherit;min-width:0}
+.hw-area nav,.hw-search,.hw-entry{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.hw-area nav{padding-bottom:10px;border-bottom:1px solid #849dbb40;margin-bottom:12px}
+.hw-area nav button,.hw-browser button{background:transparent;color:inherit;border:1px solid transparent;font:inherit;font-size:14px;text-align:left}
+.hw-area nav button[aria-pressed=true],.hw-browser button[aria-pressed=true]{background:#1681da17;color:light-dark(#075aa5,#92ceff);border-color:#1681da40;font-weight:600}
+.hw-area button:hover{border-color:#308ce691}
+.hw-trends{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:12px}
+.hw-trends article,.hw-align,.hw-detail{padding:14px 16px;border-radius:12px;background:#488bcd09;border:1px solid #849dbb42;min-width:0}
+.hw-trends article>span,.hw-growth p,.hw-entry{font-size:13px}
+.hw-trends article>div{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px}
+.hw-trends article strong{display:block;font-variant-numeric:tabular-nums;font-size:23px;white-space:nowrap}
+.hw-trends article svg{max-width:48%;color:#208aab;overflow:visible}
+.hw-trends article:nth-child(2) svg{color:#0d9a78}
+.hw-trends small,.hw-browser small,.hw-search small{font-size:12px;font-weight:400;opacity:.82}
+.hw-browser{display:grid;grid-template-columns:minmax(122px,30%) minmax(0,1fr);gap:10px;padding:10px 0}
+.hw-browser>div{display:flex;flex-direction:column;gap:4px;max-height:295px;overflow:auto}
+.hw-browser>div+div{padding-left:8px;border-left:1px solid #899bb835}
+.hw-detail-dialog{width:min(760px,calc(100vw - 32px));max-width:100%;max-height:calc(100vh - 32px);box-sizing:border-box;padding:0;border:1px solid #849dbb80;border-radius:14px;background:light-dark(#fff,#1c2936);color:light-dark(#172c3c,#edf5fc);box-shadow:0 18px 60px #0005;overflow:auto}
+.hw-detail-dialog::backdrop{background:#10223599}
+.hw-detail{margin:0;max-height:none;overflow:visible;background:transparent;border:0}
+.hw-detail header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.hw-detail h4{margin:0 0 10px}
+.hw-detail>div{font-size:14px;line-height:1.65;white-space:pre-wrap}
+.hw-search label{flex:1 1 230px;font-size:13px;min-width:0}
+.hw-search input{flex:1 1 230px;min-width:0;max-width:100%;border:1px solid #819ec777;background:transparent;color:inherit;padding:9px;border-radius:8px}
+.hw-search small{width:100%}
+.hw-entry{border-top:1px solid #899bb83d;padding:10px 0;overflow-wrap:anywhere}
+.hw-entry span{font-weight:600;padding:3px 7px;border-radius:6px;background:#208aab16}
+.hw-entry p{width:100%;margin:0}
+.hw-growth{margin-bottom:14px}
+@media(max-width:520px){.hw-browser{grid-template-columns:minmax(0,1fr)}.hw-browser>div:first-child{flex-direction:row;flex-wrap:wrap}.hw-browser>div+div{padding:0;border:none}.health-records{padding:12px}.hw-area nav{gap:3px}.hw-area nav button{font-size:13px;padding:6px 8px}}
+
+.hw-audit{padding:12px 14px;margin:10px 0;background:#3485b908;border-left:3px solid #3288b8;border-radius:0 8px 8px 0;overflow-wrap:anywhere}
+.hw-audit p{font-size:13px;line-height:1.6}
+.hw-evidence-resolved{color:#09665b}.hw-evidence-pending{color:#b45c31}
+.hw-audit p+p{padding-top:8px;border-top:1px solid #819ec72b}
+.hw-integrated-chart{margin:12px 0 16px;padding:14px;background:#ffffff0e;border:1px solid #849dbb42;border-radius:12px}
+.hw-integrated-chart svg{display:block;width:100%;max-height:246px;color:inherit}
+.hw-integrated-chart strong{font-size:19px;font-variant-numeric:tabular-nums}
+.hw-writeback-body{white-space:pre-wrap;line-height:1.65;margin:10px 0;padding:12px;border-radius:8px;background:#12805e0e}
+.hw-legend{display:inline-block;width:9px;height:9px;border-radius:50%;vertical-align:middle}
+.hw-legend.legacy{background:#365ca6}.hw-legend.original{background:#09665b}
+.health-transfers .health-head{justify-content:flex-start;margin:10px 0}
+.health-transfers select{max-width:100%;min-width:0;padding:6px;border:1px solid #94a3b880;border-radius:8px;color:inherit;background:inherit}
+.health-transfers h4{margin:18px 0 6px}
+.health-transfers [role=status]:not(:empty),.health-transfers details>div{padding:10px;margin:6px 0;background:#649ace12;font-size:13px;line-height:1.7}
+.health-transfers [role=alert]{color:#b45309}
+
+.hw-dates{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;width:100%}
+.health-records .hw-dates label{flex:0 1 230px;align-items:center}
+.hw-detail small,.hw-area details,.hw-area [role=status]{overflow-wrap:anywhere}
+.hw-area details small,.hw-detail small{line-height:1.65}
+@media(max-width:520px){.health-records .hw-dates label{flex:1 1 100%;margin:2px 0}.hw-dates input{width:100%;box-sizing:border-box}}
+
+.hw-overview-layout{display:grid;grid-template-columns:minmax(150px,210px) minmax(0,1fr);gap:16px;align-items:start}.hw-overview-layout>nav{display:flex;flex-direction:column;align-items:stretch;gap:5px;border:1px solid #c5d9e0;border-radius:10px;padding:10px}.hw-overview-layout>nav button{text-align:left}.hw-overview-content{min-width:0}@media(max-width:850px){.hw-overview-layout{grid-template-columns:1fr}.hw-overview-layout>nav{flex-direction:row;flex-wrap:wrap}}
+
+.hw-legend.out-of-range{background:#c62828}.hw-out-of-range{color:#c62828}.hw-annual-tag{display:inline-block;background:#e6edf5;padding:2px 5px;border-radius:4px}

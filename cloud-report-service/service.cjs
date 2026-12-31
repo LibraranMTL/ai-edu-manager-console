@@ -534,7 +534,8 @@ function createService({ dataDir, adminToken, now = () => Date.now(), maxStudent
     const reports = db.prepare('SELECT COALESCE(SUM(byte_size),0) AS bytes FROM reports WHERE student_id=?').get(studentId).bytes;
     const documents = db.prepare('SELECT COALESCE(SUM(byte_size),0) AS bytes FROM documents WHERE student_id=?').get(studentId).bytes;
     const health = db.prepare('SELECT COALESCE(SUM(byte_size),0) AS bytes FROM health_records WHERE student_id=? AND deleted_at IS NULL').get(studentId).bytes;
-    return reports + documents + health;
+    const consultations=db.prepare('SELECT COALESCE(SUM(length(payload)),0) AS bytes FROM expert_snapshots WHERE sid=? AND expires>? AND revoked IS NULL').get(studentId,now()).bytes;
+    return reports + documents + health + consultations;
   }
   function studentStorage(token, studentId) {
     if (!isAdmin(token)) fail(401, '管理员凭据无效');
@@ -2230,7 +2231,8 @@ function createService({ dataDir, adminToken, now = () => Date.now(), maxStudent
     });
     return { documentId, displayName: displayName === undefined ? row.display_name : String(displayName).trim(), deleted: deleted === undefined ? row.deleted_at !== null : deleted };
   }
-  return { db, close: () => db.close(), schemaStatus, isAdmin, loginAdmin, logoutAdmin, rotateAdmin, rotateDevice, revokeDevice, recordDenied, verifyBody, verifyBodyHash, prepareDocument, deleteReport, listAudit, studentStorage, verifyViewerProof, createStudent, registerSource, allowWrite, createPairing,
+  const expert=require('./expert-snapshots.cjs').createExpertSnapshots({db,now,digest,atomic,requireDevice,requireGrant,fail,audit,requireStudentCapacity});
+  return { expert, db, close: () => db.close(), schemaStatus, isAdmin, loginAdmin, logoutAdmin, rotateAdmin, rotateDevice, revokeDevice, recordDenied, verifyBody, verifyBodyHash, prepareDocument, deleteReport, listAudit, studentStorage, verifyViewerProof, createStudent, registerSource, allowWrite, createPairing,
     createSourceEnrollment, redeemSourceEnrollment, autoEnrollSource, approvePairing, revoke, listGrants, setOwnWrite, setOwnUploadScope, setOwnHealthScope, listStudents,
     studentRemovalPreview, archiveStudent, restoreStudent, relinquishViewerStudent, uploadReport, checkSourceReports, listReports, getReport,
     uploadDocument, listDocuments, getDocument, updateDocument,

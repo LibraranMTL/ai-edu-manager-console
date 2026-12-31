@@ -218,3 +218,21 @@ test('Windows terminal queue wiring hashes staged bytes, sends generation, queri
   assert.match(ui, /资料上传记录/);
   assert.match(ui, /旧记录已停止自动重放/);
 });
+
+test('G3 both Windows terminals read complete pre-domain queue items using the same immutable scope', (t) => {
+  for (const role of ['student', 'teacher']) {
+    const f = fixture(t);
+    fs.writeFileSync(f.source, 'legacy ' + role, 'utf8');
+    const item = stageTerminalUpload(stageOptions(f, { target: { type: 'student', id: 'student-1', studentId: 'student-1' } }));
+    const raw = JSON.parse(fs.readFileSync(f.queuePath, 'utf8'));
+    delete raw.items[0].target.domainIntent;
+    raw.items[0].state = 'uploading';
+    fs.writeFileSync(f.queuePath, JSON.stringify(raw));
+    const migrated = recoverTerminalUploadQueue(f.queuePath).items[0];
+    assert.equal(migrated.target.domainIntent, 'auto');
+    assert.equal(migrated.state, 'receipt_unknown');
+    for (const key of ['uploadId', 'studentId', 'hostId', 'dataGeneration', 'sha256', 'stagingPath']) assert.equal(migrated[key], item[key]);
+    assert.equal(migrated.target.id, 'student-1');
+    assert.deepEqual(verifyTerminalStagedCopy(migrated), { ok: true, code: 'verified' });
+  }
+});

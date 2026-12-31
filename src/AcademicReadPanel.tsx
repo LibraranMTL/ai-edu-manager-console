@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {renderTerminalMarkdown} from './terminal-markdown.js';
 import './academic-read.css';
+import {NavigationSheet,ProjectSheet,WorksheetReport,type SheetData} from './CareerWorksheets';
 
 type Objective={id:string;labels:{zh:string;en:string};total:number|null;band:{low:number;high:number}|null;classification:string};
 type Point={id:number;stage:number;column:number;status:string;evidence:{excerpt:string}[];pending:{excerpt:string}[];plans:{goal:string;action:string;due:string}[]};
@@ -13,7 +14,7 @@ type Data={ok:boolean;message?:string;objectives?:Objective[];observations?:{id:
     stageNames:string[];columns:{ani:string[];fei:string[]};projectName:string;milestones:string[];requirements:string[];
     target?:{title:string;due:string};progress?:{actual:number|null;planned:number|null;deviation:number|null;overdue:number};
     projectProof:{levels:({excerpt:string}|null)[];fields:Record<string,{excerpt:string}|null>;groups:Record<string,{excerpt:string}|null>}|null};
-  report?:{content:string;reportLocale:string}|null;unavailable?:string[]};
+  worksheets?:SheetData;report?:{content:string;reportLocale:string}|null;unavailable?:string[]};
 export type AcademicReadInput={module:'preschool'|'career';periodDays?:number;reportId?:string};
 type Props={studentId:string;module:AcademicReadInput['module'];locale:string;read:(input:AcademicReadInput)=>Promise<Data>};
 
@@ -52,13 +53,17 @@ export default function AcademicReadPanel({studentId,module,locale,read}:Props){
     </>}
     {nav&&module==='career'&&<>
       {tab===0&&<><p>{nav.scope.term} · {nav.scope.asOf} · {nav.projectName||t('尚未选择项目','No project selected')}</p><div className="academic-metrics">{(['ani','fei','pmi','lsi'] as const).map(key=><article key={key}><span>{key.toUpperCase()}</span><strong>{number(nav.assessed?(key==='lsi'?nav.lsi:nav[key]?.score):null)}</strong>{(key==='ani'||key==='fei')&&<small>{t('举证','Evidence')} {nav[key].facts}/{nav[key].total} · {t('规划','Plans')} {nav[key].plans}</small>}</article>)}</div>{nav.target&&<p>{nav.target.title} · {nav.target.due} · {t('实际','Actual')} {number(nav.progress?.actual)}% · {t('计划','Planned')} {number(nav.progress?.planned)}% · {t('偏差','Deviation')} {number(nav.progress?.deviation)}%</p>}<p>{t('指数表示举证与规划覆盖，规划不代表已达成。','Indices describe evidence and planning coverage. A plan does not establish achievement.')}</p></>}
-      {(tab===1||tab===2)&&(()=>{const key=tab===1?'ani':'fei';return <><label>{t('学段','Stage')} <select value={stage} onChange={e=>setStage(Number(e.target.value))}><option value={-1}>{t('全部学段','All stages')}</option>{nav.stageNames.map((label,index)=><option value={index} key={index}>{label}</option>)}</select></label><div className="academic-table"><table><thead><tr>{[t('点位','Point'),t('学段','Stage'),t('维度','Dimension'),t('状态','Status'),t('证据或规划','Evidence or plan')].map(label=><th key={label}>{label}</th>)}</tr></thead><tbody>{nav[key].points.filter(p=>stage<0||stage===p.stage).map(p=><tr key={p.id}><th>{key.toUpperCase()} {p.id}</th><td>{nav.stageNames[p.stage]}</td><td>{nav.columns[key][p.column]}</td><td>{state(p.status)}</td><td>{p.evidence[0]?.excerpt||p.pending[0]?.excerpt||p.plans[0]?.goal||'—'}</td></tr>)}</tbody></table></div></>;})()}
-      {tab===3&&<><h3>{nav.projectName||t('尚未选择项目','No project selected')}</h3><p>PMI {number(nav.pmi?.score)} · {t('连续核验级别','Verified continuous level')} {nav.pmi?.level??'—'}/13</p><ol>{nav.milestones.map((label,index)=><li key={index}><strong>{label}</strong><p>{nav.projectProof?.levels[index]?.excerpt||nav.requirements[index]}</p></li>)}</ol></>}
+      {(tab===1||tab===2)&&(()=>{const key=tab===1?'ani':'fei';return <><label>{t('学段','Stage')} <select value={stage} onChange={e=>setStage(Number(e.target.value))}><option value={-1}>{t('全部学段','All stages')}</option>{nav.stageNames.map((label,index)=><option value={index} key={index}>{label}</option>)}</select></label><NavigationSheet data={baseNav!} table={key} locale={locale} filter={stage<0?'all':'stage'} currentStage={stage}/></>;})()}
+      {tab===3&&<><h3>{nav.projectName||t('尚未选择项目','No project selected')}</h3><p>PMI {number(nav.pmi?.score)} · {t('连续核验级别','Verified continuous level')} {nav.pmi?.level??'—'}/13</p><ProjectSheet locale={locale} data={baseNav!}/></>}
     </>}
     {data&&tab===tabs.length-1&&<section><label>{t('报告版本','Report version')} <select value={reportId} onChange={e=>void loadReport(e.target.value)}><option value="" disabled>{t('请选择报告版本','Choose a report version')}</option>{reports.slice().reverse().map(row=><option key={row.id} value={row.id}>{row.label}</option>)}</select></label>
       {!reports.length&&<p>{t('主机尚无已保存的报告版本。','The host has no saved report versions.')}</p>}
       {!!report?.unavailable?.length&&<p role="status">{t('部分历史来源已失效或撤回','Some historical sources are unavailable or withdrawn')}</p>}
-      {report?.report&&<article lang={report.report.reportLocale}><div className="terminal-markdown" dangerouslySetInnerHTML={{__html:renderTerminalMarkdown(report.report.content)}}/></article>}</section>}
+      {report?.report&&<article lang={report.report.reportLocale}>
+        {module==='career'&&report.worksheets?<WorksheetReport data={report.worksheets} locale={report.report.reportLocale}
+          unavailable={0} content={report.report.content} render={content=><div className="terminal-markdown" dangerouslySetInnerHTML={{__html:renderTerminalMarkdown(content)}}/>}/>:
+          <div className="terminal-markdown" dangerouslySetInnerHTML={{__html:renderTerminalMarkdown(report.report.content)}}/>}
+      </article>}</section>}
   </section>;
 }
 function GrowthLine({rows,label}:{rows:{at:string;value:number|null;band?:{low:number;high:number}|null}[];label:string}){

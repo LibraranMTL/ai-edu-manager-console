@@ -32,7 +32,8 @@ test('manual student digest commits frozen material and settles the original bat
 
 test('task-center manual student batch rechecks identity and writes a real receipt', { skip: process.platform !== 'win32' }, async t => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'edu-manual-student-task-'));
-  t.after(async () => { const snapshots = path.join(root, 'manager', 'controlled-materials', 'project-materials', 'snapshots'); for (const file of await fs.readdir(snapshots).catch(() => [])) await fs.chmod(path.join(snapshots, file), 0o600); await fs.rm(root, { recursive: true, force: true }); });
+  let health;
+  t.after(async () => { health?.close(); const snapshots = path.join(root, 'manager', 'controlled-materials', 'project-materials', 'snapshots'); for (const file of await fs.readdir(snapshots).catch(() => [])) await fs.chmod(path.join(snapshots, file), 0o600); await fs.rm(root, { recursive: true, force: true }); });
   const raw = path.join(root, 'raw'), manager = path.join(root, 'manager'), summary = path.join(root, 'summary');
   await fs.mkdir(raw); const source = path.join(raw, 'source.txt'); await fs.writeFile(source, 'synthetic student task');
   const student = { id:'s1', name:'Synthetic', rootPath:root, rawPath:raw, summaryPath:summary, status:'active' };
@@ -41,14 +42,16 @@ test('task-center manual student batch rechecks identity and writes a real recei
     permissions:{read:[root],write:[root],operations:['read','write_knowledge']} };
   const store={tasks:[task]}, receiptPath=path.join(manager,'receipt.json');
   const main=await fs.readFile(path.join(__dirname,'../electron/main.cjs'),'utf8'), vm=require('node:vm');
-  const context=vm.createContext({crypto,path,require:require('node:module').createRequire(path.join(__dirname,'../electron/main.cjs')),
+  health=require('../electron/health-intake.cjs').createHealthIntake({root:path.join(root,'health'),studentById:id=>id===student.id?student:null,hostId:()=> 'fixture',generation:()=> 'gen'});
+  const context=vm.createContext({crypto,path,fs:require('node:fs'),healthIntake:()=>health,findStudent:id=>id===student.id?student:null,
+    isStudentMaterialPathInside:require('../electron/material-path-recovery.cjs').isPathInside,require:require('node:module').createRequire(path.join(__dirname,'../electron/main.cjs')),
     readStudentsIndex:()=>[student],toHostStudent:value=>value,studentControlledProject,studentManagerDir:()=>manager,createProjectMaterialHost,
     readStudentDigestState:()=>({digestBatchId:batch.batchId,status:'submitted'}),readDigestBatch:()=>batch,studentDigestBatchPath:()=>'',normalizeDigestStateStatus:x=>x,
     registerStudentControlledBatch,readTaskStore:()=>store,agentControlStore:()=>({read:()=>({global:{enabled:true}})}),licenseRequiredJson:()=>null,
     validateTaskPermissionDeclaration:()=>({ok:true}),taskPathAllowed:(candidate,roots)=>roots.some(root=>candidate===root||candidate.startsWith(`${root}${path.sep}`)),
     studentDigestReceiptPath:()=>receiptPath,finalizeStudentControlledDigest,getSummaryDir:()=>summary,taskNow:()=>new Date().toISOString(),RESEARCH_KINDS:new Set(),
     validateTaskCompletion:()=>({valid:require('node:fs').existsSync(receiptPath),message:'synthetic receipt checked'}) });
-  for(const name of ['manualDigestContext','manualDigestPermissionAllowed','prepareManualDigest','validateImportedTaskCompletion']) { let start=main.indexOf(`function ${name}(`);if(main.slice(start-6,start)==='async ')start-=6;vm.runInContext(main.slice(start,main.indexOf('\n}',start)+2),context); }
+  for(const name of ['screenStudentDigest','manualDigestContext','manualDigestPermissionAllowed','prepareManualDigest','validateImportedTaskCompletion']) { let start=main.indexOf(`function ${name}(`);if(main.slice(start-6,start)==='async ')start-=6;vm.runInContext(main.slice(start,main.indexOf('\n}',start)+2),context); }
   const prepared=await context.prepareManualDigest(task);
   task.input.manualMaterial={batchId:prepared.packet.batchId,fingerprint:prepared.fingerprint,registered:prepared.registered,studentBatchId:batch.batchId};
   task.executionId='manual-1';task.status='waiting_result';task.executionMode='manual';

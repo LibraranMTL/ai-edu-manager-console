@@ -1,0 +1,38 @@
+/* Shared student archive. The numbered strip doubles as a view filter. */
+.health-records{--hd-ink:#153c4a;--hd-sea:#086665;--hd-rule:#cbdedd;--hd-paper:#f2f8f8;--hd-info:#4d6876;container-type:inline-size}
+.health-records .hd-tabs,.health-records .hd-switch,.hd-actions,.hd-pages,.hd-search{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.health-records .hd-tabs{margin:16px 0;gap:18px;border-bottom:1px solid var(--hd-rule)}
+.health-records .hd-tabs button,.health-records .hd-switch button{border:none;background:none;border-radius:0;color:var(--hd-info);padding:10px 3px;border-bottom:3px solid transparent}
+.health-records .hd-tabs button[aria-current],.health-records .hd-switch button[aria-pressed=true]{color:var(--hd-sea);border-bottom-color:currentColor}
+.health-records .hd-switch{gap:14px;margin-top:12px}
+.health-records .hd-totals{background:var(--hd-paper);border:1px solid var(--hd-rule);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-radius:12px;overflow:hidden}
+.health-records .hd-totals>*{display:grid;gap:6px;align-content:start;border:none;border-radius:0;border-inline-end:1px solid var(--hd-rule);padding:14px;background:none;text-align:left;font-size:13px;color:var(--hd-info);font-weight:500}
+.health-records .hd-totals>:last-child{border:none}
+.health-records .hd-totals button:hover{background:#d9eeed;box-shadow:none}
+.health-records .hd-totals strong{font-size:27px;line-height:1.1;font-weight:650;color:var(--hd-sea);font-variant-numeric:tabular-nums}
+.health-records .hd-line{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;border-bottom:1px solid var(--hd-rule);padding:14px 1px;line-height:1.55}
+.health-records .hd-line>div:first-child{flex:1 1 215px;min-width:0}
+.health-records .hd-line p{margin:3px 0;font-size:14px}
+.health-records .hd-line strong,.health-records .hd-settings h4{color:var(--hd-ink)}
+.health-records .hd-meta,.health-records .hd-line small,.health-records .hd-pages,.health-records .hd-settings p{color:var(--hd-info);font-size:13px;line-height:1.65}
+.health-records .hd-pages{justify-content:flex-end;gap:10px;margin:14px 0}
+.health-records .hd-search{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:12px;background:var(--hd-paper);border-radius:10px;margin-bottom:12px}
+.health-records .hd-settings input,.health-records .hd-search input,.health-records select{font:inherit;font-size:14px;color:var(--hd-ink);background:white;border:1px solid #98b8c3;min-width:0;max-width:100%;padding:7px;border-radius:7px}
+.health-records .hd-search input[type=search]{grid-column:span 2}
+.health-records .hd-path,.health-records .hd-empty{padding:14px;border-radius:8px;background:var(--hd-paper);line-height:1.55;color:var(--hd-info)}
+.health-records .hd-settings h4{margin:20px 0 6px}
+.health-records .hd-preview{background:white;border:1px solid var(--hd-sea);padding:16px;border-radius:12px;margin:12px 0;scroll-margin-top:36px}
+.health-records .hd-preview :is(img,video,audio,canvas){display:block;max-width:100%;max-height:65vh;object-fit:contain;margin:14px auto}
+.health-records .hd-preview pre{max-height:60vh;overflow:auto}
+.health-records :is(button,select,input,.hd-preview):focus-visible{outline:3px solid #168a99;outline-offset:2px}
+@container (max-width:640px){
+  .health-records .hd-totals,.health-records .hd-search{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .health-records .hd-totals>*{padding:12px;border-block-end:1px solid var(--hd-rule)}
+  .health-records .hd-tabs{gap:10px}
+  .health-records .hd-line{align-items:flex-start}
+  .health-records .hd-actions{max-width:100%}
+}
+@media(prefers-reduced-motion:reduce){.health-records button{transition:none}}
+@media print{.health-records .hd-preview,.health-records .hd-search{display:none}}
+
+.hd-file-layout{display:grid;grid-template-columns:minmax(230px,2fr) minmax(0,3fr);gap:18px;align-items:start}.hd-file-layout>.hd-preview{min-width:0;overflow-wrap:anywhere}@media(max-width:900px){.hd-file-layout{grid-template-columns:1fr}}

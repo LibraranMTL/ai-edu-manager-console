@@ -1,7 +1,8 @@
 param(
   [Parameter(Mandatory = $true)][string]$ImagePath,
   [Parameter(Mandatory = $false)][string]$ThumbnailPath = '',
-  [Parameter(Mandatory = $false)][string]$LanguageTag = ''
+  [Parameter(Mandatory = $false)][string]$LanguageTag = '',
+  [switch]$HealthLayout
 )
 
 $ErrorActionPreference = 'Stop'
@@ -100,7 +101,19 @@ try {
       }
       if (-not $engine) { throw 'No Windows OCR language is installed.' }
       $result = Await-WinRt ($engine.RecognizeAsync($bitmap)) ([Windows.Media.Ocr.OcrResult])
+      $boxes = $null
+      if ($HealthLayout) {
+        $lineIndex = 0
+        $boxes = @(foreach ($line in $result.Lines) {
+          $lineIndex++
+          foreach ($word in $line.Words) {
+            $box = $word.BoundingRect
+            @{text = [string]$word.Text; line = $lineIndex; x = $box.X; y = $box.Y + $box.Height / 2; w = $box.Width; h = $box.Height}
+          }
+        })
+      }
       ConvertTo-JsonResult @{
+        words = $boxes
         ok = $true
         text = [string]$result.Text
         language = [string]$engine.RecognizerLanguage.LanguageTag

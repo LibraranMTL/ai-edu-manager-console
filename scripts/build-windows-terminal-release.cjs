@@ -215,7 +215,7 @@ function writeRuntimePackage() {
       compression: 'normal',
       electronLanguages,
       directories: { output: 'out' },
-      files: ['dist-terminal/**/*', 'electron/**/*', 'shared/host-ui-localization.cjs', 'shared/terminal-ui-en.json', 'public/course-catalog/trusted-course-issuers.json', 'package.json'],
+      files: ['dist-terminal/**/*', 'electron/**/*', 'shared/host-ui-localization.cjs', 'shared/terminal-ui-en.json', 'shared/desktop-connector-tools.json', 'public/course-catalog/trusted-course-issuers.json', 'package.json'],
       asarUnpack: [...learningModeFiles, 'electron/agent-lifecycle-hook.exe', 'electron/agent-lifecycle-hook.ps1'],
       win: {
         artifactName: `${artifactBase}.\${ext}`,
@@ -251,6 +251,7 @@ function build() {
     'electron/host-ui-native.js',
     'shared/host-ui-localization.cjs',
     'shared/terminal-ui-en.json',
+    'shared/desktop-connector-tools.json',
     'electron/terminal-preload.cjs',
     'electron/terminal-companion.html',
     'electron/terminal-companion-preload.cjs',
@@ -376,7 +377,7 @@ function build() {
     if (!asarFiles.some(name=>pattern.test(name))) throw new Error(`Terminal publication reader asset missing: ${pattern}`);
   }
 
-  for(const file of ['shared/terminal-ui-en.json','shared/host-ui-localization.cjs','electron/ui-locale-shell.cjs','electron/host-ui-native.js','dist-terminal/brand/robogala-wordmark.png','dist-terminal/brand/robogala-wordmark-en.png']) {
+  for(const file of ['shared/desktop-connector-tools.json','shared/terminal-ui-en.json','shared/host-ui-localization.cjs','electron/ui-locale-shell.cjs','electron/host-ui-native.js','dist-terminal/brand/robogala-wordmark.png','dist-terminal/brand/robogala-wordmark-en.png']) {
     const entry='\\'+file.replaceAll('/','\\');
     if(!asarFiles.includes(entry)) throw Error('Terminal locale asset missing: '+file);
     const expected=fs.readFileSync(path.join(repoRoot,file.startsWith('dist-terminal/brand/')?file.replace('dist-terminal/','public/'):file));

@@ -89,6 +89,7 @@ function attachWindowsTeacherHost(options) {
       query.searchParams.set('targetType', target.projectId ? 'project' : 'student');
       query.searchParams.set('targetId', target.projectId || target.studentId);
       query.searchParams.set('sourceType', target.sourceType);
+      for(const key of ['domainIntent','intakeProbe'])if(url.searchParams.has(key))query.searchParams.set(key,url.searchParams.get(key));
       try {
         if (req.method === 'GET') return await options.receipt(req, res, query);
         if (target.projectId) return await options.uploadProject(req, res, target.projectId, query);
@@ -152,7 +153,7 @@ function attachWindowsTeacherHost(options) {
       void window.loadFile(path.join(__dirname, 'windows-teacher-host.html'));
   }
   if (options.openAtStartup) void options.app.whenReady().then(open);
-  return { authContext: request => contexts.get(request), open };
+  return { authContext: request => contexts.get(request), devices: () => service.snapshot().devices, open };
 }
 
 module.exports = { attachWindowsTeacherHost };

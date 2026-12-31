@@ -62,7 +62,7 @@ async function main() {
   const esbuild = audit.runtimeCompaction ? require(path.join(pnpm, fs.readdirSync(pnpm).find(name => name.startsWith('esbuild@')), 'node_modules/esbuild')) : null;
   for (const file of archivedFilesMatchSource) {
     let expected = fs.readFileSync(path.join(comparisonRoot, 'electron', file));
-    if (esbuild && !process.env.EDU_QA_SOURCE_ROOT && file.endsWith('.cjs')) expected = Buffer.from(require('./compact-windows-runtime.cjs').compactRuntimeSource(expected.toString('utf8'), esbuild));
+    if (esbuild && !process.env.EDU_QA_SOURCE_ROOT && /\.(?:cjs|js)$/.test(file)) expected = Buffer.from(require('./compact-windows-runtime.cjs').compactRuntimeSource(expected.toString('utf8'), esbuild));
     assert.ok(asar.extractFile(archive, `electron/${file}`).equals(expected), `package mismatch: ${file}`);
   }
   const server = net.createServer(); await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));

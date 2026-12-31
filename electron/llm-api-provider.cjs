@@ -156,8 +156,8 @@ function ollamaStructuredRequest(profile, prompt, schema, maxOutputTokens, purpo
   const report = purpose === 'learning-report';
   const digest = purpose === 'material-digest';
   return { model: profile.model, temperature: 0, stream: false,
-    reasoning_effort: 'none', max_tokens: Math.min(maxOutputTokens, digest ? 8192 : report ? 4096 : 3072),
-    response_format: { type: 'json_schema', json_schema: { name: digest ? 'material_digest' : report ? 'learning_report' : 'material_classification', strict: true, schema } },
+    reasoning_effort: 'none', max_tokens: Math.min(maxOutputTokens, purpose==='health-local'?6000:digest ? 8192 : report ? 4096 : 3072),
+    response_format: { type: 'json_schema', json_schema: { name: purpose==='health-local'?'health_evidence':digest ? 'material_digest' : report ? 'learning_report' : 'material_classification', strict: true, schema } },
     messages: [{ role: 'user', content: prompt }] };
 }
 
@@ -302,8 +302,10 @@ function createLlmApiProvider({ directory, protect, unprotect, request = fetch, 
       }
     } finally { clearTimeout(timer); signal?.removeEventListener('abort', abort); }
   }
-  async function generate({ prompt, schema, images = [], timeoutMs = 180000, signal, maxOutputTokens = 8192, onStage, beforeExecute, purpose } = {}) {
+  async function generate({ prompt, schema, images = [], timeoutMs = 180000, signal, maxOutputTokens = 8192, onStage, beforeExecute, purpose, localRuntimeHash } = {}) {
     const profile = await runtime();
+    if(purpose==='health-local'&&(!require('./health-semantics.cjs').allowed(profile)||profile.runtimeHash!==localRuntimeHash||images.length))
+      throw Object.assign(Error('Local health model unavailable'),{stage:'not_sent'});
     if (typeof prompt !== 'string' || !prompt.trim() || Buffer.byteLength(prompt, 'utf8') > 6 * 1024 * 1024) throw Error('LLM API 输入为空或超过安全限制');
     if (!schema || schema.type !== 'object') throw Error('LLM API 结构化输出合同无效');
     if (!Array.isArray(images) || images.length > 8) throw Error('LLM API 一次最多接受八份受控代表图');
@@ -314,7 +316,7 @@ function createLlmApiProvider({ directory, protect, unprotect, request = fetch, 
     }
     if (imageBytes > 24 * 1024 * 1024) throw Error('LLM API 图片批次超过安全限制');
     const outputLimit = Math.min(16384, Math.max(256, Number(maxOutputTokens || 8192)));
-    const localStructured = localOllamaStructured(profile, purpose, images);
+    const localStructured = purpose==='health-local'||localOllamaStructured(profile, purpose, images);
     const body = localStructured ? ollamaStructuredRequest(profile, prompt, schema, outputLimit, purpose)
       : generationRequest(profile, prompt, schema, images, outputLimit);
     // This large local model can take longer than the shared 90-second
@@ -381,7 +383,25 @@ function createLlmApiProvider({ directory, protect, unprotect, request = fetch, 
       await atomicWrite(state); return { ...publicState(state), message: state.lastResearchCheck.message };
     });
   }
-  return { get: async () => publicState(await load()), save, runtime, generate, search, verify, verifyResearch };
+  // Check the local inventory before sharing any excerpts with a model.
+  async function healthIdentity(profile){
+    if(!require('./health-semantics.cjs').allowed(profile))return null;
+    const origin=new URL(profile.baseUrl).origin;
+    const read=async(route,body)=>{
+      const response=await request(origin+route,{method:body?'POST':'GET',redirect:'error',
+        signal:AbortSignal.timeout(5000),...(body?{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});
+      if(!response.ok)throw Error('local_model_unavailable');
+      return readJsonResponse(response);
+    };
+    const tags=await read('/api/tags');
+    const name=profile.model.includes(':')?profile.model:profile.model+':latest';
+    const item=tags.models?.find(x=>x.name===name||x.model===name);
+    if(!item||!/^[a-f0-9]{64}$/i.test(item.digest)||item.remote_host||item.remote_model)return null;
+    const detail=await read('/api/show',{model:profile.model});
+    if(!detail?.model_info||detail.remote_model||detail.remote_host||detail.details?.remote_host)return null;
+    return crypto.createHash('sha256').update(JSON.stringify([profile.runtimeHash,item.digest])).digest('hex');
+  }
+  return { get: async () => publicState(await load()), save, runtime, generate, search, verify, verifyResearch,healthIdentity };
 }
 
 module.exports = { SCHEMA, PROTOCOLS, DEFAULT_PROTOCOL, checkedEndpoint, endpointUrl, completionUrl, createLlmApiProvider, structuredContent, researchEvidence };

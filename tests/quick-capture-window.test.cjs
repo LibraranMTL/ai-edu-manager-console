@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { routeForAction, normalizeQuickCaptureAction, clampQuickCaptureBounds, locateQuickCaptureBounds, publicQuickCaptureState } = require('../electron/quick-capture-window.cjs');
+const { routeForAction, normalizeQuickCaptureAction, quickCaptureShouldShow, reassertQuickCaptureTopmost, clampQuickCaptureBounds, locateQuickCaptureBounds, publicQuickCaptureState } = require('../electron/quick-capture-window.cjs');
 
 const root = path.resolve(__dirname, '..');
 const read = (...parts) => fs.readFileSync(path.join(root, ...parts), 'utf8');
@@ -18,6 +18,51 @@ test('quick capture routes only known collection actions', () => {
   assert.equal(routeForAction('record-video'), '');
   assert.equal(normalizeQuickCaptureAction('audio'), 'audio');
   assert.equal(normalizeQuickCaptureAction('record-video'), '');
+});
+
+test('a capture or late load cannot override the explicitly hidden toolbar', () => {
+  assert.equal(quickCaptureShouldShow({ enabled: false }), false);
+  assert.equal(quickCaptureShouldShow({ enabled: false, activeSessionId: 'one', dismissedSessionId: 'one' }), false);
+  assert.equal(quickCaptureShouldShow({ enabled: false, activeSessionId: 'two', dismissedSessionId: 'one' }), true);
+  assert.equal(quickCaptureShouldShow({ enabled: true, activeSessionId: 'two', suspended: true }), false);
+  assert.equal(quickCaptureShouldShow({ enabled: true, suspended: false }), true);
+});
+
+test('Windows topmost reassertion repairs a lost native flag even if Electron cached true', () => {
+  let cached = true, nativeTopmost = false, visible = true;
+  const changes = [];
+  const window = {
+    isDestroyed: () => false, isVisible: () => visible,
+    isAlwaysOnTop: () => cached,
+    setAlwaysOnTop(value, level) {
+      changes.push([value, level]);
+      if (cached === value) return;
+      cached = value;
+      nativeTopmost = value;
+    },
+  };
+  const verifyNative = candidate => {
+    assert.equal(candidate, window);
+    nativeTopmost = true;
+    return true;
+  };
+  assert.equal(reassertQuickCaptureTopmost(window, 'win32', verifyNative), true);
+  assert.equal(nativeTopmost, true);
+  assert.deepEqual(changes, []);
+  visible = false;
+  assert.equal(reassertQuickCaptureTopmost(window, 'win32', verifyNative), false);
+  assert.equal(changes.length, 0);
+});
+
+test('toolbar initialization requests the current state and hover does not steal focus', () => {
+  const host = read('electron', 'main.cjs');
+  const renderer = read('electron', 'quick-capture-renderer.js');
+  assert.match(renderer, /QuickCapture\.onState\(render\);\s*[\s\S]*?QuickCapture\.invoke\('state'\)/);
+  assert.match(renderer, /invoke\(action, \{ hover: true \}\)/);
+  assert.match(renderer, /addEventListener\('mouseleave', \(\) => clearTimeout\(hoverTimer\)\)/);
+  assert.match(host, /if \(action === 'state'\) return \{ ok: true, state: quickCaptureState\(\) \}/);
+  assert.match(host, /if \(quickCapturePopoverActivationRequested\) \{ window\.show\(\); window\.focus\(\); \}\s*else window\.showInactive\(\)/);
+  assert.match(host, /quickCaptureWindow !== window \|\| !quickCaptureShouldBeVisible\(\)/);
 });
 
 test('learning archive toolbar action opens the current student learning archive page', () => {
@@ -155,7 +200,7 @@ test('explicit show relocates, foregrounds and acknowledges the floating window'
   assert.match(host, /locateQuickCaptureBounds\(mainBounds, display\.workArea/);
   assert.match(host, /transparent: false, backgroundColor: '#f8fcfa'/);
   assert.doesNotMatch(host, /quickCaptureWindow\.setContentProtection|window\.setContentProtection/);
-  assert.match(host, /window\.setOpacity\(1\)/);
+  assert.doesNotMatch(host.slice(host.indexOf('async function showQuickCaptureNearMainWindow()'), host.indexOf('function sendQuickCaptureNavigation')), /window\.setOpacity/);
   assert.match(host, /window\.moveTop\(\)/);
   assert.match(host, /window\.focus\(\)/);
   assert.match(host, /ok: window\.isVisible\(\)/);

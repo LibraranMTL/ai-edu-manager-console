@@ -8,7 +8,11 @@ export type CaptureApi = AudioApi & { captureInboxList?: (id: string) => Promise
 async function unwrap<T>(work?: Promise<string>): Promise<T> { if (!work) throw Error('此功能需要 Windows 主机'); const result = JSON.parse(await work); if (!result.ok) throw Error(result.message); return result.data; }
 async function fileBase64(file: Blob) { return new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result).split(',')[1]); reader.onerror = reject; reader.readAsDataURL(file); }); }
 export function CaptureInboxPanel({ studentId, mode, api, projects }: { studentId: string; mode: 'photo' | 'audio' | 'share'; api?: CaptureApi; projects: { id: string; name: string }[] }) {
-  useHostUiLocale();
+  const domainEnglish=useHostUiLocale().startsWith('en');
+  const [domainChoice,setDomainChoice]=useState({sid:'',intent:'auto'});
+  const domainIntent=domainChoice.sid===studentId?domainChoice.intent:'auto';
+  const setDomainIntent=(intent:string)=>setDomainChoice({sid:studentId,intent});
+  const [receipt,setReceipt]=useState('');
   const [items, setItems] = useState<Item[]>([]), [selected, setSelected] = useState<string[]>([]), [filter, setFilter] = useState('pending'), [target, setTarget] = useState('student');
   const [inboxInfo, setInboxInfo] = useState<InboxInfo | null>(null);
   const [engineMode, setEngineMode] = useState<'cloud' | 'local'>('local'), [cloudConsent, setCloudConsent] = useState(false);
@@ -18,8 +22,11 @@ export function CaptureInboxPanel({ studentId, mode, api, projects }: { studentI
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; if (recorder.current?.state !== 'inactive') recorder.current?.stop(); stream.current?.getTracks().forEach(track => track.stop()); clearTimeout(timer.current); if (previewRef.current) URL.revokeObjectURL(previewRef.current); }; }, []);
   async function refresh() { const result = await unwrap<Item[]>(api?.captureInboxList?.(studentId)); if (mounted.current) setItems(result); if (api?.captureInboxInfo) { const info = await unwrap<InboxInfo>(api.captureInboxInfo(studentId)); if (mounted.current) setInboxInfo(info); } }
   useEffect(() => { void refresh().catch(error => setMessage(error.message)); }, [studentId]);
-  async function run(task: () => Promise<void>) { setBusy(true); setMessage(''); try { await task(); } catch (error) { if (mounted.current) setMessage((error as Error).message); } finally { if (mounted.current) setBusy(false); } }
-  async function receive(file: Blob, name: string) { if (file.size > 20 * 1024 * 1024) throw Error('单项最大 20 MiB'); await unwrap(api?.captureInboxReceive?.(studentId, { name, base64: await fileBase64(file), sourceChannel: mode, sourceEventId: crypto.randomUUID() })); await refresh(); }
+  async function run(task: () => Promise<void>) { setBusy(true); setMessage(''); setReceipt(''); try { await task(); } catch (error) { if (mounted.current) setMessage((error as Error).message); } finally { if (mounted.current) setBusy(false); } }
+  async function receive(file: Blob, name: string) { if (file.size > 20 * 1024 * 1024) throw Error('单项最大 20 MiB'); const result=await unwrap<{privateReceipt?:{archiveStatus:string;folder?:string}}>(api?.captureInboxReceive?.(studentId, { domainIntent,name, base64: await fileBase64(file), sourceChannel: mode, sourceEventId: crypto.randomUUID() }));
+    const r=result.privateReceipt;
+    if(r)setReceipt([studentId,r.archiveStatus==='held'?(domainEnglish?'Original retained only':'仅保留原件'):r.archiveStatus==='reused'?(domainEnglish?'Original reused':'已复用原件'):(domainEnglish?'Health record archived':'健康资料已归档'),r.folder].filter(Boolean).join(' · '));
+    await refresh(); }
   async function openCamera() { stream.current?.getTracks().forEach(track => track.stop()); stream.current = await navigator.mediaDevices.getUserMedia({ video: true }); if (video.current) { video.current.srcObject = stream.current; await video.current.play(); } }
   async function photograph() { if (!video.current?.videoWidth) throw Error('请先打开摄像头'); const canvas = document.createElement('canvas'); canvas.width = video.current.videoWidth; canvas.height = video.current.videoHeight; canvas.getContext('2d')!.drawImage(video.current, 0, 0); const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(Error('拍照失败')), 'image/jpeg', .9)); if (previewRef.current) URL.revokeObjectURL(previewRef.current); previewRef.current = URL.createObjectURL(blob); setPreview(previewRef.current); await receive(blob, `照片-${Date.now()}.jpg`); }
   async function startRecording() {
@@ -32,7 +39,14 @@ export function CaptureInboxPanel({ studentId, mode, api, projects }: { studentI
   const visible = items.filter(item => (mode === 'share' ? ['screen', 'share', 'student_web', 'auto_folder', 'android_share'].includes(item.sourceChannel) : item.sourceChannel === mode) && (filter === 'all' || filter === 'trash' ? filter !== 'trash' || item.status === 'trashed' : filter === 'delivered' ? item.status === 'delivered' : !['delivered', 'trashed'].includes(item.status)));
   const selectedAudio = visible.filter(item => selected.includes(item.itemId) && item.status !== 'trashed' && /\.(webm|wav|mp3|m4a|ogg|mp4)$/i.test(item.originalName));
   const fileInput = <label>{hs("本机文件补录", false, false)}<input type="file" multiple disabled={busy || recordState !== 'stopped'} accept={mode === 'photo' ? 'image/jpeg,image/png,image/webp' : mode === 'audio' ? 'audio/*' : '.jpg,.jpeg,.png,.webp,.wav,.mp3,.m4a,.ogg,.webm,.mp4,.pdf,.docx,.txt,.md'} onChange={event => { const files = Array.from(event.target.files || []); event.target.value = ''; void run(async () => { for (const file of files) await receive(file, file.name); setMessage(`已接收 ${files.length} 项；尚未投递。`); }); }} /></label>;
-  return <section className="panel"><h2>{mode === 'photo' ? ht("拍照上传") : mode === 'audio' ? ht("录音采集") : ht("分享资料收件箱")}</h2><p>{hs("资料先保存在当前学生收件箱。选择目标后再投递；删除进入回收站，原件保留。单项最大 20 MiB。", false, false)}</p>
+  return <section className="panel"><h2>{mode === 'photo' ? ht("拍照上传") : mode === 'audio' ? ht("录音采集") : ht("分享资料收件箱")}</h2>
+    <p>{domainEnglish?'Health files go to the selected student. Unrecognized media may be held. Up to 20 MiB per file.':'健康资料直接归档到当前学生。无法识别的媒体可能仅保留原件。单项最大 20 MiB。'}</p>
+    <label>{domainEnglish?'Material type':'资料类型'} <select disabled={busy || recordState !== 'stopped' || !!preview} value={domainIntent} onChange={event=>setDomainIntent(event.target.value)}>
+        <option value="auto">{domainEnglish?'Automatic':'自动识别'}</option>
+        <option value="health">{domainEnglish?'Health records':'健康档案'}</option>
+        <option value="education">{domainEnglish?'Education':'教育资料'}</option>
+      </select></label>
+    {receipt&&<p role="status">{receipt}</p>}
     {mode === 'audio' && <><AudioTranscriptionSettings api={api} onMode={setEngineMode} />
       {engineMode === 'cloud' && <label className="student-checkbox"><input type="checkbox" checked={cloudConsent} onChange={event => setCloudConsent(event.target.checked)} />{hs("同意本次将所选录音发送给已保存的云端引擎（可能收费）", false, false)}</label>}
       <button className="secondary" disabled={busy || !selectedAudio.length || !api?.transcribeCaptureAudio || (engineMode === 'cloud' && !cloudConsent)} onClick={() => void run(async () => { const consent = cloudConsent; setCloudConsent(false); const results: string[] = []; for (const item of selectedAudio) { const result = await unwrap<{ message: string }>(api?.transcribeCaptureAudio?.(studentId, item.itemId, consent)); results.push(result.message); } setSelected([]); await refresh(); setMessage(results.join('；')); })}>{hs("转写选中录音", false, false)}</button><p>{hs("仅处理选中的录音原件，不重复转写 Markdown 副本。副本保留来源并标记待人工校核；完成后仍须选择目标再投递。未配置或服务失败时保留录音原件。", false, false)}</p></>}

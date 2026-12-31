@@ -104,6 +104,46 @@ async function fixture(t, overrides = {}) {
   return { dir, source, destination, directory, calls, host, engine, add, scan, write };
 }
 
+test('G1 health intake gates the actual smart inbox before extraction, cache and delivery', async t=>{
+  const {createHealthIntake}=require('../electron/health-intake.cjs');
+  const privateRoot=await fs.mkdtemp(path.join(os.tmpdir(),'smart-private-g1-'));
+  const health=createHealthIntake({root:privateRoot,studentById:id=>id==='student-a'?{id,name:'Synthetic student',birthDate:'2022-01-01'}:null,
+    hostId:()=> 'health-test',generation:()=> 'fixture'});
+  const f=await fixture(t,{screenCollection:input=>health.screenCollection(input)});
+  t.after(async()=>{health.close();await fs.rm(privateRoot,{recursive:true,force:true})});
+  const source=await f.add();
+  const text='Student ID: student-a\nRecord date: 2026-12-21\nHeight: 108.4 cm';
+  await f.write('ordinary-name.txt',text);
+  await f.scan(source.id);
+  assert.equal(f.calls.extract,0);
+  assert.equal(f.calls.classify,0);
+  assert.equal(f.calls.deliver,0);
+  assert.equal(health.snapshot('student-a').records.length,1);
+  assert.equal(await fs.readFile(path.join(f.source,'ordinary-name.txt'),'utf8'),text);
+  await f.scan(source.id);
+  assert.equal(health.snapshot('student-a').receipts.length,1);
+  await f.write('education.txt','project-physics 实验记录');
+  await f.scan(source.id);
+  assert.equal(f.calls.deliver,1);
+});
+
+test('download source delivers HTML and OFD bytes once across repeat scans', async t => {
+  const f = await fixture(t, { extract: item => require('../electron/project-material-extract.cjs').runDocumentWorker(
+    {path: item.snapshotPath, size: item.size, sha256: item.fingerprint.sha256}, path.extname(item.name).slice(1)) });
+  const zip = new (require('node:module').createRequire(require.resolve('exceljs'))('jszip'))();
+  const ns = 'xmlns="http://www.ofdspec.org/2016"';
+  zip.file('OFD.xml', '<OFD '+ns+'><DocBody><DocRoot>D.xml</DocRoot></DocBody></OFD>');
+  zip.file('D.xml', '<Document '+ns+'><Pages><Page BaseLoc="p.xml"/></Pages></Document>');
+  zip.file('p.xml', '<Page '+ns+'><TextObject><TextCode>project-physics 实验记录</TextCode></TextObject></Page>');
+  await f.write('lesson.html', '<p>project-physics 实验记录</p>');
+  await f.write('lesson.ofd', await zip.generateAsync({type:'nodebuffer'}));
+  const source = await f.add({type:'download', target});
+  await f.scan(source.id);
+  await f.scan(source.id);
+  assert.equal((await f.engine.list({status:'delivered'})).total, 2);
+  assert.equal(f.calls.deliver, 2);
+});
+
 test('rescanning unchanged content after metadata changes preserves execution budget and intake identity', async t => {
   const f = await fixture(t, { automaticTriage: false });
   const source = await f.add(); await f.write('same.txt'); await f.scan(source.id);
@@ -1600,6 +1640,33 @@ test('a PDF with readable text and standard coverage notices automatically leave
  const warnings=['PDF按页提取；扫描/混合页使用OCR，可能误识别，图表、版式和阅读顺序仍需结合原页复核。','页面OCR和嵌入正文分别标注；重叠内容不是两份独立证据。表单动作、脚本、附件和外部链接均未执行。'];
  const f=await waitingRecoveryFixture(t,'extraction_incomplete',{recoveryName:'recovery.pdf',extract:async()=>({text:'这是一份可读的学习记录，正文与来源均可核验，图片版式仍需结合原件。',coverage:'partial',warnings})});
  const original=await fs.readFile(path.join(f.source,'recovery.pdf'));await f.engine.tick();const until=Date.now()+4000;while(Date.now()<until&&(await f.engine.detail(f.item.id)).status!=='delivered')await new Promise(r=>setTimeout(r,20));const item=await f.engine.detail(f.item.id);assert.equal(item.status,'delivered');assert.equal(item.extractionPartial,true);assert.equal(item.extractionBlocked,false);assert.equal(item.analysisWork.calls,3);assert.deepEqual(await fs.readFile(path.join(f.source,'recovery.pdf')),original);assert.equal(f.calls.deliver,1);
+});
+test('DOCX layout warnings permit classifying readable text but extraction failures still wait', () => {
+ const warnings = ['仅提取文档可读正文；图片、图表、嵌入对象和版式不作为已完整识别的证据。',
+   '修订删除内容不计入正文；批注与脚注单独标注，不能推断为最终定稿。'];
+ const docx = {name:'resume.DOCX', text:'可核验的简历正文', size:8000, partial:true, warnings};
+ assert.equal(Content.assessContent(docx).action, 'classify');
+ for (const failure of [{text:''}, {truncated:true}, {hardBlocked:true}, {failed:true}, {warnings:[...warnings,'某部件读取失败']}]) {
+   assert.equal(Content.assessContent({...docx, ...failure}).action, 'recover');
+ }
+});
+test('a DOCX waiting for extraction can reuse its readable text and deliver exactly once', async t => {
+ const warnings = ['仅提取文档可读正文；图片、图表、嵌入对象和版式不作为已完整识别的证据。',
+   '修订删除内容不计入正文；批注与脚注单独标注，不能推断为最终定稿。'];
+ const f = await waitingRecoveryFixture(t, 'extraction_incomplete', {
+   recoveryName:'resume.docx', extract:async()=>({text:'可核验的学生简历正文与项目资料。', coverage:'partial', warnings})
+ });
+ await f.engine.tick();
+ const until = Date.now()+4000;
+ while(Date.now()<until && (await f.engine.detail(f.item.id)).status!=='delivered') await new Promise(resolve=>setTimeout(resolve,20));
+ const item = await f.engine.detail(f.item.id);
+ assert.equal(item.status,'delivered');
+ assert.equal(item.extractionPartial,true);
+ assert.equal(item.extractionBlocked,false);
+ assert.ok(item.receipt?.recordId);
+ assert.equal(item.analysisWork.calls,3);
+ await f.engine.tick();
+ assert.equal(f.calls.deliver,1);
 });
 test('a school report resumes from spent model budget using local subject and report evidence and delivers only once',async t=>{
  const text='Beijing No. 55 High School\nFall 2026-2027 First Semester Mid-Term Progress Report\nName SHUYANG ( 合成学生甲 ) BAO | Test\nYear Grade 10\nStudent ID 4821\nSubject Mathematics\nAchievement Level 6';

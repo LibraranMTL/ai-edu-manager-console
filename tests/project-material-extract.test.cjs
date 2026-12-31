@@ -271,6 +271,31 @@ test('packaged worker bundle executes without a node_modules tree next to the st
   assert.ok((await fs.stat(workerPath)).size < 5 * 1024 * 1024);
 });
 
+test('download formats expose only readable HTML and indexed OFD page text to routing', async t => {
+  const f = await fixture(t);
+  const { ALLOWED } = require('../electron/download-inbox.cjs');
+  const { EXTRACTABLE } = require('../electron/smart-inbox-policy.cjs');
+  const { assessContent } = require('../electron/smart-inbox-content.cjs');
+  async function extract(name, bytes) {
+    const ext = path.extname(name).toLowerCase();
+    assert.ok(ALLOWED.has(ext) && EXTRACTABLE.has(ext));
+    const result = await f.extractor.extract(await f.add(name, bytes));
+    assert.equal(assessContent({ ...result, partial: true, name }).action, 'classify');
+    return result.text;
+  }
+  const html = '<!doctype html><style>.ignored{}</style><svg><text>A &amp; B</text></svg><script>other student</script>';
+  for (const name of ['page.HTML', 'copy.htm']) assert.equal(await extract(name, html), 'A & B');
+  const xml = body => '<OFD xmlns="http://www.ofdspec.org/2016">' + body + '</OFD>';
+  const parts = { 'OFD.xml': xml('<DocBody><DocRoot>D/Document.xml</DocRoot></DocBody>'),
+    'D/Document.xml': xml('<Pages><Page BaseLoc="second.xml"/><Page BaseLoc="first.xml"/></Pages>'),
+    'D/first.xml': xml('<TextObject><TextCode>甲</TextCode></TextObject>'),
+    'D/second.xml': xml('<TextObject><TextCode>乙</TextCode></TextObject>'),
+    'D/unreferenced.xml': xml('<TextCode>irrelevant</TextCode>') };
+  assert.equal((await extract('pages.ofd', await archive(parts))).replace(/\s/g, ''), '乙甲');
+  parts['D/first.xml'] = xml('<ImageObject/>');
+  await assert.rejects(extract('mixed.ofd', await archive(parts)), {code: 'empty_source'});
+});
+
 test('empty Office containers do not turn labels or warnings into source evidence', async (t) => {
   const f = await fixture(t);
   await assert.rejects(f.extractor.extract(await f.add('blank.docx', await docx(''))), { code: 'empty_source' });

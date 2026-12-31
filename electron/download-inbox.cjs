@@ -4,7 +4,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { hashStableFile, writeJsonAtomic } = require('./project-materials.cjs');
 const MAX_BYTES = 100 * 1024 * 1024;
-const ALLOWED = new Set(['.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '.pdf', '.txt', '.md', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.csv', '.zip']);
+const ALLOWED = new Set(['.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '.pdf', '.txt', '.md', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.csv', '.zip', '.htm', '.html', '.ofd']);
 const ARCHIVE = '已投递';
 function within(root, file) { const rel = path.relative(root, file); return !rel || (!path.isAbsolute(rel) && rel !== '..' && !rel.startsWith('..' + path.sep)); }
 async function realDirectory(directory) {
@@ -90,13 +90,14 @@ function createDownloadInbox({ dataDir, forbiddenRoots = () => [], validateTarge
           const operation = records.operations.findLast(item => item.folder === folder && item.name === entry.name && item.identity === key);
           return { fileId: id, identity: key, name: entry.name, byteSize: stat.size, modifiedAt: new Date(stat.mtimeMs).toISOString(),
             type: path.extname(entry.name).slice(1).toUpperCase(), status: operation?.status === 'delivering' ? 'interrupted' : operation?.status || 'pending',
-            message: policy(entry.name, stat) || operation?.message || '', supported: !policy(entry.name, stat), selectable: true,
+            message: policy(entry.name, stat) || operation?.message || '', supported: !policy(entry.name, stat), selectable: !operation?.receipt?.privateDelivery,
             targetName: operation?.targetName || '', operationId: operation?.operationId || '' };
         } catch { skipped++; return null; }
       }));
       files.push(...chunk.filter(Boolean));
     }
     for (const entry of records.operations.filter(item => item.folder === folder)) {
+      if(entry.receipt?.privateDelivery&&files.some(file=>file.operationId===entry.operationId))continue;
       if (entry.status === 'delivered') files.push({ ...publicOperation(entry), fileId: 'history:' + entry.operationId, supported: false, selectable: false });
       else if (entry.receipt && !files.some(file => file.operationId === entry.operationId)) {
         const id = fileId(entry.operationId);
@@ -146,6 +147,10 @@ function createDownloadInbox({ dataDir, forbiddenRoots = () => [], validateTarge
         const previous = value.operations.findLast(item => item.folder === folder && item.name === binding.name && item.identity === binding.identity);
         if (previous && (previous.target.studentId !== target.studentId || previous.target.type !== target.type || String(previous.target.id || '') !== String(target.id || ''))) throw Error('此文件已有投递任务，请先按原目标完成或使用新资料副本');
         entry = previous;
+        if(entry?.receipt?.privateDelivery){
+          results.push({fileId:id,ok:true,duplicate:true,...publicOperation(entry)});
+          continue;
+        }
         const source = !entry?.receipt ? await resolveFile(binding) : null;
         if (!entry) {
           const operationId = crypto.randomUUID();
@@ -172,6 +177,21 @@ function createDownloadInbox({ dataDir, forbiddenRoots = () => [], validateTarge
           const receipt = await deliver(entry.snapshotPath, await validateTarget(target), entry, async patch => {
             Object.assign(entry, patch); await persist(ledgerFile, value);
           });
+          if(receipt?.privateDelivery&&receipt.ok&&receipt.recordId===entry.operationId&&receipt.sha256===entry.fingerprint.sha256){
+            // Keep the user's download untouched. Never copy it into the general archive.
+            const temp=entry.snapshotPath;
+            entry.receipt={privateDelivery:true,recordId:entry.operationId};
+            entry.archivePath='';entry.deliveredAt=new Date().toISOString();entry.status='delivered';
+            entry.message='已独立收件，下载原件保留在原位置。';
+            entry.targetName=context.student.name;
+            await persist(ledgerFile,value);
+            try{
+              if(within(path.join(dataDir,'snapshots'),temp)&&!(await fs.lstat(temp)).isSymbolicLink()&&
+                (await hashStableFile(temp)).sha256===entry.fingerprint.sha256)await fs.unlink(temp);
+            }catch{/* Never remove the user's original or retry a committed delivery. */}
+            results.push({fileId:id,ok:true,...publicOperation(entry)});
+            continue;
+          }
           if (!receipt?.ok || !receipt.path || !receipt.recordId) throw Error(receipt?.message || '未获得可核对的资料登记回执');
           await realDirectory(path.dirname(receipt.path));
           if ((await fs.lstat(receipt.path)).isSymbolicLink() || (await hashStableFile(receipt.path)).sha256 !== entry.fingerprint.sha256) throw Error('目标内容校验未通过');

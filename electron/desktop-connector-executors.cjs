@@ -2,12 +2,9 @@
 
 // MCP lets the desktop client call the host. It does not establish a host-to-
 // client task execution contract; these entries remain manual handoff targets.
-const EXECUTORS = Object.freeze({
-  doubao: Object.freeze({ label: '豆包工作', website: 'https://www.doubao.com/work' }),
-  dumate: Object.freeze({ label: '百度搭子', website: 'https://dumate.baidu.com/app' }),
-  qwenwork: Object.freeze({ label: '千问工作', website: 'https://qwenwork.cn/' }),
-  kimiwork: Object.freeze({ label: 'Kimi Work', website: 'https://www.kimi.com/products/kimi-work' }),
-});
+const EXECUTORS = Object.freeze(Object.fromEntries(
+  Object.entries(require('../shared/desktop-connector-tools.json')).map(([id, spec]) => [id, Object.freeze(spec)])
+));
 
 function connectorState(snapshot, id) {
   if (!snapshot) return 'unavailable';

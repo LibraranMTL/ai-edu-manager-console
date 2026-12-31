@@ -9,7 +9,7 @@ const TERMINAL_UPLOAD_EXTENSIONS = new Set([
   '.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp',
   '.pdf', '.txt', '.md',
   '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx',
-  '.csv', '.zip',
+  '.csv', '.zip', '.ofd', '.mp3', '.mp4', '.m4a', '.mov', '.wav', '.webm', '.ogg', '.aac', '.flac',
 ]);
 
 function normalizeHostUrl(value) {
@@ -29,6 +29,7 @@ function normalizeUploadTarget(target = {}) {
   const type = target.type === 'project' ? 'project' : 'student';
   return {
     type,
+    domainIntent:type==='project'?'education':['education','health'].includes(target.domainIntent)?target.domainIntent:'auto',
     id: String(target.id || '').trim(),
     name: String(target.name || '').trim(),
     studentId: String(target.studentId || '').trim(),
@@ -55,7 +56,7 @@ function stableUploadId(file = {}, target = {}) {
     Number(file.size || 0),
     Number(file.mtimeMs || 0),
     normalizedTarget.type,
-    normalizedTarget.id,
+    normalizedTarget.id, normalizedTarget.domainIntent,
   ].join('|');
   return `terminal-${crypto.createHash('sha1').update(seed).digest('hex').slice(0, 24)}`;
 }
@@ -247,6 +248,7 @@ function stageTerminalUpload(options = {}) {
   const existing = existingQueue.items.find((item) => item.uploadId === uploadId
     && item.hostId === hostId && item.dataGeneration === dataGeneration
     && item.studentId === studentId && item.target.type === target.type && item.target.id === target.id);
+  if(existing&&existing.target.domainIntent!==target.domainIntent)throw Error('Upload scope changed. Add the file again. / 上传范围已变化，请重新添加。');
   if (existing?.state === 'received') {
     if (existing.size === before.size && existing.sha256 === sourceSha256Before) return existing;
     throw new Error('同一上传编号对应的文件内容已变化，请作为新的资料重新添加。');
@@ -428,6 +430,8 @@ function terminalUploadAcknowledgement(item = {}, payload = {}, options = {}) {
       studentId: String(item.studentId || ''),
       size: Number(item.size),
       sha256: String(item.sha256 || '').toLowerCase(),
+      ...(['held','archived','reused'].includes(payload.archiveStatus)&&expectedTarget.type==='student'?
+        {archiveStatus:payload.archiveStatus,indicatorStatus:['published','pending','partial','none'].includes(payload.indicatorStatus)?payload.indicatorStatus:'',folder:payload.archiveStatus==='held'?null:expectedTarget.id+'/健康/raw'}:{}),
       materialId: String(evidence?.materialId || payload?.materialId || ''),
       materialVersion: Number(evidence?.materialVersion || payload?.materialVersion || 0),
       receivedAt: String(evidence?.receivedAt || payload?.receivedAt || ''),
@@ -502,6 +506,25 @@ function verifyTerminalStagedCopy(item = {}) {
   }
 }
 
+function needsPublicationUpdate(item){
+  const r=item.receipt;
+  return item.state==='received'&&r?.indicatorStatus==='pending'&&(r.checks||0)<6&&(!r.nextCheck||Date.now()>=r.nextCheck);
+}
+async function refreshPublication(item,query){
+  // Confirmed transport is terminal. This branch may only GET, never replay bytes.
+  const checks=(item.receipt.checks||0)+1;
+  let result=item.receipt;
+  try{
+    const fresh=terminalUploadAcknowledgement(item,await query(),{source:'query'});
+    if(fresh.ok&&fresh.receipt.indicatorStatus)result=fresh.receipt;
+  }catch{}
+  return {...result,checks,nextCheck:Date.now()+Math.min(300000,15000*2**checks)};
+}
+function uploadDomain(filename,metadata={}){
+  if(metadata.domainIntent==='health'||/体检|健康|病历|化验|医院|门诊|接种|health|medical|check[ -]?up/i.test(filename))return 'health';
+  if(metadata.domainIntent==='education')return 'education';
+  return /auto_delivery|auto_folder|share/i.test(metadata.sourceType||'')?'unclassified':'auto';
+}
 function buildTargetUploadPath(target, filename, metadata = {}) {
   const normalized = normalizeUploadTarget(target);
   if (!normalized.id) throw new Error('请选择资料目标。');
@@ -523,10 +546,12 @@ function buildTargetUploadPath(target, filename, metadata = {}) {
     if (normalized.studentId) params.set('studentId', normalized.studentId);
     return `/api/projects/${encodeURIComponent(normalized.id)}/materials?${params.toString()}`;
   }
+  params.set('domainIntent',uploadDomain(filename,{...metadata,domainIntent:normalized.domainIntent==='auto'?metadata.domainIntent:normalized.domainIntent}));
   return `/api/students/${encodeURIComponent(normalized.id)}/materials?${params.toString()}`;
 }
 
 module.exports = {
+  uploadDomain,needsPublicationUpdate,refreshPublication,
   TERMINAL_UPLOAD_EXTENSIONS,
   TERMINAL_UPLOAD_QUEUE_VERSION,
   TERMINAL_UPLOAD_STATES,

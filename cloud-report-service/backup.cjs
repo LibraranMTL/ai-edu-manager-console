@@ -96,6 +96,14 @@ async function createBackup(dataDirInput, backupDirInput) {
     try {
       db.exec(`VACUUM INTO '${path.join(temp, DB_NAME).replaceAll("'", "''")}'`);
     } finally { db.close(); }
+    // Expert snapshots are temporary, recipient-specific disclosures. Retain the
+    // operation/manifest for audit, but exclude the authorized report bytes from backups.
+    const snapshotDb = new DatabaseSync(path.join(temp, DB_NAME));
+    try {
+      if (snapshotDb.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='expert_snapshots'").get()) {
+        snapshotDb.exec("PRAGMA secure_delete=ON; UPDATE expert_snapshots SET revoked=1,payload=NULL; VACUUM");
+      }
+    } finally { snapshotDb.close(); }
     const objects = readSnapshot(path.join(temp, DB_NAME));
     await fs.mkdir(path.join(temp, 'objects'));
     for (const object of objects) {
@@ -142,7 +150,9 @@ async function restoreBackup(backupDirInput, targetDirInput) {
       restored.prepare("UPDATE devices SET revoked_at=? WHERE id<>'admin_local'").run(Date.now());
       restored.prepare('UPDATE grants SET revoked_at=?').run(Date.now());
       if (restored.prepare("SELECT 1 FROM sqlite_master WHERE name='admin_sessions'").get()) restored.exec('DELETE FROM admin_sessions');
-      restored.exec('DELETE FROM request_nonces; COMMIT; PRAGMA wal_checkpoint(TRUNCATE)');
+      if (restored.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='expert_snapshots'").get())
+        restored.exec('UPDATE expert_snapshots SET revoked=1,payload=NULL');
+      restored.exec('DELETE FROM request_nonces; COMMIT; PRAGMA secure_delete=ON; VACUUM; PRAGMA wal_checkpoint(TRUNCATE)');
     } finally { restored.close(); }
     manifest.databaseSha256 = await hashFile(path.join(temp, DB_NAME));
     manifest.restoredAt = new Date().toISOString();

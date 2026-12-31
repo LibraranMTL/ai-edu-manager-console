@@ -86,11 +86,12 @@ async function extractPdf({ input, runtimeRoot, limits = PDF_LIMITS }, recognize
           embedded += part;
         }
         embedded = embedded.trim();
+        if(input.healthPages)embedded=require('./health-layout.cjs').embeddedLayout(content.items,embedded);
         // Inspect image-bearing pages even when a header has embedded text.
         // Otherwise hybrid scanned PDFs would silently lose their main body.
         const operators = await page.getOperatorList();
         const hasImages = operators.fnArray.some((op) => imageOps.has(op));
-        let recognized = '', method = 'embedded', blank = false;
+        let recognized = '', method = 'embedded', blank = false, failed = false;
         if (!embedded || hasImages) {
           const natural = page.getViewport({ scale: 1 });
           invariant(natural.width > 0 && natural.height > 0 && Number.isFinite(natural.width + natural.height), 'invalid_document', 'PDF页面尺寸无效。');
@@ -107,11 +108,16 @@ async function extractPdf({ input, runtimeRoot, limits = PDF_LIMITS }, recognize
             if (!blank) {
               const png = await holder.canvas.encode('png');
               invariant(png.length <= 16 * 1024 * 1024, 'extraction_limit', 'PDF页面预览超过容量限制。');
+              try {
               recognized = String(await recognizePage({ pageNumber, png })).trim();
               invariant(recognized, 'pdf_ocr_empty', `PDF第${pageNumber}页有可见内容但未识别出文字，需要复核或视觉处理。`);
+              } catch (error) {
+                if (!input.healthPages) throw error;
+                failed=true;
+              }
             }
           } finally { factory.destroy(holder); }
-          method = blank ? 'blank' : embedded ? 'embedded+ocr' : 'ocr';
+          method = failed ? 'ocr_failed' : blank ? 'blank' : embedded ? 'embedded+ocr' : 'ocr';
         }
         if (embedded || recognized) hasContent = true;
         add(`\n[PDF 第${pageNumber}页；${method}]\n`);

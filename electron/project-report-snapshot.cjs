@@ -137,7 +137,8 @@ async function buildProjectReportSnapshot({ projectId, asOf = new Date().toISOSt
   const afterProject = await loadProject();
   const afterRegistry = await loadRegistry();
   if (projectReadIdentity(beforeProject) !== projectReadIdentity(afterProject)
-    || registryReadIdentity(beforeRegistry) !== registryReadIdentity(afterRegistry)
+    || (!(beforeRegistry === afterRegistry && Object.isFrozen(beforeRegistry))
+      && registryReadIdentity(beforeRegistry) !== registryReadIdentity(afterRegistry))
     || text(afterProject?.id || afterProject?.projectId) !== projectId || text(afterRegistry?.projectId) !== projectId) {
     throw Object.assign(new Error('读取期间项目资料发生变化，已放弃混合快照。'), { code: 'project_report_snapshot_changed' });
   }

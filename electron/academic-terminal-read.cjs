@@ -8,6 +8,29 @@ function safe(value) {
   if(typeof value==='string')return value.replace(/[A-Za-z]:[\\/][^\s)]+/g,'[local path]').replace(/\/(?:Users|home)\/[^\s)]+/g,'[local path]');
   return value;
 }
+// Send only the table values in the selected report. Never forward the
+// complete snapshot (records, source paths, review metadata and selectors).
+function worksheetProjection(document) {
+  const view=document?.snapshot;
+  if(document?.reportType!=='academic_navigation_report'||!view?.ani?.points||!view.fei?.points||
+     !document.content?.includes(document.reportLocale==='en'?'\n## Evidence or plan\n':'\n## 证据或规划\n'))return null;
+  const sheet=pick(view,['assessed','stageNames','columns','projectName','milestones','requirements','groups']);
+  sheet.scope={asOf:document.assessmentDate};
+  for(const key of ['ani','fei']){
+    sheet[key]=pick(view[key],['score','facts','total','plans']);
+    sheet[key].points=view[key].points.map(p=>pick(p,['id','stage','column','status']));
+  }
+  if(view.target)sheet.target=pick(view.target,['title','due']);
+  sheet.pmi=view.pmi?pick(view.pmi,['score','level']):null;
+  const proof=view.projectProof;
+  const value=item=>item?pick(item,['excerpt','reviewStatus','effectiveDate']):null;
+  sheet.projectProof=proof?{
+    levels:proof.levels.slice(0,13).map(value),
+    fields:Object.fromEntries(['name','baseline','qcd','problem','testing','role'].map(k=>[k,value(proof.fields[k])])),
+    groups:Object.fromEntries(Array.from({length:12},(_,i)=>[i+4,value(proof.groups[i+4])]))
+  }:null;
+  return safe(sheet);
+}
 async function readAcademicTerminal(action,studentId,input={}) {
   const module=input.module||'preschool';
   if(!['preschool','career'].includes(module))throw Object.assign(Error('Unsupported academic module'),{code:'ACADEMIC_MODULE_INVALID'});
@@ -15,7 +38,8 @@ async function readAcademicTerminal(action,studentId,input={}) {
     const result=await action({studentId,action:module==='preschool'?'preschool-report':'career-report',reportId:String(input.reportId)});
     if(!result.ok)throw Error(result.message);
     const document=result.report?.document||result.report;
-    return {ok:true,readOnly:true,module,report:document?safe(pick(document,['id','title','content','reportLocale','createdAt','assessmentDate','periodDays','contentSha256','ruleVersion'])):null,
+    const worksheets=module==='career'?worksheetProjection(document):null;
+    return {ok:true,readOnly:true,module,...(worksheets?{worksheets}:{}),report:document?safe(pick(document,['id','title','content','reportLocale','createdAt','assessmentDate','periodDays','contentSha256','ruleVersion'])):null,
       unavailable:result.unavailable||[]};
   }
   const result=await action({studentId,action:module==='preschool'?'overview':'career-overview',periodDays:input.periodDays===30?30:90});

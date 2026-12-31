@@ -109,6 +109,7 @@ try {
     (Join-Path $projectRoot 'android-shared\src\com\qxmatrix\terminallearning\TerminalLearningDialog.java'),
     (Join-Path $projectRoot 'android-shared\src\com\qxmatrix\terminallearning\AcademicsGrowthDialog.java'),
     (Join-Path $projectRoot 'android-shared\src\com\qxmatrix\terminallearning\TerminalUiLocale.java'),
+    (Join-Path $projectRoot 'android-shared\src\com\qxmatrix\terminallearning\HealthIntake.java'),
     (Join-Path $projectRoot 'android-shared\src\com\qxmatrix\terminallearning\UiSystemMessageTranslator.java'),
     (Join-Path $projectRoot 'android-shared\src\com\qxmatrix\markdown\MarkdownReadOnlyDialog.java'),
     (Join-Path $scriptRoot 'src\com\qxmatrix\eduterminal\ProjectMaterialUploadQueue.java'),

@@ -634,6 +634,20 @@ contextBridge.exposeInMainWorld('AndroidBridge', { academicsGrowthAction(input) 
   return ipcRenderer.invoke('bridge:cloudReportSetUpload', studentId, enabled);
 }, cloudReportSetUploadScope(studentId, input) {
   return ipcRenderer.invoke('bridge:cloudReportSetUploadScope', studentId, input);
+}, expertReceived(action,input) {
+  return ipcRenderer.invoke('bridge:expertReceived',action,input);
+}, onHealthRevision(listener) {
+  const receive=(_event,sid,revision)=>listener(sid,revision);
+  ipcRenderer.on('health:revision',receive);
+  return ()=>ipcRenderer.removeListener('health:revision',receive);
+}, onHealthTransfer(listener) {
+  const receive=(_event,sid,info)=>listener(sid,info);
+  ipcRenderer.on('health:transfer',receive);
+  return ()=>ipcRenderer.removeListener('health:transfer',receive);
+}, healthPreview(studentId,request) {
+  return ipcRenderer.invoke('bridge:healthPreview',studentId,request);
+}, studentHealth(studentId,action,input) {
+  return ipcRenderer.invoke('bridge:studentHealth',studentId,action,input);
 }, cloudReportGetExpertConsultationDraft(studentId) {
   return ipcRenderer.invoke('bridge:cloudReportGetExpertConsultationDraft', studentId);
 }, cloudReportSaveExpertConsultationDraft(studentId, draft) {
@@ -861,7 +875,7 @@ contextBridge.exposeInMainWorld('AndroidBridge', { academicsGrowthAction(input) 
 }, setHostUploadRecordStatus(recordId, status) {
   return invokeLegacy('bridge:setHostUploadRecordStatus', recordId, status);
 }, markStudentDigestSubmitted(studentId) {
-  return invokeLegacy('bridge:markStudentDigestSubmitted', studentId);
+  return ipcRenderer.invoke('bridge:markStudentDigestSubmitted', studentId);
 }, getStudentMaterialPathIssues(studentId) {
   return invokeLegacy('bridge:getStudentMaterialPathIssues', studentId);
 }, retryStudentMaterialPathRecovery(studentId) {

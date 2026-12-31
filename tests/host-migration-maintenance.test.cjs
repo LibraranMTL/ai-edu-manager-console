@@ -101,6 +101,12 @@ test('actual HTTP router propagates asynchronous material handlers and Agent bod
   const scope = { projectArchiveRuntime: runtime, URL, agentTokenFromAuthorization: () => '', REMOTE_ARCHIVE_PATH: '/synthetic-remote',
     handleProjectMaterialUpload: async () => { called = true; await hold.promise; return 'received'; },
     requireAuth: () => true, parseJsonBody: () => hold.promise, readAgentWriteIntents: () => ({ intents: [] }), sendJson: () => {} };
+  // The unified gateway now owns project uploads. Keep a deferred
+  // transport here so this test still verifies the router awaits its work.
+  scope.healthGateway = { upload(req, res, id, url, project) {
+    assert.equal(project, true); assert.equal(id, 'p1');
+    return scope.handleProjectMaterialUpload(req, res, id, url);
+  } };
   bind(scope, 'handleHostRequest');
   const request = { method: 'POST', url: '/api/projects/p1/materials', headers: { host: 'localhost' }, socket: { remoteAddress: '127.0.0.1' } };
   const result = scope.handleHostRequest(request, {});

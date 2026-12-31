@@ -5,7 +5,7 @@ const fs = require('fs');
 const { safeStorage } = require('electron');
 const { screen } = require('electron');
 const { captureControlBounds } = require('./capture-control-window.cjs');
-const { routeForAction, clampQuickCaptureBounds, locateQuickCaptureBounds, publicQuickCaptureState } = require('./quick-capture-window.cjs');
+const { routeForAction, quickCaptureShouldShow, reassertQuickCaptureTopmost, clampQuickCaptureBounds, locateQuickCaptureBounds, publicQuickCaptureState } = require('./quick-capture-window.cjs');
 const { createQuickCaptureDirect } = require('./quick-capture-direct.cjs');
 const { ACTIONS: COMPANION_ACTIONS, MODE_GROUPS: COMPANION_MODE_GROUPS, readSettings: readCompanionSettings,
   writeSettings: writeCompanionSettings, targetCatalog: companionTargetCatalog, normalizeCustomTarget,
@@ -88,7 +88,7 @@ const taskSourceSignatures = new Map();
 const taskSourceQueue = createTaskSourceQueue({ persist: async (entry) => {
   const result = await taskIoClient.request(taskStorePath(), 'store_source_dirty', entry);
   if (!result.ok) throw new Error(result.message);
-}, processSource: refreshTaskSource, onError: (error, entry) => console.warn('任务来源稍后重试：', entry.sourceType, entry.sourceId, error.message) });
+}, processSource: refreshTaskSource, onError: (error, entry) => console.warn('任务来源稍后重试：', entry.sourceType, entry.sourceId, error.message, { failures:entry.failures, retryAt:new Date(entry.readyAt).toISOString() }) });
 let taskInboxLastScan = 0;
 const taskGovernancePreviews = new Map();
 const { pathToFileURL } = require('url');
@@ -115,7 +115,7 @@ const { adoptedStorageRootCandidates, rebaseStoragePath, remapStorageTree, remap
 const { mergeOpenAiToolInstall, selectNewestCodexCliCandidate } = require('./openai-tool-install.cjs');
 const { extractHostValidatedDraft, hostValidatedDraftPrompt, isHostValidatedDraftTask, validateHostDraftShape } = require('./codex-task-policy.cjs');
 const { countProjectFiles } = require('./project-file-count.cjs');
-const { isWorkspaceMaterialProject, normalizeMaterialConfiguration, readProjectMaterialIndexSync, projectMaterialDigestProjection, createProjectMaterialHost } = require('./project-material-host.cjs');
+const { isWorkspaceMaterialProject, normalizeMaterialConfiguration, readProjectMaterialIndexSync, readProjectReportRegistrySync, readProjectMaterialDigestProjectionSync, readProjectStagingSync, createProjectMaterialHost } = require('./project-material-host.cjs');
 const { createProjectMaterialAccess, saveSourceCopy } = require('./project-material-access.cjs');
 const { canReadProjectMaterials, projectMaterialAccessPolicy, projectMaterialCapabilities,
   publicRemoteProject, publicUploadReceiptFile } = require('./project-material-http.cjs');
@@ -133,7 +133,6 @@ const { publicStudentUploadReceiptFile, studentUploadAssetId,
   studentUploadFailure } = require('./student-upload-receipt.cjs');
 const { createProjectUploadIntake } = require('./project-upload-intake.cjs');
 const { stageProjectDirectImport } = require('./project-direct-import.cjs');
-const { projectStagingProjection } = require('./project-staging-projection.cjs');
 const { registerProjectWorkspaceScan } = require('./project-workspace-register.cjs');
 const { registerLegacyStagingFiles, legacyStagingLocation } = require('./project-legacy-staging-register.cjs');
 const { auditProjectMaterialContent } = require('./project-material-content-audit.cjs');
@@ -153,7 +152,7 @@ let projectMaterialReadClientInstance = null;
 const { projectMaterialPromotionItems, canonicalPromotionSelection, prepareProjectMaterialPromotion,
   requirePreparedProjectPromotion } = require('./project-material-promotion.cjs');
 const { withCommitLock: withProjectMaterialLock, safePath: safeProjectMaterialPath, hashStableFile } = require('./project-materials.cjs');
-const { createDownloadInbox, realDirectory: downloadInboxRealDirectory } = require('./download-inbox.cjs');
+const { createDownloadInbox, realDirectory: downloadInboxRealDirectory, ALLOWED: downloadInboxExtensions } = require('./download-inbox.cjs');
 const { createProjectArchiveTransactions } = require('./project-archive-transaction.cjs');
 const { createProjectArchiveStartup } = require('./project-archive-startup.cjs');
 const { recoverInterruptedMigrationStateInstalls } = require('./host-migration-state-install.cjs');
@@ -192,7 +191,7 @@ const { createStudentPortableMigrationManager } = require('./student-portable-mi
 const { createPlanningGuidanceService } = require('./planning-guidance.cjs');
 const { createCodexResearchSearch } = require('./planning-research.cjs');
 const { PROFILE: WORKBUDDY_RESEARCH_PROFILE, createWorkBuddyResearchSearch, verifyWorkBuddyResearch } = require('./workbuddy-research.cjs');
-const { spawn, spawnSync } = require('child_process');
+const { spawn, spawnSync, execFile } = require('child_process');
 const { createInstallProbeCache } = require('./install-probe-cache.cjs');
 const { TASK_PROTOCOL_VERSION, TASK_STATUS_TRANSITIONS, cronOccurrence, digestExpectedOutputForBatch, selectPreviousDailyFeedback, selectFallbackAdapter, validateDailyActionDocument, validateExternalTaskResultIdentity, validatePermissionDeclaration, validateTaskTransition } = require('./task-protocol.cjs');
 const { admitRunnableTaskToRunning } = require('./task-execution-admission.cjs');
@@ -391,8 +390,18 @@ async function generateLearningCardThroughControl(input, scope) {
     release();
   }
 }
+const practiceHealthUpdates=new Map();
+function practiceHealthChanged(sid){
+  clearTimeout(practiceHealthUpdates.get(sid));
+  practiceHealthUpdates.set(sid,setTimeout(()=>{
+    practiceHealthUpdates.delete(sid);
+    try{
+      if(fs.existsSync(path.join(app.getPath('userData'),'student-health-v1','health.sqlite')))healthIntake().refreshLinked(sid);
+    }catch{/* Rebuild on the next permitted read. */}
+  },800));
+}
 function getPracticeCards() {
-  return practiceCardsRuntime ||= createPracticeCards({ resolveResource: (key) => getCardResources().resolve(key), resolveStudentDir: async (id) => {
+  return practiceCardsRuntime ||= createPracticeCards({ onLedgerChange:practiceHealthChanged, resolveResource: (key) => getCardResources().resolve(key), resolveStudentDir: async (id) => {
     const student = findStudent(String(id || ''));
     if (!student) throw new Error('当前学生不存在');
     return studentAiManagerDir(student);
@@ -516,8 +525,154 @@ function getObsidianVaults() {
     child.once('close', (code) => code === 0 ? resolve(/"Obsidian\.exe"/i.test(output)) : reject(Error('无法核验 Obsidian 运行状态，未登记新 Vault')));
   }), open: (uri) => shell.openExternal(uri) });
 }
+let healthIntakeRuntime;
+const healthReplayRequests = new WeakMap();
+function healthTaskService(){
+  return {
+    provider:getLlmApiProvider,
+    ready(sid,kind){
+      try{
+        projectArchiveRuntime.assertAccess();
+        if(!businessStartupReady||!publicLicenseStatus().active||!taskPowerRecovery.canDispatch()||taskStoreGuard.status())return false;
+        if(healthIntakeRuntime&&!healthIntakeRuntime.healthAvailable(sid))return false;
+        const student=findStudent(sid);
+        if(!student||student.archived||student.status==='archived'||automaticStudentTaskBlocked({sourceType:'student',sourceId:sid},student))return false;
+        if(kind==='semantic'){
+          assertAgentProfileAllowed(sid,DIGEST_PROFILE);
+          if(studentConversationCaptureBlocked(student)||agentControlStore().read().global?.enabled===false)return false;
+        }
+        return true;
+      }catch{return false}
+    },
+    active(sid,id){
+      const task=readTaskStore({taskIds:[id]}).tasks.find(t=>t.id===id);
+      return !task||task.sourceId===sid&&task.kind==='health_local_work'&&
+        (!['cancelled','archived'].includes(task.status)||task.status==='cancelled'&&task.error?.code==='scope_changed')&&!task.automationSuspended;
+    },
+    mirror(sid,job){
+      const store=readTaskStore({taskIds:[job.id]}),current=store.tasks.find(t=>t.id===job.id);
+      if(current&&(current.kind!=='health_local_work'||current.sourceId!==sid||current.status==='archived'||current.status==='cancelled'&&current.error?.code!=='scope_changed'))return;
+      const status=({queued:'queued',deferred:'blocked',sent:'running',unknown:'blocked'})[job.status]||job.status;
+      const title={evidence:'本机资料补充完成',publish:'本机资料更新',ocr:'本机文档识别补偿',semantic:'本机语义分析'}[job.kind];
+      const messages={next_batch:'已保存进度，等待下一批',local_model_required:'等待可用的本机模型',delivery_unknown:'执行结果未知，已停止重发',retry_scheduled:'已安排自动重试',
+        retry_stopped:'已停止重试，原件保留',invalid_result:'未采用无法核验的模型结果',paused:'等待恢复自动任务',scope_changed:'来源范围已更新'};
+      const task=normalizeTaskEnvelope({id:job.id,kind:'health_local_work',sourceType:'student',sourceId:sid,sourceName:'本机资料',
+        title,status,trigger:'automatic',executor:'internal',executionMode:'internal',automaticExecution:false,autoRetry:false,
+        completionPolicy:'auto_after_validation',permissions:{read:[],write:[],operations:[]},
+        input:{attempt:job.attempt,nextAttemptAt:['queued','deferred'].includes(job.status)?new Date(job.due).toISOString():''},
+        startedAt:current?.startedAt||(status==='running'?taskNow():''),
+        completedAt:['succeeded','failed','cancelled'].includes(status)?taskNow():'',
+        result:status==='succeeded'?{summary:'本机处理完成',validation:{valid:true,checkedAt:taskNow()}}:null,
+        error:job.reason&&job.reason!=='next_batch'?{code:job.reason,message:messages[job.reason]||'本机任务处理中'}:null},current);
+      store.tasks=store.tasks.filter(t=>t.id!==job.id);
+      store.tasks.push(task);writeTaskStore(store);
+      notify('onNativeTaskCenterChanged',JSON.stringify({taskId:job.id,status}));
+    }
+  };
+}
+function assertOutsideHealth(dirs){
+  if(!healthIntakeRuntime)return;
+  const {isSameOrInside}=require('./host-migration.cjs');
+  const privateDirs=[path.join(app.getPath('userData'),'student-health-v1'),...healthIntakeRuntime.privateRoots()];
+  for(const dir of dirs.filter(Boolean)){
+    const location=fs.existsSync(dir)?fs.realpathSync.native(dir):path.resolve(dir);
+    if(privateDirs.some(p=>isSameOrInside(p,location)||isSameOrInside(location,p)))
+      throw Object.assign(Error('教育资料目录不能与健康档案或健康来源目录重叠。'),{code:'health_root_overlap'});
+  }
+}
+function transferLedger(file,field,sid){
+  try{
+    if(!fs.existsSync(file))return [];
+    const stat=fs.lstatSync(file);
+    if(!stat.isFile()||stat.nlink!==1)throw Error();
+    const body=JSON.parse(fs.readFileSync(file,'utf8'));
+    const rows=field?body[field]:body;
+    if(!Array.isArray(rows)||rows.some(r=>!r||typeof r!=='object'||Array.isArray(r))||
+       sid&&body.studentId&&String(body.studentId)!==String(sid))throw Error();
+    return rows;
+  }catch{throw Object.assign(Error('recovery_blocked'),{code:'recovery_blocked'})}
+}
+function healthIntake() {
+  return healthIntakeRuntime ||= require('./health-intake.cjs').createHealthIntake({
+    root:path.join(app.getPath('userData'),'student-health-v1'),studentById:findStudent,
+    learning:publishedLearningForHealth,workService:healthTaskService(),
+    transferPorts:{
+      // UI readers have an empty-list fallback. A migration may not overwrite an unreadable ledger.
+      readStudentsIndex:()=>transferLedger(studentsPath()),
+      readStudentMaterials:s=>transferLedger(studentMaterialsPath(s),'materials',s.id),
+      readUploadRecords:()=>transferLedger(uploadRecordsPath(),'records'),
+      writeStudentsIndex,writeStudentMaterials,writeUploadRecords,
+      assertStudentCapacity,getRawDir,ensureStudentManagerFiles,toHostStudent,sanitizeName,isAllowedUploadFile,
+      assetStore,registerAssetsFromUploadRecords,upsertStudentMaterialsFromUploads,readStudentDigestState,writeStudentDigestState,
+      reportBodies:s=>LEARNING_REPORTS.flatMap(report=>{
+        const file=learningReportPathForStudent(s,hostLanguage.reportDefinition(s,report));
+        if(!fs.existsSync(file))return [];
+        const stat=fs.lstatSync(file);
+        if(!stat.isFile()||stat.nlink!==1)throw Error('unsafe_path');
+        return [reportContentFingerprint(fs.readFileSync(file,'utf8'))];
+      }),
+      projectRoots:()=>readProjectMetadata().flatMap(p=>[p.workspacePath,p.rawPath,p.knowledgeRootPath]),
+      checkDigest:s=>{
+        const file=studentDigestStatePath(s);
+        if(fs.existsSync(file)){
+          const value=readStudentDigestState(s);
+          if(!value?.studentId||String(value.studentId)!==String(s.id))throw Object.assign(Error('recovery_blocked'),{code:'recovery_blocked'});
+        }
+      },
+      protectedRoots:()=>[app.getPath('userData'),defaultStudentBaseDir(),process.env.SystemRoot,process.env.ProgramFiles,process.env['ProgramFiles(x86)'],
+        safeReadJson(path.join(app.getPath('userData'),'download-inbox','settings.json'),{})?.folder,
+        ...(smartInboxHostRuntime?.engine?.sourceDirectories?.()||[]),
+        ...readStudentsIndex().flatMap(s=>[s.rootPath,s.rawPath,s.summaryPath,s.outputPath]),
+        ...readProjectMetadata().flatMap(p=>[p.workspacePath,p.rawPath,p.knowledgeRootPath])],
+      progress:(sid,info)=>{if(mainWindow&&!mainWindow.isDestroyed())mainWindow.webContents.send('health:transfer',sid,info)},
+      refresh:sid=>{
+        studentRawDiscoveryLastRun.delete(sid);
+        hostDirectoryCountCache.clear();
+        markTaskSourceDirty('student',sid,'materials_changed');
+        academicsGrowthHost().received(sid);
+      }
+    },
+    onChange:(sid,revision)=>{
+      if(mainWindow&&!mainWindow.isDestroyed())mainWindow.webContents.send('health:revision',sid,revision);
+      if(consultationRuntime)void consultationRuntime.reconcile().catch(()=>{});
+    },
+    hostId:()=>getHostIdentity().hostId,generation:hostDataGenerationId,
+    educationRoots:()=>readStudentsIndex().flatMap(s=>[s.rootPath,s.rawPath,s.summaryPath,s.outputPath])
+  });
+}
+function submitHostMaterial(sid,name,bytes,options={}) {
+  return healthIntake().submit({sid:String(sid),op:options.op||crypto.randomUUID(),name,bytes,
+    actor:options.actor||(()=>({type:'admin'})),source:options.source||'host',frozen:options.frozen,spool:options.spool,domain:options.domain,health:options.health,project:options.project});
+}
+async function splitHostMaterials(student,paths,target) {
+  if(target.studentId&&String(target.studentId)!==String(student.id))throw Error('Student changed / 学生已变化');
+  const education=[],receipts=[];
+  const frozen=target.type==='project'?null:healthIntake().freeze(String(student.id),{type:'admin'});
+  for(const file of paths){
+    const stat=await fs.promises.lstat(file);
+    if(!stat.isFile()||stat.isSymbolicLink())throw Error('请选择普通资料文件');
+    assertUploadFileAllowed(path.basename(file),stat.size);
+    const spool=await require('./health-gateway.cjs').stageStream(fs.createReadStream(file),healthIntake().controlled(),path.basename(file));
+    try{
+      const r=await submitHostMaterial(student.id,path.basename(file),spool.bytes,
+        {spool,frozen,domain:target.domainIntent||'auto',health:target.domainIntent==='health',project:target.type==='project'});
+      if(r)receipts.push(r);else education.push(file);
+    }finally{if(!spool.retained)await fs.promises.rm(spool.file,{force:true})}
+  }
+  return {education,receipts};
+}
+function privateImportResult(receipts){
+  const imported=receipts.filter(r=>r.archiveStatus==='archived').length;
+  const held=receipts.filter(r=>r.archiveStatus==='held').length;
+  return {ok:true,imported,skipped:receipts.length-imported,failed:0,receipts,
+    message:'健康资料已处理 '+receipts.length+' 份，已归档 '+imported+' 份，仅保留原件 '+held+' 份。'};
+}
 function getCaptureInbox() {
-  return captureInboxRuntime ||= createCaptureInbox({ onReceived: (id, item) => ['share', 'android_share', 'student_web', 'auto_folder'].includes(item.sourceChannel) ? getSmartInbox().then((engine) => engine.notifySource('share', id)) : void 0, resolveStudentDir: async (id) => {
+  return captureInboxRuntime ||= createCaptureInbox({ routePrivate:(sid,input)=>submitHostMaterial(sid,input.name,input.bytes,{
+    op:input.sourceEventId||crypto.randomUUID(),source:input.sourceChannel,actor:input.privateActor,
+    domain:input.domainIntent||(['auto_folder','android_share','share'].includes(input.sourceChannel)?'unclassified':'auto'),
+    project:input.suggestedTarget?.type==='project',health:input.domainIntent==='health'
+  }), onReceived: (id, item) => ['share', 'android_share', 'student_web', 'auto_folder'].includes(item.sourceChannel) ? getSmartInbox().then((engine) => engine.notifySource('share', id)) : void 0, resolveStudentDir: async (id) => {
     const student = findStudent(String(id || ''));
     if (!student) throw new Error('当前学生不存在');
     return studentAiManagerDir(student);
@@ -550,8 +705,20 @@ function downloadInboxTarget(input) {
 }
 async function deliverDownloadSnapshot(snapshot, context, operation, checkpoint) {
   const { student, project } = downloadInboxTarget(operation.target);
+  const frozen=project?null:healthIntake().freeze(String(student.id),{type:'admin'});
+  const spool=await require('./health-gateway.cjs').stageStream(fs.createReadStream(snapshot),healthIntake().controlled(),path.basename(snapshot));
+  try{
+    if(spool.hash!==operation.fingerprint.sha256)throw Error('下载快照已变化');
+    const privateReceipt=await submitHostMaterial(student.id,path.basename(snapshot),spool.bytes,{
+      op:operation.operationId,project:!!project,source:'download',domain:'unclassified',spool,frozen});
+    if(privateReceipt){
+      if(privateReceipt.status!=='received_verified'||privateReceipt.sha256!==spool.hash||
+        privateReceipt.uploadId!==operation.operationId||privateReceipt.studentId!==String(student.id))throw Error('下载收件结果待核对');
+      return {ok:true,privateDelivery:true,recordId:operation.operationId,sha256:spool.hash};
+    }
+  }finally{if(!spool.retained)await fs.promises.rm(spool.file,{force:true})}
   if (project && isWorkspaceMaterialProject(project)) {
-    await importWorkspaceMaterialSourceFiles(student, project, [snapshot], [], { sourceNameOverride: '下载文件收件箱', knownFingerprint: operation.fingerprint, intakeAssociation: operation.sourceId ? { itemId: operation.id, operationId: operation.operationId } : null });
+    await importWorkspaceMaterialSourceFiles(student, project, [snapshot], [], { allowedExtensions: downloadInboxExtensions, sourceNameOverride: '下载文件收件箱', knownFingerprint: operation.fingerprint, intakeAssociation: operation.sourceId ? { itemId: operation.id, operationId: operation.operationId } : null });
     const host = createProjectMaterialHost(project);
     for (const material of (await host.store.read()).materials) {
       if (material.sha256 !== operation.fingerprint.sha256 || material.adoption.state !== 'accepted' || !material.links.assets?.length) continue;
@@ -596,7 +763,7 @@ async function deliverDownloadSnapshot(snapshot, context, operation, checkpoint)
 }
 let downloadInboxRuntime;
 function getDownloadInbox() {
-  return downloadInboxRuntime ||= createDownloadInbox({ dataDir: path.join(app.getPath('userData'), 'download-inbox'), forbiddenRoots: () => [app.getPath('userData'), process.env.SystemRoot, process.env.ProgramFiles, process.env['ProgramFiles(x86)'], defaultStudentBaseDir(), ...readStudentsIndex().flatMap((student) => [student.rootPath || getStudentRootDir(student.name), student.rawPath, student.summaryPath]), ...readProjectMetadata().flatMap((project) => [project.workspacePath, project.rawPath, project.managerPath, project.knowledgeRootPath])], validateTarget: async (target) => {
+  return downloadInboxRuntime ||= createDownloadInbox({ dataDir: path.join(app.getPath('userData'), 'download-inbox'), forbiddenRoots: () => [app.getPath('userData'), ...(healthIntakeRuntime?.privateRoots()||[]), process.env.SystemRoot, process.env.ProgramFiles, process.env['ProgramFiles(x86)'], defaultStudentBaseDir(), ...readStudentsIndex().flatMap((student) => [student.rootPath || getStudentRootDir(student.name), student.rawPath, student.summaryPath]), ...readProjectMetadata().flatMap((project) => [project.workspacePath, project.rawPath, project.managerPath, project.knowledgeRootPath])], validateTarget: async (target) => {
     const locked = licenseRequiredJson('投递下载资料');
     if (locked) throw Error('当前许可不允许投递资料');
     return downloadInboxTarget(target);
@@ -644,7 +811,7 @@ function getSmartInbox() {
       if (mainWindow && !mainWindow.isDestroyed() && localModel.status().phase === 'ready') mainWindow.webContents.send('smart-inbox:changed');
       if (localModel.status().phase === 'ready') setImmediate(() => smartInboxHostRuntime?.engine.tick().catch(console.warn));
     } });
-    smartInboxHostRuntime = require('./smart-inbox-host.cjs').createSmartInboxHost({ directory: root, localModel, localReviewIds: localReviewSelection?.map((item) => item.id), student: (id) => findStudentByKey(id), students: () => readStudentsIndex(), async profile(student) {
+    smartInboxHostRuntime = require('./smart-inbox-host.cjs').createSmartInboxHost({ screenCollection:input=>healthIntake().screenCollection(input), directory: root, localModel, localReviewIds: localReviewSelection?.map((item) => item.id), student: (id) => findStudentByKey(id), students: () => readStudentsIndex(), async profile(student) {
       const file = growthIndexPath(student);
       try {
         const stat = await fs.promises.lstat(file);
@@ -692,7 +859,7 @@ function getSmartInbox() {
       const host = createProjectMaterialHost(current);
       await projectMaterialAssetCompatibility(current, host).syncAccepted(materialId);
       await updateInboxProjectProjection(current, (p, digestState) => ({ ...p, digestState }));
-    }, materialHost: createProjectMaterialHost, materialCategories: (project) => projectMaterialReadClient().request('categories', { project }), materialRoutingContext: (project) => projectMaterialReadClient().request('routing_context', { project }), routingV2Enabled: AUTOMATION_FEATURES.routingDecisionV2, automaticTriage: AUTOMATION_FEATURES.inboxAutomaticTriage, eventRecovery: AUTOMATION_FEATURES.inboxEventRecovery, learnedRulesEnabled: AUTOMATION_FEATURES.inboxLearnedRules, capture: getCaptureInbox, legacySettings: () => getDownloadInbox().getSettings(), forbiddenRoots: () => [app.getPath('userData'), process.env.SystemRoot, process.env.ProgramFiles, process.env['ProgramFiles(x86)'], ...readStudentsIndex().flatMap((s) => [s.rootPath || getStudentRootDir(s.name), s.rawPath, s.summaryPath]), ...readProjectMetadata().flatMap((p) => [p.workspacePath, p.rawPath, p.managerPath, p.knowledgeRootPath])], automaticAllowed: (id) => publicLicenseStatus().active && taskAutomationEnabled() && projectArchiveRuntime.status().ready && taskPowerRecovery.canDispatch() && !taskStoreGuard.status() && (!id || !automaticStudentTaskBlocked({ sourceType: 'student', sourceId: id }, findStudentByKey(id))), validateTarget: (target) => {
+    }, materialHost: createProjectMaterialHost, materialCategories: (project) => projectMaterialReadClient().request('categories', { project }), materialRoutingContext: (project) => projectMaterialReadClient().request('routing_context', { project }), routingV2Enabled: AUTOMATION_FEATURES.routingDecisionV2, automaticTriage: AUTOMATION_FEATURES.inboxAutomaticTriage, eventRecovery: AUTOMATION_FEATURES.inboxEventRecovery, learnedRulesEnabled: AUTOMATION_FEATURES.inboxLearnedRules, capture: getCaptureInbox, legacySettings: () => getDownloadInbox().getSettings(), forbiddenRoots: () => [app.getPath('userData'), ...(healthIntakeRuntime?.privateRoots()||[]), process.env.SystemRoot, process.env.ProgramFiles, process.env['ProgramFiles(x86)'], ...readStudentsIndex().flatMap((s) => [s.rootPath || getStudentRootDir(s.name), s.rawPath, s.summaryPath]), ...readProjectMetadata().flatMap((p) => [p.workspacePath, p.rawPath, p.managerPath, p.knowledgeRootPath])], automaticAllowed: (id) => publicLicenseStatus().active && taskAutomationEnabled() && projectArchiveRuntime.status().ready && taskPowerRecovery.canDispatch() && !taskStoreGuard.status() && (!id || !automaticStudentTaskBlocked({ sourceType: 'student', sourceId: id }, findStudentByKey(id))), validateTarget: (target) => {
       if (!publicLicenseStatus().active) throw Error('当前许可不允许投递');
       const resolved = downloadInboxTarget(target);
       if (studentConversationCaptureBlocked(resolved.student)) throw Error('该学生不活跃或已归档，已停止新的资料分类与投递');
@@ -1014,8 +1181,21 @@ function getCloudReportRuntime() {
   }
   return cloudReportRuntimePromise;
 }
+function learningTaskPeriod(task){
+  return task.kind==='weekly_action'?{start:task.input?.weekStart,end:task.input?.weekEnd}
+    :{start:task.input?.periodStart,end:task.input?.periodEnd};
+}
 function publishValidatedReport(options) {
   const result = publishValidatedReportBase(options);
+  if(result.ok)setImmediate(()=>{
+    try{
+      if(!fs.existsSync(path.join(app.getPath('userData'),'student-health-v1','health.sqlite')))return;
+      const file=path.resolve(result.path).toLowerCase();
+      const matches=readStudentsIndex().filter(student=>LEARNING_REPORTS.some(definition=>
+        path.resolve(learningReportPathForStudent(student,definition)).toLowerCase()===file));
+      if(matches.length===1)healthIntake().refreshLinked(String(matches[0].id));
+    }catch{console.warn('health_link_refresh_deferred')}
+  });
   if (result.ok && cloudReportRuntime) {
     setImmediate(() => {
       try {
@@ -1254,11 +1434,17 @@ let captureTray = null;
 let quickCaptureWindow = null;
 let quickCaptureLoaded = false;
 let quickCaptureEnabled = false;
+let quickCaptureScreenCaptureCount = 0;
+let quickCaptureResizeRevision = 0;
+let quickCaptureLastRecoveryAt = 0;
+const quickCaptureTopmostRequests = new WeakMap();
+let quickCaptureTopmostErrorAt = 0;
 let quickCaptureExpanded = false;
 let quickCaptureActiveAction = '';
 let quickCaptureSetupOpen = false;
 let quickCapturePopoverWindow = null;
 let quickCapturePopoverLoaded = false;
+let quickCapturePopoverActivationRequested = false;
 let quickCapturePopoverMode = '';
 let quickCaptureConnectionPrompts = Object.create(null);
 const quickCapturePreparedPrompts = new Map();
@@ -1351,9 +1537,10 @@ const HOST_DISCOVERY_PORT = 18778;
 const HOST_DISCOVERY_REQUEST_V1 = 'AI_EDU_MANAGER_DISCOVER_V1';
 const HOST_DISCOVERY_REQUEST_V2 = 'AI_EDU_MANAGER_DISCOVER';
 const AGENT_TOOL_IDS = ACTIVE_AGENT_TOOL_IDS;
-const WEB_AGENT_TOOL_URLS = { 'ima.copilot': 'https://ima.qq.com/', workbuddy: 'https://www.workbuddy.ai/', chatgpt: 'https://chatgpt.com/', claude: 'https://claude.ai/', doubao: 'https://www.doubao.com/', trae: 'https://www.trae.cn/ide/download', 'qoder-work': 'https://qoderwork.com/' };
+const WEB_AGENT_TOOL_URLS = { 'ima.copilot': 'https://ima.qq.com/', workbuddy: 'https://www.workbuddy.ai/', chatgpt: 'https://chatgpt.com/', claude: 'https://claude.ai/', trae: 'https://www.trae.cn/ide/download', 'qoder-work': 'https://qoderwork.com/',
+  ...Object.fromEntries(Object.entries(require('./desktop-connector-executors.cjs').EXECUTORS).map(([id, tool]) => [id, tool.website])) };
 const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
-const ALLOWED_UPLOAD_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '.pdf', '.txt', '.md', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.csv', '.zip']);
+const ALLOWED_UPLOAD_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '.pdf', '.txt', '.md', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.csv', '.zip', '.ofd', '.mp3', '.mp4', '.m4a', '.mov', '.wav', '.webm', '.ogg', '.aac', '.flac']);
 const settingsPath = () => path.join(app.getPath('userData'), 'settings.json');
 const hostIdentityPath = () => path.join(app.getPath('userData'), 'host-identity.json');
 const pairRequestsPath = () => path.join(app.getPath('userData'), 'pair-requests.json');
@@ -1489,7 +1676,7 @@ async function projectReportService() {
   }, loadRegistry: async (projectId) => {
     const project = projectStateStore().getMetadata(String(projectId || ''));
     if (!project) throw Object.assign(new Error('未找到学习项目。'), { code: 'project_not_found' });
-    return readProjectMaterialIndexSync(project);
+    return readProjectReportRegistrySync(project);
   }, authorizationVersion: projectReportAuthorizationVersion, enqueueTask: async (task) => upsertTaskCandidates([task]) });
   return projectReportServiceInstance;
 }
@@ -4591,22 +4778,80 @@ function readStudentRawDiscoveryState(student) {
     return {};
   }
 }
+const screeningRaw = new Map();
+function queueRawDiscovery(student, result, rawRoot) {
+  const sid = String(student.id);
+  const service = healthIntake();
+  const binding = service.freeze(sid, {type:'admin'});
+  const current = () => {
+    const live = findStudent(sid);
+    return live && (live.rawPath || getRawDir(live.name)) === rawRoot &&
+      service.freeze(sid, {type:'admin'}) === binding;
+  };
+  const run = async () => {
+    const approved = [];
+    for (const row of result.discovered) {
+      const entry = result.state.entries[row.path];
+      delete result.state.entries[row.path];
+      try {
+        if (!current()) return;
+        const file = row.absolutePath;
+        const stat = fs.lstatSync(file);
+        if (!stat.isFile() || stat.nlink !== 1 || fs.realpathSync.native(file).toLowerCase() !== path.resolve(file).toLowerCase()) continue;
+        const decision = await service.screenCollection({sid,file,name:row.fileName,
+          requestId:row.id,source:'filesystem_discovery',isCurrent:current});
+        if (!current()) return;
+        if (!decision.allowed) {
+          if (decision.receipt && decision.sha256) {
+            await service.transfer('toHealth',sid,{discoveryHash:decision.sha256},file);
+          }
+          continue;
+        }
+        if (row.sha1 !== decision.sha1) continue;
+        approved.push({row,entry,stat});
+      } catch {
+        // The next discovery pass reconsiders anything that was not committed.
+      }
+    }
+    if (!current()) return;
+    const live = findStudent(sid);
+    const materials = transferLedger(studentMaterialsPath(live),'materials',sid);
+    const ids = new Set(materials.map(r=>r.id));
+    const hashes = new Set(materials.map(r=>r.sha1));
+    const accepted = [];
+    for (const {row,entry,stat} of approved) {
+      let now;
+      try { now = fs.lstatSync(row.absolutePath); } catch { continue; }
+      if (!now.isFile() || now.nlink !== 1 || now.ino !== stat.ino || now.ctimeMs !== stat.ctimeMs ||
+          now.mtimeMs !== stat.mtimeMs || now.size !== stat.size) continue;
+      result.state.entries[row.path] = entry;
+      if (!ids.has(row.id) && !hashes.has(row.sha1)) accepted.push(row);
+    }
+    if (accepted.length) {
+      writeStudentMaterials(live,[...accepted,...materials]);
+      writeStudentDigestState(live,{status:'pending',filesystemDiscovery:{discoveredCount:accepted.length,
+        lastDiscoveredAt:new Date().toISOString(),source:'filesystem_discovery'}});
+    }
+    writeJsonAtomic(studentRawDiscoveryStatePath(live),result.state);
+  };
+  const pending = projectArchiveRuntime.track(run);
+  screeningRaw.set(sid,pending);
+  void Promise.resolve(pending).catch(()=>console.warn('collection_screen_deferred')).finally(()=>screeningRaw.delete(sid));
+}
 function discoverStudentRawFiles(student, { force = false } = {}) {
   const studentId = String(student?.id || '');
   const now = Date.now();
+  if (screeningRaw.has(studentId)) return [];
   const lastRun = Number(studentRawDiscoveryLastRun.get(studentId) || 0);
   if (!force && now - lastRun < 60 * 1000) return [];
   studentRawDiscoveryLastRun.set(studentId, now);
   const rawRoot = student.rawPath || getRawDir(student.name);
+  assertOutsideHealth([rawRoot]);
   const existing = readStudentMaterials(student);
   const result = discoverStudentRawMaterials({ studentId, rawRoot, existingMaterials: existing, previousState: readStudentRawDiscoveryState(student), isAllowedFile: isAllowedUploadFile, maxFilesPerRun: 250, minimumStableAgeMs: 2000, nowMs: now });
-  writeJsonAtomic(studentRawDiscoveryStatePath(student), result.state);
-  if (!result.discovered.length) return [];
-  writeStudentMaterials(student, [...result.discovered, ...existing]);
-  const materials = readStudentMaterials(student);
-  const pendingCount = materials.filter((item) => normalizeUploadStatus(item.status) === 'pending_digest').length;
-  writeStudentDigestState(student, { status: 'pending', message: `有 ${pendingCount} 份资料尚未提交消化。`, filesystemDiscovery: { discoveredCount: result.discovered.length, lastDiscoveredAt: new Date(now).toISOString(), source: 'filesystem_discovery' } });
-  return result.discovered;
+  if (result.discovered.length) queueRawDiscovery(student,result,rawRoot);
+  else writeJsonAtomic(studentRawDiscoveryStatePath(student), result.state);
+  return [];
 }
 function readStudentDigestState(student) {
   try {
@@ -4766,6 +5011,7 @@ function readProjectsForDigestLookup() {
   return projects;
 }
 function writeProjects(projects) {
+  assertOutsideHealth(projects.flatMap(p=>[p.workspacePath,p.rawPath,p.knowledgeRootPath]));
   const previousProjects = readProjects();
   projectStateStore().replaceAll(projects);
   projectDigestLookupCache = { mtimeMs: -1, size: -1, projects: [] };
@@ -4808,7 +5054,7 @@ function commitProjectRecordOperation(operation, projectId, entries, affectedStu
       dialog.showErrorBox('项目记录恢复未完成', `项目记录操作已暂停，业务将退出以保护资料。
 ${recovery.issues[0]?.message || error.message}
 操作日志：${journalPath}`);
-      app.quit();
+      app.emit?.('host-exit-context', 'project_record_recovery'); app.quit();
       throw error;
     }
   }
@@ -5399,7 +5645,7 @@ function findSourceForPath(sources, filePath) {
   const normalized = normalizeMaterialSources(sources);
   return normalized.find((source) => filePath === source.path || isPathInside(source.path, filePath)) || null;
 }
-async function importWorkspaceMaterialSourceFiles(student, project, paths, sourceList, { sourceType = 'host_material_source', sourceNameOverride = '', knownFingerprint = null, intakeAssociation = null } = {}) {
+async function importWorkspaceMaterialSourceFiles(student, project, paths, sourceList, { sourceType = 'host_material_source', sourceNameOverride = '', knownFingerprint = null, intakeAssociation = null, allowedExtensions = ALLOWED_UPLOAD_EXTENSIONS } = {}) {
   if (!['host_material_source', 'host_manual_import'].includes(sourceType)) {
     throw Object.assign(new Error('主机导入来源类型无效。'), { code: 'invalid_source_type' });
   }
@@ -5425,7 +5671,7 @@ async function importWorkspaceMaterialSourceFiles(student, project, paths, sourc
       }
       if (!fs.existsSync(sourcePath) || !fs.statSync(sourcePath).isFile()) { failed += 1; continue; }
       const stat = fs.statSync(sourcePath);
-      assertUploadFileAllowed(path.basename(sourcePath), stat.size);
+      assertUploadFileAllowed(path.basename(sourcePath), stat.size, allowedExtensions);
       const sourceHash = knownFingerprint?.sha1 || sha1File(sourcePath);
       if (sourceHash && importedHashes.has(sourceHash)) { skipped += 1; continue; }
       let availableDuplicate = false;
@@ -5481,7 +5727,7 @@ async function importMaterialSourceFiles(studentId, pathsJson, targetJson = '', 
   const student = findStudentByKey(studentId);
   if (!student) return JSON.stringify({ ok: false, imported: 0, skipped: 0, failed: 0, message: '未找到学生。' });
   try {
-    const paths = JSON.parse(pathsJson || '[]');
+    let paths = JSON.parse(pathsJson || '[]');
     if (!Array.isArray(paths) || !paths.length) return JSON.stringify({ ok: false, imported: 0, skipped: 0, failed: 0, message: '请先选择要导入的资料文件。' });
     let target = {};
     try { target = JSON.parse(targetJson || '{}'); } catch { target = {}; }
@@ -5492,6 +5738,9 @@ async function importMaterialSourceFiles(studentId, pathsJson, targetJson = '', 
     if (targetProject?.status === 'sealed') {
       return JSON.stringify({ ok: false, imported: 0, skipped: 0, failed: 0, message: '所选项目已封存，不能继续导入资料。' });
     }
+    const split=await splitHostMaterials(student,paths,target);
+    if(!split.education.length)return JSON.stringify(privateImportResult(split.receipts));
+    paths=split.education;
     const ensuredProject = targetProject ? ensureProjectWorkspace(targetProject) : null;
     if (ensuredProject && isWorkspaceMaterialProject(ensuredProject)) {
       return JSON.stringify(await importWorkspaceMaterialSourceFiles(student, ensuredProject, paths,
@@ -5758,7 +6007,37 @@ function selectStudentMaterialPath(studentId, materialId) {
     return JSON.stringify({ ok: false, message: `手工选择资料失败：${error.message}` });
   }
 }
-function registerStudentDigestBatch(studentId, options = {}) {
+// Reused and legacy batches may predate the unified collection boundary.
+async function screenStudentDigest(student, files, existing=false) {
+  const service=healthIntake(),sid=String(student.id),root=path.resolve(student.rawPath||getRawDir(student.name));
+  const token=service.freeze(sid,{type:'admin'});
+  const current=()=>{const live=findStudent(sid);return !!live&&path.resolve(live.rawPath||getRawDir(live.name))===root&&service.freeze(sid,{type:'admin'})===token};
+  const accepted=[];
+  for(const row of files){
+    const file=path.resolve(root,row.relativePath);
+    if(!isStudentMaterialPathInside(root,file)||!current()||
+      fs.realpathSync.native(file).toLowerCase()!==file.toLowerCase()||
+      row.path&&path.resolve(row.path).toLowerCase()!==file.toLowerCase())throw Error('资料来源已变化 / Source changed');
+    const before=fs.lstatSync(file);
+    if(!before.isFile()||before.nlink!==1)throw Error('资料路径不可用 / File unavailable');
+    const decision=await service.screenCollection({sid,file,name:path.basename(file),requestId:row.materialId,
+      source:'education_batch',isCurrent:current});
+    if(!decision.allowed){
+      if(existing)throw Error('原批次包含受保护资料，已停止投递 / Protected material in existing batch');
+      continue;
+    }
+    if(row.sha1!==decision.sha1)throw Error('资料已变化 / Source changed');
+    accepted.push({row,file,before});
+  }
+  if(!current())throw Error('学生已变化 / Student changed');
+  for(const {file,before} of accepted){
+    const now=fs.lstatSync(file);
+    if(now.ino!==before.ino||now.size!==before.size||now.ctimeMs!==before.ctimeMs||now.mtimeMs!==before.mtimeMs)
+      throw Error('资料已变化 / Source changed');
+  }
+  return accepted.map(item=>item.row);
+}
+async function registerStudentDigestBatch(studentId, options = {}) {
   const student = readStudentsIndex().find((item) => String(item.id) === String(studentId));
   if (!student) return { ok: false, message: '未找到学生档案。' };
   const normalized = toHostStudent(student);
@@ -5767,11 +6046,18 @@ function registerStudentDigestBatch(studentId, options = {}) {
   const currentMaterials = readStudentMaterials(normalized);
   const existingBatch = readDigestBatch(studentDigestBatchPath(normalized));
   if (canReuseStudentDigestBatch(existingBatch, currentState, currentMaterials)) {
+    await screenStudentDigest(normalized,existingBatch.files,true);
     return { ok: true, reused: true, student: normalized, batch: existingBatch, state: currentState, message: '当前消化批次已在处理中。' };
   }
   const preflight = preflightStudentDigestMaterials(normalized, options);
   if (!preflight.totalCount) return { ok: false, skipped: true, message: '当前没有待处理资料。', preflight: materialPreflightState(preflight) };
-  const files = preflight.selected.map((item) => ({ materialId: String(item.materialId || ''), relativePath: item.relativePath, path: item.absolutePath, sha1: String(item.sha1 || '').toLowerCase(), size: Number(item.size || 0) }));
+  let files = preflight.selected.map((item) => ({ materialId: String(item.materialId || ''), relativePath: item.relativePath, path: item.absolutePath, sha1: String(item.sha1 || '').toLowerCase(), size: Number(item.size || 0) }));
+  if(files.length){
+    files=await screenStudentDigest(normalized,files);
+    if(!files.length)return {ok:false,skipped:true,message:'资料已隔离，未进入教育消化 / Protected material isolated'};
+    if(readDigestBatch(studentDigestBatchPath(normalized))?.batchId!==existingBatch?.batchId)
+      return {ok:false,retryable:true,message:'批次已变化 / Batch changed'};
+  }
   if (!files.length) {
     const retryableOnly = preflight.blockedCount > 0 && preflight.blockedCount === preflight.retryableCount;
     const message = retryableOnly ? `资料仍在写入或校验中，尚未建立批次；系统已隔离 ${preflight.blockedCount} 份并保留待处理状态，请稍后重试。` : `当前没有可安全读取的资料，尚未建立批次；${preflight.blockedCount} 份需要确认路径。可在“资料路径预检”中重新选择文件，或从待处理列表移除已手工删除的记录。`;
@@ -5808,9 +6094,9 @@ function registerStudentDigestBatch(studentId, options = {}) {
   notify('onNativeDigestWorkflowChanged', JSON.stringify({ scopeType: 'student', scopeId: String(studentId), status: 'processing', batchId: batch.batchId }));
   return { ok: true, updated: batch.files.length, batchId: batch.batchId, batch, preflight: materialPreflightState(preflight), state, student: normalized, records, status: JSON.parse(getHostServiceStatus()), message: state.message };
 }
-function markStudentDigestSubmitted(studentId) {
+async function markStudentDigestSubmitted(studentId) {
   try {
-    return JSON.stringify(registerStudentDigestBatch(studentId));
+    return JSON.stringify(await registerStudentDigestBatch(studentId));
   } catch (error) {
     return JSON.stringify({ ok: false, message: `建立学生消化批次失败：${error.message}` });
   }
@@ -6343,12 +6629,12 @@ function syncStudentDigestAudit(studentId) {
   notify('onNativeHostServiceChanged', getHostServiceStatus());
   return JSON.stringify({ ...result, synced: true, message: result.ok ? `复核结果已同步，更新 ${updated} 条资料状态。${result.audit.message || ''}` : result.message, updated, records, status: JSON.parse(getHostServiceStatus()) });
 }
-function isAllowedUploadFile(filename) {
+function isAllowedUploadFile(filename, allowedExtensions = ALLOWED_UPLOAD_EXTENSIONS) {
   const ext = path.extname(String(filename || '')).toLowerCase();
-  return Boolean(ext) && ALLOWED_UPLOAD_EXTENSIONS.has(ext);
+  return Boolean(ext) && allowedExtensions.has(ext);
 }
-function assertUploadFileAllowed(filename, size) {
-  if (!isAllowedUploadFile(filename)) {
+function assertUploadFileAllowed(filename, size, allowedExtensions = ALLOWED_UPLOAD_EXTENSIONS) {
+  if (!isAllowedUploadFile(filename, allowedExtensions)) {
     throw new Error(`Unsupported file type: ${filename || 'unnamed file'}`);
   }
   if (Number(size || 0) > MAX_UPLOAD_BYTES) {
@@ -6835,7 +7121,7 @@ async function withHostMigrationMaintenance(work) {
       if (!recovery.ready) {
         projectArchiveStartupReady = false;
         dialog.showErrorBox('迁移状态需要核对', `未恢复完整的迁移状态，主机业务已停止。请保留现场并查看 ${recovery.issues[0].journalPath}。`);
-        app.quit();
+        app.emit?.('host-exit-context', 'migration_recovery'); app.quit();
         throw Object.assign(new Error(recovery.issues[0].message), { code: 'migration_recovery_required', recoveryPath: recovery.issues[0].journalPath });
       }
       resumeHostAfterMigration(runtimeState);
@@ -7160,13 +7446,19 @@ function exportHostLogs() {
     return JSON.stringify({ ok: false, message: error.message });
   }
 }
-function openStudentRawDir(studentId) {
+async function openStudentRawDir(studentId) {
   const student = readStudentsIndex().find((item) => String(item.id) === String(studentId));
   if (!student) return JSON.stringify({ ok: false, message: '未找到学生。' });
   const target = student.rawPath || getRawDir(student.name);
-  fs.mkdirSync(target, { recursive: true });
-  shell.openPath(target);
-  return JSON.stringify({ ok: true, path: target });
+  try {
+    if (!student.rawPath) fs.mkdirSync(target, { recursive: true });
+    if (!fs.statSync(target).isDirectory()) throw Error();
+    const error = await shell.openPath(target);
+    if (error) throw Error();
+    return JSON.stringify({ ok: true, path: target });
+  } catch {
+    return JSON.stringify({ ok: false, message: '打开原始资料库失败。' });
+  }
 }
 function openProjectSpace(projectId, space) {
   try {
@@ -8289,9 +8581,10 @@ function cancelPlatformCourseDeletion(courseId) {
   return JSON.stringify({ ok: true, state: JSON.parse(getCourseCatalogState()), message: '已取消删除，该平台课程保持不变。' });
 }
 function createWindow() {
-  mainWindow = new BrowserWindow({ width: 1280, height: 820, minWidth: 980, minHeight: 680, title: 'AI教育管家控制台', backgroundColor: '#f6f8f7', icon: path.join(__dirname, '..', 'dist', 'brand', 'robogala.ico'), webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false } });
+  mainWindow = new BrowserWindow({ show: !idleProbe, width: 1280, height: 820, minWidth: 980, minHeight: 680, title: 'AI教育管家控制台', backgroundColor: '#f6f8f7', icon: path.join(__dirname, '..', 'dist', 'brand', 'robogala.ico'), webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false } });
+  exitDiagnostics.watchWindow(mainWindow);
   mainWindow.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
-  if (qaIsolated && isolatedUserData && process.argv.includes('--qa-reveal-isolated-window')) {
+  if (!idleProbe && qaIsolated && isolatedUserData && process.argv.includes('--qa-reveal-isolated-window')) {
     mainWindow.once('ready-to-show', () => {
       if (mainWindow && !mainWindow.isDestroyed()) mainWindow.show();
     });
@@ -9529,21 +9822,53 @@ function createCaptureTray() {
   captureTray.on('click', showMainWindow);
   updateCaptureTray();
 }
+function verifyQuickCaptureNativeTopmost(window) {
+  const existing = quickCaptureTopmostRequests.get(window);
+  if (existing) return existing;
+  const executable = app.isPackaged
+    ? path.join(process.resourcesPath, 'app.asar.unpacked', 'electron', 'quick-capture-topmost.exe')
+    : path.join(__dirname, 'quick-capture-topmost.exe');
+  const handle = window.getNativeWindowHandle();
+  const id = handle.length === 8 ? handle.readBigUInt64LE() : BigInt(handle.readUInt32LE());
+  const request = new Promise(resolve => {
+    execFile(executable, [String(id), String(process.pid)], { windowsHide: true, timeout: 1500 }, error => {
+      if (error && quickCaptureWindow === window && !window.isDestroyed() && window.isVisible()
+          && Date.now() - quickCaptureTopmostErrorAt >= 30_000) {
+        quickCaptureTopmostErrorAt = Date.now();
+        console.warn('快捷采集工具条置顶核验失败：', error.code || error.message);
+      }
+      resolve(!error);
+    });
+  }).finally(() => quickCaptureTopmostRequests.delete(window));
+  quickCaptureTopmostRequests.set(window, request);
+  return request;
+}
 function maintainQuickCaptureTopmost(window) {
-  if (!window || quickCaptureWindow !== window || window.isDestroyed() || !window.isVisible()) return;
-  if (!window.isAlwaysOnTop()) window.setAlwaysOnTop(true, 'floating');
+  if (quickCaptureWindow !== window) return false;
+  return reassertQuickCaptureTopmost(window, process.platform, verifyQuickCaptureNativeTopmost);
+}
+function quickCaptureShouldBeVisible() {
+  return quickCaptureShouldShow({
+    enabled: quickCaptureEnabled,
+    activeSessionId: activeCaptureRuntime?.session?.id,
+    dismissedSessionId: quickCaptureDismissedSessionId,
+    suspended: quickCaptureScreenCaptureCount > 0,
+  });
 }
 function updateCaptureControlWindow() {
   const active = activeCaptureRuntime?.session;
   if (active) quickCaptureSetupOpen = false;
-  const shouldShow = quickCaptureEnabled || active && quickCaptureDismissedSessionId !== active.id;
+  const shouldShow = quickCaptureShouldBeVisible();
   if (!shouldShow) {
     if (quickCaptureWindow && !quickCaptureWindow.isDestroyed()) quickCaptureWindow.hide();
     updateCaptureTray();
     return;
   }
   if (!quickCaptureWindow || quickCaptureWindow.isDestroyed()) {
-    const display = mainWindow && !mainWindow.isDestroyed() ? screen.getDisplayMatching(mainWindow.getBounds()) : screen.getPrimaryDisplay();
+    quickCaptureLoaded = false;
+    const display = quickCapturePosition && Number.isFinite(quickCapturePosition.x) && Number.isFinite(quickCapturePosition.y)
+      ? screen.getDisplayMatching({ ...quickCapturePosition, width: QUICK_CAPTURE_PREFERRED_WIDTH, height: QUICK_CAPTURE_COLLAPSED_HEIGHT })
+      : mainWindow && !mainWindow.isDestroyed() ? screen.getDisplayMatching(mainWindow.getBounds()) : screen.getPrimaryDisplay();
     const width = quickCapturePreferredWidth(display.workArea, Boolean(active));
     const initial = captureControlBounds(display.workArea, width, QUICK_CAPTURE_COLLAPSED_HEIGHT);
     const bounds = clampQuickCaptureBounds(display.workArea, { ...initial, ...quickCapturePosition, height: quickCaptureSetupOpen ? 500 : quickCaptureExpanded ? QUICK_CAPTURE_EXPANDED_HEIGHT : QUICK_CAPTURE_COLLAPSED_HEIGHT });
@@ -9556,26 +9881,41 @@ function updateCaptureControlWindow() {
     window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     window.webContents.on('will-navigate', (event) => event.preventDefault());
     window.webContents.on('did-finish-load', () => {
-      if (quickCaptureWindow !== window) return;
+      if (quickCaptureWindow !== window || window.isDestroyed()) return;
       quickCaptureLoaded = true;
-      sendQuickCaptureState();
-      if (!window.isVisible()) window.showInactive();
       updateCaptureControlWindow();
-      void refreshQuickCaptureCount();
+    });
+    window.webContents.on('render-process-gone', () => {
+      if (quickCaptureWindow !== window || window.isDestroyed()) return;
+      window.destroy();
+      // One bounded recovery; a recurring crash can still be retried explicitly.
+      const now = Date.now();
+      if (now - quickCaptureLastRecoveryAt < 30_000) return;
+      quickCaptureLastRecoveryAt = now;
+      setTimeout(() => {
+        if (!quickCaptureWindow && quickCaptureShouldBeVisible() && mainWindow && !mainWindow.isDestroyed()) updateCaptureControlWindow();
+      }, 500);
     });
     window.on('moved', () => {
       if (quickCaptureWindow !== window || window.isDestroyed()) return;
       positionQuickCaptureWindow();
       const current = window.getBounds();
+      if (quickCapturePosition?.x === current.x && quickCapturePosition?.y === current.y) return;
       quickCapturePosition = { x: current.x, y: current.y };
       saveQuickCaptureSettings();
     });
     window.on('closed', () => {
       clearInterval(topmostTimer);
-      if (quickCaptureWindow === window) quickCaptureWindow = null;
-      quickCaptureLoaded = false;
+      if (quickCaptureWindow === window) {
+        quickCaptureWindow = null;
+        quickCaptureLoaded = false;
+        closeQuickCapturePopover();
+      }
     });
-    void window.loadFile(path.join(__dirname, 'quick-capture.html')).catch((error) => console.warn('快捷采集工具条加载失败：', error));
+    void window.loadFile(path.join(__dirname, 'quick-capture.html')).catch((error) => {
+      console.warn('快捷采集工具条加载失败：', error);
+      if (quickCaptureWindow === window && !window.isDestroyed()) window.destroy();
+    });
   } else {
     const [currentWidth, currentHeight] = quickCaptureWindow.getSize();
     const display = screen.getDisplayMatching(quickCaptureWindow.getBounds());
@@ -9584,6 +9924,7 @@ function updateCaptureControlWindow() {
     if (currentWidth !== width || currentHeight !== height) resizeQuickCaptureWindow(width, height);
     if (!quickCaptureWindow.isVisible() && quickCaptureLoaded) {
       quickCaptureWindow.showInactive();
+      maintainQuickCaptureTopmost(quickCaptureWindow);
       void refreshQuickCaptureCount();
     }
   }
@@ -9723,7 +10064,7 @@ function closeQuickCapturePopover({ preserveProjectMentorContext = false } = {})
   const wasProjectMentor = quickCapturePopoverMode === 'project-mentor';
   quickCapturePopoverMode = '';
   const window = quickCapturePopoverWindow;
-  quickCapturePopoverWindow = null; quickCapturePopoverLoaded = false;
+  quickCapturePopoverWindow = null; quickCapturePopoverLoaded = false; quickCapturePopoverActivationRequested = false;
   if (window && !window.isDestroyed()) window.close();
   if (wasProjectMentor && !preserveProjectMentorContext) clearProjectMentorSession();
   sendQuickCaptureState();
@@ -9748,17 +10089,22 @@ function sendCompanionPopoverState() {
   sendQuickCaptureState();
 }
 function showQuickCapturePopover(mode, options = {}) {
-  if (!quickCaptureWindow || quickCaptureWindow.isDestroyed()) return { ok: false, message: '工具条窗口已失效。' };
+  if (!quickCaptureWindow || quickCaptureWindow.isDestroyed() || !quickCaptureShouldBeVisible() || !quickCaptureWindow.isVisible()) return { ok: false, message: '工具条窗口已失效。' };
   const allowed = new Set(['targets', 'scope', 'learning', 'project-mentor', 'collect', 'organize', 'settings']);
   if (!allowed.has(mode)) return { ok: false, message: '未知面板。' };
   if (mode === 'project-mentor' && !projectMentorEnabled()) return { ok: false, message: '项目导师功能已由环境开关关闭。' };
   if (quickCapturePopoverWindow && !quickCapturePopoverWindow.isDestroyed() && quickCapturePopoverMode === mode) {
     if (options.lockedProjectId) quickCaptureProjectMentorContext = { entrySource: 'project-detail', lockedProjectId: String(options.lockedProjectId) };
-    quickCapturePopoverWindow.show(); quickCapturePopoverWindow.focus(); sendCompanionPopoverState(); return { ok: true };
+    if (options.activate !== false) quickCapturePopoverActivationRequested = true;
+    if (quickCapturePopoverLoaded && options.activate !== false) {
+      quickCapturePopoverWindow.show(); quickCapturePopoverWindow.focus();
+    }
+    sendCompanionPopoverState(); return { ok: true };
   }
   closeQuickCapturePopover();
   if (mode === 'project-mentor') quickCaptureProjectMentorContext = options.lockedProjectId ? { entrySource: 'project-detail', lockedProjectId: String(options.lockedProjectId) } : { entrySource: 'toolbar', lockedProjectId: '' };
   quickCapturePopoverMode = mode;
+  quickCapturePopoverActivationRequested = options.activate !== false;
   const anchor = quickCaptureWindow.getBounds();
   const area = screen.getDisplayMatching(anchor).workArea;
   const size = mode === 'project-mentor' ? { width: 430, height: 520 } : mode === 'learning' ? { width: 350, height: 310 } : mode === 'targets' ? { width: 300, height: 350 } : mode === 'scope' ? { width: 280, height: 230 } : { width: 240, height: mode === 'settings' ? 110 : 210 };
@@ -9774,17 +10120,22 @@ function showQuickCapturePopover(mode, options = {}) {
   window.webContents.on('will-navigate', (event) => event.preventDefault());
   window.webContents.on('did-finish-load', () => {
     if (quickCapturePopoverWindow !== window) return;
-    quickCapturePopoverLoaded = true; sendCompanionPopoverState(); window.show(); window.focus();
+    quickCapturePopoverLoaded = true;
+    sendCompanionPopoverState();
+    if (quickCapturePopoverActivationRequested) { window.show(); window.focus(); }
+    else window.showInactive();
   });
   if (['collect', 'organize', 'settings'].includes(mode)) {
     window.on('blur', () => setTimeout(() => {
-      if (quickCapturePopoverWindow === window && !window.isDestroyed() && !window.webContents.isDevToolsOpened()) closeQuickCapturePopover();
+      if (quickCapturePopoverWindow === window && !window.isDestroyed() && !window.isFocused() && !window.webContents.isDevToolsOpened()) closeQuickCapturePopover();
     }, 140));
   }
   window.on('closed', () => {
-    if (quickCapturePopoverWindow === window) { const wasProjectMentor = quickCapturePopoverMode === 'project-mentor'; quickCapturePopoverWindow = null; quickCapturePopoverLoaded = false; quickCapturePopoverMode = ''; if (wasProjectMentor) clearProjectMentorSession(); sendQuickCaptureState(); }
+    if (quickCapturePopoverWindow === window) { const wasProjectMentor = quickCapturePopoverMode === 'project-mentor'; quickCapturePopoverWindow = null; quickCapturePopoverLoaded = false; quickCapturePopoverActivationRequested = false; quickCapturePopoverMode = ''; if (wasProjectMentor) clearProjectMentorSession(); sendQuickCaptureState(); }
   });
-  void window.loadFile(path.join(__dirname, 'companion-popover.html')).catch(() => closeQuickCapturePopover());
+  void window.loadFile(path.join(__dirname, 'companion-popover.html')).catch(() => {
+    if (quickCapturePopoverWindow === window) closeQuickCapturePopover();
+  });
   return { ok: true };
 }
 function copyCompanionText(text, successMessage = '提示词已复制，可粘贴到当前 Agent。') {
@@ -9871,13 +10222,14 @@ function positionQuickCaptureWindow() {
   const bounds = quickCaptureWindow.getBounds();
   const workArea = screen.getDisplayMatching(bounds).workArea;
   const clamped = clampQuickCaptureBounds(workArea, bounds);
-  if (clamped.x !== bounds.x || clamped.y !== bounds.y) quickCaptureWindow.setPosition(clamped.x, clamped.y);
+  if (clamped.x !== bounds.x || clamped.y !== bounds.y || clamped.width !== bounds.width || clamped.height !== bounds.height) quickCaptureWindow.setBounds(clamped, false);
 }
 function resizeQuickCaptureWindow(width, height) {
   const window = quickCaptureWindow;
   if (!window || window.isDestroyed()) return;
+  const revision = ++quickCaptureResizeRevision;
   const applyBounds = () => {
-    if (quickCaptureWindow !== window || window.isDestroyed()) return;
+    if (quickCaptureWindow !== window || window.isDestroyed() || revision !== quickCaptureResizeRevision) return;
     const current = window.getBounds();
     const workArea = screen.getDisplayMatching(current).workArea;
     const next = clampQuickCaptureBounds(workArea, { ...current, width, height });
@@ -9885,7 +10237,7 @@ function resizeQuickCaptureWindow(width, height) {
   };
   applyBounds();
   setTimeout(() => {
-    if (quickCaptureWindow !== window || window.isDestroyed()) return;
+    if (quickCaptureWindow !== window || window.isDestroyed() || revision !== quickCaptureResizeRevision) return;
     const current = window.getBounds();
     if (current.width !== width || current.height !== height) applyBounds();
   }, 80);
@@ -9932,18 +10284,23 @@ async function showQuickCaptureNearMainWindow() {
       window.webContents.once('did-finish-load', onLoad);
       window.webContents.once('did-fail-load', onFailure);
       window.once('closed', onFailure);
-      timer = setTimeout(() => finish(false), 5000);
+      timer = setTimeout(() => finish(false), 10000);
       if (quickCaptureLoaded) finish(true);
     });
-    if (!loaded) return { ok: false, message: '快捷采集工具条加载失败或超时，请关闭程序后重试。' };
+    if (!loaded) {
+      if (quickCaptureWindow === window && !window.isDestroyed()) window.destroy();
+      return { ok: false, message: '快捷采集工具条启动失败，请重试。' };
+    }
   }
   if (window.isDestroyed()) return { ok: false, message: '快捷采集工具条窗口已关闭，请重试。' };
-  window.setAlwaysOnTop(true, 'floating');
-  window.setOpacity(1);
+  if (quickCaptureWindow !== window || !quickCaptureShouldBeVisible()) return { ok: false, message: '快捷采集工具条暂不可用。' };
   window.show();
-  maintainQuickCaptureTopmost(window);
   window.moveTop();
   window.focus();
+  const topmost = await maintainQuickCaptureTopmost(window);
+  if (!topmost || quickCaptureWindow !== window || window.isDestroyed() || !quickCaptureShouldBeVisible()) {
+    return { ok: false, message: '快捷采集工具条暂不可用。' };
+  }
   sendQuickCaptureState();
   return { ok: window.isVisible(), bounds: window.getBounds(), message: window.isVisible() ? '' : '快捷采集工具条未能显示，请检查当前桌面。' };
 }
@@ -9968,6 +10325,7 @@ function getQuickCaptureDirect() {
 async function acquireQuickScreenshot(sourceId, validateContext) {
   const toolbar = quickCaptureWindow, photo = quickPhotoWindow;
   const photoVisible = photo && !photo.isDestroyed() && photo.isVisible();
+  quickCaptureScreenCaptureCount++;
   try {
     if (toolbar && !toolbar.isDestroyed()) toolbar.hide();
     if (photoVisible) photo.hide();
@@ -9982,8 +10340,9 @@ async function acquireQuickScreenshot(sourceId, validateContext) {
     if (!sourceId.startsWith('screen:') && (isSensitiveCaptureSourceName(source.name) || /快捷采集|快捷拍照/.test(source.name))) throw Error('该窗口不允许采集，请选择其他来源。');
     return { bytes: source.thumbnail.toPNG(), sourceName: deidentifiedCaptureSourceName({ ...source, type: sourceId.startsWith('screen:') ? 'screen' : 'window' }), capturedAt: (new Date()).toISOString() };
   } finally {
+    quickCaptureScreenCaptureCount--;
     if (photoVisible && quickPhotoWindow === photo && !photo.isDestroyed() && quickCaptureEnabled) photo.showInactive();
-    if (quickCaptureWindow === toolbar && toolbar && !toolbar.isDestroyed()) updateCaptureControlWindow();
+    updateCaptureControlWindow();
   }
 }
 function showQuickPhotoWindow() {
@@ -10027,12 +10386,13 @@ async function handleQuickCaptureAction(event, action, input = {}) {
   if (!quickCaptureWindow || quickCaptureWindow.isDestroyed() || event.sender !== quickCaptureWindow.webContents) {
     return { ok: false, message: '工具条窗口已失效。' };
   }
+  if (action === 'state') return { ok: true, state: quickCaptureState() };
   if (action === 'hide') { setQuickCaptureEnabled(false); return { ok: true }; }
   if (action === 'close-popover') { closeQuickCapturePopover(); return { ok: true }; }
-  if (action === 'learning') return showQuickCapturePopover('learning');
-  if (action === 'project-mentor') return showQuickCapturePopover('project-mentor');
-  if (action === 'collect-menu') return showQuickCapturePopover('collect');
-  if (action === 'organize-menu') return showQuickCapturePopover('organize');
+  if (action === 'learning') return showQuickCapturePopover('learning', { activate: input?.hover !== true });
+  if (action === 'project-mentor') return showQuickCapturePopover('project-mentor', { activate: input?.hover !== true });
+  if (action === 'collect-menu') return showQuickCapturePopover('collect', { activate: input?.hover !== true });
+  if (action === 'organize-menu') return showQuickCapturePopover('organize', { activate: input?.hover !== true });
   if (action === 'ai-settings') return showQuickCapturePopover('settings');
   if (action === 'scope') return showQuickCapturePopover('scope');
   if (action === 'learning-mode') return showQuickCapturePopover('learning');
@@ -10504,6 +10864,7 @@ function registerCaptureShortcuts() {
   });
 }
 function setStudentBaseDir(dir) {
+  assertOutsideHealth([dir]);
   const settings = readSettings();
   settings.studentBaseDir = dir;
   settings.archiveRoot = dir;
@@ -10778,7 +11139,7 @@ function readProjectDigestState(project) {
   const paths = projectPathsFor(project.name, project.projectRootPath, project);
   if (isWorkspaceMaterialProject(project)) {
     const scoped = { ...project, ...paths };
-    return projectMaterialDigestProjection(scoped, readProjectMaterialIndexSync(scoped));
+    return readProjectMaterialDigestProjectionSync(scoped);
   }
   let parsed = {};
   try {
@@ -10850,7 +11211,7 @@ function normalizeProject(project, options = {}) {
   const digestState = project.digestState && typeof project.digestState === 'object' ? { ...project.digestState, ...fileDigestState } : fileDigestState;
   const includeStaging = options?.includeStaging !== false;
   const storedStagingItems = includeStaging && Array.isArray(project.stagingItems) ? project.stagingItems.map(normalizeProjectStagingItem) : [];
-  const stagingItems = !includeStaging ? [] : isWorkspaceMaterialProject(project) ? projectStagingProjection({ id: projectId, workspacePath: paths.workspacePath, rawPath: paths.rawPath, stagingPath: paths.stagingPath }, readProjectMaterialIndexSync({ id: projectId, managerPath: paths.managerPath }), storedStagingItems) : storedStagingItems;
+  const stagingItems = !includeStaging ? [] : isWorkspaceMaterialProject(project) ? readProjectStagingSync({ id: projectId, managerPath: paths.managerPath, workspacePath: paths.workspacePath, rawPath: paths.rawPath, stagingPath: paths.stagingPath }, storedStagingItems) : storedStagingItems;
   return { id: projectId, ...normalizeMaterialConfiguration(project), name: cleanName, storageName, type: String(project.type || '学习项目'), description: String(project.description || ''), objective: String(project.objective || ''), status: String(project.status || 'active'), studentIds, studentNames: Array.isArray(project.studentNames) ? project.studentNames.map(String) : [], materialAccess: { managerDeviceIds: Array.isArray(project.materialAccess?.managerDeviceIds) ? [...new Set(project.materialAccess.managerDeviceIds.map(String).filter(Boolean))].slice(0, 100) : [] }, agentTool: String(project.agentTool || 'workbuddy'), aiRouting: require('./ai-task-routing.cjs').normalizeAiRouting(project.aiRouting), projectRootPath: paths.projectRootPath, managerPath: paths.managerPath, workspacePath: paths.workspacePath, workspaceMode, stagingPath: paths.stagingPath, knowledgeRootPath: paths.knowledgeRootPath, knowledgeMode: String(project.knowledgeMode || 'managed') === 'adopted' ? 'adopted' : 'managed', knowledgeSpaceId: String(project.knowledgeSpaceId || ''), knowledgeAdoption: project.knowledgeAdoption && typeof project.knowledgeAdoption === 'object' ? project.knowledgeAdoption : null, rawPath: paths.rawPath, conceptPath: paths.conceptPath, entityPath: paths.entityPath, summaryPath: paths.summaryPath, qaPath: paths.qaPath, synthesisPath: paths.synthesisPath, reportPath: paths.reportPath, contributionPath: paths.contributionPath, agentPath: paths.agentPath, outputPath: paths.outputPath, workspaceTemplateId: String(project.workspaceTemplateId || workspaceTemplate.id), workspaceTemplateName: String(project.workspaceTemplateName || workspaceTemplate.name), workspaceFolders, knowledgeStrategy: String(project.knowledgeStrategy || ''), growthStrategy: String(project.growthStrategy || ''), deliverables: Array.isArray(project.deliverables) ? project.deliverables.map(String).filter(Boolean) : [], duplicatedFrom: String(project.duplicatedFrom || ''), projectLineageId: String(project.projectLineageId || ''), collaborationPublicationVersion: Math.max(0, Number(project.collaborationPublicationVersion || 0)), collaborationSourceNodeId: String(project.collaborationSourceNodeId || ''), collaborationSourceProjectId: String(project.collaborationSourceProjectId || ''), collaborationWorkspaceBaseline: Array.isArray(project.collaborationWorkspaceBaseline) ? project.collaborationWorkspaceBaseline.map((item) => ({ sourceStagingId: String(item?.sourceStagingId || ''), relativePath: String(item?.relativePath || '').replace(/\\/g, '/'), filename: String(item?.filename || ''), sha1: String(item?.sha1 || '').toLowerCase(), status: String(item?.status || 'collected'), reviewStatus: String(item?.reviewStatus || 'pending'), sourceStrategy: String(item?.sourceStrategy || 'reference_only'), aiAction: String(item?.aiAction || ''), aiReason: String(item?.aiReason || '') })).filter((item) => item.relativePath && /^[a-f0-9]{40}$/.test(item.sha1)) : [], studentEvidence: Array.isArray(project.studentEvidence) ? project.studentEvidence.map((item) => ({ studentId: String(item?.studentId || ''), ability: String(item?.ability || ''), observation: String(item?.observation || ''), status: String(item?.status || 'draft'), confidence: String(item?.confidence || ''), sourcePaths: Array.isArray(item?.sourcePaths) ? item.sourcePaths.map(String).filter(Boolean) : [], sourceBinding: item?.sourceBinding?.schema === 'edu-manager.project-evidence-binding.v1' ? sourceBindingRef(item.sourceBinding) : void 0, generatedBy: String(item?.generatedBy || ''), updatedAt: String(item?.updatedAt || '') })).filter((item) => item.studentId) : [], automation: { enabled: project.automation?.enabled === true, onWorkspaceChange: project.automation?.onWorkspaceChange !== false, onStatusChange: Boolean(project.automation?.onStatusChange), intervalMinutes: Math.max(15, Math.min(10080, Number(project.automation?.intervalMinutes || 1440))), nextRunAt: String(project.automation?.nextRunAt || ''), lastRunAt: String(project.automation?.lastRunAt || ''), lastReason: String(project.automation?.lastReason || '') }, materialOrganization: { enabled: project.materialOrganization?.enabled === true, authorizationId: String(project.materialOrganization?.authorizationId || ''), authorizedAt: String(project.materialOrganization?.authorizedAt || ''), authorizedBy: String(project.materialOrganization?.authorizedBy || ''), maxBatch: Math.max(1, Math.min(50, Number(project.materialOrganization?.maxBatch || 20))), onWorkspaceChange: project.materialOrganization?.onWorkspaceChange !== false, intervalMinutes: Math.max(15, Math.min(10080, Number(project.materialOrganization?.intervalMinutes || 1440))), nextRunAt: String(project.materialOrganization?.nextRunAt || ''), lastRunAt: String(project.materialOrganization?.lastRunAt || ''), lastReason: String(project.materialOrganization?.lastReason || ''), lastStatus: String(project.materialOrganization?.lastStatus || ''), lastMessage: String(project.materialOrganization?.lastMessage || '') }, materialAutomation: normalizeMaterialAutomation(project), workspaceLastScannedAt: project.workspaceLastScannedAt || '', workspaceScanSnapshot: project.workspaceScanSnapshot && typeof project.workspaceScanSnapshot === 'object' ? project.workspaceScanSnapshot : {}, workspaceScanCursor: String(project.workspaceScanCursor || ''), workspaceScanCoverage: String(project.workspaceScanCoverage || ''), workspaceScanPageCount: Math.max(0, Number(project.workspaceScanPageCount || 0)), workspaceScanSessionId: String(project.workspaceScanSessionId || ''), workspaceScanRootIdentity: String(project.workspaceScanRootIdentity || ''), workspaceScanHadErrors: Boolean(project.workspaceScanHadErrors), legacyStagingScanCursor: String(project.legacyStagingScanCursor || ''), legacyStagingScanCoverage: String(project.legacyStagingScanCoverage || ''), legacyStagingScanPageCount: Math.max(0, Number(project.legacyStagingScanPageCount || 0)), legacyStagingScanSessionId: String(project.legacyStagingScanSessionId || ''), legacyStagingScanRootIdentity: String(project.legacyStagingScanRootIdentity || ''), legacyStagingScanHadErrors: Boolean(project.legacyStagingScanHadErrors), workspaceRebindHistory: Array.isArray(project.workspaceRebindHistory) ? project.workspaceRebindHistory : [], knowledgeRebindHistory: Array.isArray(project.knowledgeRebindHistory) ? project.knowledgeRebindHistory : [], promotionPath: project.promotionPath || path.join(paths.contributionPath, '知识贡献申请.md'), assetIds: Array.isArray(project.assetIds) ? project.assetIds.map(String) : [], stagingItems, digestState, createdAt, updatedAt: project.updatedAt || createdAt, archivedAt: project.archivedAt || '', sealedAt: project.sealedAt || '', sealedSnapshotPath: project.sealedSnapshotPath || '', publishedAt: project.publishedAt || '' };
 }
 function normalizeProjectMetadata(project) {
@@ -12978,6 +13339,7 @@ function updateProjectMetadataRecord(projectId, updater, expectedRevision = null
   if (!stored) return { projects: readProjectMetadata().map(normalizeProjectMetadata), project: null };
   const current = normalizeProjectMetadata(stored);
   const updated = normalizeProjectMetadata(updater(current));
+  assertOutsideHealth([updated.workspacePath,updated.rawPath,updated.knowledgeRootPath]);
   const persisted = projectStateStore().upsertProjectMetadata(updated, expectedRevision);
   markTaskSourceDirty('project', projectId, 'project_metadata_updated', persisted.updatedAt);
   projectDigestLookupCache = { mtimeMs: -1, size: -1, projects: [] };
@@ -14643,7 +15005,7 @@ async function prepareHostMigrationStateStartup() {
     const choice = await dialog.showMessageBox({ type: 'warning', title: '迁移状态需要核对', message: '上次迁移的状态文件未能安全恢复，主机业务尚未启动。', detail: `${issue.message}
 安装记录：${issue.journalPath}
 恢复备份和原件已保留。`, buttons: ['退出并保留现场', '定位安装记录', '重新检查'], defaultId: 0, cancelId: 0 });
-    if (choice.response === 0) { app.quit(); return false; }
+    if (choice.response === 0) { app.emit?.('host-exit-context', 'migration_recovery_cancelled'); app.quit(); return false; }
     if (choice.response === 1) shell.showItemInFolder(issue.journalPath);
   }
 }
@@ -15880,6 +16242,7 @@ async function agentControlAction(action, input = {}) {
   }
     if (action === 'saveLlmApi') {
       const settings = await getLlmApiProvider().save(input.settings || {});
+      healthIntakeRuntime?.modelChanged(settings.runtimeHash||'');
       adapterCapabilityCache.at = 0;
       smartInboxHostRuntime?.routing?.invalidate();
       return { settings, message: settings.researchSupported ? 'LLM API 配置已加密保存；请分别执行结构化连接测试和联网研究合同测试。' : 'LLM API 配置已加密保存；此兼容协议可执行结构化生成，但不具备可核验的联网研究合同。' };
@@ -18428,7 +18791,13 @@ function autoPublishValidatedReport(task, validation) {
   const periodStart = String(task.input?.periodStart || task.input?.weekStart || task.input?.date || '');
   const publishedStatus = frontmatterValue(publishedContent, 'status').toLowerCase();
   const publishedUpdated = frontmatterValue(publishedContent, 'updated') || frontmatterValue(publishedContent, 'date');
-  const unchangedInCurrentPeriod = Boolean(publishedContent && isPublishableLearningReportStatus(publishedStatus) && publishedUpdated >= periodStart && reportContentFingerprint(publishedContent) === reportContentFingerprint(draftContent));
+  const requestedPeriod=learningTaskPeriod(task);
+  const header=publishedContent.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1]||'';
+  const existingPeriod=require('./health-learning.cjs').readPeriod(header);
+  const samePeriod=existingPeriod&&existingPeriod.start===requestedPeriod.start&&existingPeriod.end===requestedPeriod.end;
+  const sameVersion=['student_id','studentId','growth_fingerprint','report_version','version'].every(key=>
+    frontmatterValue(publishedContent,key)===frontmatterValue(draftContent,key));
+  const unchangedInCurrentPeriod = Boolean(samePeriod&&sameVersion&&publishedContent && isPublishableLearningReportStatus(publishedStatus) && publishedUpdated >= periodStart && reportContentFingerprint(publishedContent) === reportContentFingerprint(draftContent));
   if (unchangedInCurrentPeriod) {
     try {
       fs.unlinkSync(draftPath);
@@ -18436,7 +18805,7 @@ function autoPublishValidatedReport(task, validation) {
     }
     return { ok: true, unchanged: true, path: publishPath, message: '报告内容无实质变化，保留当前版本。' };
   }
-  const published = publishValidatedReport({ stagingPath: draftPath, publishPath, updated: taskToday(), type: task.kind });
+  const published = publishValidatedReport({ stagingPath: draftPath, publishPath, period: learningTaskPeriod(task), updated: taskToday(), type: task.kind });
   if (!published.ok) return published;
   try {
     fs.unlinkSync(draftPath);
@@ -18727,10 +19096,10 @@ async function prepareManualDigest(task) {
     const state = readStudentDigestState(context.student);
     studentBatch = readDigestBatch(studentDigestBatchPath(context.student));
     if (!studentBatch || String(studentBatch.batchId || '') !== String(state.digestBatchId || '') || !['submitted', 'digesting'].includes(normalizeDigestStateStatus(state.status))) {
-      const result = registerStudentDigestBatch(context.student.id, { includeSubmitted: true });
+      const result = await registerStudentDigestBatch(context.student.id, { includeSubmitted: true });
       if (!result.ok) throw Error(result.message || '无法准备学生资料批次。');
       studentBatch = result.batch;
-    }
+    }else await screenStudentDigest(context.student,studentBatch.files,true);
     if (!studentBatch?.files?.length) throw Error('学生批次没有可处理的资料。');
     if (prior?.queue?.length && prior.studentBatchId !== studentBatch.batchId) throw Error('学生原始批次已变化，请核对后重试。');
     registered = await registerStudentControlledBatch(host, studentBatch, context.student.id);
@@ -20470,6 +20839,10 @@ async function executeTaskByAdapterCore(taskId, requestedExecutor = '', executio
         const inbox=await getSmartInbox();
         return JSON.stringify(await inbox.requestResume(task.input?.sourceId,task.input?.itemIds,{studentId:task.sourceId,automatic:dispatchOrigin!=='user'}));
       }
+    if(task.kind==='health_local_work'){
+      if(['cancelled','archived'].includes(task.status))return JSON.stringify({ok:false,message:'任务已结束。'});
+      return JSON.stringify(healthIntake().resumeWork(task.sourceId,task.id));
+    }
     if(task.kind==='academics_growth_analysis')return JSON.stringify(await academicsGrowthHost().action({action:'queue',studentId:task.sourceId,materialIds:task.input.materialIds}));
     if (taskExecutionUnresolved(task)) return JSON.stringify({ ok: false, code: 'EXECUTION_UNRESOLVED', message: recoveryPlan(task).nextAction || '系统正在核对上次执行，不会重复派发同一批资料。' });
     const unresolved = findUnresolvedDispatchConflict(task, store.tasks);
@@ -20582,7 +20955,7 @@ JSON Schema：${JSON.stringify(prepared.schema)}
       const currentState = readStudentDigestState(student);
       let batch = readDigestBatch(studentDigestBatchPath(student));
       if (!batch || String(batch.batchId || '') !== String(currentState.digestBatchId || '') || !['submitted', 'digesting'].includes(normalizeDigestStateStatus(currentState.status))) {
-        const registered2 = registerStudentDigestBatch(student.id, { includeSubmitted: true });
+        const registered2 = await registerStudentDigestBatch(student.id, { includeSubmitted: true });
         if (!registered2.ok) {
           if (registered2.needsPathRepair && !registered2.retryable) {
             const blockedStore = readTaskStore();
@@ -20596,7 +20969,7 @@ JSON Schema：${JSON.stringify(prepared.schema)}
           return JSON.stringify(registered2);
         }
         batch = registered2.batch;
-      }
+      }else await screenStudentDigest(student,batch.files,true);
       refreshed = attachDigestBatchToTask(refreshed.id, batch, studentDigestBatchPath(student), studentDigestReceiptPath(student)) || refreshed;
       const selected = String(automaticPreference ? 'auto' : requestedExecutor || 'auto');
       if (providerSupportsProfile(String(student.agentTool || ''), DIGEST_PROFILE) || agentControlPolicy(student, DIGEST_PROFILE).version > 0) {
@@ -20745,7 +21118,7 @@ function approveTask(taskId, decision, note = '') {
         const publishPath = task.expectedOutput?.publishPath;
         if (!draftPath || !publishPath || !fs.existsSync(draftPath)) return JSON.stringify({ ok: false, message: '报告草稿不存在，不能采用。' });
         const today = String(task.input?.date || taskToday());
-        const publishResult = publishValidatedReport({ stagingPath: draftPath, publishPath, updated: today, type: task.kind });
+        const publishResult = publishValidatedReport({ stagingPath: draftPath, publishPath, period: learningTaskPeriod(task), updated: today, type: task.kind });
         if (!publishResult.ok) return JSON.stringify(publishResult);
       }
       const accepted2 = transitionTaskInStore(store, task.id, 'succeeded', { approval: { required: true, status: 'approved', note, reviewedAt: taskNow(), reviewedBy: 'local-user' }, result: { ...task.result || {}, publishedAt: taskNow(), reviewNote: note } }, 'result_approved');
@@ -22147,7 +22520,7 @@ async function getDigestWorkflowCommand(scopeType, scopeId) {
     let task = readTaskStore().tasks.find((item) => item.id === prepared.taskId);
     if (!task) return JSON.stringify({ ok: false, message: '未找到当前资料处理任务。' });
     if (task.kind === 'student_digest') {
-      const registered = registerStudentDigestBatch(task.sourceId, { includeSubmitted: true });
+      const registered = await registerStudentDigestBatch(task.sourceId, { includeSubmitted: true });
       if (!registered.ok) return JSON.stringify(registered);
       task = attachDigestBatchToTask(task.id, registered.batch, studentDigestBatchPath(registered.student), studentDigestReceiptPath(registered.student)) || task;
     } else if (task.kind === 'project_digest') {
@@ -23139,19 +23512,28 @@ function learningReportRecord(student, report) {
   const exists = fs.existsSync(file);
   const content = exists ? fs.readFileSync(file, 'utf8') : learningReportTemplate(student, report);
   const stat = exists ? fs.statSync(file) : null;
-  const status = frontmatterValue(content, 'status') || (/(待生成|待补充)/.test(content) ? 'draft' : 'active');
+  const withdrawn=exists&&readStudentDigestState(student)?.withdrawnReportBodies?.includes(reportContentFingerprint(content));
+  const status = withdrawn?'withdrawn':frontmatterValue(content, 'status') || (/(待生成|待补充)/.test(content) ? 'draft' : 'active');
   const updatedMs = stat ? stat.mtimeMs : 0;
   const staleDays = updatedMs ? Math.floor((Date.now() - updatedMs) / (24 * 60 * 60 * 1000)) : null;
   const evidenceOk = reportHasEvidence(content);
   const substantive = reportHasSubstantiveContent(content);
   const stale = Boolean(staleDays !== null && staleDays >= 14);
   const warnings = [];
+  if (withdrawn) warnings.push('原始资料已撤回，等待重新生成');
   if (!exists) warnings.push('报告文件缺失');
   if (status === 'draft') warnings.push('仍是草稿状态');
   if (stale) warnings.push(`已 ${staleDays} 天未更新`);
   if (!evidenceOk) warnings.push('缺少有效依据来源');
   if (!substantive) warnings.push('当前为占位模板，尚未生成正式正文');
-  return { id: report.id, title: report.title, fileName: report.fileName, path: path.relative(student.summaryPath || getSummaryDir(student.name), file).replaceAll('\\', '/'), absolutePath: file, exists, updatedAt: stat ? stat.mtime.toISOString() : '', status, stale, staleDays, evidenceOk, substantive, health: warnings.length ? 'warning' : 'ok', warnings, summary: extractSectionSummary(content, report.summaryHeading) };
+  const summary=extractSectionSummary(content,report.summaryHeading);
+  const ownerHeader=content.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1]||'';
+  const owners=[...ownerHeader.matchAll(/^(?:student_id|studentId):[ \t]*([^\r\n]*)$/gmi)];
+  const expertRevision=exists&&status==='published'&&evidenceOk&&substantive&&summary&&
+    !/^(待生成|待补充|Insufficient evidence)/i.test(summary)&&/^status:[ \t]*published[ \t]*\r?$/mi.test(ownerHeader)&&
+    owners.length&&owners.every(m=>m[1].trim().replace(/^['"]|['"]$/g,'')===String(student.id))
+    ?require('./health-consultation.cjs').learningSnapshot({published:true,hash:require('./health-intake.cjs').digest(content),summary,kind:report.id})?.revisionId:'';
+  return { expertRevision,id: report.id, title: report.title, fileName: report.fileName, path: path.relative(student.summaryPath || getSummaryDir(student.name), file).replaceAll('\\', '/'), absolutePath: file, exists, updatedAt: stat ? stat.mtime.toISOString() : '', status, stale, staleDays, evidenceOk, substantive, health: warnings.length ? 'warning' : 'ok', warnings, summary: withdrawn?'':summary };
 }
 function learningReportHealthSummary(reports) {
   const missingCount = reports.filter((report) => !report.exists).length;
@@ -25118,6 +25500,13 @@ function findStudentByKey(studentKey) {
   const cleanName = sanitizeName(key);
   return readStudentsIndex().find((student) => String(student.id) === key || student.name === cleanName) || null;
 }
+function residenceFields(student,existing){
+  return {nationality:normalizeResidenceField(student.nationality??existing?.nationality),
+    residenceVisaStatus:normalizeResidenceField(student.residenceVisaStatus??existing?.residenceVisaStatus)};
+}
+function normalizeResidenceField(value) {
+  return typeof value === 'string' ? value.replace(/[\x00-\x1f\x7f]/g, '').trim().slice(0, 100) : '';
+}
 function toHostStudent(student) {
   const cleanName = sanitizeName(student.name);
   const createdAt = student.createdAt || (new Date()).toISOString();
@@ -25139,7 +25528,7 @@ function toHostStudent(student) {
   const memoryConfig = student.memoryConfig && typeof student.memoryConfig === 'object' ? student.memoryConfig : {};
   const soulConfig = student.soulConfig && typeof student.soulConfig === 'object' ? student.soulConfig : {};
   const templateProfile = student.templateProfile && typeof student.templateProfile === 'object' ? student.templateProfile : {};
-  return { ...student, id: String(student.id || `${cleanName}-${Date.now()}`), loginId: String(student.loginId || ''), loginIdVersion: Number(student.loginIdVersion || 1), loginIdIssuedAt: String(student.loginIdIssuedAt || ''), name: cleanName, grade: String(student.grade || ''), school: String(student.school || ''), phone: String(student.phone || ''), email: String(student.email || ''), goal: String(student.goal || ''), ...student.languageProfile == null ? {} : { languageProfile: checkedLanguageProfile(student.languageProfile) }, birthDate: /^\d{4}-\d{2}-\d{2}$/.test(String(student.birthDate || '')) ? String(student.birthDate) : '', manualAgeBand: String(student.manualAgeBand || ''), currentRegion: String(student.currentRegion || ''), targetRegions: Array.isArray(student.targetRegions) ? [...new Set(student.targetRegions.map((item) => String(item || '').trim()).filter(Boolean))].slice(0, 12) : [], planningRoutes: Array.isArray(student.planningRoutes) ? [...new Set(student.planningRoutes.map(String).filter((item) => ['domestic', 'hongkong_macau', 'international'].includes(item)))].slice(0, 3) : [], targetStage: String(student.targetStage || ''), planningPreferences: Array.isArray(student.planningPreferences) ? [...new Set(student.planningPreferences.map((item) => String(item || '').trim()).filter(Boolean))].slice(0, 20) : [], interests: Array.isArray(student.interests) ? [...new Set(student.interests.map((item) => String(item || '').trim()).filter(Boolean))].slice(0, 20) : [], subjectStrengths: Array.isArray(student.subjectStrengths) ? [...new Set(student.subjectStrengths.map((item) => String(item || '').trim()).filter(Boolean))].slice(0, 20) : [], careerDirections: Array.isArray(student.careerDirections) ? [...new Set(student.careerDirections.map((item) => String(item || '').trim()).filter(Boolean))].slice(0, 20) : [], digestTime: String(student.digestTime || '21:30'), activityStatus: studentActivity(student), disabledPeriodicTaskGroups: disabledPeriodicTaskGroups(student), pauseAutomaticTasksWhenInactive: student.pauseAutomaticTasksWhenInactive !== false, agentTool, aiRouting: require('./ai-task-routing.cjs').normalizeAiRouting(student.aiRouting), agentToolLegacy: !isActiveAgentTool(agentTool), classificationFallback: student.classificationFallback || { enabled: false, version: 0 }, agentBindingMode: ['subAgent', 'mainChat'].includes(bindingMode) ? bindingMode : 'subAgent', agentName: String(student.agentName || ''), agentNote: String(student.agentNote || ''), knowledgeBaseMode: mode, rootPath, rawPath, summaryPath, agentPath, outputPath, memoryConfig: { unifiedMemoryPath: memoryConfig.unifiedMemoryPath || path.join(memoryDir, 'UnifiedMemory.md'), lastMergedAt: memoryConfig.lastMergedAt || '', sources: Array.isArray(memoryConfig.sources) ? memoryConfig.sources : [] }, soulConfig: { unifiedSoulPath: soulConfig.unifiedSoulPath || path.join(soulDir, 'UnifiedSoul.md'), lastDistributedAt: soulConfig.lastDistributedAt || '', sources: Array.isArray(soulConfig.sources) ? soulConfig.sources : [] }, templateProfile: { activeTemplate: templateProfile.activeTemplate === 'custom' ? 'custom' : 'system', customTemplatePath: templateProfile.customTemplatePath || '' }, materialSources: normalizeMaterialSources(student.materialSources), adoptedAt: String(student.adoptedAt || ''), remoteChannel, remoteContact: String(student.remoteContact || ''), remoteNote: String(student.remoteNote || ''), remoteBindingStatus, remoteBoundAt: String(student.remoteBoundAt || ''), createdAt };
+  return { ...student, id: String(student.id || `${cleanName}-${Date.now()}`), loginId: String(student.loginId || ''), loginIdVersion: Number(student.loginIdVersion || 1), loginIdIssuedAt: String(student.loginIdIssuedAt || ''), name: cleanName, grade: String(student.grade || ''), school: String(student.school || ''), phone: String(student.phone || ''), email: String(student.email || ''), goal: String(student.goal || ''), ...student.languageProfile == null ? {} : { languageProfile: checkedLanguageProfile(student.languageProfile) }, ...residenceFields(student), birthDate: /^\d{4}-\d{2}-\d{2}$/.test(String(student.birthDate || '')) ? String(student.birthDate) : '', manualAgeBand: String(student.manualAgeBand || ''), currentRegion: String(student.currentRegion || ''), targetRegions: Array.isArray(student.targetRegions) ? [...new Set(student.targetRegions.map((item) => String(item || '').trim()).filter(Boolean))].slice(0, 12) : [], planningRoutes: Array.isArray(student.planningRoutes) ? [...new Set(student.planningRoutes.map(String).filter((item) => ['domestic', 'hongkong_macau', 'international'].includes(item)))].slice(0, 3) : [], targetStage: String(student.targetStage || ''), planningPreferences: Array.isArray(student.planningPreferences) ? [...new Set(student.planningPreferences.map((item) => String(item || '').trim()).filter(Boolean))].slice(0, 20) : [], interests: Array.isArray(student.interests) ? [...new Set(student.interests.map((item) => String(item || '').trim()).filter(Boolean))].slice(0, 20) : [], subjectStrengths: Array.isArray(student.subjectStrengths) ? [...new Set(student.subjectStrengths.map((item) => String(item || '').trim()).filter(Boolean))].slice(0, 20) : [], careerDirections: Array.isArray(student.careerDirections) ? [...new Set(student.careerDirections.map((item) => String(item || '').trim()).filter(Boolean))].slice(0, 20) : [], digestTime: String(student.digestTime || '21:30'), activityStatus: studentActivity(student), disabledPeriodicTaskGroups: disabledPeriodicTaskGroups(student), pauseAutomaticTasksWhenInactive: student.pauseAutomaticTasksWhenInactive !== false, agentTool, aiRouting: require('./ai-task-routing.cjs').normalizeAiRouting(student.aiRouting), agentToolLegacy: !isActiveAgentTool(agentTool), classificationFallback: student.classificationFallback || { enabled: false, version: 0 }, agentBindingMode: ['subAgent', 'mainChat'].includes(bindingMode) ? bindingMode : 'subAgent', agentName: String(student.agentName || ''), agentNote: String(student.agentNote || ''), knowledgeBaseMode: mode, rootPath, rawPath, summaryPath, agentPath, outputPath, memoryConfig: { unifiedMemoryPath: memoryConfig.unifiedMemoryPath || path.join(memoryDir, 'UnifiedMemory.md'), lastMergedAt: memoryConfig.lastMergedAt || '', sources: Array.isArray(memoryConfig.sources) ? memoryConfig.sources : [] }, soulConfig: { unifiedSoulPath: soulConfig.unifiedSoulPath || path.join(soulDir, 'UnifiedSoul.md'), lastDistributedAt: soulConfig.lastDistributedAt || '', sources: Array.isArray(soulConfig.sources) ? soulConfig.sources : [] }, templateProfile: { activeTemplate: templateProfile.activeTemplate === 'custom' ? 'custom' : 'system', customTemplatePath: templateProfile.customTemplatePath || '' }, materialSources: normalizeMaterialSources(student.materialSources), adoptedAt: String(student.adoptedAt || ''), remoteChannel, remoteContact: String(student.remoteContact || ''), remoteNote: String(student.remoteNote || ''), remoteBindingStatus, remoteBoundAt: String(student.remoteBoundAt || ''), createdAt };
 }
 function ensureLocalStudentFromCloudProfile(envelope) {
   const students = readStudentsIndex();
@@ -25181,10 +25570,11 @@ function syncStudentsIndex(studentsJson) {
     const existingById = new Map(currentStudents.map((student) => [String(student.id), student]));
     const merged = parsed.map((student) => {
       const existing = existingById.get(String(student.id));
-      return toHostStudent({ ...student, aiRouting: Object.hasOwn(student, 'aiRouting') ? student.aiRouting : existing?.aiRouting, classificationFallback: existing?.classificationFallback || { enabled: false, version: 0 }, reportLocale: Object.hasOwn(student, "reportLocale") ? hostLanguage.reportLocale(student.reportLocale) : existing?.reportLocale, languageProfile: Object.hasOwn(student, 'languageProfile') ? student.languageProfile : existing?.languageProfile, activityStatus: Object.hasOwn(student, 'activityStatus') ? student.activityStatus : studentActivity(existing || student), disabledPeriodicTaskGroups: Object.hasOwn(student, 'disabledPeriodicTaskGroups') ? student.disabledPeriodicTaskGroups : existing?.disabledPeriodicTaskGroups, pauseAutomaticTasksWhenInactive: Object.hasOwn(student, 'pauseAutomaticTasksWhenInactive') ? student.pauseAutomaticTasksWhenInactive : existing?.pauseAutomaticTasksWhenInactive, createdAt: student.createdAt || existing?.createdAt || '', loginId: student.loginId || existing?.loginId || '', loginIdVersion: student.loginIdVersion || existing?.loginIdVersion || 1, loginIdIssuedAt: student.loginIdIssuedAt || existing?.loginIdIssuedAt || '' });
+      return toHostStudent({ ...student, ...residenceFields(student,existing), aiRouting: Object.hasOwn(student, 'aiRouting') ? student.aiRouting : existing?.aiRouting, classificationFallback: existing?.classificationFallback || { enabled: false, version: 0 }, reportLocale: Object.hasOwn(student, "reportLocale") ? hostLanguage.reportLocale(student.reportLocale) : existing?.reportLocale, languageProfile: Object.hasOwn(student, 'languageProfile') ? student.languageProfile : existing?.languageProfile, activityStatus: Object.hasOwn(student, 'activityStatus') ? student.activityStatus : studentActivity(existing || student), disabledPeriodicTaskGroups: Object.hasOwn(student, 'disabledPeriodicTaskGroups') ? student.disabledPeriodicTaskGroups : existing?.disabledPeriodicTaskGroups, pauseAutomaticTasksWhenInactive: Object.hasOwn(student, 'pauseAutomaticTasksWhenInactive') ? student.pauseAutomaticTasksWhenInactive : existing?.pauseAutomaticTasksWhenInactive, createdAt: student.createdAt || existing?.createdAt || '', loginId: student.loginId || existing?.loginId || '', loginIdVersion: student.loginIdVersion || existing?.loginIdVersion || 1, loginIdIssuedAt: student.loginIdIssuedAt || existing?.loginIdIssuedAt || '' });
     });
     const ensured = ensureStudentLoginIds(merged);
     const students = ensured.students;
+    assertOutsideHealth(students.flatMap(s=>[s.rootPath,s.rawPath,s.summaryPath,s.outputPath]));
     assertStudentCapacity(students, currentStudents, '同步学生档案');
     const nextById = new Map(students.map((student) => [String(student.id), student]));
     const becomingBlocked = currentStudents.filter((student) => !studentConversationCaptureBlocked(student) && studentConversationCaptureBlocked(nextById.get(String(student.id))));
@@ -25199,6 +25589,13 @@ function syncStudentsIndex(studentsJson) {
     }
     const writeOperation = !isDeepStrictEqual(students, currentStudents) ? writeStudentsIndex(students) : Promise.resolve();
     void Promise.resolve(writeOperation).then(async () => {
+      if(healthIntakeRuntime)for(const next of students){
+        const old=currentStudents.find(s=>String(s.id)===String(next.id));
+        if(!old||['birthDate','loginId','name'].every(k=>old[k]===next[k]))continue;
+        const sid=String(next.id);
+        try{healthIntakeRuntime.refreshLinked(sid)}catch{/* Paused spaces rebuild on their next permitted read. */}
+        if(mainWindow&&!mainWindow.isDestroyed())mainWindow.webContents.send('health:revision',sid,null);
+      }
       const global = agentControlStore().read().global;
       for (const student of becomingActive) {
         if (!global?.enabled || originalCaptureStudentId !== String(student.id)) continue;
@@ -25447,6 +25844,7 @@ function initStudentWorkspace(studentName, agentMd, indexMd, logMd) {
     const root = getStudentRootDir(cleanName);
     const raw = getRawDir(cleanName);
     const summary = getSummaryDir(cleanName);
+    assertOutsideHealth([root,raw,summary]);
     fs.mkdirSync(path.join(root, '输出结果'), { recursive: true });
     fs.mkdirSync(raw, { recursive: true });
     fs.mkdirSync(path.join(raw, '图片'), { recursive: true });
@@ -25616,7 +26014,9 @@ function importFiles(studentKey, targetJson = '') {
   if (targetProject?.status === 'sealed') {
     return JSON.stringify({ ok: false, imported: 0, message: '所选项目已封存，不能继续导入资料。' });
   }
-  dialog.showOpenDialog(mainWindow, { title: '选择要导入的学习资料', properties: ['openFile', 'multiSelections'] }).then(async (result) => {
+  const openBinding=healthIntake().freeze(String(student.id),{type:'admin'});
+  dialog.showOpenDialog(mainWindow, { title: '选择要导入的资料', properties: ['openFile', 'multiSelections'] }).then(async (result) => {
+    if(openBinding!==healthIntake().freeze(String(student.id),{type:'admin'}))throw Error('Student or folder changed / 学生或目录已变化');
     if (result.canceled || !result.filePaths.length) {
       notify('onNativeImportResult', { ok: false, imported: 0, message: '未选择资料。' });
       return;
@@ -25627,6 +26027,9 @@ function importFiles(studentKey, targetJson = '') {
       notify('onNativeImportResult', { ok: false, imported: 0, message: '文件选择期间项目或学生归属已变化，未导入任何资料。' });
       return;
     }
+    const split=await splitHostMaterials(student,result.filePaths,requestedTarget);
+    if(!split.education.length)return notify('onNativeImportResult',privateImportResult(split.receipts));
+    result.filePaths=split.education;
     const ensuredProject = currentProject ? ensureProjectWorkspace(currentProject) : null;
     if (ensuredProject && isWorkspaceMaterialProject(ensuredProject)) {
       const imported2 = await importWorkspaceMaterialSourceFiles(student, ensuredProject, result.filePaths, [], { sourceType: 'host_manual_import', sourceNameOverride: '主机手动导入' });
@@ -26299,7 +26702,7 @@ async function listProjectMaterialExceptionsFromHost(event, requestJson) {
   }
 }
 function projectDigestCandidateForAutomation(project, digestHint = null) {
-  const digestState = digestHint ? { pendingCount: Math.max(0, Number(digestHint.pendingCount || 0)), pendingReferenceCount: Math.max(0, Number(digestHint.pendingReferenceCount || 0)), registryRevision: Math.max(0, Number(digestHint.registryRevision || 0)), pendingFiles: [] } : projectMaterialDigestProjection(project, readProjectMaterialIndexSync(project));
+  const digestState = digestHint ? { pendingCount: Math.max(0, Number(digestHint.pendingCount || 0)), pendingReferenceCount: Math.max(0, Number(digestHint.pendingReferenceCount || 0)), registryRevision: Math.max(0, Number(digestHint.registryRevision || 0)), pendingFiles: [] } : readProjectMaterialDigestProjectionSync(project);
   const materialAutomation = normalizeMaterialAutomation(project);
   if (!materialAutomation.enabled || materialAutomation.processingPaused || !materialAutomation.autoDigest || !Number(digestState.pendingCount || 0)) return null;
   const configured = String(project.agentTool || 'workbuddy');
@@ -26959,7 +27362,7 @@ function reportEvidenceSourceResolver(student, projects, source) {
   const available = Boolean(target && fs.existsSync(target) && allowedRoots.some((root) => canonicalIsPathInside(root, target)));
   return { available, kind: 'file', location: target || String(source || ''), title: path.basename(target || String(source || '来源资料')) };
 }
-function learningReportEvidence(studentKey, reportId) {
+function learningReportEvidence(studentKey, reportId, expectedHealthHash = null) {
   try {
     const student = findStudentByKey(studentKey);
     if (!student) return { ok: false, message: '未找到学生。', cards: [] };
@@ -26971,6 +27374,11 @@ function learningReportEvidence(studentKey, reportId) {
     const growthIndex = safeReadJson(growthIndexPath(student), {});
     const reportContent = fs.readFileSync(file, 'utf8');
     const citedIds = new Set(evidenceMarkers(reportContent).flatMap((marker) => marker.ids));
+    if(expectedHealthHash){
+      if(require('./health-intake.cjs').digest(reportContent)!==expectedHealthHash||
+        (Array.isArray(growthIndex.evidence)&&growthIndex.evidence.some(e=>citedIds.has(e.id)&&!['confirmed','watching'].includes(e.status))))
+        return {ok:false,cards:[]};
+    }
     const matchingGrowthVersion = Boolean(growthIndex.sourceFingerprint && frontmatterValue(reportContent, 'growth_fingerprint') === growthIndex.sourceFingerprint);
     const historical = matchingGrowthVersion || !citedIds.size ? null : readArchivedReportEvidence({ rootDir: educationArchiveVersionRoot(student), studentId: String(student.id), reportId: report.id, content: reportContent });
     const baseReportIndex = historical?.ok ? archivedReportIndex(historical.archive, student.id) : growthIndex;
@@ -27005,6 +27413,7 @@ function learningReportEvidence(studentKey, reportId) {
     };
     const evidenceWithFallbackSources = (Array.isArray(reportIndex.evidence) ? reportIndex.evidence : []).filter((evidence) => citedIds.has(evidence.id)).filter((evidence) => matchingGrowthVersion || !requiresFixedReportEvidence(evidence, projects) || historical?.ok && resolveFixed(evidence).length > 0).map((evidence) => ({ ...evidence, requiresProjectConfirmation: requiresFixedReportEvidence(evidence, projects), sourcePath: reportEvidenceSourceValues(student, projects, evidence).join('；') }));
     const result = resolveReportEvidence({ content: reportContent, growthIndex: { ...reportIndex, evidence: evidenceWithFallbackSources }, resolveSource: (source) => reportEvidenceSourceResolver(student, projects, source), resolveFixedSources: resolveFixed });
+    if(expectedHealthHash)return {...result,studentId:String(student.id)};
     const cards = (result.cards || []).map((card) => ({ ...card, sources: (card.sources || []).map((source) => ({ ...source, timelineRefs: source.location ? findCaptureTimelineKnowledgeLinks(captureCenterRootPath(), { studentId: String(student.id), targetPath: source.location }) : [] })) }));
     const timelineReferenceCount = cards.reduce((sum, card) => sum + card.sources.reduce((sourceSum, source) => sourceSum + (source.timelineRefs || []).length, 0), 0);
     return { ...result, cards, timelineReferenceCount, studentId: String(student.id), reportId: report.id, historical: Boolean(historical?.ok), archiveVersionId: historical?.ok ? historical.archive.versionId : '', historyStatus: matchingGrowthVersion ? 'current' : historical?.ok ? 'matched' : historical?.reason || 'archive_unavailable', message: `${historical?.ok ? '正在查看报告引用的历史依据，未替换为当前证据。 ' : ''}${result.message}${timelineReferenceCount ? ` 其中 ${timelineReferenceCount} 项可回到学习时间线。` : ''}` };
@@ -27458,8 +27867,14 @@ function parseMultipartFiles(buffer, contentType) {
   return files;
 }
 function authContext(request) {
+  request=healthReplayRequests.get(request)||request;
   const scopedTeacherAuth = windowsTeacherHost?.authContext(request);
-  if (scopedTeacherAuth) return scopedTeacherAuth;
+  if (scopedTeacherAuth) {
+    const d=windowsTeacherHost.devices().find(item=>item.id===scopedTeacherAuth.deviceId&&item.status==='active');
+    if(!d)return null;
+    const allowedStudentIds=scopedTeacherAuth.allowedStudentIds.filter(id=>d.scope==='all'||d.studentIds?.includes(id));
+    return {...scopedTeacherAuth,allowedStudentIds};
+  }
   const header = String(request.headers.authorization || '');
   const match = /^Bearer\s+(.+)$/i.exec(header);
   const token = match ? match[1].trim() : '';
@@ -27621,7 +28036,8 @@ function terminalStudentRecord(student) {
   const state = readStudentDigestState(student);
   const progress = studentTerminalProgress(records, state);
   const fileStats = terminalFileStats(student, records, progress);
-  return { ...student, loginQrPayload: studentLoginQrPayload(student.loginId), ...fileStats, pendingDigestCount: digestLedger.filter((record) => normalizeUploadStatus(record.status) === 'pending_digest').length, submittedDigestCount: digestLedger.filter((record) => ['submitted', 'digesting'].includes(normalizeUploadStatus(record.status))).length, processedDigestCount: digestLedger.filter((record) => normalizeUploadStatus(record.status) === 'processed').length, lastDigestAt: state.lastDigestAt || '', digestStatus: state.status || 'idle', digestMessage: state.message || '', progress, submittedTodayCount: progress.submittedTodayCount, recentUploadCount7: progress.recentUploadCount7, previousUploadCount7: progress.previousUploadCount7, recentUploadTrend: progress.recentTrend, activeDays30: progress.activeDays30, knowledgeAssetCount: progress.knowledgeAssetCount, newSinceLastDigestCount: progress.newSinceLastDigestCount, lastUploadAt: progress.lastUploadAt };
+  const {nationality:_nationality,residenceVisaStatus:_visa,...terminalProfile}=student;
+  return { ...terminalProfile, loginQrPayload: studentLoginQrPayload(student.loginId), ...fileStats, pendingDigestCount: digestLedger.filter((record) => normalizeUploadStatus(record.status) === 'pending_digest').length, submittedDigestCount: digestLedger.filter((record) => ['submitted', 'digesting'].includes(normalizeUploadStatus(record.status))).length, processedDigestCount: digestLedger.filter((record) => normalizeUploadStatus(record.status) === 'processed').length, lastDigestAt: state.lastDigestAt || '', digestStatus: state.status || 'idle', digestMessage: state.message || '', progress, submittedTodayCount: progress.submittedTodayCount, recentUploadCount7: progress.recentUploadCount7, previousUploadCount7: progress.previousUploadCount7, recentUploadTrend: progress.recentTrend, activeDays30: progress.activeDays30, knowledgeAssetCount: progress.knowledgeAssetCount, newSinceLastDigestCount: progress.newSinceLastDigestCount, lastUploadAt: progress.lastUploadAt };
 }
 function teacherTerminalStudentRecord(student) {
   const record = terminalStudentRecord(student);
@@ -29013,7 +29429,7 @@ async function handleTerminalInbox(request, response) {
     if (previous && (previous.sha256 !== crypto.createHash('sha256').update(text, 'utf8').digest('hex') || previous.originalName !== `${title || '学生分享'}.md`)) {
       return sendJson(response, 409, { ok: false, code: 'INBOX_EVENT_CONFLICT', message: '同一提交编号对应的内容已变化，请重新发送。' });
     }
-    const received = await inbox.receive(id, { name: `${title || '学生分享'}.md`, sourceChannel: 'share', sourceEventId: eventId, sourceDeviceId, bytes: Buffer.from(text, 'utf8') });
+    const received = await inbox.receive(id, { name: `${title || '学生分享'}.md`, sourceChannel: 'share', sourceEventId: eventId, sourceDeviceId, privateActor:()=>authContext(request), bytes: Buffer.from(text, 'utf8') });
     const { controlledObjectId: _controlledObjectId, ...item } = received.item;
     return sendJson(response, 200, { ok: true, studentId: id, duplicate: received.duplicate, item });
   } catch (error) {
@@ -29053,6 +29469,18 @@ function handleDigestStatus(request, response, studentId) {
   const state = readStudentDigestState(student);
   sendJson(response, 200, { ok: true, studentId: String(studentId), pendingCount: records.filter((record) => normalizeUploadStatus(record.status) === 'pending_digest').length, submittedCount: records.filter((record) => ['submitted', 'digesting'].includes(normalizeUploadStatus(record.status))).length, processedCount: records.filter((record) => normalizeUploadStatus(record.status) === 'processed').length, lastUploadAt: records.map((record) => record.uploadedAt || '').sort().pop() || '', lastDigestAt: state.lastDigestAt || '', digestStatus: state.status || 'idle', message: state.message || '' });
 }
+const healthGateway = require('./health-gateway.cjs').createUploadGateway({
+  service:healthIntake,read:readRequestBuffer,multipart:parseMultipartFiles,allowed:assertUploadFileAllowed,
+  send:sendJson,auth:authContext,generation:requireMatchingUploadGeneration,currentGeneration:hostDataGenerationId,
+  authorize:(req,res,id,project)=>project?requireAuth(req,res):requireStudentAccess(req,res,id),
+  existing:(id,a,op,bytes,spool)=>{
+    const r=readUploadRecords().find(x=>x.uploadId===op&&String(x.studentId)===id&&String(x.deviceId||'')===String(a.deviceId||''));
+    return !r||r.contentSha256===(spool?.hash||require('./health-intake.cjs').digest(bytes))||(!r.contentSha256&&r.sha1===(spool?.sha1||uploadBufferFingerprint(bytes).sha1));
+  },
+  link:(replay,req)=>healthReplayRequests.set(replay,req),
+  education:(req,res,id,url,project)=>(project?handleProjectMaterialUpload:handleMaterialUpload)(req,res,id,url),
+  queryEducation:handleUploadReceiptQuery
+});
 async function handleMaterialUpload(request, response, studentId, url) {
   if (!requireStudentAccess(request, response, studentId)) return;
   if (!requireMatchingUploadGeneration(request, response)) return;
@@ -31088,7 +31516,7 @@ function handleHostRequest(request, response) {
     return handleProjects(request, response);
   }
   if (request.method === 'GET' && pathname === '/api/uploads/receipt') {
-    return handleUploadReceiptQuery(request, response, url);
+    return healthGateway.receipt(request, response, url);
   }
   if (request.method === 'POST' && pathname === '/api/projects') {
     return handleProjectCreate(request, response);
@@ -31102,7 +31530,7 @@ function handleHostRequest(request, response) {
     return handleProjectMaterialList(request, response, projectMaterialMatch[1], url);
   }
   if (request.method === 'POST' && projectMaterialMatch) {
-    return handleProjectMaterialUpload(request, response, projectMaterialMatch[1], url);
+    return healthGateway.upload(request, response, projectMaterialMatch[1], url,true);
   }
   const projectMaterialViewMatch = pathname.match(/^\/api\/projects\/([^/]+)\/material-views$/);
   if (request.method === 'GET' && projectMaterialViewMatch) {
@@ -31190,7 +31618,7 @@ function handleHostRequest(request, response) {
   }
   const materialMatch = pathname.match(/^\/api\/students\/([^/]+)\/materials$/);
   if (request.method === 'POST' && materialMatch) {
-    return handleMaterialUpload(request, response, materialMatch[1], url);
+    return healthGateway.upload(request, response, decodeURIComponent(materialMatch[1]), url);
   }
   const remoteCaptureCompleteMatch = pathname.match(/^\/api\/students\/([^/]+)\/capture-sessions\/([^/]+)\/complete$/);
   if (request.method === 'POST' && remoteCaptureCompleteMatch) {
@@ -32207,7 +32635,9 @@ ipcMain.handle('bridge:exportPracticeCard', (event, id, cardId, format) => licen
 })));
 ipcMain.handle('bridge:captureInboxReceive', (_event, id, input) => licensedInvoke('保存采集资料', () => planningResultAsync(async () => {
   if (typeof input?.base64 !== 'string' || input.base64.length > 28 * 1024 * 1024 || !/^[A-Za-z0-9+/]*={0,2}$/.test(input.base64)) throw new Error('采集字节无效或超限');
-  return { ok: true, data: await getCaptureInbox().receive(id, { ...input, bytes: Buffer.from(input.base64, 'base64') }) };
+  if(_event.sender!==mainWindow?.webContents||!findStudent(id)||!['auto','education','health'].includes(input.domainIntent||'auto'))throw Error('Invalid capture scope');
+  const {name,sourceChannel,sourceEventId,domainIntent}=input;
+  return { ok: true, data: await getCaptureInbox().receive(id, { name,sourceChannel,sourceEventId,domainIntent, bytes: Buffer.from(input.base64, 'base64') }) };
 })));
 ipcMain.handle('bridge:captureInboxChange', (_event, id, ids, action, target) => licensedInvoke('处理采集资料', () => planningResultAsync(async () => ({ ok: true, data: action === 'deliver' ? await getLegacyIntakeBridge().deliverShares(String(id), ids, target) : await getCaptureInbox().change(id, ids, action, target) }))));
 ipcMain.handle('bridge:saveCustomSubjects', (_event, id, items) => customOptionsInvoke('保存学科分类', (api) => api.saveSubjects(id, items)));
@@ -32224,6 +32654,244 @@ ipcMain.handle('bridge:cloudReportSetUpload', (_event, studentId, enabled) => cl
   (runtime) => runtime.setUpload(String(studentId || ''), enabled)));
 ipcMain.handle('bridge:cloudReportSetUploadScope', (_event, studentId, input) => cloudReportInvoke('保存学生云端上传范围',
   (runtime) => runtime.setUploadScope(String(studentId || ''), input || {})));
+ipcMain.handle('bridge:expertReceived',(event,action,input={})=>cloudReportInvoke('读取本次专家解读授权',async runtime=>{
+  if(event.sender!==mainWindow?.webContents)throw Error('权限不足');
+  if(action==='list')return runtime.expertReceived('list');
+  if(action==='preview'&&input.type!=='original')return {text:(await runtime.expertReceived('preview',input)).toString('utf8')};
+  if(action!=='download'||!/^[a-f0-9]{64}$/.test(input.sha256))throw Error('无效的报告请求');
+  const dest=await dialog.showSaveDialog(mainWindow,{defaultPath:'consultation-'+input.sha256.slice(0,12)+(input.type==='original'?'.bin':'.json')});
+  if(dest.canceled||!dest.filePath)return {saved:false};
+  const bytes=await runtime.expertReceived('download',input);
+  await fs.promises.writeFile(dest.filePath,bytes,{flag:'wx',mode:0o600});
+  return {saved:true};
+}));
+let consultationRuntime;
+function healthConsultations(){
+  return consultationRuntime ||= require('./health-consultation.cjs').consultationManager({
+    intake:healthIntake(),cloud:getCloudReportRuntime,peekBinding:async sid=>cloudReportRuntimePromise?
+      (await cloudReportRuntimePromise).getExpertConsultationDraft(sid).authorizationVersion:
+      require('./cloud-report-runtime.cjs').peekExpertBinding(app.getPath('userData'),sid),
+    learning:publishedLearningForHealth
+  });
+}
+function scheduleHealthRevocations(){
+  const check=async()=>{
+    try{
+      if(fs.existsSync(path.join(app.getPath('userData'),'student-health-v1','health.sqlite')))
+        await healthConsultations().reconcile();
+    }catch{console.warn('health_revocation_check_deferred')}
+  };
+  const timer=setInterval(check,30000);
+  // Stage one student's maintenance per tick. No discovery scan of education folders.
+  const maintenance=setInterval(()=>{
+    try{
+      if(fs.existsSync(path.join(app.getPath('userData'),'student-health-v1','health.sqlite')))
+        healthIntake().maintainOne();
+    }catch{console.warn('health_wiki_maintenance_deferred')}
+  },15*60*1000);
+  const pump=setInterval(()=>{
+    if(!businessStartupReady||!publicLicenseStatus().active||!fs.existsSync(path.join(app.getPath('userData'),'student-health-v1','health.sqlite')))return;
+    try{
+      void Promise.resolve(projectArchiveRuntime.track(()=>healthIntake().workTick())).catch(()=>{});
+    }catch{}
+  },5000);
+  timer.unref();maintenance.unref();pump.unref();
+  app.once('before-quit',()=>{clearInterval(timer);clearInterval(maintenance);clearInterval(pump)});
+  void check();
+}
+function publishedLearningForHealth(sid,requestedKind,records=[],range=null) {
+  const {priority,practice,intersection,readPeriod}=require('./health-learning.cjs'),lessons=[];
+  const student=findStudent(sid);
+  if(!student)return null;
+  for(const type of requestedKind?[requestedKind]:['stage','changes','profile','daily'])try{
+    const definition=LEARNING_REPORTS.find(r=>r.id===type);
+    if(!definition)continue;
+    const report=learningReportRecord(student,definition);
+    if(!report.exists||report.status!=='published'||!report.evidenceOk||!report.substantive||!report.summary||/^(待生成|待补充|Insufficient evidence)/i.test(report.summary))continue;
+    const stat=fs.lstatSync(report.absolutePath);
+    if(!stat.isFile()||stat.nlink!==1)continue;
+    const text=fs.readFileSync(report.absolutePath,'utf8');
+    const header=text.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1]||'';
+    const owner=[...header.matchAll(/^(?:student_id|studentId):[ \t]*([^\r\n]*)$/gmi)];
+    if(!owner.length||owner.some(match=>match[1].trim().replace(/^['"]|['"]$/g,'')!==sid))continue;
+    if(!/^status:[ \t]*published[ \t]*\r?$/mi.test(header))continue;
+    const hash=require('./health-intake.cjs').digest(text);
+    if(!report.expertRevision||require('./health-consultation.cjs').learningSnapshot({published:true,hash,summary:report.summary,kind:type})?.revisionId!==report.expertRevision)continue;
+    if([...header.matchAll(/^status:[ \t]*(.*?)\s*$/gmi)].length!==1||/^(?:withdrawn|revoked|superseded):\s*true\b/im.test(header))continue;
+    lessons.push({published:true,hash,summary:report.summary,kind:type,
+      cited:evidenceMarkers(text).some(m=>m.ids.length),period:readPeriod(header)});
+  }catch{/* A missing or unreadable candidate is not published evidence. */}
+  for(const lesson of priority(lessons,records,range))try{
+    if(lesson.cited){
+      const refs=learningReportEvidence(sid,lesson.kind,lesson.hash);
+      if(!refs.ok||refs.studentId!==sid||!refs.cards.length||refs.cards.some(c=>!['confirmed','watching'].includes(c.status)))continue;
+    }
+    if(!requestedKind&&lesson.period&&records.length)
+      lesson.tasks=practice(studentAiManagerDir(student),sid,range?intersection(range,lesson.period):lesson.period);
+    return lesson;
+  }catch{/* Do not substitute unresolved citations. */}
+  return null;
+}
+function availableHealthTeachers(sid) {
+  return [...readDevices().filter(d=>!d.revoked&&d.deviceRole==='teacher'),
+    ...(windowsTeacherHost?.devices?.()||[]).filter(d=>d.status==='active'&&(d.scope==='all'||d.studentIds?.includes(sid)))]
+    .map(d=>({id:d.id,name:d.name||d.id}));
+}
+// Structured clone keeps verified media out of JSON/base64 and never exposes a filesystem handle.
+ipcMain.handle('bridge:healthPreview',(event,id,request)=>licensedInvoke('健康原件预览',async()=>{
+  if(event.sender!==mainWindow?.webContents)return {ok:false};
+  projectArchiveRuntime.assertAccess();
+  try{return {ok:true,data:await healthIntake().previewHealth(String(id),request)}}catch{return {ok:false}}
+}));
+async function healthReportOutput(sid,input,intake){
+  const {format}=input;
+  if(!['html','pdf','print'].includes(format))throw Error('Invalid format');
+  const binding=intake.freeze(sid,{type:'admin'});
+  const current=()=>{
+    projectArchiveRuntime.assertAccess();
+    if(!intake.healthAvailable(sid)||binding!==intake.freeze(sid,{type:'admin'}))throw Error('Student changed');
+    return healthConsultations().document(sid,input);
+  };
+  const html=current();
+  const check=()=>{if(current()!==html)throw Error('Report changed')};
+  let directory;
+  if(format!=='print'){
+    const result=await dialog.showOpenDialog(mainWindow,{properties:['openDirectory','createDirectory'],
+      title:input.language==='en'?'Choose a protected folder for this unencrypted report':'选择受保护的保存目录（报告为明文）'});
+    if(result.canceled||!result.filePaths.length)return {cancelled:true};
+    directory=result.filePaths[0];
+  }
+  let bytes=Buffer.from(html);
+  if(format!=='html'){
+    if(bytes.length>1400000)throw Error('Report too large for printing');
+    const win=new BrowserWindow({show:false,webPreferences:{partition:'health-print-'+crypto.randomUUID(),
+      contextIsolation:true,nodeIntegration:false,sandbox:true,javascript:false}});
+    try{
+      await win.loadURL('data:text/html;charset=utf-8;base64,'+bytes.toString('base64'));
+      if(format==='print'){
+        check();
+        return await new Promise(resolve=>win.webContents.print({silent:false,printBackground:true},success=>resolve({printed:success})));
+      }
+      const pdf=await win.webContents.printToPDF({printBackground:true,preferCSSPageSize:true,pageSize:'A4'});
+      const eof=pdf.lastIndexOf('startxref');
+      if(eof<0)throw Error('Invalid PDF');
+      bytes=Buffer.concat([pdf.subarray(0,eof),Buffer.from('% <!-- edu-health-output:pdf -->\n'),pdf.subarray(eof)]);
+    }finally{if(!win.isDestroyed())win.destroy()}
+  }
+  return intake.transfer('reportExport',sid,{format,revisionId:input.revisionId,language:input.language,
+    generate:()=>{check();return bytes}},directory);
+}
+ipcMain.handle('bridge:studentHealth', (event,studentId,action,input={})=>licensedInvoke('学生健康档案',()=>planningResultAsync(async()=>{
+  const sid=String(studentId||'');
+  const portable=action==='recover'&&!sid;
+  if(event.sender!==mainWindow?.webContents||(!portable&&!findStudent(sid)))throw Error('当前学生不可用');
+  projectArchiveRuntime.assertAccess();
+  const intake=healthIntake();
+  if(action==='settings')return {ok:true,data:intake.settings(sid)};
+  if(action==='patientMap')return {ok:true,data:intake.patientMap(sid,input)};
+  if(action==='listHealth')return {ok:true,data:intake.listHealth(sid,input)};
+  if(action==='suggestions')return {ok:true,data:intake.healthSuggestions(sid,input)};
+  if(action==='transferHistory')return {ok:true,data:intake.transferHistory(sid)};
+  if(action==='legacySearch')return {ok:true,data:intake.legacySearch(sid,String(input.query||''))};
+  if(action==='legacyCoverage')return {ok:true,data:intake.legacyCoverage(sid)};
+  if(action==='legacyTrends')return {ok:true,data:intake.legacyTrends(sid)};
+  if(action==='integratedTrends')return {ok:true,data:intake.integratedTrends(sid)};
+  if(action==='legacyAttestation')return {ok:true,data:intake.legacyAttestation(sid,input)};
+  if(action==='wikiMaintenance')return {ok:true,data:intake.maintainWiki(sid,input.revision)};
+  if(['history','toHealth','toEducation','export','wikiExport','recover','location','takeover','bindSource','clearSource','enableHealth','scanInterval','scanSource'].includes(action)){
+    const binding=sid&&intake.freeze(sid,{type:'admin'});
+    const english=input.language==='en';
+    const labels={
+      takeover:['选择已有健康档案根目录','Choose the existing health vault root'],
+      location:['选择新根目录，将复制并核对现有健康档案','Choose a new root to copy and verify health files'],
+      bindSource:['选择本学生专用健康来源目录，绑定后自动导入','Choose a dedicated health folder for automatic intake'],
+      history:['选择历史资料目录或旧健康知识库','Select a historical folder or health vault'],
+      toHealth:['选择当前学生教育原始资料库中的文件','Choose a file in this student’s education originals'],
+      wikiExport:['选择健康知识导出位置（明文，请使用受保护的磁盘）','Choose a protected location for unencrypted health records'],
+      export:['选择备份保存位置（明文 ZIP，请使用受保护的磁盘）','Choose a protected location for the unencrypted ZIP'],
+      recover:['选择学生分域备份 ZIP','Choose a student backup ZIP']
+    };
+    let chosen='';
+    if(!['toEducation','clearSource','enableHealth','scanInterval','scanSource'].includes(action)){
+      const student=findStudent(sid);
+      const result=await dialog.showOpenDialog(mainWindow,{
+        title:labels[action][english?1:0],
+        properties:['export','wikiExport','location','takeover','bindSource'].includes(action)?['openDirectory','createDirectory']:action==='history'?['openDirectory']:['openFile'],
+        ...(action==='recover'?{filters:[{name:'ZIP',extensions:['zip']}]}:{}),
+        ...(action==='toHealth'?{defaultPath:student.rawPath||getRawDir(student.name)}:{})
+      });
+      if(result.canceled||!result.filePaths.length)return {ok:true,data:{cancelled:true}};
+      chosen=result.filePaths[0];
+    }
+    const execute=()=>{
+      if(binding&&binding!==intake.freeze(sid,{type:'admin'}))
+        throw Object.assign(Error('identity_conflict'),{code:'identity_conflict'});
+      const {discoveryHash:ignored,...publicInput}=input;
+      return intake.transfer(action,sid,publicInput,chosen);
+    };
+    try{
+      const result=await (['history','scanSource','takeover','location'].includes(action)?projectArchiveRuntime.track(execute):withHostMigrationMaintenance(execute));
+      if(portable)result.studentRecords=readStudentsIndex();
+      return {ok:true,data:result};
+    }catch(e){
+      const safe=['health_paused','health_location_offline','identity_conflict','unsafe_path','source_changed','corrupt_package','snapshot_requires_originals',
+        'shared_source','published_source','education_boundary','restore_unverified','invalid_package','transfer_busy',
+        'target_exists','disk_full','file_size','package_size','pending_archive','recovery_blocked','no_health_evidence',
+        'migration_busy','archive_busy','name_collision','health_root_overlap','health_publication_changed','legacy_structure_ambiguous'];
+      return {ok:false,code:safe.includes(e.code)?e.code:'transfer_failed',
+        message:english?'Operation not completed. Original files retained.':'本次操作未完成，原件已保留。'};
+    }
+  }
+  if(!intake.healthAvailable(sid)&&!['revoke','receipt','preschool'].includes(action)){
+    if(action==='snapshot')return {ok:true,data:{studentId:sid,space:intake.settings(sid),revision:'',records:[],receipts:[],reports:[],
+      consultations:intake.history(sid),devices:[],teachers:[],folder:''}};
+    return {ok:false,code:'health_paused',message:'健康空间已暂停或目录不可用 / Health storage unavailable'};
+  }
+  if(action==='preschool'){
+    const before=intake.freeze(sid,{type:'admin'}),birthday=findStudent(sid)?.birthDate;
+    const baseline=await academicsGrowthHost().action({studentId:sid,action:'overview',periodDays:90});
+    if(!baseline?.ok||baseline.studentId!==sid||before!==intake.freeze(sid,{type:'admin'}))throw Error('学前成长来源暂不可用');
+    const data=intake.preschool(sid);
+    return {ok:true,data:{...data,assessment:require('./health-preschool.cjs').assess(sid,data.rows,baseline,birthday,new Date(),data.revision)}};
+  }
+  if(action==='openHealthOriginals'){
+    const folder=intake.locate(sid,input.revision,'raw');
+    const error=await shell.openPath(folder);
+    return error?{ok:false,message:'Unable to open health originals'}:{ok:true,data:{located:true}};
+  }
+  if(action==='locateHealth'){
+    if(['summary','combined'].includes(input.target)){
+      const type=input.target==='combined'?'combined_report':'health_summary';
+      healthConsultations().document(sid,{...input,type,range:null});
+    }
+    const file=intake.locate(sid,input.revision,input.target);
+    shell.showItemInFolder(file);
+    return {ok:true,data:{located:true}};
+  }
+  if(action==='wikiPage')return {ok:true,data:intake.wikiPage(sid,input.revision,input.id)};
+  if(action==='query')return {ok:true,data:intake.query(sid,input.revision,input.text,input.wikiFirst===true)};
+  const manager=healthConsultations();
+  if(action==='reportExport')return {ok:true,data:await healthReportOutput(sid,input,intake)};
+  if(action==='inclusion'){
+    intake.changeInclusion(sid,input.id,input.revision,input.include);
+    void manager.reconcile().catch(()=>{});
+  }else if(action==='restore'){
+    await intake.restore(sid);
+  }else if(action==='permission'){
+    if(input.enabled===true&&!availableHealthTeachers(sid).some(d=>d.id===input.deviceId))throw Error('设备不可用');
+    intake.grant(sid,String(input.deviceId||''),input.enabled===true);
+  }else if(action==='upload'){
+    const expected=intake.freeze(sid,{type:'admin'});
+    const picked=await dialog.showOpenDialog(mainWindow,{properties:['openFile','multiSelections'],filters:[{name:'PDF / Images / Documents / Audio / Video',extensions:['pdf','jpg','jpeg','png','txt','docx','xlsx','pptx','ofd','webp','md','csv','mp3','wav','m4a','mp4','mov','webm']}]});
+    if(!picked.canceled&&picked.filePaths.length){
+      if(expected!==intake.freeze(sid,{type:'admin'}))throw Error('学生或资料目录已变化 / Student or folder changed');
+      await splitHostMaterials(findStudent(sid),picked.filePaths,{domainIntent:'health'});
+    }
+  }else if(action!=='snapshot'){
+    return {ok:true,data:await manager.act(sid,action,input)};
+  }
+  return {ok:true,data:{...await manager.snapshot(sid),devices:availableHealthTeachers(sid)}};
+})));
 ipcMain.handle('bridge:cloudReportGetExpertConsultationDraft', (_event, studentId) => cloudLocalDraftInvoke('读取真人专家咨询草稿',
   (runtime) => runtime.getExpertConsultationDraft(String(studentId || ''))));
 ipcMain.handle('bridge:cloudReportSaveExpertConsultationDraft', (_event, studentId, input) => cloudLocalDraftInvoke('保存真人专家咨询草稿',
@@ -32579,9 +33247,8 @@ ipcMain.on('bridge:clearHostUploadRecords', (event) => {
 ipcMain.on('bridge:setHostUploadRecordStatus', (event, recordId, status) => {
   licensedIpc(event, '上传记录状态维护', () => setHostUploadRecordStatus(recordId, status));
 });
-ipcMain.on('bridge:markStudentDigestSubmitted', (event, studentId) => {
-  licensedIpc(event, '资料消化任务', () => markStudentDigestSubmitted(studentId));
-});
+ipcMain.handle('bridge:markStudentDigestSubmitted', (event, studentId) =>
+  licensedInvoke('资料消化任务', () => markStudentDigestSubmitted(studentId)));
 ipcMain.on('bridge:getStudentMaterialPathIssues', (event, studentId) => {
   event.returnValue = getStudentMaterialPathIssues(studentId);
 });
@@ -33029,6 +33696,12 @@ process.on('unhandledRejection', (error) => appendStartupDiagnostic('unhandled_r
 app.on('render-process-gone', (_event, _contents, details) => appendStartupDiagnostic('render_process_gone', null,
   { reason: String(details?.reason || ''), exitCode: Number(details?.exitCode || 0) }));
 const hasSingleInstanceLock = qaIsolated || practicePrintHelperMode || app.requestSingleInstanceLock();
+const exitDiagnostics = require('./host-exit-diagnostics.cjs').attachHostExitDiagnostics({
+  app, log:appendStartupDiagnostic, directory:path.join(app.getPath('userData'),'diagnostics'),
+  primary:hasSingleInstanceLock && !practicePrintHelperMode && !localReviewSwitch && !aiRoutingMigrationOnly && (!qaIsolated || Boolean(isolatedUserData))
+});
+const idleProbeSeconds = qaIsolated && isolatedUserData ? Number(app.commandLine.getSwitchValue('qa-host-idle-seconds')) : 0;
+const idleProbe = Number.isSafeInteger(idleProbeSeconds) && idleProbeSeconds >= 30 && idleProbeSeconds <= 86400;
 async function runScopedInboxReview() {
   const file = app.commandLine.getSwitchValue("inbox-local-review");
   if (!path.isAbsolute(file)) throw Error("请提供定向复核清单的绝对路径");
@@ -33193,7 +33866,7 @@ if (aiRoutingMigrationOnly) {
   }).catch(() => app.exit(1));
 } else if (!hasSingleInstanceLock) {
   appendStartupDiagnostic('single_instance_handoff');
-  app.quit();
+  app.emit?.('host-exit-context', 'single_instance_handoff'); app.quit();
 } else {
   app.on('second-instance', () => {
     if (!projectArchiveStartupReady) return;
@@ -33209,11 +33882,12 @@ if (aiRoutingMigrationOnly) {
     appendStartupDiagnostic('electron_ready');
     learningMode.init();
     createWindow();
-    startWorkBuddyStatusMonitor();
+    if (!idleProbe) startWorkBuddyStatusMonitor();
     const beginInitialization = () => {
       setTimeout(() => {
         void (async () => {
           if (!await prepareHostMigrationStateStartup()) return;
+          // Settle interrupted student installs before starting the health timers.
           let projectsReady = false;
           try { await initializeProjectStateAsync(); projectsReady = true; }
         catch (error) { console.error('项目数据库初始化失败：', error.message); }
@@ -33266,6 +33940,16 @@ if (aiRoutingMigrationOnly) {
         } catch (error) {
           console.error('资产数据库初始化失败：', error.message);
         }
+          if(!idleProbe){
+            try{
+              if(fs.existsSync(path.join(app.getPath('userData'),'student-health-v1','health.sqlite')))
+                healthIntake().recoverTransfers();
+              scheduleHealthRevocations();
+            }catch{
+              dialog.showErrorBox('学生资料恢复未完成','上次合并尚未恢复，已保留原件和恢复记录。业务写入未启动。');
+              return;
+            }
+          }
           if (tasksReady && projectsReady) {
             try {
               await initializeAiRoutingMigration();
@@ -33283,6 +33967,7 @@ if (aiRoutingMigrationOnly) {
         }
           await restorePersistedAgentAuthorization();
           businessStartupReady = true;
+          if (idleProbe) exitDiagnostics.startIdleProbe(mainWindow, idleProbeSeconds, { projectsReady, tasksReady });
           try { recoverInterruptedCaptureSessions(); }
         catch (error) { console.warn('采集会话恢复失败', error.code || error.message); }
           executionPlaneReadyAt = Date.now() + 10_000;
@@ -33303,16 +33988,18 @@ if (aiRoutingMigrationOnly) {
             });
           }
           if (projectsReady) scheduleProjectRecoveryMaintenance(10_000);
-          createCaptureTray();
-          loadQuickCaptureSettings();
-          updateCaptureControlWindow();
-          if (typeof scheduleQuickCaptureQaReveal === 'function') scheduleQuickCaptureQaReveal();
-          quickCaptureCountTimer = setInterval(() => {
-            void refreshQuickCaptureCount();
-          }, 60_000);
-          screen.on('display-metrics-changed', positionQuickCaptureWindow);
-          screen.on('display-removed', positionQuickCaptureWindow);
-          registerCaptureShortcuts();
+          if (!idleProbe) {
+            createCaptureTray();
+            loadQuickCaptureSettings();
+            updateCaptureControlWindow();
+            if (typeof scheduleQuickCaptureQaReveal === 'function') scheduleQuickCaptureQaReveal();
+            quickCaptureCountTimer = setInterval(() => {
+              void refreshQuickCaptureCount();
+            }, 60_000);
+            screen.on('display-metrics-changed', positionQuickCaptureWindow);
+            screen.on('display-removed', positionQuickCaptureWindow);
+            registerCaptureShortcuts();
+          }
           if (tasksReady) startTaskReadMaintenance();
           setTimeout(() => {
             ensureCaptureTimelineScheduler().start();
@@ -33330,7 +34017,7 @@ if (aiRoutingMigrationOnly) {
             startAgentLifecycleDrainMonitor();
             startAgentLifecycleInstallMonitor();
           }, 30_000);
-          startPublicCourseSync();
+          if (!idleProbe) startPublicCourseSync();
           const collaboration = readCollaborationState();
           const collaborationNeedsHost = collaboration.enabled && collaboration.bindings.some((item) => item.status === 'active' && !item.revokedAt);
           let externalConnectorNeedsHost = false;
@@ -33365,7 +34052,7 @@ if (aiRoutingMigrationOnly) {
     appendStartupDiagnostic('window_startup_failed', error);
     dialog.showErrorBox('教育管家窗口启动失败', `主窗口无法创建。
 ${error.message}`);
-    app.quit();
+    app.emit?.('host-exit-context', 'window_startup_failed'); app.quit();
   });
 }
 let materialQuitPending = false;
@@ -33373,6 +34060,7 @@ let taskStoreQuitReady = false;
 let smartInboxQuitReady = false, smartInboxQuitPending = false;
 app.on('before-quit', (event) => {
   if (learningMode.guardQuit(event)) return;
+  app.emit?.('host-quit-accepted');
   if (typeof workBuddyStatusMonitorStopped !== 'undefined') workBuddyStatusMonitorStopped = true;
   if (typeof workBuddyStatusMonitor !== 'undefined' && workBuddyStatusMonitor) {
     clearTimeout(workBuddyStatusMonitor); workBuddyStatusMonitor = null;
@@ -33519,7 +34207,7 @@ app.on('before-quit', (event) => {
   }
 });
 app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit();
+  if (process.platform !== 'darwin') { exitDiagnostics.note('all_windows_closed'); app.quit(); }
 });
 app.on('activate', () => {
   if (app.commandLine?.getSwitchValue?.('practice-print-helper')) return;
@@ -33555,9 +34243,9 @@ var windowsTeacherHost = require("./windows-teacher-host.cjs").attachWindowsTeac
   weeklyGrowth: handleTerminalKnowledgeGrowth,
   planning: handleTerminalPlanning,
   academics: (studentId,query) => require('./academic-terminal-read.cjs').readAcademicTerminal(input=>academicsGrowthHost().action(input),studentId,{module:query.get('module')||'preschool',periodDays:Number(query.get('periodDays')),reportId:query.get('reportId')||''}),
-  uploadStudent: handleMaterialUpload,
-  uploadProject: handleProjectMaterialUpload,
-  receipt: handleUploadReceiptQuery,
+  uploadStudent: healthGateway.upload,
+  uploadProject: (req,res,id,url)=>healthGateway.upload(req,res,id,url,true),
+  receipt: healthGateway.receipt,
   audit: (event, detail) => appendHostTimeline({ type: event, title: "Windows 教师端", detail: JSON.stringify(detail) })
 });
 const inboxRecoveryLibrary = require("./inbox-technical-recovery.cjs");

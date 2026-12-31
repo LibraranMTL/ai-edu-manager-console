@@ -4,7 +4,7 @@ const path=require('node:path');
 const crypto=require('node:crypto');
 const {digestIdempotencyKey}=require('./digest-batch.cjs');
 const {normalizeMaterialStatus}=require('./material-status.cjs');
-const {readProjectMaterialIndexSync,projectMaterialDigestProjection}=require('./project-material-host.cjs');
+const {readProjectTaskStateSync}=require('./project-material-host.cjs');
 function readJson(file,fallback={}){try{return JSON.parse(fs.readFileSync(file,'utf8').replace(/^\uFEFF/,''));}catch(error){if(error.code==='ENOENT')return fallback;throw error;}}
 function signature(files){return files.map(file=>{try{const s=fs.statSync(file);return [file,s.size,s.mtimeMs,s.ctimeMs,s.ino].join(':');}catch(e){if(e.code==='ENOENT')return file+':missing';throw e;}}).join('|');}
 function compactState(state){const result={};for(const key of ['status','pendingCount','submittedCount','digestBatchId','registryRevision','updatedAt','lastDigestAt','knowledgeGovernance'])if(state[key]!=null)result[key]=state[key];return result;}
@@ -19,11 +19,12 @@ function projectTaskSource(project){
 function projectTaskProjection(project){
   const file=path.join(project.managerPath,project.materialStorageMode==='workspace-v1'?'project-materials/registry.json':'project-digest-state.json');
   const before=signature([file]);
-  const state=project.materialStorageMode==='workspace-v1'?projectMaterialDigestProjection(project,readProjectMaterialIndexSync(project)):readJson(file,project.digestState||{});
+  const workspace=project.materialStorageMode==='workspace-v1';
+  const state=workspace?readProjectTaskStateSync(project):readJson(file,project.digestState||{});
   const files=state.pendingFiles||[];
   // Batch ids are execution identities.  The business identity must remain
   // stable across restart/rebuild while the same source versions are pending.
-  const digestKey=files.length?digestIdempotencyKey({type:'project',id:String(project.id)},files.map(file=>({materialId:'project-'+crypto.createHash('sha1').update(project.id+'|'+file.relativePath).digest('hex').slice(0,20),...file}))):'project_digest:'+project.id+':idle';
+  const digestKey=workspace?state.taskDigestKey:files.length?digestIdempotencyKey({type:'project',id:String(project.id)},files.map(file=>({materialId:'project-'+crypto.createHash('sha1').update(project.id+'|'+file.relativePath).digest('hex').slice(0,20),...file}))):'project_digest:'+project.id+':idle';
   if(before!==signature([file]))throw Object.assign(new Error('来源在读取期间变化'),{code:'TASK_SOURCE_CHANGED'});
   const result={...projectTaskSource(project),digestState:{...compactState(state),taskDigestKey:digestKey},projectionVersion:1,sourceSignature:before};
   for(const key of ['stagingItems','workspaceScanSnapshot','collaborationWorkspaceBaseline'])delete result[key];

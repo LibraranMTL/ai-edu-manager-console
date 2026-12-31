@@ -192,7 +192,7 @@ test('career report requires its own opted-in category and live expert authoriza
   const devices=['source','viewer'].map(name=>createCloudReportRuntime({dataDir:path.join(root,name),
     protect:value=>value,unprotect:value=>value,resolveReportDir:()=>root,resolveStudentProfile:()=>({name:'合成学生',displayName:'合成学生'})}));
   const [source,viewer]=devices;
-  t.after(async()=>{for(const device of devices)await device.close();await new Promise(resolve=>app.server.close(resolve));await app.service.close();fs.rmSync(root,{recursive:true,force:true});});
+  t.after(async()=>{for(const device of devices)await device.close();await app.close();fs.rmSync(root,{recursive:true,force:true});});
   async function post(route,body){
     const res=await fetch(base+route,{method:'POST',headers:{authorization:'Bearer '+ADMIN,'content-type':'application/json'},body:JSON.stringify(body)});
     assert.ok(res.ok,route+' '+res.status);return res.json();
@@ -222,7 +222,7 @@ for(const purpose of ['document_sync','expert_interpretation'])test('new report 
  const app=createHttpServer({dataDir:path.join(root,'service'),adminToken:ADMIN,allowLegacyTestCredentials:true});
  await new Promise(resolve=>app.server.listen(0,'127.0.0.1',resolve));const base='http://127.0.0.1:'+app.server.address().port;
  const localStudentId='local-stage-student';const devices=['source','viewer'].map(name=>createCloudReportRuntime({dataDir:path.join(root,name),protect:v=>v,unprotect:v=>v,resolveReportDir:()=>root,resolveStudentProfile:()=>({displayName:'Synthetic student'})}));
- const [source,viewer]=devices;t.after(async()=>{for(const device of devices)await device.close();await new Promise(resolve=>app.server.close(resolve));await app.service.close();fs.rmSync(root,{recursive:true,force:true});});
+ const [source,viewer]=devices;t.after(async()=>{for(const device of devices)await device.close();await app.close();fs.rmSync(root,{recursive:true,force:true});});
  async function post(route,body){const response=await fetch(base+route,{method:'POST',headers:{authorization:'Bearer '+ADMIN,'content-type':'application/json'},body:JSON.stringify(body)});assert.ok(response.ok,route);return response.json();}
  const student=await post('/v1/students',{displayName:'Synthetic student'});const reg=await post('/v1/source-enrollments',{cloudStudentId:student.id});
  const auth={authorizationPurpose:purpose,authorizationExpiresAt:Date.now()+86400000};await source.load();await viewer.load();

@@ -59,6 +59,7 @@ public final class ProjectMaterialUploadQueue {
         public final String sourceType;
         public final String attributionQuery;
         public final String sourceReference;
+        public final String domainIntent;
 
         public Metadata(String hostId, String dataGeneration, String deviceId, String studentId,
                         String targetType, String targetId, String fileName, String sourceType) {
@@ -76,6 +77,12 @@ public final class ProjectMaterialUploadQueue {
         public Metadata(String hostId, String dataGeneration, String deviceId, String studentId,
                         String targetType, String targetId, String fileName, String sourceType,
                         String attributionQuery, String sourceReference) {
+            this(hostId,dataGeneration,deviceId,studentId,targetType,targetId,fileName,sourceType,attributionQuery,sourceReference,"auto");
+        }
+        public Metadata(String hostId, String dataGeneration, String deviceId, String studentId,
+                        String targetType, String targetId, String fileName, String sourceType,
+                        String attributionQuery, String sourceReference, String domainIntent) {
+            this.domainIntent = domainIntent;
             this.hostId = required(hostId, "hostId");
             this.dataGeneration = required(dataGeneration, "dataGeneration");
             this.deviceId = required(deviceId, "deviceId");
@@ -124,6 +131,7 @@ public final class ProjectMaterialUploadQueue {
         public final String sourceType;
         public final String attributionQuery;
         public final String sourceReference;
+        public final String domainIntent;
         public final String contentSha256;
         public final long byteSize;
         public final String payloadPath;
@@ -131,6 +139,9 @@ public final class ProjectMaterialUploadQueue {
         public State state;
         public int attempts;
         public long updatedAt;
+        public String archiveStatus = "";
+        public String indicatorStatus = "";
+        public int publicationChecks;
         public String lastError;
         public String receiptStatus;
 
@@ -138,14 +149,14 @@ public final class ProjectMaterialUploadQueue {
                       String payloadPath, long createdAt) {
             this(requestId, metadata.hostId, metadata.dataGeneration, metadata.deviceId,
                 metadata.studentId, metadata.targetType, metadata.targetId, metadata.fileName,
-                metadata.sourceType, metadata.attributionQuery, metadata.sourceReference,
+                metadata.sourceType, metadata.attributionQuery, metadata.sourceReference, metadata.domainIntent,
                 contentSha256, byteSize, payloadPath, createdAt,
                 State.QUEUED, 0, createdAt, "", "");
         }
 
         private Entry(String requestId, String hostId, String dataGeneration, String deviceId,
                       String studentId, String targetType, String targetId, String fileName,
-                      String sourceType, String attributionQuery, String sourceReference,
+                      String sourceType, String attributionQuery, String sourceReference, String domainIntent,
                       String contentSha256, long byteSize, String payloadPath,
                       long createdAt, State state, int attempts, long updatedAt, String lastError,
                       String receiptStatus) {
@@ -160,6 +171,7 @@ public final class ProjectMaterialUploadQueue {
             this.sourceType = sourceType;
             this.attributionQuery = attributionQuery;
             this.sourceReference = sourceReference;
+            this.domainIntent = domainIntent;
             this.contentSha256 = contentSha256;
             this.byteSize = byteSize;
             this.payloadPath = payloadPath;
@@ -252,6 +264,7 @@ public final class ProjectMaterialUploadQueue {
                 || !entry.studentId.equals(metadata.studentId)
                 || !entry.targetType.equals(metadata.targetType)
                 || !entry.targetId.equals(metadata.targetId)
+                || !entry.domainIntent.equals(metadata.domainIntent)
                 || !entry.contentSha256.equals(contentHash)
                 || entry.byteSize != bytes
                 || entry.state == State.FAILED_PERMANENT) continue;
@@ -380,8 +393,25 @@ public final class ProjectMaterialUploadQueue {
 
     public synchronized Entry applyReceipt(String requestId, String status, String receiptSha256,
                                            String returnedGeneration) throws Exception {
+        return applyReceipt(requestId,status,receiptSha256,returnedGeneration,"");
+    }
+    public synchronized Entry applyReceipt(String requestId,String status,String receiptSha256,String returnedGeneration,String archiveStatus) throws Exception {
+        return applyReceipt(requestId,status,receiptSha256,returnedGeneration,archiveStatus,"");
+    }
+    public synchronized Entry applyReceipt(String requestId,String status,String receiptSha256,String returnedGeneration,String archiveStatus,String indicatorStatus) throws Exception {
         synchronized (PROCESS_LOCK) {
         Entry entry = requireEntry(requestId);
+        if(entry.state==State.RECEIVED && "pending".equals(entry.indicatorStatus)) {
+            if("received_verified".equals(status)&&entry.dataGeneration.equals(returnedGeneration)
+                &&entry.contentSha256.equalsIgnoreCase(receiptSha256)&&archiveStatus.matches("held|archived|reused")
+                &&indicatorStatus.matches("published|partial|pending|none")){
+                entry.indicatorStatus=indicatorStatus;
+                entry.archiveStatus=archiveStatus;
+            }
+            entry.publicationChecks++;
+            touchAndPersist(entry);
+            return entry;
+        }
         if (entry.state == State.RECEIVED || entry.state == State.FAILED_PERMANENT) return entry;
         String normalized = clean(status).toLowerCase(Locale.ROOT);
         String generation = clean(returnedGeneration);
@@ -398,6 +428,8 @@ public final class ProjectMaterialUploadQueue {
                 entry.lastError = "receipt_content_hash_mismatch";
             } else {
                 entry.state = State.RECEIVED;
+                entry.archiveStatus = clean(archiveStatus);
+                entry.indicatorStatus = clean(indicatorStatus);
                 entry.lastError = "";
             }
         } else if ("not_found".equals(normalized)) {
@@ -474,6 +506,7 @@ public final class ProjectMaterialUploadQueue {
         values.setProperty("sourceType", entry.sourceType);
         values.setProperty("attributionQuery", entry.attributionQuery);
         values.setProperty("sourceReference", entry.sourceReference);
+        values.setProperty("domainIntent", entry.domainIntent);
         values.setProperty("contentSha256", entry.contentSha256);
         values.setProperty("byteSize", String.valueOf(entry.byteSize));
         values.setProperty("payloadPath", entry.payloadPath);
@@ -481,6 +514,9 @@ public final class ProjectMaterialUploadQueue {
         values.setProperty("state", entry.state.name());
         values.setProperty("attempts", String.valueOf(entry.attempts));
         values.setProperty("updatedAt", String.valueOf(entry.updatedAt));
+        values.setProperty("publicationChecks",String.valueOf(entry.publicationChecks));
+        values.setProperty("indicatorStatus", clean(entry.indicatorStatus));
+        values.setProperty("archiveStatus", clean(entry.archiveStatus));
         values.setProperty("lastError", clean(entry.lastError));
         values.setProperty("receiptStatus", clean(entry.receiptStatus));
         writePropertiesAtomic(itemFile(entry.requestId), values);
@@ -516,17 +552,21 @@ public final class ProjectMaterialUploadQueue {
         if (!file.equals(itemFile(requestId))) throw new Exception("queue item filename mismatch");
         String payloadPath = required(values.getProperty("payloadPath"), "payloadPath");
         if (!inside(payloadDir, new File(payloadPath))) throw new Exception("queue payload escapes private root");
-        return new Entry(requestId,
+        Entry saved = new Entry(requestId,
             required(values.getProperty("hostId"), "hostId"), clean(values.getProperty("dataGeneration")),
             required(values.getProperty("deviceId"), "deviceId"), required(values.getProperty("studentId"), "studentId"),
             required(values.getProperty("targetType"), "targetType"), required(values.getProperty("targetId"), "targetId"),
             required(values.getProperty("fileName"), "fileName"), required(values.getProperty("sourceType"), "sourceType"),
-            clean(values.getProperty("attributionQuery")), clean(values.getProperty("sourceReference")),
+            clean(values.getProperty("attributionQuery")), clean(values.getProperty("sourceReference")), values.getProperty("domainIntent","auto"),
             required(values.getProperty("contentSha256"), "contentSha256").toLowerCase(Locale.ROOT),
             parseLong(values.getProperty("byteSize"), -1L), new File(payloadPath).getCanonicalPath(),
             parseLong(values.getProperty("createdAt"), 0L), parseState(values.getProperty("state")),
             (int) parseLong(values.getProperty("attempts"), 0L), parseLong(values.getProperty("updatedAt"), 0L),
             clean(values.getProperty("lastError")), clean(values.getProperty("receiptStatus")));
+        saved.publicationChecks=Integer.parseInt(values.getProperty("publicationChecks","0"));
+        saved.indicatorStatus=clean(values.getProperty("indicatorStatus",""));
+        saved.archiveStatus=clean(values.getProperty("archiveStatus"));
+        return saved;
     }
 
     private File itemFile(String requestId) throws Exception {

@@ -25,7 +25,7 @@ test('Windows home and report use the shared expert authorization card', () => {
   assert.match(card, /点击本身不会上传、创建咨询单或改变授权/);
   assert.match(cloud, /来自学情报告页/);
   assert.match(cloud, /来自学情工作台首页/);
-  assert.match(main, /reportRevision: report\?\.updatedAt \|\| 'not_generated'/);
+  assert.match(main, /reportRevision: report\.expertRevision/);
   assert.match(main, /setExpertConsultationSource\(''\)/);
   assert.match(cloud, /expertContext\?\.reportRevision/);
 });

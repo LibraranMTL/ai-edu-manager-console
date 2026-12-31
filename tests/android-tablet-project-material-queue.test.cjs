@@ -101,11 +101,17 @@ public final class QueueHarness {
 
     File itemFile = new File(new File(root, "items"), entry.requestId + ".properties");
     File backupFile = new File(new File(root, "items"), entry.requestId + ".properties.bak");
+    java.util.Properties oldValues = new java.util.Properties();
+    try (java.io.FileInputStream input = new java.io.FileInputStream(itemFile)) { oldValues.load(input); }
+    oldValues.remove("domainIntent");
+    try (java.io.FileOutputStream output = new java.io.FileOutputStream(itemFile)) { oldValues.store(output, "pre-domain fixture"); }
     check(itemFile.renameTo(backupFile), "simulate crash after metadata backup rename");
     ProjectMaterialUploadQueue restarted = new ProjectMaterialUploadQueue(root);
     List<ProjectMaterialUploadQueue.Entry> restored = restarted.list();
     check(restored.size() == 1 && restored.get(0).requestId.equals(entry.requestId),
       "restart restores atomic metadata artifact and reloads queue");
+    check(restored.get(0).domainIntent.equals("auto"), "legacy entry defaults to automatic domain");
+    check(restored.get(0).contentSha256.equals(entry.contentSha256), "legacy bytes and hash unchanged");
     restarted.markUploading(entry.requestId);
     restarted = new ProjectMaterialUploadQueue(root);
     ProjectMaterialUploadQueue.Entry recovered = restarted.recoverInterrupted().get(0);

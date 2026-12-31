@@ -15,8 +15,12 @@ test('manual material upload requires an explicit student or project destination
   );
   assert.match(method, /int checked = -1/);
   assert.match(method, /确认上传位置（/);
-  assert.match(method, /项目资料 ·/);
-  assert.match(method, /学生原始资料库 ·/);
+  assert.match(method, /target\.uploadLabel\(\)/);
+  assert.match(method, /new UploadTarget\("student"[^\n]+"health"\)/);
+  assert.match(method, /new UploadTarget\("student"[^\n]+"education"\)/);
+  assert.match(method, /new UploadTarget\("project"/);
+  assert.match(source, /english \? "Project" : "项目资料"/);
+  assert.match(source, /english \? "Automatic" : "自动识别"/);
   assert.match(method, /position < 0[\s\S]*请选择学生原始资料库或一个项目[\s\S]*return;/);
   assert.doesNotMatch(method, /position = initialChecked/);
 });

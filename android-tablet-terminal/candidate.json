@@ -1,17 +1,17 @@
 {
   "status": "stable",
-  "name": "0.6.42",
-  "code": 112,
-  "tag": "deep-en-0642-20261210-r5",
-  "previousPublishedName": "0.6.41",
-  "previousPublishedCode": 111,
+  "name": "0.6.43",
+  "code": 113,
+  "tag": "r22-direct-archive-release-20261231",
+  "previousPublishedName": "0.6.42",
+  "previousPublishedCode": 112,
   "highestObservedDeviceName": "0.6.41",
   "highestObservedDeviceCode": 111,
   "reason": "Complete nested Android student UI, asynchronous feedback and all 42 mentor prompts in English while preserving original content and pairing.",
-  "physicalAcceptance": "passed-targeted-English-in-place-upgrade",
+  "physicalAcceptance": "deferred-by-user",
   "certificateSha256": "42FF27472C21FD214C17A9DFB153DA0454489D4E2AD70CE823F3369118A5F1CB",
-  "acceptanceReport": "../docs/delivery/android-student-0.6.42-deep-english.md",
-  "sha256": "9DBA4F549F7EE9982139A81DDBEE2DC1A5A90B939359092EC370E20BCB9E8B9B",
-  "bytes": 3474561,
-  "publishedAt": "2026-12-10T04:53:29.577606+00:00"
+  "acceptanceReport": "../docs/delivery/r22-direct-archive-release-20270101.md",
+  "sha256": "663ADE75AFD80609EC0F1C3043D41E7D5A66A10FA84D00A2A038B2A289AA1A86",
+  "bytes": 3478657,
+  "publishedAt": "2026-12-31T23:42:07.808864+00:00"
 }

@@ -16,11 +16,11 @@
   "tabletTerminalApkUrl": "https://www.greatbg.com/download/AI-edu-manager-tablet-terminal-0.6.42.apk",
   "tabletTerminalSha256": "9DBA4F549F7EE9982139A81DDBEE2DC1A5A90B939359092EC370E20BCB9E8B9B",
   "tabletTerminalNotes": "完善英文界面、连接状态、建议阅读器、采集与项目资料，补齐42项导师模板；修复学生ID输入及对话导入菜单。保留资料原文与原签名覆盖升级。",
-  "teacherTerminalVersionCode": 9,
-  "teacherTerminalVersionName": "0.1.8",
-  "teacherTerminalUrl": "https://www.greatbg.com/download/AI-edu-manager-teacher-terminal-0.1.8.apk",
-  "teacherTerminalSha256": "FC78637F1BD1FDA413200A62A3173F57C3C76CCE65C7636BA936950E17A717B7",
-  "teacherTerminalNotes": "补全英文首页、学生选择、资料状态、系统选项和成长规划菜单及规划空态；修正对话框关闭标签及英文更新结果刷新，补全配对、上传、采集、分享等固定操作反馈。沿用原证书，直接覆盖安装，保留原资料目录、配对、授权与队列；需Windows主机0.24.10或以上。",
+  "teacherTerminalVersionCode": 10,
+  "teacherTerminalVersionName": "0.1.9",
+  "teacherTerminalUrl": "https://www.greatbg.com/download/AI-edu-manager-teacher-terminal-0.1.9.apk",
+  "teacherTerminalSha256": "E30E08A577EE0DA9FACC6916559786B8BB7A8586C93AA99C89C003CF7DD7E813",
+  "teacherTerminalNotes": "0.1.9 统一资料上传入口，保留学生原始资料库、健康档案原始资料库和关联项目库；原始资料库自动识别健康资料。沿用原签名证书。请先升级配套 Windows 主机至 0.25.4 r22 安全归档接口 v2，再覆盖安装教师端；旧版主机的学生上传会安全暂停，不清除配对、资料或队列。",
   "standaloneVersionCode": 46,
   "standaloneVersionName": "1.3.12",
   "standaloneApkUrl": "https://www.greatbg.com/download/AI-Education-Manager-Android-Standalone-1.3.12.apk",
@@ -55,8 +55,8 @@
   "windowsTerminalNotes": "学业与成长菜单、生涯导航与学前成长同步更新；授权上传新增规划总览、学前阶段报告；完善中英文显示及报告语言传递。覆盖升级保留现有资料、授权和连接设置。",
   "windowsTeacherNotes": "学业与成长菜单、生涯导航与学前成长同步更新；授权上传新增规划总览、学前阶段报告；完善中英文显示及报告语言传递。覆盖升级保留现有资料、授权和连接设置。",
   "releasedAt": "2026-12-11T06:06:24.739Z",
-  "teacherTerminalNotesEn": "Completes English home, student selection, material status, system options, Growth Planning menus and empty states. Corrects dialog Close labels and update-result refresh, and adds English pairing/upload/capture/sharing feedback. Original-certificate in-place upgrade retains data, pairing, permissions and queues. Requires Windows host0.24.10 or later.",
-  "teacherTerminalReleasedAt": "2026-12-09T22:56:23.445301+08:00",
+  "teacherTerminalNotesEn": "0.1.9 simplifies upload destinations to the student source library, health source library and linked project libraries. Health files are detected in automatic intake. Original signing certificate retained. Upgrade the Windows host to 0.25.4 r22 intake v2 before installing; uploads to legacy hosts are safely held. Existing pairing, data and queues remain.",
+  "teacherTerminalReleasedAt": "2026-12-31T12:04:41.772788+00:00",
   "tabletTerminalUrl": "https://www.greatbg.com/download/AI-edu-manager-tablet-terminal-0.6.42.apk",
   "tabletTerminalNotesEn": "Completes English connection feedback, suggestion readers, capture and project materials, and 42 mentor prompts. Fixes student ID entry and conversation import options. Preserves original content and supports in-place upgrades.",
   "notesEn": "Windows Host 0.25.4. The materials inbox scans with less UI interruption, reuses verified classifications, delivers new materials with a clear destination, and checks receipts. Pending items recover when evidence is available. Unknown executions remain under verification.",
@@ -69,25 +69,106 @@
     "releaseDate": "2026-12-31",
     "minimumHost": "0.25.4 r22 health intake v2",
     "automaticUpdate": false,
-    "sourceBranch": "release/teacher-r22-20261231",
-    "sourceCommit": "d4a895a",
+    "sourceBranch": "release/r22-upload-simple-20261231",
+    "sourceCommit": "12e0f511daec7d8fc57452e5f5aecd17aead0b8f",
     "android": {
-      "versionName": "0.1.8",
-      "versionCode": 9,
-      "url": "https://www.greatbg.com/download/AI-edu-manager-teacher-terminal-0.1.8-health-g4-receipt-20261229.apk",
-      "sha256": "13240356FB8C5279FDFA036E63345E1B38E8BDFDBABB27958FF54F15B906F7D6",
+      "versionName": "0.1.9",
+      "versionCode": 10,
+      "url": "https://www.greatbg.com/download/AI-edu-manager-teacher-terminal-0.1.9.apk",
       "bytes": 2094204,
-      "certificateSha256": "1987f41d62c09282426fd92373633bea4369d4adae697cd435d7ce982b581ec2"
+      "sha256": "E30E08A577EE0DA9FACC6916559786B8BB7A8586C93AA99C89C003CF7DD7E813",
+      "certificateSha256": "1987F41D62C09282426FD92373633BEA4369D4ADAE697CD435D7CE982B581EC2"
     },
     "windows": {
       "versionName": "0.1.3",
       "versionCode": 4,
-      "url": "https://www.greatbg.com/download/AI-edu-manager-teacher-terminal-Windows-0.1.3-r22-health-g3-20261228-Setup.exe",
-      "sha256": "34D87B8160EDB5AF427385C916BDD53A346555F99EDF8F00D22E206AD1A1FF4A",
-      "bytes": 105717986,
+      "url": "https://www.greatbg.com/download/AI-edu-manager-teacher-terminal-Windows-0.1.3-r22-upload-simple-20261231-Setup.exe",
+      "bytes": 105718225,
+      "sha256": "CC9EC80EDF34363D64A826919B826DA73F4B7096930DA437988A00B347B4DD6E",
       "authenticode": "NotSigned"
     },
-    "notes": "健康资料与教育资料区分归档、持久上传队列、回执及指标发布状态。学生资料上传需要 r22 健康安全归档接口 v2，旧版主机暂不支持。正式更新源维持原有版本。",
-    "notesEn": "Separate health and education intake, persistent upload queues, receipts and indicator publication status. Student material uploads require the r22 health intake v2 contract. Previous hosts are incompatible; stable auto-update channels are unchanged."
-  }
+    "notes": "0.1.9 统一资料上传入口，保留学生原始资料库、健康档案原始资料库和关联项目库；原始资料库自动识别健康资料。沿用原签名证书。请先升级配套 Windows 主机至 0.25.4 r22 安全归档接口 v2，再覆盖安装教师端；旧版主机的学生上传会安全暂停，不清除配对、资料或队列。",
+    "notesEn": "0.1.9 simplifies upload destinations to the student source library, health source library and linked project libraries. Health files are detected in automatic intake. Original signing certificate retained. Upgrade the Windows host to 0.25.4 r22 intake v2 before installing; uploads to legacy hosts are safely held. Existing pairing, data and queues remain.",
+    "androidAutomaticUpdate": true
+  },
+  "healthR22Preview": {
+    "releaseStatus": "preview",
+    "releaseDate": "2026-12-31",
+    "automaticUpdate": false,
+    "intakeContract": 2,
+    "sourceBranch": "release/r22-upload-simple-20261231",
+    "sourceCommit": "12e0f511daec7d8fc57452e5f5aecd17aead0b8f",
+    "host": {
+      "versionName": "0.25.4",
+      "versionCode": 301,
+      "candidateTag": "0.25.4-corrective-r22-upload-simple-20261231",
+      "portable": {
+        "url": "https://www.greatbg.com/download/AI-edu-manager-console-Windows-0.25.4-0.25.4-corrective-r22-upload-simple-20261231.exe",
+        "bytes": 110791956,
+        "sha256": "192415E0BCC34201BE30F54C0CAFB681E4373376239E8F8A159ED06D14E295DB"
+      },
+      "zip": {
+        "url": "https://www.greatbg.com/download/AI-edu-manager-console-Windows-0.25.4-0.25.4-corrective-r22-upload-simple-20261231.zip",
+        "bytes": 110801088,
+        "sha256": "DB17494BE8136E01E1BAD8DB008E7D39026CB6EAF8DFBA25CDFEDE3225937831"
+      },
+      "authenticode": "NotSigned",
+      "appAsarSha256": "E662E1F789D50C20CA1CE48A11ADCEBE52820D76231111D801B6327866E7E8BD"
+    },
+    "windowsStudent": {
+      "versionName": "0.19.5",
+      "versionCode": 245,
+      "installer": {
+        "url": "https://www.greatbg.com/download/AI-edu-manager-student-terminal-Windows-0.19.5-r22-upload-simple-20261231-Setup.exe",
+        "bytes": 87395853,
+        "sha256": "EB893B5C21876D2A9D142E3DDFDB01F425A17B2389C29303409C1D16C42A7CF2"
+      },
+      "portable": {
+        "url": "https://www.greatbg.com/download/AI-edu-manager-student-terminal-Windows-0.19.5-r22-upload-simple-20261231.exe",
+        "bytes": 87084202,
+        "sha256": "7F4F91928D56D44854BF9B0E36F39080A74E18649B9D7B728EB5B2640D84ACD5"
+      },
+      "authenticode": "NotSigned"
+    },
+    "androidStudent": {
+      "versionName": "0.6.42",
+      "versionCode": 112,
+      "url": "https://www.greatbg.com/download/AI-edu-manager-tablet-terminal-0.6.42-r22-upload-simple-v2-20261231.apk",
+      "sha256": "89B7B6BEB39C5BCA6BFC502DC47B77E35C4C122459BD942A21F46B997448BBF7",
+      "bytes": 3478657,
+      "certificateSha256": "42ff27472c21fd214c17a9dfb153da0454489d4e2ad70ce823f3369118a5f1cb"
+    },
+    "windowsTeacher": {
+      "versionName": "0.1.3",
+      "versionCode": 4,
+      "url": "https://www.greatbg.com/download/AI-edu-manager-teacher-terminal-Windows-0.1.3-r22-upload-simple-20261231-Setup.exe",
+      "bytes": 105718225,
+      "sha256": "CC9EC80EDF34363D64A826919B826DA73F4B7096930DA437988A00B347B4DD6E",
+      "authenticode": "NotSigned"
+    },
+    "androidTeacher": {
+      "versionName": "0.1.9",
+      "versionCode": 10,
+      "url": "https://www.greatbg.com/download/AI-edu-manager-teacher-terminal-0.1.9.apk",
+      "bytes": 2094204,
+      "sha256": "E30E08A577EE0DA9FACC6916559786B8BB7A8586C93AA99C89C003CF7DD7E813",
+      "certificateSha256": "1987F41D62C09282426FD92373633BEA4369D4ADAE697CD435D7CE982B581EC2"
+    },
+    "acceptance": {
+      "sourcePassed": 113,
+      "sourceSkipped": 2,
+      "packagedGatewayPassed": 13,
+      "packagedGatewaySkipped": 1,
+      "hostTwoHourSamples": 238,
+      "hostUnexpectedExits": 0,
+      "crossNetworkFullFieldAcceptance": "incomplete",
+      "androidRealDeviceNewVersion": "pending"
+    },
+    "notes": "0.1.9 统一资料上传入口，保留学生原始资料库、健康档案原始资料库和关联项目库；原始资料库自动识别健康资料。沿用原签名证书。请先升级配套 Windows 主机至 0.25.4 r22 安全归档接口 v2，再覆盖安装教师端；旧版主机的学生上传会安全暂停，不清除配对、资料或队列。",
+    "notesEn": "0.1.9 simplifies upload destinations to the student source library, health source library and linked project libraries. Health files are detected in automatic intake. Original signing certificate retained. Upgrade the Windows host to 0.25.4 r22 intake v2 before installing; uploads to legacy hosts are safely held. Existing pairing, data and queues remain.",
+    "revision": "upload-simple-20261231",
+    "androidTeacherAutomaticUpdate": true
+  },
+  "teacherTerminalMinimumHost": "0.25.4 r22",
+  "teacherTerminalIntakeContract": 2
 }

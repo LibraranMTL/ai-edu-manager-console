@@ -29,8 +29,12 @@ export function ht<T>(value:T):T { return native ? native.text(value) as T : loc
 export function hf(key:string, values:readonly unknown[]):string { return native ? native.format(key,values) : localizer.format(key,values); }
 export function hs(text:string, before:boolean, after:boolean):string { return localizer.english() ? `${before?' ':''}${ht(text)}${after?' ':''}` : text; }
 export function hostMissingTerms() { return [...missing]; }
-export function terminalTargetDisplayName(target:{type:string;name:string}|null|undefined) {
+export function terminalTargetDisplayName(target:{type:string;name:string;domainIntent?:string}|null|undefined) {
   if(!target) return undefined;
+  if(target.type==='student'&&target.domainIntent==='health') {
+    const name=target.name.replace(/健康档案原始资料库$|原始资料库$/, '');
+    return name+' · '+(localizer.english()?'Health source library':'健康档案原始资料库');
+  }
   const suffix=target.type==='project'?'项目原始资料库':'原始资料库';
   return target.name.endsWith(suffix) ? hf(`{0}${suffix}`,[target.name.slice(0,-suffix.length)]) : target.name;
 }

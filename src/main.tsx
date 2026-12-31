@@ -18608,20 +18608,15 @@ ${JSON.stringify(items, null, 2)}
               {isWindows && (
                 <label className="compact-field material-import-target">
                   <span>{hs("导入位置", false, false)}</span>
-                  <select value={normalizedMaterialImportTargetKey(selectedStudent)} onChange={(event) => { setMaterialImportTargetKey(event.target.value); setMaterialImportRecords([]); setSelectedMaterialImportRecordIds([]); }}>
+                  <select value={normalizedMaterialImportTargetKey(selectedStudent)==='student' && importDomain.sid===selectedStudent.id && importDomain.value==='health' ? 'student-health' : normalizedMaterialImportTargetKey(selectedStudent)} onChange={(event) => { const value=event.target.value; setMaterialImportTargetKey(value==='student-health'?'student':value); setImportDomain({sid:selectedStudent.id,value:value==='student-health'?'health':'auto'}); setMaterialImportRecords([]); setSelectedMaterialImportRecordIds([]); }}>
                     <option value="student">{hs("学生原始资料库 ·", false, true)}{selectedStudent.name}</option>
+                    <option value="student-health">{importEnglish?'Health source library':'健康档案原始资料库'}</option>
                     {availableImportProjectsForStudent(selectedStudent.id).map((project) => (
                       <option value={project.id} key={project.id}>{hs("项目原始资料库 ·", false, true)}{project.name}</option>
                     ))}
                   </select>
                 </label>
               )}
-              {normalizedMaterialImportTargetKey(selectedStudent)==='student'&&<label>{importEnglish?'Material type':'资料类型'}
-                <select value={importDomain.sid===selectedStudent.id?importDomain.value:'auto'} onChange={e=>setImportDomain({sid:selectedStudent.id,value:e.target.value})}>
-                  <option value="auto">{importEnglish?'Automatic':'自动识别'}</option>
-                  <option value="health">{importEnglish?'Health records':'健康档案'}</option>
-                  <option value="education">{importEnglish?'Education':'教育资料'}</option>
-                </select></label>}
               <button className={pendingDigestValue(selectedStudent) === 0 && submittedDigestValue(selectedStudent) === 0 ? 'secondary workflow-action next' : 'secondary workflow-action optional'} onClick={() => importFilesForStudent(selectedStudent)}>
                 <FileDown size={18} />
                 {isWindows ? ht("1. 导入本机资料") : ht("1. 导入下载文件")}

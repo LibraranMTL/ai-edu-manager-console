@@ -41,10 +41,9 @@ export function CaptureInboxPanel({ studentId, mode, api, projects }: { studentI
   const fileInput = <label>{hs("本机文件补录", false, false)}<input type="file" multiple disabled={busy || recordState !== 'stopped'} accept={mode === 'photo' ? 'image/jpeg,image/png,image/webp' : mode === 'audio' ? 'audio/*' : '.jpg,.jpeg,.png,.webp,.wav,.mp3,.m4a,.ogg,.webm,.mp4,.pdf,.docx,.txt,.md'} onChange={event => { const files = Array.from(event.target.files || []); event.target.value = ''; void run(async () => { for (const file of files) await receive(file, file.name); setMessage(`已接收 ${files.length} 项；尚未投递。`); }); }} /></label>;
   return <section className="panel"><h2>{mode === 'photo' ? ht("拍照上传") : mode === 'audio' ? ht("录音采集") : ht("分享资料收件箱")}</h2>
     <p>{domainEnglish?'Health files go to the selected student. Unrecognized media may be held. Up to 20 MiB per file.':'健康资料直接归档到当前学生。无法识别的媒体可能仅保留原件。单项最大 20 MiB。'}</p>
-    <label>{domainEnglish?'Material type':'资料类型'} <select disabled={busy || recordState !== 'stopped' || !!preview} value={domainIntent} onChange={event=>setDomainIntent(event.target.value)}>
-        <option value="auto">{domainEnglish?'Automatic':'自动识别'}</option>
-        <option value="health">{domainEnglish?'Health records':'健康档案'}</option>
-        <option value="education">{domainEnglish?'Education':'教育资料'}</option>
+    <label>{domainEnglish?'Upload destination':'归档位置'} <select disabled={busy || recordState !== 'stopped' || !!preview} value={domainIntent} onChange={event=>setDomainIntent(event.target.value)}>
+        <option value="auto">{domainEnglish?'Student source library (auto)':'学生原始资料库（自动识别）'}</option>
+        <option value="health">{domainEnglish?'Health source library':'健康档案原始资料库'}</option>
       </select></label>
     {receipt&&<p role="status">{receipt}</p>}
     {mode === 'audio' && <><AudioTranscriptionSettings api={api} onMode={setEngineMode} />

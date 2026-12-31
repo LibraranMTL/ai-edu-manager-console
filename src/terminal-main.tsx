@@ -258,7 +258,7 @@ declare global {
 }
 
 function targetKey(target?: UploadTarget | null) {
-  return target?.id ? `${target.type}:${target.id}` : '';
+  return target?.id ? `${target.type}:${target.id}${target.type==='student'&&target.domainIntent==='health'?':health':''}` : '';
 }
 
 function growthLabel(value: unknown, fallback = '待标注') {
@@ -984,19 +984,15 @@ function TerminalApp() {
   const targets = useMemo<UploadTarget[]>(() => {
     if (!selectedStudent) return [];
     return [
-      { type: 'student', id: selectedStudent.id, name: `${selectedStudent.name}原始资料库`, studentId: selectedStudent.id },
+      { type: 'student', id: selectedStudent.id, name: `${selectedStudent.name}原始资料库`, studentId: selectedStudent.id, domainIntent:'auto' },
+      { type: 'student', id: selectedStudent.id, name: `${selectedStudent.name}健康档案原始资料库`, studentId: selectedStudent.id, domainIntent:'health' },
       ...boundProjects.map((project) => ({ type: 'project' as const, id: project.id, name: `${project.name}项目原始资料库`, studentId: selectedStudent.id })),
     ];
   }, [selectedStudent, boundProjects]);
-  const uploadStudentId=selectedStudent?.id||"";
   const domainEnglish=academicLocale.startsWith('en');
-  const [domainChoice,setDomainChoice]=useState({sid:'',intent:'auto'});
-  const domainIntent=domainChoice.sid===uploadStudentId?domainChoice.intent:'auto';
-  const setDomainIntent=(intent:string)=>setDomainChoice({sid:uploadStudentId,intent});
-  const selectedTarget = useMemo(() => {
-    const target=targets.find(item=>targetKey(item)===selectedTargetKey)||targets[0];
-    return target?.type==='student'?{...target,domainIntent}:target||null;
-  },[targets,selectedTargetKey,domainIntent]);
+  const selectedTarget = useMemo(() =>
+    targets.find(item=>targetKey(item)===selectedTargetKey)||targets[0]||null,
+  [targets,selectedTargetKey]);
   const todayKey = useMemo(() => {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -1977,17 +1973,12 @@ function TerminalApp() {
           <div><span className="student-dashboard-eyebrow">{selectedStudent.grade ? `${selectedStudent.grade} · ` : ''}{hs("我的学习工作台", true, false)}</span><h1 id="student-home-title">{activePrimaryModule === 'home' ? ht("我的学情工作台") : activePrimaryModule === 'collection' ? ht("资料搜集") : activePrimaryModule === 'archive' ? ht("教育档案") : activePrimaryModule === 'project' ? ht("项目管理") : ht("学习行动")}</h1><p>{activePrimaryModule === 'home' ? ht("从一件最值得推进的事开始，再查看本周行动、项目和资料变化。") : activePrimaryModule === 'collection' ? ht("主动提交的资料只会进入当前学生本人或已关联项目。") : activePrimaryModule === 'archive' ? ht("查看报告、知识点证据与规划建议。") : activePrimaryModule === 'project' ? ht("查看本人关联项目的资料、综合报告，并使用项目导师推进下一步。") : ht("从课程、学习卡片、导师到学习状态，推进今天的学习。")}</p></div>
           {activePrimaryModule === 'collection' ? <label className="student-target-picker">
             <span className="student-target-icon" aria-hidden="true"><Target size={20} /></span>
-            <span className="student-target-copy"><small>{hs("当前资料目标", false, false)}</small><select value={selectedTarget ? targetKey(selectedTarget) : ''} onChange={(event) => setSelectedTargetKey(event.target.value)} aria-label={ht("当前资料目标")}>{targets.map((target) => <option value={targetKey(target)} key={targetKey(target)}>{terminalTargetDisplayName(target)}</option>)}</select></span>
+            <span className="student-target-copy"><small>{hs("当前资料目标", false, false)}</small><select value={selectedTarget ? targetKey(selectedTarget) : ''} onChange={(event) => setSelectedTargetKey(event.target.value)} disabled={busy || !!mediaCaptureMode || captureSession?.status==='capturing'} aria-label={ht("当前资料目标")}>{targets.map((target) => <option value={targetKey(target)} key={targetKey(target)}>{terminalTargetDisplayName(target)}</option>)}</select></span>
           </label> : null}
         </div>
 
         {activePrimaryModule === 'collection' && reminderVisible ? <section className="student-reminder-strip" role="status">
           <div><strong>{hs("记得提交本日学习资料", false, false)}</strong><span>{hs("作业、笔记、试卷或截图都可以。", false, false)}</span></div>
-          {selectedTarget?.type==='student'&&<label>{domainEnglish?'Material type':'资料类型'} <select disabled={busy || !!mediaCaptureMode || !!captureSession} value={domainIntent} onChange={event=>setDomainIntent(event.target.value)}>
-        <option value="auto">{domainEnglish?'Automatic':'自动识别'}</option>
-        <option value="health">{domainEnglish?'Health records':'健康档案'}</option>
-        <option value="education">{domainEnglish?'Education':'教育资料'}</option>
-      </select></label>}
           <button className="terminal-primary" onClick={uploadFiles} disabled={busy || !selectedTarget}>{hs("现在上传", false, false)}</button>
           <button className="student-reminder-dismiss" onClick={dismissReminderToday}>{hs("稍后再说", false, false)}</button>
         </section> : null}

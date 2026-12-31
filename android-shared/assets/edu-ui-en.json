@@ -1158,6 +1158,7 @@
   "选择学生后，可查看该学生绑定的企业微信或 QQ 联系入口。": "After selecting a student, you can view the WeCom or QQ contact entry linked to that student.",
   "选择学生后，可从 Windows 主机读取该学生的成长模型。": "After selecting a student, you can read that student's growth model from the Windows host.",
   "选择学生原始资料库或该学生关联项目原始资料库。": "Select the student's original material library or the original material library of projects linked to that student.",
+  "选择学生原始资料库、健康档案或关联项目原始资料库。": "Select the student source library, health source library, or a linked project source library.",
   "选择学习模式并复制受学生范围约束的提示词。": "Select a learning mode and copy the prompt constrained by the student scope.",
   "选择要收藏或取消的建议": "Select suggestions to bookmark or unbookmark",
   "选择一项参考建议": "Select a reference suggestion",

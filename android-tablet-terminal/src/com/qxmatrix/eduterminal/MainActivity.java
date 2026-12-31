@@ -5037,8 +5037,8 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         }
         final ArrayList<UploadTarget> targets = new ArrayList<UploadTarget>();
         targets.add(new UploadTarget("student", studentId, studentName + "原始资料库", studentId));
-        targets.add(new UploadTarget("student", studentId, studentName + (com.qxmatrix.terminallearning.TerminalUiLocale.isEnglish() ? " · Health records" : " · 健康档案"), studentId, "health"));
-        targets.add(new UploadTarget("student", studentId, studentName + (com.qxmatrix.terminallearning.TerminalUiLocale.isEnglish() ? " · Education" : " · 教育资料"), studentId, "education"));
+        targets.add(new UploadTarget("student", studentId, studentName + (com.qxmatrix.terminallearning.TerminalUiLocale.isEnglish() ? " · Health records" : " · 健康档案原始资料库"), studentId, "health"));
+
         for (LearningProject project : projectsForSelectedStudent()) targets.add(new UploadTarget("project", project.id, project.name, studentId));
         String[] labels = new String[targets.size()];
         for (int i = 0; i < targets.size(); i++) labels[i] = targets.get(i).uploadLabel();
@@ -5436,8 +5436,8 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         }
         final ArrayList<UploadTarget> targets = new ArrayList<UploadTarget>();
         targets.add(new UploadTarget("student", selectedStudent.id, selectedStudent.name + "原始资料库", selectedStudent.id));
-        targets.add(new UploadTarget("student", selectedStudent.id, selectedStudent.name + (com.qxmatrix.terminallearning.TerminalUiLocale.isEnglish() ? " · Health records" : " · 健康档案"), selectedStudent.id, "health"));
-        targets.add(new UploadTarget("student", selectedStudent.id, selectedStudent.name + (com.qxmatrix.terminallearning.TerminalUiLocale.isEnglish() ? " · Education" : " · 教育资料"), selectedStudent.id, "education"));
+        targets.add(new UploadTarget("student", selectedStudent.id, selectedStudent.name + (com.qxmatrix.terminallearning.TerminalUiLocale.isEnglish() ? " · Health records" : " · 健康档案原始资料库"), selectedStudent.id, "health"));
+
         List<LearningProject> bound = projectsForSelectedStudent();
         for (LearningProject project : bound) {
             targets.add(new UploadTarget("project", project.id, project.name, selectedStudent.id));
@@ -8788,7 +8788,7 @@ class UploadTarget {
     String uploadLabel() {
         if (!"auto".equals(domainIntent)) return name;
         boolean english = com.qxmatrix.terminallearning.TerminalUiLocale.isEnglish();
-        return ("project".equals(type) ? (english ? "Project" : "项目资料") : (english ? "Automatic" : "自动识别"))
+        return ("project".equals(type) ? (english ? "Project" : "项目资料") : (english ? "Student source library (auto)" : "学生原始资料库（自动识别）"))
             + " · " + name.replace("原始资料库", "");
     }
     final String domainIntent;

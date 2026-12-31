@@ -22,7 +22,7 @@ export function WindowsTeacherUpload({ student, projects, uploads, refresh, call
   student: Student; projects: Project[]; uploads: Receipt[]; refresh: () => Promise<void>; call: Call;
 }) {
   const receiptLocale=useUiLocale();
-  const [projectId, setProjectId] = useState('');
+  const [targetChoice, setTargetChoice] = useState({sid:'',key:'student'});
   const [state, setState] = useState<CollectionState>(empty);
   const [panel, setPanel] = useState<Tab>('');
   const [busy, setBusy] = useState(false);
@@ -34,12 +34,15 @@ export function WindowsTeacherUpload({ student, projects, uploads, refresh, call
   const [includeExisting, setIncludeExisting] = useState(false);
   const operation = useRef(0);
   const studentId = student.studentId;
-  const targetName = student.name + ' · ' + (projects.find(item => item.id === projectId)?.name || '学生原始资料库');
   const domainEnglish=receiptLocale.startsWith('en');
-  const [domainChoice,setDomainChoice]=useState({sid:'',intent:'auto'});
-  const domainIntent=domainChoice.sid===studentId?domainChoice.intent:'auto';
-  const setDomainIntent=(intent:string)=>setDomainChoice({sid:studentId,intent});
-  const target = { studentId, projectId, domainIntent:projectId?"auto":domainIntent };
+  const availableProjects=projects.filter(item => item.status !== 'sealed');
+  const requested=targetChoice.sid===studentId?targetChoice.key:'student';
+  const projectId=availableProjects.find(item=>'project:'+item.id===requested)?.id||'';
+  const domainIntent=requested==='student-health'?'health':'auto';
+  const selectedKey=projectId?'project:'+projectId:domainIntent==='health'?'student-health':'student';
+  const targetName=student.name+' · '+(availableProjects.find(item=>item.id===projectId)?.name||
+    (domainIntent==='health'?(domainEnglish?'Health source library':'健康档案原始资料库'):ht("学生原始资料库")));
+  const target={studentId,projectId,domainIntent:projectId?'auto':domainIntent};
 
   useEffect(() => {
     let live = true;
@@ -90,14 +93,11 @@ export function WindowsTeacherUpload({ student, projects, uploads, refresh, call
 
   return <section className="card upload">
     <h2>{ht("上传到")}{student.name}</h2>
-    <label>{ht("目标资料库")}<select value={projectId} onChange={event => { setProjectId(event.target.value); setPanel(''); setError(''); }}
-      disabled={busy}><option value="">{ht("学生原始资料库")}</option>
-      {projects.filter(item => item.status !== 'sealed').map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-    {!projectId && <label>{domainEnglish?'Material type':'资料类型'} <select disabled={busy || !!state.capture.active} value={domainIntent} onChange={event=>setDomainIntent(event.target.value)}>
-        <option value="auto">{domainEnglish?'Automatic':'自动识别'}</option>
-        <option value="health">{domainEnglish?'Health records':'健康档案'}</option>
-        <option value="education">{domainEnglish?'Education':'教育资料'}</option>
-      </select></label>}
+    <label>{ht("目标资料库")}<select value={selectedKey} onChange={event => { setTargetChoice({sid:studentId,key:event.target.value}); setPanel(''); setError(''); }}
+      disabled={busy || !!state.capture.active}>
+      <option value="student">{ht("学生原始资料库")}</option>
+      <option value="student-health">{domainEnglish?'Health source library':'健康档案原始资料库'}</option>
+      {availableProjects.map(item => <option key={item.id} value={'project:'+item.id}>{item.name}</option>)}</select></label>
     <div className="actions">
       <button disabled={busy} onClick={() => void action('pick-files')}>{ht("选择文件")}</button>
       <button disabled={busy} onClick={() => void action('pick-files', { kind: 'images' })}>{ht("选择图片")}</button>

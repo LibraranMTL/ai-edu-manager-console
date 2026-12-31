@@ -116,8 +116,8 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     static final int REQUEST_CAPTURE_STUDENT_QR = 8110;
     static final int REQUEST_AUTO_DELIVERY_FOLDER = 8111;
     static final int REQUEST_IMPORT_CONVERSATION_FILE = 8112;
-    static final String VERSION_NAME = "0.1.8";
-    static final int VERSION_CODE = 9;
+    static final String VERSION_NAME = "0.1.9";
+    static final int VERSION_CODE = 10;
     static final String CONNECTION_BACKUP_KIND = "ai-edu-manager-teacher-connection-backup";
     static final int CONNECTION_BACKUP_VERSION = 1;
     static final String UPDATE_MANIFEST_URL = "https://www.greatbg.com/download/edu-manager-version.json";
@@ -980,7 +980,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         root.addView(collapsiblePanel(com.qxmatrix.terminallearning.TerminalUiLocale.t("基础设置"), com.qxmatrix.terminallearning.TerminalUiLocale.t("连接、系统和学生选择入口集中在这里。"), basicContent));
 
         LinearLayout materialContent = stack();
-        materialContent.addView(collapsiblePanel(com.qxmatrix.terminallearning.TerminalUiLocale.t("上传资料到主机"), com.qxmatrix.terminallearning.TerminalUiLocale.t("选择学生原始资料库或该学生关联项目原始资料库。"), uploadCard));
+        materialContent.addView(collapsiblePanel(com.qxmatrix.terminallearning.TerminalUiLocale.t("上传资料到主机"), com.qxmatrix.terminallearning.TerminalUiLocale.t("选择学生原始资料库、健康档案或关联项目原始资料库。"), uploadCard));
         materialContent.addView(collapsiblePanel(com.qxmatrix.terminallearning.TerminalUiLocale.t("导入智能体对话"), com.qxmatrix.terminallearning.TerminalUiLocale.t("分享或粘贴当前对话，选择学生后一次确认发送。"), conversationImportCard));
         materialContent.addView(collapsiblePanel(com.qxmatrix.terminallearning.TerminalUiLocale.t("屏幕资料采集"), com.qxmatrix.terminallearning.TerminalUiLocale.t("采集、预览、清理并上传到所选学生或关联项目。"), captureCard));
         materialContent.addView(collapsiblePanel(com.qxmatrix.terminallearning.TerminalUiLocale.t("自动投递文件夹"), com.qxmatrix.terminallearning.TerminalUiLocale.t("选择固定学生及资料库后持续收集上传。"), autoDeliveryPanel));
@@ -4262,8 +4262,8 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         }
         final ArrayList<UploadTarget> targets = new ArrayList<UploadTarget>();
         targets.add(new UploadTarget("student", selectedStudent.id, selectedStudent.name + "原始资料库", selectedStudent.id));
-        targets.add(new UploadTarget("student", selectedStudent.id, selectedStudent.name + (com.qxmatrix.terminallearning.TerminalUiLocale.isEnglish() ? " · Health records" : " · 健康档案"), selectedStudent.id, "health"));
-        targets.add(new UploadTarget("student", selectedStudent.id, selectedStudent.name + (com.qxmatrix.terminallearning.TerminalUiLocale.isEnglish() ? " · Education" : " · 教育资料"), selectedStudent.id, "education"));
+        targets.add(new UploadTarget("student", selectedStudent.id, selectedStudent.name + (com.qxmatrix.terminallearning.TerminalUiLocale.isEnglish() ? " · Health records" : " · 健康档案原始资料库"), selectedStudent.id, "health"));
+
         List<LearningProject> bound = projectsForSelectedStudent();
         for (LearningProject project : bound) {
             targets.add(new UploadTarget("project", project.id, project.name + "项目原始资料库", selectedStudent.id));

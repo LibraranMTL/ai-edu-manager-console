@@ -51,6 +51,19 @@ public final class HealthIntake {
             return epoch;
         } finally {c.disconnect();}
     }
+    public static boolean receiptPending(String archiveStatus,String indicatorStatus,String digestionStatus) {
+        return "pending".equals(indicatorStatus)||"pending".equals(digestionStatus)||
+            "held".equals(archiveStatus)&&(digestionStatus==null||digestionStatus.isEmpty());
+    }
+    public static String digestion(String status, boolean en) {
+        if("pending".equals(status))return en?" · Awaiting digestion":" · 待消化";
+        if("partial".equals(status))return en?" · Partially digested":" · 部分消化";
+        if("completed".equals(status))return en?" · Digested":" · 消化完成";
+        if("indicator_unresolved".equals(status))return en?" · Evidence pending":" · 指标待核验";
+        if("unreadable".equals(status))return en?" · Readability pending":" · 原件待识别";
+        if("identity_conflict".equals(status))return en?" · Identity conflict":" · 身份冲突";
+        return "";
+    }
     public static String indicator(String status, boolean en) {
         if("published".equals(status))return en?" · Indicators published":" · 指标已发布";
         if("partial".equals(status))return en?" · Some indicators published":" · 部分指标已发布";

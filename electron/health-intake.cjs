@@ -87,7 +87,7 @@ async function inspect(file,name,b,hash,runtimeRoot) {
 }
 const accountFingerprint=student=>digest(JSON.stringify([student.id,student.loginId||'',student.name||'']));
 const facilityKey=(facility,patient)=>digest(JSON.stringify([facility.trim().normalize('NFKC'),patient.trim().normalize('NFKC')]));
-const nameKey=value=>String(value||'').normalize('NFKC').replace(/\s/g,'').toUpperCase();
+const {nameKey,profileNameKeys,dateCandidates}=require('./student-identity.cjs');
 function legacyNameKeys(value){
   const words=String(value||'').normalize('NFKC').trim().toUpperCase().split(/\s+/);
   check(words.length===2&&words.every(word=>/^[A-Z]{1,40}$/.test(word)),400,'invalid_health_identity_alias');
@@ -104,30 +104,33 @@ function extract(text,student,origin={},mapped=()=>false) {
   const values=pattern=>Array.from(plain.matchAll(new RegExp(pattern+'[ \\t]*:[ \\t]*([^\\s,，;；]+)','gi')),m=>m[1]);
   const ids=values('(?:Student[ _-]?ID|学生编号|学生ID|学号)').map(v=>v.split('|')[0]);
   const idMarkers=plain.match(/(?:Student[ _-]?ID|学生编号|学生ID|学号)[ \t]*:?/gi)||[];
+  if(ids.some(id=>![String(student.id),String(student.loginId||'')].includes(id)))return {reason:'identity_unresolved',identityConflict:true};
   if(ids.length!==idMarkers.length||ids.some(v=>!v))return {reason:'identity_unresolved'};
-  const names=Array.from(plain.matchAll(/(?:Student name|Patient name|学生姓名|姓名)[ \t]*:[ \t]*([^\r\n,;；，|]+?)(?=[ \t]+(?:学生编号|学号|Student ID|出生日期|DOB|体检日期|Record date|检查日期|性别|年龄|科室|病历号|患者编号)\s*:|[\r\n,;；，|]|$)/gi),m=>m[1].trim());
-  const dobs=values('(?:DOB|出生日期)').map(v=>{
-    const d=v.split('|')[0].match(/^(\d{4})[-/年](\d{1,2})[-/月](\d{1,2})日?$/);
-    return d?d[1]+'-'+d[2].padStart(2,'0')+'-'+d[3].padStart(2,'0'):v;
-  });
+  const nameMarkers=plain.match(/(?:Student name|Patient name|学生姓名|姓名|^\s*Name(?=[ \t]*:))/gmi)||[];
+  const names=Array.from(plain.matchAll(/(?:Student name|Patient name|学生姓名|姓名|^\s*Name)[ \t]*:[ \t]*([^\r\n;；|]+?)(?=[ \t]+(?:学生编号|学号|Student ID|出生日期|DOB|体检日期|Record date|检查日期|性别|年龄|科室|病历号|患者编号|Gender|Sex|Age)\s*:|[\r\n;；|]|$)/gmi),m=>m[1].trim());
+  const birthMarkers=plain.match(/\bDOB\b|出生日期|\bBirth date\b/gi)||[];
+  const dobs=Array.from(plain.matchAll(/(?:\bDOB\b|出生日期|\bBirth date\b)[ \t]*:?[ \t]*([^\r\n|;；]+?)(?=[ \t]+(?:Patient ID|Student ID|Record date|Exam date|Age|Sex|Gender|姓名|性别|年龄|体检日期|检查日期)\s*:|[\r\n|;；]|$)/gi),m=>dateCandidates(m[1].trim()));
+  const registered=profileNameKeys(student);
   const alternateNames=origin.legacyAttestation&&Array.isArray(origin.legacyNameKeys)?origin.legacyNameKeys:[];
   const usedAlternate=[...new Set(names.map(nameKey).filter(n=>n!==nameKey(student.name)))];
-  if(usedAlternate.some(n=>!alternateNames.includes(n))||dobs.some(d=>d!==student.birthDate))return {reason:'identity_unresolved',identityConflict:true};
-  if(names.length!==(plain.match(/Student name|Patient name|学生姓名|姓名/gi)||[]).length||
-     dobs.length!==(plain.match(/\bDOB\b|出生日期/gi)||[]).length)return {reason:'identity_unresolved'};
+  const profileUsed=usedAlternate.filter(n=>registered.includes(n));
+  const legacyUsed=usedAlternate.filter(n=>!registered.includes(n)&&alternateNames.includes(n));
+  if(usedAlternate.some(n=>!registered.includes(n)&&!alternateNames.includes(n))||
+     student.birthDate&&dobs.some(c=>c.length&&!c.includes(student.birthDate)))return {reason:'identity_unresolved',identityConflict:true};
+  // Ambiguous or unreadable birth dates cannot support a name match.
+  if(names.length!==nameMarkers.length||dobs.length!==birthMarkers.length||dobs.some(c=>c.length!==1)||dobs.length&&!student.birthDate)return {reason:'identity_unresolved'};
   const facility=[...new Set(Array.from(plain.matchAll(/^(?:医疗机构|医院名称|Institution|Hospital)[ \t]*:[ \t]*([^|\n]{1,120})$/gmi),m=>m[1].trim()))];
   const patients=[...new Set(values('(?:患者编号|病历号|Patient ID)').map(v=>v.split('|')[0]))];
   const alias=facility.length===1&&patients.length===1?facilityKey(facility[0],patients[0]):'';
   if(patients.some(v=>!v)||(plain.match(/患者编号|病历号|Patient ID/gi)||[]).length!==values('(?:患者编号|病历号|Patient ID)').length||
      patients.length>1||facility.length>1)return {reason:'identity_unresolved'};
+  const mappedIdentity=!!alias&&mapped(alias)==='matched';
   const strongIdentity=!!origin.allowIdentityEnrollment&&names.length>0&&dobs.length>0&&!!student.birthDate;
   const attestedIdentity=!!origin.legacyAttestation&&names.length>0&&!!student.birthDate;
-  if(usedAlternate.length&&!(strongIdentity||alias&&mapped(alias)==='matched'&&student.birthDate))return {reason:'identity_unresolved'};
-  if(ids.length){
-    if(!ids.every(id=>[String(student.id),String(student.loginId||'')].includes(id))||
-       alias&&mapped(alias)==='conflict')return {reason:'identity_unresolved',identityConflict:true};
-  }else if(!names.length||alias&&mapped(alias)==='conflict'||(!strongIdentity&&!attestedIdentity&&(!alias||mapped(alias)!=='matched'||!student.birthDate)))
-    return {reason:'identity_unresolved'};
+  if(ids.length&&!ids.every(id=>[String(student.id),String(student.loginId||'')].includes(id))||alias&&mapped(alias)==='conflict')
+    return {reason:'identity_unresolved',identityConflict:true};
+  if(legacyUsed.length&&!(strongIdentity||mappedIdentity&&student.birthDate))return {reason:'identity_unresolved'};
+  if(!ids.length&&!strongIdentity&&!attestedIdentity&&!(mappedIdentity&&student.birthDate))return {reason:'identity_unresolved'};
   const pages=origin.pages||[];
   const partial=pages.some(p=>p.method==='ocr_failed');
   // Keep global identity checks above. On partial scans a readable page must also
@@ -152,11 +155,12 @@ function extract(text,student,origin={},mapped=()=>false) {
   if(!parsed)return {reason:'unreadable'};
   return {...parsed,...(dobs.length?{verifiedBirth:student.birthDate}:{}),account:accountFingerprint(student),
     ...((!ids.length||usedAlternate.length)&&alias&&mapped(alias)==='matched'?{alias}:{}),
-    ...(!ids.length&&attestedIdentity?{legacyAttestation:origin.legacyAttestation,verifiedBirth:student.birthDate}:{}),
-    ...(usedAlternate.length?{legacyAttestation:origin.legacyAttestation,verifiedBirth:student.birthDate,legacyNameKeys:usedAlternate}:{}),
+    ...(!ids.length&&attestedIdentity&&!strongIdentity&&!mappedIdentity?{legacyAttestation:origin.legacyAttestation,verifiedBirth:student.birthDate}:{}),
+    ...(legacyUsed.length?{legacyAttestation:origin.legacyAttestation,verifiedBirth:student.birthDate,legacyNameKeys:legacyUsed}:{}),
+    ...(profileUsed.length?{profileIdentityKeys:profileUsed}:{}),
     ...(!ids.length&&alias&&strongIdentity&&mapped(alias)==='unknown'?{bindingCandidate:alias}:{})};
 }
-function createHealthIntake({root,studentById,hostId,generation,runtimeRoot,educationRoots=()=>[],onChange=()=>{},learning=()=>null,workService=null,transferPorts=null}) {
+function createHealthIntake({root,studentById,hostId,generation,runtimeRoot,educationRoots=()=>[],onChange=()=>{},learning=()=>null,workService=null,transferPorts=null,recoveryActors=()=>[]}) {
   root=path.resolve(root);
   function isolated(){
     check(canonical(root).toLowerCase()===root.toLowerCase(),409,'health_root_link');
@@ -206,16 +210,41 @@ function createHealthIntake({root,studentById,hostId,generation,runtimeRoot,educ
     facts.alias=k;
     delete facts.bindingCandidate;
   }
+  function designatedReceipt(r){
+    return r.declaredHealth&&(r.designated===true||r.designated===undefined&&['host','admin','device','student_session','teacher','windows_teacher'].includes(r.source));
+  }
+  function archiveOnlyFacts(student,facts,reason=facts?.reason){
+    return {archiveOnly:true,account:accountFingerprint(student),reason:reason==='unreadable'?'unreadable':'indicator_unresolved',
+      digestionStatus:reason==='unreadable'?'unreadable':'indicator_unresolved'};
+  }
+  function mayArchiveOriginal(r,facts){
+    return designatedReceipt(r)&&!facts?.identityConflict&&!['conversation_context_only','generated_output','identity_conflict'].includes(facts?.reason);
+  }
   function scheduleIdentityRecovery(sid){
     const s=active(sid);
-    if(!s.birthDate)return;
     const bindings=db.prepare('SELECT k FROM health_patient_map WHERE sid=? AND owner=? ORDER BY k').all(sid,mappingOwner(s));
     const sources=db.prepare('SELECT hash,snapshot,name_keys FROM health_legacy_attestations WHERE sid=? AND owner=? ORDER BY hash,snapshot').all(sid,mappingOwner(s))
       .map(({hash,snapshot,name_keys})=>name_keys==='[]'?{hash,snapshot}:{hash,snapshot,name_keys});
-    const proof=digest(JSON.stringify(['identity-v5',mappingOwner(s),bindings.map(x=>x.k),sources]));
-    for(const row of db.prepare("SELECT k,meta FROM ops WHERE sid=? AND json_extract(meta,'$.archiveStatus')='held' AND json_extract(meta,'$.reason')='identity_unresolved' AND json_extract(meta,'$.local')=1 AND json_extract(meta,'$.declaredHealth')=1").all(sid)){
+    const basis=[mappingOwner(s),profileNameKeys(s),bindings.map(x=>x.k),sources];
+    const proof=digest(JSON.stringify(['identity-v7',...basis]));
+    const priorProof=digest(JSON.stringify(['identity-v6',...basis]));
+    for(const row of db.prepare("SELECT k,hash,meta FROM ops WHERE sid=? AND json_extract(meta,'$.archiveStatus')='held' AND json_extract(meta,'$.reason') IN ('identity_unresolved','awaiting_receipt','unreadable','date_unresolved','identity_conflict') AND json_extract(meta,'$.declaredHealth')=1").all(sid)){
       const r=JSON.parse(row.meta);
-      if(r.owner===accountFingerprint(s)&&(!r.birth||r.birth===s.birthDate)&&!one("SELECT 1 FROM health_work WHERE sid=? AND kind='ocr' AND (target=? OR target LIKE ?) AND status IN ('queued','running','deferred')",sid,'held-'+row.k,'held-'+row.k+'-%'))work.schedule(sid,'ocr','held-'+row.k+'-'+proof);
+      const designated=designatedReceipt(r);
+      if(!designated){
+        // Direct-archive policy does not change historical import identity. Cancel only
+        // the duplicate job created by the first v7 build for this same proof.
+        db.prepare("UPDATE health_work SET status='cancelled',reason='scope_changed',dirty=1 WHERE sid=? AND kind='ocr' AND target=? AND status IN ('queued','deferred')").run(sid,'held-'+row.k+'-'+proof);
+      }
+      if(r.owner===accountFingerprint(s)&&r.stage&&!r.heldCopyChecked){
+        const copy=heldCopy(sid,row.k,r,row.hash);
+        if(copy){r.heldCopyChecked=true;db.prepare('UPDATE ops SET meta=? WHERE k=? AND meta=?').run(JSON.stringify(r),row.k,row.meta)}
+      }
+      if(r.owner===accountFingerprint(s)&&(!r.birth||r.birth===s.birthDate||designatedReceipt(r))&&(r.local||recoveryActor(sid,row.k,r))&&!one("SELECT 1 FROM health_work WHERE sid=? AND kind='ocr' AND (target=? OR target LIKE ?) AND status IN ('queued','running','deferred')",sid,'held-'+row.k,'held-'+row.k+'-%'))work.schedule(sid,'ocr','held-'+row.k+'-'+(designated?proof:priorProof));
+    }
+    for(const row of db.prepare("SELECT a.id FROM assets a WHERE sid=? AND json_extract(facts,'$.archiveOnly')=1 AND (active=1 OR EXISTS(SELECT 1 FROM health_quarantine q WHERE q.sid=a.sid AND q.id=a.id))").all(sid)){
+      if(!one("SELECT 1 FROM health_work WHERE sid=? AND kind='ocr' AND target LIKE ? AND status IN ('queued','running','deferred')",sid,'archived-'+row.id+'-%'))
+        work.schedule(sid,'ocr','archived-'+row.id+'-'+proof);
     }
   }
   function seal(row){return digest(JSON.stringify([row.sid,row.id,row.hash,row.facts]))}
@@ -257,8 +286,24 @@ function createHealthIntake({root,studentById,hostId,generation,runtimeRoot,educ
     const student=active(sid);
     return digest(JSON.stringify([key(actor,sid,'freeze'),actor.sessionId||'',accountFingerprint(student),student.birthDate||'',permissionEpoch(sid,actor),spaces.binding(sid).version]));
   }
+  function recoveryActor(sid,k,r){
+    if(r.local)return {type:'admin'};
+    if(r.admissionGeneration&&r.admissionGeneration!==generation())return null;
+    for(const actor of recoveryActors(sid,r.actorRef)){
+      try{
+        access(sid,actor);
+        if(key(actor,sid,r.op)===k&&(r.epoch===undefined||r.epoch===permissionEpoch(sid,actor)))return actor;
+      }catch{/* Revoked or changed scopes cannot resume. */}
+    }
+    return null;
+  }
+  function namesStillValid(s,facts){
+    return !facts?.profileIdentityKeys?.some(key=>!profileNameKeys(s).includes(key));
+  }
+  function quarantineFile(row){return path.join(checkedDirectory(root,'quarantine',row.sid,row.id),row.name)}
   function fileFor(row){
     check(/^[a-f0-9]{64}$/.test(row.id)&&row.name===path.basename(row.name)&&!/[\\/:]|[. ]$/.test(row.name),409,'health_source_path');
+    if(one('SELECT 1 FROM health_quarantine WHERE sid=? AND id=?',row.sid,row.id)){const isolated=quarantineFile(row);if(regular(isolated))return isolated}
     return spaces.original(row.sid,row.id,row.hash)||path.join(folder(row.sid,'raw',row.id),row.name);
   }
   function regular(file){
@@ -299,7 +344,7 @@ function createHealthIntake({root,studentById,hostId,generation,runtimeRoot,educ
     warming.set(request,task);
     return task;
   }
-  let maintenanceCursor='';
+  let maintenanceCursor='',intakeCursor='',intakeJobsReconciled=false;
   const legacyKnowledge=require('./health-legacy-knowledge.cjs');
   db.exec('CREATE TABLE IF NOT EXISTS health_legacy_source_status(sid TEXT,sha TEXT,detail TEXT,PRIMARY KEY(sid,sha));'+
     'CREATE TABLE IF NOT EXISTS health_external_heads(sid TEXT PRIMARY KEY,root TEXT,owner TEXT,snapshot TEXT,at INTEGER);'+
@@ -500,9 +545,10 @@ function createHealthIntake({root,studentById,hostId,generation,runtimeRoot,educ
         else verifyFile(file,r.hash);
       }
       const facts=JSON.parse(r.facts);
-      const {account,exams,alias,verifiedBirth,legacyAttestation,legacyNameKeys:usedNames,...evidence}=facts;
+      if(facts.archiveOnly)return [];
+      const {account,exams,alias,verifiedBirth,legacyAttestation,legacyNameKeys:usedNames,profileIdentityKeys:_profileIdentityKeys,...evidence}=facts;
       const attestation=legacyAttestation&&one('SELECT name_keys FROM health_legacy_attestations WHERE sid=? AND hash=? AND snapshot=? AND owner=?',sid,r.hash,legacyAttestation,mappingOwner(student));
-      if((verifiedBirth&&verifiedBirth!==student.birthDate)||
+      if(!namesStillValid(student,facts)||(verifiedBirth&&verifiedBirth!==student.birthDate)||
          (alias&&!one('SELECT 1 FROM health_patient_map WHERE sid=? AND k=? AND owner=?',sid,alias,mappingOwner(student)))||
          (legacyAttestation&&(!attestation||usedNames?.some(name=>!JSON.parse(attestation.name_keys).includes(name))))){
         check(!lookup&&operation?.type!=='consultation',409,'health_identity_changed');
@@ -654,6 +700,35 @@ function createHealthIntake({root,studentById,hostId,generation,runtimeRoot,educ
     check(/^[a-f0-9]{64}$/.test(k)&&(!r.stage||/^[a-f0-9-]{36}\.[a-z0-9]{1,8}$/i.test(r.stage)),409,'invalid_health_stage');
     return path.join(checkedDirectory(root,'controlled'),r.stage||k+'.input');
   }
+  // Keep the private staging file authoritative. An independently verified copy in
+  // the student's health home is visible to the host and outside raw/wiki/outputs.
+  function heldCopy(sid,k,r,hash){
+    if(!r.declaredHealth||r.archiveStatus!=='held'||r.name!==path.basename(r.name)||/[\\/:]|[. ]$/.test(r.name))return null;
+    try{
+      const staged=stagedPath(k,r),kind=r.heldFolderKind||(r.facts?.identityConflict?'身份冲突原件':'待归属原件'),dir=folder(sid,kind,k);
+      const file=path.join(dir,r.name);
+      if(!regular(file)){
+        verifyFile(staged,hash);
+        const tmp=file+'.'+crypto.randomUUID()+'.part';
+        try{
+          fs.copyFileSync(staged,tmp,fs.constants.COPYFILE_EXCL);
+          verifyFile(tmp,hash);
+          fs.renameSync(tmp,file);
+        }finally{fs.rmSync(tmp,{force:true})}
+      }
+      verifyFile(file,hash);
+      r.heldFolderKind=kind;
+      return file;
+    }catch{return null}
+  }
+  function clearHeldCopy(sid,k,r,hash){
+    if(r.name!==path.basename(r.name)||/[\\/:]|[. ]$/.test(r.name))return;
+    try{
+      const dir=folder(sid,r.heldFolderKind||'待归属原件',k),file=path.join(dir,r.name);
+      if(regular(file)){verifyFile(file,hash);fs.unlinkSync(file)}
+      if(!fs.readdirSync(dir).length)fs.rmdirSync(dir);
+    }catch{/* A changed or offline copy must never be silently deleted. */}
+  }
   function finish(row,a) {
     const {sid,hash,k}=row; access(sid,a);
     const r=JSON.parse(row.meta);
@@ -665,29 +740,31 @@ function createHealthIntake({root,studentById,hostId,generation,runtimeRoot,educ
     if(r.assetId&&one('SELECT 1 FROM health_quarantine WHERE sid=? AND id=?',sid,r.assetId)){
       const asset=one('SELECT * FROM assets WHERE sid=? AND id=?',sid,r.assetId);
       check(asset,410,'health_source_missing');readVerified(fileFor(asset),hash);
-      return {ok:true,status:'received_verified',receiptStatus:'received_verified',archiveStatus:'held',indicatorStatus:'none',reason:'identity_unresolved',
+      return {ok:true,status:'received_verified',receiptStatus:'received_verified',archiveStatus:'held',digestionStatus:'identity_conflict',indicatorStatus:'none',reason:JSON.parse(asset.facts).identityConflict?'identity_conflict':'identity_unresolved',
         studentId:sid,targetId:sid,targetType:'student',uploadId:r.op,receiptId:r.op,clientRequestId:r.op,
         hostId:hostId(),dataGeneration:generation(),size:r.size,sha256:hash,receipt:{size:r.size,sha256:hash},folder:null};
     }
     const staged=stagedPath(k,r);
+    const wasHeld=r.archiveStatus==='held'||r.heldCopyChecked;
     if(r.archiveStatus==='held'){
       verifyFile(staged,hash);
-      // A remote operation may only advance on a newly authenticated receipt or replay.
-      // access() and the generation/device/session-bound operation key are checked again.
-      if(r.recovered&&(!r.recovered.facts.alias||one('SELECT 1 FROM health_patient_map WHERE sid=? AND k=? AND owner=?',sid,r.recovered.facts.alias,mappingOwner(active(sid))))&&r.owner===accountFingerprint(active(sid))&&r.birth===(active(sid).birthDate||'')&&
+      if(!r.heldCopyChecked&&heldCopy(sid,k,r,hash)){r.heldCopyChecked=true;db.prepare('UPDATE ops SET meta=? WHERE k=?').run(JSON.stringify(r),k)}
+      // A remote operation advances only with a live receipt actor or a host-
+      // reconstructed actor whose device, scope, operation key and epoch still match.
+      if(r.recovered&&namesStillValid(active(sid),r.recovered.facts)&&(!r.recovered.facts.alias||one('SELECT 1 FROM health_patient_map WHERE sid=? AND k=? AND owner=?',sid,r.recovered.facts.alias,mappingOwner(active(sid))))&&r.owner===accountFingerprint(active(sid))&&r.birth===(active(sid).birthDate||'')&&
         r.recovered.seal===digest(JSON.stringify([hash,sid,r.recovered.facts]))&&key(a,sid,r.op)===k){
         r.assetId=digest(JSON.stringify([sid,'health',hash]));
         r.archiveStatus='pending';r.facts=r.recovered.facts;r.reason=r.facts.reason;delete r.recovered;
         db.prepare('UPDATE ops SET meta=? WHERE k=?').run(JSON.stringify(r),k);
       }
     }
-    if(r.archiveStatus==='held'&&one("SELECT 1 FROM health_work WHERE sid=? AND kind='ocr' AND target=? AND status IN ('queued','running','deferred')",sid,'held-'+k))indicatorStatus='pending';
+    if(r.archiveStatus==='held'&&one("SELECT 1 FROM health_work WHERE sid=? AND kind='ocr' AND (target=? OR target LIKE ?) AND status IN ('queued','running','deferred')",sid,'held-'+k,'held-'+k+'-%'))indicatorStatus='pending';
     if(r.archiveStatus!=='held'){
       const existing=one('SELECT * FROM assets WHERE id=? AND sid=?',r.assetId,sid);
       check(!existing||existing.active,410,'health_withdrawn');
       const f=fileFor(existing||{sid,id:r.assetId,name:r.name});
       if(r.archiveStatus==='pending'){
-        if(r.facts.alias&&!one('SELECT 1 FROM health_patient_map WHERE sid=? AND k=? AND owner=?',sid,r.facts.alias,mappingOwner(active(sid)))){
+        if(!namesStillValid(active(sid),r.facts)||r.facts.alias&&!one('SELECT 1 FROM health_patient_map WHERE sid=? AND k=? AND owner=?',sid,r.facts.alias,mappingOwner(active(sid)))){
           if(!regular(staged)){
             verifyFile(f,hash);
             fs.copyFileSync(f,staged,fs.constants.COPYFILE_EXCL);
@@ -723,6 +800,14 @@ function createHealthIntake({root,studentById,hostId,generation,runtimeRoot,educ
             const row=one('SELECT * FROM assets WHERE id=?',r.assetId);
             db.prepare('INSERT INTO fact_seals VALUES(?,?)').run(r.assetId,seal(row));
           }
+          if(existing&&JSON.parse(existing.facts).archiveOnly&&!r.facts.archiveOnly){
+            const next=JSON.stringify(r.facts);
+            check(one('SELECT seal FROM fact_seals WHERE asset=?',existing.id)?.seal===seal(existing),409,'health_facts_changed');
+            db.prepare('UPDATE assets SET facts=? WHERE sid=? AND id=?').run(next,sid,existing.id);
+            db.prepare('INSERT OR REPLACE INTO fact_seals VALUES(?,?)').run(existing.id,seal({...existing,facts:next}));
+            db.prepare("UPDATE ops SET meta=json_set(meta,'$.reason',?) WHERE sid=? AND json_extract(meta,'$.assetId')=?").run(r.facts.reason,sid,existing.id);
+            work.invalidate(sid);
+          }
           if(!existing&&r.facts.pages?.some(p=>p.method==='ocr_failed'))work.schedule(sid,'ocr',r.assetId);
           job=work.schedule(sid,'publish',k);
           r.archivedFolder=folder(sid,'raw');
@@ -733,6 +818,8 @@ function createHealthIntake({root,studentById,hostId,generation,runtimeRoot,educ
           db.exec('COMMIT');
         }catch(e){db.exec('ROLLBACK');throw e}
       }else {check(existing,410);verifyFile(f,hash)}
+      if(wasHeld)clearHeldCopy(sid,k,r,hash);
+      scheduleIdentityRecovery(sid);
       try{if(regular(staged))fs.rmSync(staged)}catch{/* A duplicate staged copy does not invalidate the verified raw file. */}
       try{
         const view=publish(sid);
@@ -745,10 +832,17 @@ function createHealthIntake({root,studentById,hostId,generation,runtimeRoot,educ
       }
     }
     const local=a.type==='admin';
-    return {ok:true,status:'received_verified',receiptStatus:'received_verified',archiveStatus:r.archiveStatus,indicatorStatus,reason:r.reason,
+    const currentAsset=r.assetId&&one('SELECT facts FROM assets WHERE sid=? AND id=?',sid,r.assetId);
+    const currentFacts=currentAsset?JSON.parse(currentAsset.facts):r.facts;
+    const digestionStatus=r.archiveStatus==='held'?(currentFacts?.identityConflict?'identity_conflict':'indicator_unresolved'):
+      currentFacts?.archiveOnly?(one("SELECT 1 FROM health_work WHERE sid=? AND target LIKE ? AND status IN ('queued','running','deferred')",sid,'archived-'+r.assetId+'-%')?'pending':currentFacts.digestionStatus):
+      indicatorStatus==='partial'?'partial':indicatorStatus==='pending'?'pending':'completed';
+    if(digestionStatus==='pending'&&currentFacts?.archiveOnly)indicatorStatus='pending';
+    return {ok:true,status:'received_verified',receiptStatus:'received_verified',archiveStatus:r.archiveStatus,digestionStatus,indicatorStatus,reason:currentFacts?.reason||r.reason,
       studentId:sid,targetId:sid,targetType:'student',uploadId:r.op,receiptId:r.op,clientRequestId:r.op,
       hostId:hostId(),dataGeneration:generation(),size:r.size,sha256:hash,receipt:{size:r.size,sha256:hash},
-      folder:r.assetId?(local?r.archivedFolder||folder(sid,'raw'):sid+'/健康/raw'):null,...local?{assetId:r.assetId,source:r.source,filename:r.name}:{}};
+      folder:r.assetId?(local?r.archivedFolder||folder(sid,'raw'):sid+'/健康/raw'):null,
+      ...(r.archiveStatus==='held'&&r.heldCopyChecked?{heldFolder:local?folder(sid,r.heldFolderKind||'待归属原件',k):sid+'/健康/'+(r.heldFolderKind||'待归属原件')}:{}),...local?{assetId:r.assetId,source:r.source,filename:r.name}:{}};
   }
   const queues=new Map();
   function serial(sid,run){
@@ -857,22 +951,26 @@ function createHealthIntake({root,studentById,hostId,generation,runtimeRoot,educ
       check(epoch===permissionEpoch(sid,current),409,'health_scope_changed');
       check(live.loginId===student.loginId&&live.name===student.name&&live.birthDate===student.birthDate,409,'student_changed');
       check(!generated,422,'generated_output');
-      const facts=opaque||mediaName?{reason:'unreadable'}:resolveFacts(text,live,{...result,allowIdentityEnrollment:current.type==='admin'&&(domain==='health'||source==='history')});
+      const facts=opaque||mediaName?{reason:'unreadable'}:resolveFacts(text,live,{...result,allowIdentityEnrollment:!!health||domain==='health'||current.type==='admin'&&source==='history'});
       if(facts.fields&&(image.test(name)||ext==='.pdf')&&!(facts.exams||[facts]).some(f=>f.date&&(f.event||f.notes?.length||Object.keys(f.fields).length||f.issues?.some(i=>i.key)))){
         if(facts.reason!=='date_unresolved')facts.reason='unreadable';
         delete facts.fields;
       }
-      const assetId=facts.fields?digest(JSON.stringify([sid,'health',hash])):null;
+      const designated=domain==='health'&&!['history','bound_folder','smart_inbox','filesystem_discovery','education_batch'].includes(source);
+      const archiveOnly=!facts.fields&&mayArchiveOriginal({declaredHealth:!!health||domain==='health',designated},facts);
+      const storedFacts=archiveOnly?archiveOnlyFacts(live,facts):designated&&facts.identityConflict?{...facts,reason:'identity_conflict'}:facts;
+      const assetId=facts.fields||archiveOnly?digest(JSON.stringify([sid,'health',hash])):null;
       const safe=path.basename(name).replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').slice(-100);
       const meta={op,receivedAt:pending?JSON.parse(pending.meta).receivedAt||Date.now():Date.now(),size:spool?.size||bytes.length,source,assetId,declaredHealth:!!health||domain==='health',name:/^(con|prn|aux|nul|com\d|lpt\d)(\.|$)|[ .]$/i.test(safe)?'original.bin':safe||'original.bin',
-        archiveStatus:assetId?'pending':'held',reason:facts.reason,facts};
+        archiveStatus:assetId?'pending':'held',reason:storedFacts.reason,facts:storedFacts,designated};
       meta.stage=path.basename(temp);meta.epoch=epoch;
       const retry=!assetId&&facts.reason==='unreadable'&&(image.test(name)||ext==='.pdf')&&
         (result.retryable||result.pages?.some(p=>p.method==='ocr_failed'));
-      Object.assign(meta,{owner:accountFingerprint(live),birth:live.birthDate||'',local:current.type==='admin'});
+      Object.assign(meta,{owner:accountFingerprint(live),birth:live.birthDate||'',local:current.type==='admin',admissionGeneration:generation(),
+        actorRef:{type:current.type,deviceId:current.deviceId,deviceRole:current.deviceRole,studentId:current.studentId,sessionId:current.sessionId}});
       db.exec('BEGIN IMMEDIATE');
       try{
-        if(assetId)bindVerifiedPatient(live,facts);
+        if(facts.fields)bindVerifiedPatient(live,facts);
         db.prepare('INSERT INTO ops VALUES(?,?,?,?)').run(k,sid,hash,JSON.stringify(meta));
         db.prepare('DELETE FROM health_receiving WHERE k=?').run(k);
         if(retry)work.schedule(sid,'ocr','held-'+k);
@@ -880,7 +978,7 @@ function createHealthIntake({root,studentById,hostId,generation,runtimeRoot,educ
         retained=true;
         if(spool)spool.retained=true;
       }catch(e){db.exec('ROLLBACK');throw e}
-      if(!assetId||known)try{onChange(sid,null)}catch{}
+      if(!assetId||known||archiveOnly)try{onChange(sid,null)}catch{}
       return finish({k,sid,hash,meta:JSON.stringify(meta)},current);
     }catch(e){
       // Denied requests and generated output are never accepted for a later retry.
@@ -896,11 +994,16 @@ function createHealthIntake({root,studentById,hostId,generation,runtimeRoot,educ
     const row=one('SELECT * FROM ops WHERE k=? AND sid=?',k,sid);
     check(row,410,'cancelled');
     const r=JSON.parse(row.meta),student=active(sid);
-    const mayEnroll=r.local&&r.declaredHealth&&r.reason==='identity_unresolved';
-    check(r.owner===accountFingerprint(student)&&(r.birth===(student.birthDate||'')||mayEnroll&&!r.birth&&!!student.birthDate),409,'cancelled');
+    const actor=recoveryActor(sid,k,r);
+    const mayEnroll=!!actor&&r.declaredHealth;
+    if(!actor)return;
+    check(r.owner===accountFingerprint(student)&&(r.birth===(student.birthDate||'')||mayEnroll&&(!r.birth&&!!student.birthDate||designatedReceipt(r))),409,'cancelled');
+    if(r.recovered&&!namesStillValid(student,r.recovered.facts)){delete r.recovered;r.reason='identity_unresolved';row.meta=JSON.stringify(r);db.prepare('UPDATE ops SET meta=? WHERE k=?').run(row.meta,k)}
     if(r.archiveStatus!=='held'||r.recovered){
-      if(r.local){
-        const receipt=finish(row,{type:'admin'});
+      if(actor){
+        const liveActor=recoveryActor(sid,k,r);
+        if(!liveActor)return;
+        const receipt=finish(row,liveActor);
         if(receipt.assetId&&['archived','reused'].includes(receipt.archiveStatus)&&transfers){
           db.prepare("UPDATE health_history SET asset=?,detail=json_set(detail,'$.status',?) WHERE sid=? AND hash=? AND json_extract(detail,'$.op')=?")
             .run(receipt.assetId,receipt.archiveStatus,sid,row.hash,r.op);
@@ -913,25 +1016,26 @@ function createHealthIntake({root,studentById,hostId,generation,runtimeRoot,educ
     const temp=path.join(control,crypto.randomUUID()+path.extname(r.name));
     try{
       put(temp,bytes);
-      const origin=await inspect(temp,r.name,bytes,row.hash,runtimeRoot);
+      let origin;
+      try{origin=await inspect(temp,r.name,bytes,row.hash,runtimeRoot)}catch{origin={opaque:true,text:''}}
       guard();
       const live=active(sid);
-      check(r.owner===accountFingerprint(live)&&live.birthDate===student.birthDate&&
+      check(recoveryActor(sid,k,r)&&r.owner===accountFingerprint(live)&&live.birthDate===student.birthDate&&
+        JSON.stringify(profileNameKeys(live))===JSON.stringify(profileNameKeys(student))&&
         one('SELECT meta FROM ops WHERE k=?',k)?.meta===row.meta,409,'cancelled');
       readVerified(file,row.hash);
-      check(!origin.opaque&&!origin.pages?.some(p=>p.method==='ocr_failed'),409,'ocr_incomplete');
       check(!origin.text.includes('<!-- edu-health-output:'),409,'cancelled');
       const confirmed=r.source==='history'&&one('SELECT snapshot,name_keys FROM health_legacy_attestations WHERE sid=? AND hash=? AND owner=? ORDER BY issued DESC LIMIT 1',sid,row.hash,mappingOwner(live));
       const factsOrigin={...origin,allowIdentityEnrollment:mayEnroll,...(confirmed?{legacyAttestation:confirmed.snapshot,legacyNameKeys:JSON.parse(confirmed.name_keys)}:{})};
-      let facts=resolveFacts(origin.text,live,factsOrigin);
+      let facts=origin.opaque?{reason:'unreadable'}:resolveFacts(origin.text,live,factsOrigin);
       const hasDatedEvidence=f=>!!f.fields&&(f.exams||[f]).some(b=>b.date&&(Object.keys(b.fields).length||b.notes?.length||b.event));
-      if(!hasDatedEvidence(facts)&&!facts.identityConflict&&confirmed&&image.test(r.name)){
-        // A second local OCR engine reconstructs the portal rows from word boxes.
-        // The hash-bound attestation and actual visible patient header are both required.
+      if(!hasDatedEvidence(facts)&&!facts.identityConflict&&image.test(r.name)){
+        // A second local OCR engine reconstructs rows from word boxes. Legacy
+        // portal recognition additionally requires the hash-bound attestation.
         const native=await require('./project-material-extract.cjs').runImageOcr({path:temp,size:bytes.length,sha256:row.hash,healthPages:true},{forceNative:true}).catch(()=>null);
         guard();
         check(live.birthDate===active(sid).birthDate&&one('SELECT meta FROM ops WHERE k=?',k)?.meta===row.meta,409,'cancelled');
-        const portal=native&&require('./health-portal.cjs').portalReport(native.geometryRows,live);
+        const portal=confirmed&&native&&require('./health-portal.cjs').portalReport(native.geometryRows,live);
         if(portal){
           const readings=require('./health-indicators.cjs').extractIndicators(portal.evidence.map(x=>x.text).join('\n'),portal.date,{method:'ocr',specimen:portal.contextQuote,regions:portal.evidence.map(x=>({page:1,method:'ocr',line:x.line,quote:x.quote,confidence:'limited'}))});
           facts={...readings,date:portal.date,dateBasis:portal.dateBasis,dateQuote:portal.dateQuote,identityQuote:portal.identityQuote,event:portal.contextQuote,eventLocation:{page:1,line:portal.contextLine,method:'ocr',quote:portal.contextQuote},notes:[],pages:[],reason:readings.issues.length||!Object.keys(readings.fields).length?'partial':'ok',account:accountFingerprint(live),verifiedBirth:live.birthDate,legacyAttestation:confirmed.snapshot};
@@ -940,29 +1044,108 @@ function createHealthIntake({root,studentById,hostId,generation,runtimeRoot,educ
           if(candidate.fields&&(candidate.exams||[candidate]).some(f=>f.date&&(Object.keys(f.fields).length||f.notes?.length||f.event)))facts=candidate;
         }
       }
-      if(!facts.fields){
-        r.reason=facts.reason;db.prepare('UPDATE ops SET meta=? WHERE k=?').run(JSON.stringify(r),k);
-        throw Object.assign(Error('identity_unresolved'),{code:'health_source_changed'});
+      if(!hasDatedEvidence(facts)){
+        // A selected destination authorizes original storage. It does not turn uncertain OCR into evidence.
+        if(mayArchiveOriginal(r,facts)&&!(r.facts?.identityConflict&&!facts.fields))facts=archiveOnlyFacts(live,facts);
+        else{
+          if(r.facts?.identityConflict&&!facts.fields)facts={...facts,identityConflict:true};
+          r.reason=facts.identityConflict&&designatedReceipt(r)?'identity_conflict':facts.reason;r.facts=facts;db.prepare('UPDATE ops SET meta=? WHERE k=?').run(JSON.stringify(r),k);
+          throw Object.assign(Error('identity_unresolved'),{code:'health_source_changed'});
+        }
       }
-      check((facts.exams||[facts]).some(f=>f.date&&(Object.keys(f.fields).length||f.notes.length||f.event)),409,'ocr_incomplete');
       db.exec('BEGIN IMMEDIATE');
       try{
-        bindVerifiedPatient(live,facts);
+        if(facts.fields)bindVerifiedPatient(live,facts);
         if(mayEnroll)r.birth=live.birthDate||'';
         r.recovered={facts,seal:digest(JSON.stringify([row.hash,sid,facts]))};
-        if(!r.local)r.reason='awaiting_receipt';
+        r.reason='awaiting_receipt';
         row.meta=JSON.stringify(r);
         db.prepare('UPDATE ops SET meta=? WHERE k=?').run(row.meta,k);
         db.exec('COMMIT');
       }catch(e){db.exec('ROLLBACK');throw e}
-      if(r.local){
-        const receipt=finish(row,{type:'admin'});
+      if(actor){
+        const liveActor=recoveryActor(sid,k,r);
+        if(!liveActor)return;
+        const receipt=finish(row,liveActor);
         if(receipt.assetId&&['archived','reused'].includes(receipt.archiveStatus)&&transfers){
           db.prepare("UPDATE health_history SET asset=?,detail=json_set(detail,'$.status',?) WHERE sid=? AND hash=? AND json_extract(detail,'$.op')=?")
             .run(receipt.assetId,receipt.archiveStatus,sid,row.hash,r.op);
         }
       }
     }finally{fs.rmSync(temp,{force:true})}
+  }
+  async function recoverArchived(sid,id,guard){
+    const row=one('SELECT * FROM assets a WHERE sid=? AND id=? AND (active=1 OR EXISTS(SELECT 1 FROM health_quarantine q WHERE q.sid=a.sid AND q.id=a.id))',sid,id);
+    if(!row)return;
+    const before=JSON.parse(row.facts);
+    if(!before.archiveOnly)return;
+    const student=active(sid),profile=JSON.stringify(profileNameKeys(student));
+    check(before.account===accountFingerprint(student)&&one('SELECT seal FROM fact_seals WHERE asset=?',id)?.seal===seal(row),409,'health_facts_changed');
+    const receipts=db.prepare("SELECT k,meta FROM ops WHERE sid=? AND json_extract(meta,'$.assetId')=? AND json_extract(meta,'$.archiveStatus') IN ('archived','reused')").all(sid,id);
+    const authorized=()=>receipts.filter(({k,meta})=>{
+      const r=JSON.parse(meta);
+      return designatedReceipt(r)&&r.owner===accountFingerprint(active(sid))&&recoveryActor(sid,k,r);
+    });
+    if(!authorized().length)return;
+    const file=fileFor(row),bytes=readVerified(file,row.hash);
+    let origin;
+    try{origin=await inspect(file,row.name,bytes,row.hash,runtimeRoot)}catch{origin={opaque:true,text:''}}
+    guard();
+    const live=active(sid);
+    check(authorized().length&&live.birthDate===student.birthDate&&JSON.stringify(profileNameKeys(live))===profile&&
+      one('SELECT facts FROM assets WHERE sid=? AND id=? AND active=?',sid,id,row.active)?.facts===row.facts,409,'cancelled');
+    verifyFile(file,row.hash);
+    let facts=origin.opaque?{reason:'unreadable'}:resolveFacts(origin.text,live,{...origin,allowIdentityEnrollment:true});
+    const usable=f=>!!f.fields&&(f.exams||[f]).some(b=>b.date&&(Object.keys(b.fields).length||b.notes?.length||b.event||b.issues?.some(i=>i.key)));
+    if(!usable(facts)&&!facts.identityConflict&&image.test(row.name)){
+      const native=await require('./project-material-extract.cjs').runImageOcr({path:file,size:bytes.length,sha256:row.hash,healthPages:true},{forceNative:true}).catch(()=>null);
+      guard();
+      check(authorized().length&&active(sid).birthDate===student.birthDate&&JSON.stringify(profileNameKeys(active(sid)))===profile&&
+        one('SELECT facts FROM assets WHERE sid=? AND id=? AND active=?',sid,id,row.active)?.facts===row.facts,409,'cancelled');
+      verifyFile(file,row.hash);
+      if(native?.geometryRows?.length){
+        const candidate=resolveFacts(native.geometryRows.join('\n'),live,{method:'ocr',allowIdentityEnrollment:true});
+        if(usable(candidate))facts=candidate;
+      }
+    }
+    const hasEvidence=usable(facts);
+    const conflict=!!facts.identityConflict;
+    if(!row.active&&!hasEvidence)return; // A previously established conflict is not cleared by a failed OCR attempt.
+    const nextFacts=hasEvidence?facts:conflict?{...before,identityConflict:true,reason:'identity_conflict',digestionStatus:'identity_conflict'}:archiveOnlyFacts(live,facts);
+    let isolatedFile,restoredFile;
+    if(conflict){
+      isolatedFile=quarantineFile(row);
+      if(!regular(isolatedFile))put(isolatedFile,bytes);
+      verifyFile(isolatedFile,row.hash);
+    }else if(!row.active&&hasEvidence){
+      restoredFile=spaces.original(sid,id,row.hash)||path.join(folder(sid,'raw',id),row.name);
+      if(!regular(restoredFile))put(restoredFile,bytes);
+      verifyFile(restoredFile,row.hash);
+    }
+    db.exec('BEGIN IMMEDIATE');
+    try{
+      if(hasEvidence)bindVerifiedPatient(live,nextFacts);
+      const stored=JSON.stringify(nextFacts);
+      check(db.prepare('UPDATE assets SET facts=?,active=? WHERE sid=? AND id=? AND facts=? AND active=?').run(stored,conflict?0:1,sid,id,row.facts,row.active).changes,409,'cancelled');
+      db.prepare('INSERT OR REPLACE INTO fact_seals VALUES(?,?)').run(id,seal({...row,facts:stored}));
+      db.prepare("UPDATE ops SET meta=json_set(meta,'$.reason',?) WHERE sid=? AND json_extract(meta,'$.assetId')=?").run(nextFacts.reason,sid,id);
+      if(hasEvidence){
+        for(const {k} of authorized())db.prepare("UPDATE ops SET meta=json_set(meta,'$.birth',?) WHERE sid=? AND k=?").run(live.birthDate||'',sid,k);
+        if(!row.active)db.prepare('DELETE FROM health_quarantine WHERE sid=? AND id=?').run(sid,id);
+      }
+      if(conflict){
+        db.prepare('INSERT OR IGNORE INTO health_quarantine VALUES(?,?)').run(sid,id);
+        for(const {sid:owner,grant} of api.activeGrants())if(owner===sid&&(!grant.sourceIds||grant.sourceIds.includes(id)))api.markRevocation(sid,grant.operationId,false);
+      }
+      work.invalidate(sid);db.exec('COMMIT');
+    }catch(e){db.exec('ROLLBACK');throw e}
+    if(conflict&&isolatedFile&&file!==isolatedFile&&!spaces.original(sid,id,row.hash)){
+      try{verifyFile(file,row.hash);fs.unlinkSync(file)}catch{/* Verified private copy remains authoritative. */}
+    }
+    if(restoredFile&&file!==restoredFile&&!spaces.original(sid,id,row.hash)){
+      try{verifyFile(file,row.hash);fs.unlinkSync(file)}catch{/* A verified duplicate is harmless. */}
+    }
+    guardedPublish(sid);
   }
   async function recoverImported(sid,id,guard){
     const row=one('SELECT a.* FROM assets a JOIN health_quarantine q ON q.sid=a.sid AND q.id=a.id WHERE a.sid=? AND a.id=? AND a.active=0',sid,id);
@@ -994,6 +1177,7 @@ function createHealthIntake({root,studentById,hostId,generation,runtimeRoot,educ
     if(id.startsWith('legacy-digest-'))return digestLegacy(sid,id.slice(14),guard);
     if(id.startsWith('restore-'))return recoverImported(sid,id.slice(8,72),guard);
     if(id.startsWith('held-'))return recoverHeld(sid,id.slice(5,69),guard);
+    if(id.startsWith('archived-'))return recoverArchived(sid,id.slice(9,73),guard);
     const student=active(sid);
     const row=one('SELECT * FROM assets WHERE sid=? AND id=? AND active=1',sid,id);
     check(row,410,'cancelled');
@@ -1010,6 +1194,7 @@ function createHealthIntake({root,studentById,hostId,generation,runtimeRoot,educ
     const facts=resolveFacts(origin.text,live,origin);
     check(!origin.opaque&&!origin.pages?.some(p=>p.method==='ocr_failed'),409,'ocr_incomplete');
     // A newly legible page can disprove ownership. Keep bytes, remove projections.
+    if(!facts.fields&&!facts.identityConflict)throw Object.assign(Error('ocr_incomplete'),{code:'ocr_incomplete'});
     if(!facts.fields){
       db.exec('BEGIN IMMEDIATE');
       try{
@@ -1047,8 +1232,10 @@ function createHealthIntake({root,studentById,hostId,generation,runtimeRoot,educ
       const partial=origin.pages?.some(p=>p.method==='ocr_failed');
       const usable=facts?.fields&&(!partial||(facts.exams||[facts]).some(b=>
         b.date&&(b.event||b.notes?.length||Object.keys(b.fields).length)));
-      replacements.push({...row,prior:row.facts,quarantine:!usable,partial,
-        facts:JSON.stringify(usable?facts:{reason:'identity_unresolved',restorePending:true})});
+      const previous=JSON.parse(row.facts);
+      const retainArchive=previous.archiveOnly&&!facts?.identityConflict;
+      replacements.push({...row,prior:row.facts,quarantine:!usable&&!retainArchive,partial,
+        facts:JSON.stringify(usable?facts:retainArchive?previous:{reason:'identity_unresolved',restorePending:true})});
     }
     check(binding===freeze(sid,{type:'admin'}),409,'student_changed');
     const view=files.run(sid,()=>{
@@ -1121,7 +1308,16 @@ function createHealthIntake({root,studentById,hostId,generation,runtimeRoot,educ
     modelChanged(hash){work.modelChanged(hash)},
     async workTick(){
       if(transfers?.busy())return;
-      resumeOne();await work.tick();
+      resumeOne();
+      if(!intakeJobsReconciled){
+        intakeJobsReconciled=true;
+        for(const {sid} of db.prepare("SELECT DISTINCT o.sid FROM ops o JOIN health_work w ON w.sid=o.sid AND substr(w.target,6,64)=o.k WHERE w.kind='ocr' AND w.status IN ('queued','deferred') AND w.target LIKE 'held-%'").all())
+          if(api.healthAvailable(sid))try{scheduleIdentityRecovery(sid)}catch{}
+      }
+      const pendingStudents="SELECT sid FROM ops WHERE json_extract(meta,'$.archiveStatus')='held' AND json_extract(meta,'$.declaredHealth')=1 AND (json_extract(meta,'$.designated')=1 OR (json_extract(meta,'$.designated') IS NULL AND json_extract(meta,'$.source') IN ('host','admin','device','student_session','teacher','windows_teacher'))) UNION SELECT a.sid FROM assets a WHERE json_extract(facts,'$.archiveOnly')=1 AND (active=1 OR EXISTS(SELECT 1 FROM health_quarantine q WHERE q.sid=a.sid AND q.id=a.id))";
+      const pending=one('SELECT sid FROM ('+pendingStudents+') WHERE sid>? ORDER BY sid LIMIT 1',intakeCursor)||one('SELECT sid FROM ('+pendingStudents+') ORDER BY sid LIMIT 1');
+      if(pending){intakeCursor=pending.sid;if(api.healthAvailable(pending.sid))try{scheduleIdentityRecovery(pending.sid)}catch{}}
+      await work.tick();
       const sid=spaces.due();
       if(!sid||!transfers||transfers.busy()||queues.size||work.busy())return;
       const before=spaces.binding(sid).status;
@@ -1230,12 +1426,15 @@ function createHealthIntake({root,studentById,hostId,generation,runtimeRoot,educ
     },
     maintainOne(){
       if(transfers?.busy())return;
-      const eligible="SELECT sid FROM assets WHERE active=1 UNION SELECT sid FROM health_vault_mounts";
+      const eligible="SELECT sid FROM assets WHERE active=1 UNION SELECT sid FROM health_vault_mounts UNION SELECT sid FROM ops WHERE json_extract(meta,'$.archiveStatus')='held' AND json_extract(meta,'$.declaredHealth')=1";
       const next=one('SELECT sid FROM ('+eligible+') WHERE sid>? ORDER BY sid LIMIT 1',maintenanceCursor)||
         one('SELECT sid FROM ('+eligible+') ORDER BY sid LIMIT 1');
       if(!next)return;
       maintenanceCursor=next.sid;
-      if(api.healthAvailable(next.sid)&&(!workService||workService.ready(next.sid,'publish')))publish(next.sid,{type:'maintenance'});
+      if(api.healthAvailable(next.sid)){
+        scheduleIdentityRecovery(next.sid);
+        if(!workService||workService.ready(next.sid,'publish'))publish(next.sid,{type:'maintenance'});
+      }
     },
     locate(sid,revision,target){
       check(['agent','index','log','summary','combined','raw'].includes(target),400);
@@ -1394,14 +1593,18 @@ function createHealthIntake({root,studentById,hostId,generation,runtimeRoot,educ
       const receipts=db.prepare('SELECT k,meta FROM ops WHERE sid=? ORDER BY rowid DESC LIMIT 30').all(sid).map(({k,meta})=>{
         const {op,source,archiveStatus,reason,name,assetId,facts,archivedFolder,receivedAt}=JSON.parse(meta);
         if(assetId&&one('SELECT 1 FROM health_quarantine WHERE sid=? AND id=?',sid,assetId))
-          return {op,source,archiveStatus:'held',indicatorStatus:'none',reason:'identity_unresolved',name,assetId:null,issues:[]};
+          return {op,source,archiveStatus:'held',digestionStatus:'identity_conflict',indicatorStatus:'none',reason:reason==='identity_conflict'?'identity_conflict':'identity_unresolved',name,assetId:null,issues:[]};
+        const stored=assetId&&one('SELECT facts FROM assets WHERE sid=? AND id=?',sid,assetId);
+        const current=stored?JSON.parse(stored.facts):facts;
         const processing=archiveStatus==='held'&&one("SELECT 1 FROM health_work WHERE sid=? AND kind='ocr' AND (target=? OR target LIKE ?) AND status IN ('queued','running','deferred')",sid,'held-'+k,'held-'+k+'-%');
-        return {op,source,archiveStatus,archivedFolder,receivedAt,indicatorStatus:processing||archiveStatus==='pending'?'pending':assetIndicator(view.records,assetId),reason,name,assetId,issues:archiveStatus==='held'?facts?.issues||[]:[]};
+        const indicatorStatus=processing||archiveStatus==='pending'?'pending':assetIndicator(view.records,assetId);
+        const digestionStatus=current?.archiveOnly?(one("SELECT 1 FROM health_work WHERE sid=? AND target LIKE ? AND status IN ('queued','running','deferred')",sid,'archived-'+assetId+'-%')?'pending':current.digestionStatus):archiveStatus==='held'?(current?.identityConflict?'identity_conflict':'indicator_unresolved'):indicatorStatus==='partial'?'partial':indicatorStatus==='pending'?'pending':'completed';
+        return {op,source,archiveStatus,archivedFolder,receivedAt,digestionStatus,indicatorStatus:digestionStatus==='pending'&&current?.archiveOnly?'pending':indicatorStatus,reason:current?.reason||reason,name,assetId,issues:archiveStatus==='held'?facts?.issues||[]:[]};
       });
       const excluded=db.prepare("SELECT id AS source,name,json_extract(facts,'$.account') IS NOT NULL AND NOT EXISTS(SELECT 1 FROM health_quarantine q WHERE q.id=assets.id AND q.sid=assets.sid) AS restorable FROM assets WHERE active=0 AND sid=? AND NOT EXISTS(SELECT 1 FROM health_retired r WHERE r.asset=assets.id AND r.sid=assets.sid) ORDER BY rowid DESC").all(sid);
       return {...view,reports:view.publishedReports,summary:library.overview(sid),space:api.settings(sid),jobs:work.recent(sid),excluded,folder:folder(sid,'raw'),receipts,teachers:db.prepare('SELECT device FROM grants WHERE sid=?').all(sid).map(r=>r.device)};
     },
-    original(sid,id,limit=Infinity){active(sid);enabled(sid);const row=one('SELECT * FROM assets WHERE sid=? AND id=? AND active=1',sid,id);check(row);check(fs.lstatSync(fileFor(row)).size<=limit,413,"expert_scope_limit");return readVerified(fileFor(row),row.hash)},
+    original(sid,id,limit=Infinity){active(sid);enabled(sid);const row=one('SELECT * FROM assets WHERE sid=? AND id=? AND active=1 AND coalesce(json_extract(facts,\'$.archiveOnly\'),0)=0',sid,id);check(row);check(fs.lstatSync(fileFor(row)).size<=limit,413,"expert_scope_limit");return readVerified(fileFor(row),row.hash)},
     changeInclusion(sid,id,revision,include){
       active(sid);enabled(sid);
       check(typeof include==='boolean'&&typeof id==='string'&&revision===one('SELECT revision FROM heads WHERE sid=?',sid)?.revision,409,'health_revision_changed');

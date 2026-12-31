@@ -17,13 +17,13 @@ const windowsManifest = fs.readFileSync(path.join(root, 'release', 'windows', 'e
 
 test('teacher terminal is an independently installable purple-red Android app', () => {
   assert.match(manifest, /package="com\.qxmatrix\.eduteacher"/);
-  assert.match(manifest, /android:versionCode="10"/);
-  assert.match(manifest, /android:versionName="0\.1\.9"/);
+  assert.match(manifest, /android:versionCode="11"/);
+  assert.match(manifest, /android:versionName="0\.1\.10"/);
   assert.match(manifest, /android:icon="@drawable\/brand_logo_teacher"/);
   assert.match(strings, /AI教育管家教师端/);
   assert.match(icon, /#9D174D/);
   assert.match(build, /release\\teacher-terminal/);
-  assert.match(build, /artifactName = "AI-edu-manager-teacher-terminal-0\.1\.9/);
+  assert.match(build, /artifactName = "AI-edu-manager-teacher-terminal-0\.1\.10/);
   assert.doesNotMatch(build, /src\\com\\qxmatrix\\eduterminal/);
 });
 

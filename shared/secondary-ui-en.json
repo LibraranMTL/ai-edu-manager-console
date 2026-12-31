@@ -530,5 +530,10 @@
   "保持稳定": "Stable",
   "尚不足以判断": "Insufficient to determine",
   "已发布": "Published",
-  "待观察": "Under observation"
+  "待观察": "Under observation",
+  "检测更新": "Check for updates",
+  "发现新版本 {0}，立即下载？": "Version {0} is available. Download now?",
+  "发现新版本 {0}": "Version {0} is available",
+  "当前已是最新正式版本。": "You are using the latest stable version.",
+  "更新清单不可用。": "Update manifest unavailable."
 }

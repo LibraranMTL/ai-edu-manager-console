@@ -127,6 +127,11 @@ function TeacherApp() {
         <button className={connectionView ? 'active' : ''} onClick={() => setView('connection')}>{ht("主机连接")}</button>
         <button className={view === 'agents' ? 'active' : ''} onClick={() => setView('agents')}>{ht("外部 Agent")}</button>
       </nav>
+      <button disabled={busy} onClick={()=>void perform(async()=>{
+        const update=await invoke<{available:boolean;versionName:string}>('check-update');
+        if(update.available){if(window.confirm(hf('发现新版本 {0}，立即下载？',[update.versionName])))await invoke('open-update');return hf('发现新版本 {0}',[update.versionName]);}
+        return ht('当前已是最新正式版本。');
+      })}>{ht('检测更新')}</button>
       <span className={'connection ' + (connected ? 'online' : '')} role="status">{connected ? status?.hostName + ht(' · 在线') : status?.status === 'pending' ? ht('待主机审批') : connectionId ? ht('已配对 · 主机不可达') : ht('尚未配对')}</span>
     </header>
     {snapshot?.capture?.active && <div className="notice" role="status">{ht("正在连续截屏 ·")}{snapshot.capture.count} {ht("张")}<button onClick={() => void perform(async () => { await invoke('stop-capture', { studentId: '', projectId: '' }); await load(); })}>{ht("停止截屏")}</button>

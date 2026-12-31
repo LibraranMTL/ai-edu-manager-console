@@ -104,7 +104,8 @@ function createLibrary({db,active,spaces,fileFor,stagedPath,inspect,runtimeRoot,
   function overview(sid){
     const count=(sql,...args)=>one('SELECT count(*) AS n FROM '+sql,sid,...args).n;
     const assets=count('assets a WHERE a.sid=? AND NOT EXISTS (SELECT 1 FROM health_retired t WHERE t.asset=a.id AND t.sid=a.sid)');
-    const included=count('assets WHERE sid=? AND active=1');
+    const included=count("assets WHERE sid=? AND active=1 AND coalesce(json_extract(facts,'$.archiveOnly'),0)=0");
+    const awaitingDigest=count("assets WHERE sid=? AND active=1 AND json_extract(facts,'$.archiveOnly')=1");
     const held=count("ops WHERE sid=? AND "+status+"='held'");
     const contextOnly=count("ops WHERE sid=? AND "+status+"='held' AND json_extract(meta,'$.reason')='conversation_context_only'");
     const pending=count('health_receiving WHERE sid=?')+count("ops WHERE sid=? AND "+status+"='pending'");
@@ -112,7 +113,7 @@ function createLibrary({db,active,spaces,fileFor,stagedPath,inspect,runtimeRoot,
     const retries=count("health_work WHERE sid=? AND status IN ('queued','deferred') AND attempt>0");
     const history=rows("SELECT json_extract(detail,'$.digestion') AS status,count(*) AS n FROM health_legacy_source_status WHERE sid=? AND json_extract(detail,'$.verification')<>'original_evidence' GROUP BY status",sid);
     const historical=Object.fromEntries(history.map(r=>[r.status,r.n]));
-    return {assets,included,held,contextOnly,pending,jobs,retries,historical,gaps:count('health_gaps WHERE sid=?'),completed:count('health_gap_events WHERE sid=?')};
+    return {assets,included,awaitingDigest,held,contextOnly,pending,jobs,retries,historical,gaps:count('health_gaps WHERE sid=?'),completed:count('health_gap_events WHERE sid=?')};
   }
   function suggestions(sid,{done,page}){
     access(sid);
@@ -165,7 +166,13 @@ function createLibrary({db,active,spaces,fileFor,stagedPath,inspect,runtimeRoot,
     const page=Math.max(1,Math.min(Math.ceil(total/size),Number.isSafeInteger(input.page)?input.page:1));
     const items=rows(base+'SELECT id,name,sha,received,exam,state,reason,fields'+from+
       ' ORDER BY received DESC,seq DESC,id LIMIT ? OFFSET ?',...args,size,size*(page-1));
-    return {total,page,size,items:items.map(item=>({...item,fields:[...new Set(item.fields.split(' ').filter(Boolean))].join(' '),kind:format(item.name),legacy:legacyState(sid,item.sha)}))};
+    return {total,page,size,items:items.map(item=>{
+      const asset=one('SELECT facts FROM assets WHERE sid=? AND id=?',sid,item.id),facts=asset&&JSON.parse(asset.facts);
+      const processing=facts?.archiveOnly&&one("SELECT 1 FROM health_work WHERE sid=? AND target LIKE ? AND status IN ('queued','running','deferred')",sid,'archived-'+item.id+'-%');
+      const digestionStatus=item.state==='quarantine'||item.reason==='identity_conflict'?'identity_conflict':facts?.archiveOnly?processing?'pending':facts.digestionStatus:
+        item.state==='archived'?(item.reason==='partial'?'partial':'completed'):undefined;
+      return {...item,digestionStatus,fields:[...new Set(item.fields.split(' ').filter(Boolean))].join(' '),kind:format(item.name),legacy:legacyState(sid,item.sha)};
+    })};
   }
   function legacyState(sid,sha){
     const hit=one('SELECT detail FROM health_legacy_source_status WHERE sid=? AND sha=?',sid,sha);
@@ -182,7 +189,11 @@ function createLibrary({db,active,spaces,fileFor,stagedPath,inspect,runtimeRoot,
     const op=one("SELECT * FROM ops WHERE sid=? AND k=? AND "+status+"='held'",sid,id);
     need(op,'source_changed');
     const m=JSON.parse(op.meta);
-    return {state:'held',file:spaces.original(sid,null,op.hash)||stagedPath(op.k,m),name:m.name,sha:op.hash};
+    const original=spaces.original(sid,null,op.hash)||stagedPath(op.k,m);
+    if(m.declaredHealth&&m.heldCopyChecked){
+      try{const copy=path.join(spaces.folder(sid,m.heldFolderKind==='身份冲突原件'?'身份冲突原件':'待归属原件',op.k),m.name);read(copy,op.hash);return {state:'held',file:copy,name:m.name,sha:op.hash}}catch{/* Use verified private staging if the visible copy moved. */}
+    }
+    return {state:'held',file:original,name:m.name,sha:op.hash};
   }
   async function preview(sid,{id,state}){
     const item=resolve(sid,id);

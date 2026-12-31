@@ -127,8 +127,8 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     static final int REQUEST_DIRECT_UPLOAD = 8112;
     static final int REQUEST_DIRECT_IMAGE_UPLOAD = 8113;
     static final int REQUEST_IMPORT_CONVERSATION_FILE = 8114;
-    static final String VERSION_NAME = "0.6.42";
-    static final int VERSION_CODE = 112;
+    static final String VERSION_NAME = "0.6.43";
+    static final int VERSION_CODE = 113;
     static final String CONNECTION_BACKUP_KIND = "ai-edu-manager-tablet-connection-backup";
     static final int CONNECTION_BACKUP_VERSION = 1;
     static final String UPDATE_MANIFEST_URL = "https://www.greatbg.com/download/edu-manager-version.json";
@@ -5328,7 +5328,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
                         boolean held="held".equals(entry.archiveStatus);
                         message.append("\n   ").append(held?(en?"Original retained only":"仅保留原件"):
                             "reused".equals(entry.archiveStatus)?(en?"Original reused":"复用原件"):(en?"Archived":"已归档"))
-                            .append(" · ").append(entry.studentId).append(held?"":"/健康/raw").append(" · ").append(entry.requestId).append(com.qxmatrix.terminallearning.HealthIntake.indicator(entry.indicatorStatus,en));
+                            .append(" · ").append(entry.studentId).append(held?"":"/健康/raw").append(" · ").append(entry.requestId).append(com.qxmatrix.terminallearning.HealthIntake.digestion(entry.digestionStatus,en)).append(com.qxmatrix.terminallearning.HealthIntake.indicator(entry.indicatorStatus,en));
                     }
                 }
             }

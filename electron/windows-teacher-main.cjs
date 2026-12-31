@@ -360,6 +360,22 @@ const collection = createTeacherCollection({ root, authorize: authorizeTarget, c
 async function action(input) {
   const config = readConfig();
   switch (input.action) {
+    case 'check-update': {
+      const {fetchWindowsUpdateManifest,isAllowedWindowsDownloadUrl}=require('./windows-update-check.cjs');
+      const manifest=await fetchWindowsUpdateManifest();
+      const versionName=String(manifest.windowsTeacherVersionName||'');
+      const url=String(manifest.windowsTeacherInstallerUrl||'');
+      const parts=value=>value.split('.').map(Number);
+      if(manifest.windowsTeacherReleaseStatus!=='stable'||!/^\d+\.\d+\.\d+$/.test(versionName)||!isAllowedWindowsDownloadUrl(url))throw Error('更新清单不可用。');
+      const candidate=parts(versionName),current=parts(app.getVersion());
+      const difference=candidate.map((value,i)=>value-current[i]).find(value=>value!==0)||0;
+      return {available:difference>0,versionName,url};
+    }
+    case 'open-update': {
+      const update=await action({action:'check-update'});
+      if(!update.available)throw Error('当前已是最新正式版本。');
+      await shell.openExternal(update.url);return true;
+    }
     case 'snapshot': return { connection: publicConfig(config), enabled: Boolean(localServer), capture: collection.state({ studentId: '', projectId: '' }).capture, agents: installers(), uploads: visibleQueue(config) };
     case 'discover': return discover();
     case 'pair': return connect(input);

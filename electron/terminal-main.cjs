@@ -1911,9 +1911,12 @@ async function checkTerminalUpdate() {
   if (!response.ok) throw new Error(`更新服务 HTTP ${response.status}`);
   const manifest = await response.json();
   const versionName = String(manifest.windowsTerminalVersionName || '');
-  return { ok: true, available: newerSemanticVersion(versionName, TERMINAL_VERSION), currentVersion: TERMINAL_VERSION,
-    versionName, url: String(manifest.windowsTerminalUrl || ''), sha256: String(manifest.windowsTerminalSha256 || ''),
-    size: Number(manifest.windowsTerminalSize || 0), notes: String(manifest.windowsTerminalNotes || manifest.notes || '') };
+  const installer=!process.env.PORTABLE_EXECUTABLE_DIR&&manifest.windowsTerminalInstallerUrl;
+  const url=String(installer||manifest.windowsTerminalUrl||'');
+  const approved=require('./windows-update-check.cjs').isAllowedWindowsDownloadUrl(url);
+  return { ok: true, available: manifest.windowsTerminalReleaseStatus==='stable'&&approved&&newerSemanticVersion(versionName, TERMINAL_VERSION), currentVersion: TERMINAL_VERSION,
+    versionName, url, sha256: String(installer?manifest.windowsTerminalInstallerSha256||'':manifest.windowsTerminalSha256||''),
+    size: Number(installer?manifest.windowsTerminalInstallerSize||0:manifest.windowsTerminalSize||0), notes: String(manifest.windowsTerminalNotes || manifest.notes || '') };
 }
 
 async function downloadTerminalUpdate(update) {

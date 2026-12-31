@@ -14,7 +14,7 @@ const hash=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).diges
  const sourceControl=require('./source-control-audit.cjs').createSourceControlAudit(root);
  run([path.join(path.dirname(require.resolve('vite/package.json')),'bin/vite.js'),'build','--config','vite.teacher.config.ts','--outDir',path.join(stage,'dist-teacher'),'--emptyOutDir']);
  for(const name of ['main','preload','mcp','tls','service','collection'])copy(path.join(root,'electron/windows-teacher-'+name+'.cjs'),path.join(stage,'electron/windows-teacher-'+name+'.cjs'));
- for(const name of ['lan-discovery.cjs','terminal-upload.cjs','student-upload-receipt.cjs','ui-locale-shell.cjs'])copy(path.join(root,'electron',name),path.join(stage,'electron',name));
+ for(const name of ['windows-update-check.cjs','lan-discovery.cjs','terminal-upload.cjs','student-upload-receipt.cjs','ui-locale-shell.cjs'])copy(path.join(root,'electron',name),path.join(stage,'electron',name));
  for(const name of ['host-ui-localization.cjs','secondary-ui-en.json'])copy(path.join(root,'shared',name),path.join(stage,'shared',name));
  for(const name of ['windows-teacher-pair-code','windows-teacher-agent-install'])esbuild.buildSync({entryPoints:[path.join(root,'electron',name+'.cjs')],outfile:path.join(stage,'electron',name+'.cjs'),bundle:true,platform:'node',target:'node22',format:'cjs',nodePaths:[path.join(root,'node_modules')]});
  const srp=path.dirname(require.resolve('fast-srp-hap/package.json'));copy(path.join(srp,'LICENSE'),path.join(stage,'licenses/windows-teacher-pairing-license.txt'));
@@ -25,6 +25,8 @@ const hash=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).diges
    electronLanguages:['zh-CN','en-US'],directories:{output},files:['dist-teacher/**/*','electron/**/*','shared/**/*','package.json'],extraResources:[{from:'licenses',to:'licenses'}],
    win:{target:['nsis'],icon:'robogala.ico'},nsis:{oneClick:false,perMachine:false,allowToChangeInstallationDirectory:true,artifactName:artifact}};
  fs.writeFileSync(path.join(stage,'package.json'),JSON.stringify({name:'edu-manager-windows-teacher-terminal',private:true,author:version.copyrightOwner,description:'AI Education Manager Windows Teacher Terminal',version:version.versionName,main:'electron/windows-teacher-main.cjs',build:config}));
+ const localElectron=process.env.EDU_ELECTRON_DIST;
+ if(localElectron){if(!fs.statSync(localElectron).isFile()||path.basename(localElectron)!==`electron-v${electronVersion}-win32-x64.zip`)throw Error('Invalid local Electron archive');config.electronDist=localElectron;}
  await builder.build({projectDir:stage,targets:builder.Platform.WINDOWS.createTarget(['nsis'],builder.Arch.x64),config,publish:'never'});
  fs.writeFileSync(path.join(output,'build-audit.json'),JSON.stringify({schema:'edu-manager.windows-teacher-candidate.v1',version,tag,sourceControl,stagingRoot:stage,artifact,sha256:hash(path.join(output,artifact)),builtAt:new Date().toISOString()},null,2));
  console.log(JSON.stringify({artifact:path.join(output,artifact),sha256:hash(path.join(output,artifact))}));

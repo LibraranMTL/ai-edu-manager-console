@@ -1,10 +1,10 @@
-import {indicatorReceipt,intakeMessage} from './health-receipt';
+import {indicatorReceipt,intakeMessage,digestionReceipt} from './health-receipt';
 import {ht,hf,useUiLocale,LanguageControl} from './secondary-ui-locale';
 import { useEffect, useRef, useState } from 'react';
 
 type Student = { studentId: string; name: string };
 type Project = { id: string; name: string; status: string };
-type Receipt = { receipt?: {archiveStatus?:string;indicatorStatus?:string;folder?:string|null};studentId?:string;uploadId?:string;queueId: string; filename: string; state: string; lastError?: string };
+type Receipt = { receipt?: {archiveStatus?:string;indicatorStatus?:string;digestionStatus?:string;folder?:string|null};studentId?:string;uploadId?:string;queueId: string; filename: string; state: string; lastError?: string };
 export type CollectionState = {
   files: { id: string; name: string; sourceType: string }[];
   capture: { active: boolean; count: number; matchesTarget?: boolean; message?: string };
@@ -155,7 +155,7 @@ export function WindowsTeacherUpload({ student, projects, uploads, refresh, call
         await call('retry'); await refresh();
       })}>{ht("核对回执并重试")}</button>}
       <ul className="upload-list">{uploads.map(item => <li key={item.queueId}><span>{item.filename}</span><small>
-        {item.state==='received'&&item.receipt?.archiveStatus&&<span>{item.studentId} · {item.receipt.archiveStatus==='held'?(receiptLocale.startsWith('en')?'Original retained only':'仅保留原件'):item.receipt.archiveStatus==='reused'?(receiptLocale.startsWith('en')?'Original reused':'复用原件'):(receiptLocale.startsWith('en')?'Archived':'已归档')} · {item.receipt.folder||'—'} · {item.uploadId}{indicatorReceipt(item.receipt?.indicatorStatus,receiptLocale.startsWith('en'))} </span>}
+        {item.state==='received'&&item.receipt?.archiveStatus&&<span>{item.studentId} · {item.receipt.archiveStatus==='held'?(receiptLocale.startsWith('en')?'Original retained only':'仅保留原件'):item.receipt.archiveStatus==='reused'?(receiptLocale.startsWith('en')?'Original reused':'复用原件'):(receiptLocale.startsWith('en')?'Archived':'已归档')} · {item.receipt.folder||'—'} · {item.uploadId}{digestionReceipt(item.receipt?.digestionStatus,receiptLocale.startsWith('en'))}{indicatorReceipt(item.receipt?.indicatorStatus,receiptLocale.startsWith('en'))} </span>}
         {item.state === 'received' ? ht('已收到') : item.state === 'uploading' ? ht('上传中') : ht('待核对')}{item.lastError ? ' · ' + intakeMessage(item.lastError,domainEnglish) : ''}
       </small></li>)}</ul>
     </section>}

@@ -69,6 +69,7 @@ function createSpaces({db,root,ports,checkedDirectory,active,freeze,files}){
   function folder(sid,...tail){
     const b=binding(sid),v=checkedMount(sid);
     if(v&&tail[0]==='raw')return checkedDirectory(v.raw,...tail.slice(1));
+    if(v&&['待归属原件','身份冲突原件'].includes(tail[0]))return checkedDirectory(v.root,...tail);
     if(!b.home)return checkedDirectory(root,'students',sid,'健康',...tail);
     requireHome(b);
     return checkedDirectory(b.home,...tail);

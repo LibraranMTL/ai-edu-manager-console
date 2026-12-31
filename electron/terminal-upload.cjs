@@ -431,7 +431,7 @@ function terminalUploadAcknowledgement(item = {}, payload = {}, options = {}) {
       size: Number(item.size),
       sha256: String(item.sha256 || '').toLowerCase(),
       ...(['held','archived','reused'].includes(payload.archiveStatus)&&expectedTarget.type==='student'?
-        {archiveStatus:payload.archiveStatus,indicatorStatus:['published','pending','partial','none'].includes(payload.indicatorStatus)?payload.indicatorStatus:'',folder:payload.archiveStatus==='held'?null:expectedTarget.id+'/健康/raw'}:{}),
+        {archiveStatus:payload.archiveStatus,...(['pending','partial','completed','indicator_unresolved','unreadable','identity_conflict'].includes(payload.digestionStatus)?{digestionStatus:payload.digestionStatus}:{}),indicatorStatus:['published','pending','partial','none'].includes(payload.indicatorStatus)?payload.indicatorStatus:'',folder:payload.archiveStatus==='held'?null:expectedTarget.id+'/健康/raw'}:{}),
       materialId: String(evidence?.materialId || payload?.materialId || ''),
       materialVersion: Number(evidence?.materialVersion || payload?.materialVersion || 0),
       receivedAt: String(evidence?.receivedAt || payload?.receivedAt || ''),
@@ -508,7 +508,9 @@ function verifyTerminalStagedCopy(item = {}) {
 
 function needsPublicationUpdate(item){
   const r=item.receipt;
-  return item.state==='received'&&r?.indicatorStatus==='pending'&&(r.checks||0)<6&&(!r.nextCheck||Date.now()>=r.nextCheck);
+  if(item.state!=='received'||!r||r.nextCheck&&Date.now()<r.nextCheck)return false;
+  return r.indicatorStatus==='pending'||r.digestionStatus==='pending'||
+    r.archiveStatus==='held'&&!r.digestionStatus||['indicator_unresolved','unreadable'].includes(r.digestionStatus);
 }
 async function refreshPublication(item,query){
   // Confirmed transport is terminal. This branch may only GET, never replay bytes.
@@ -518,7 +520,8 @@ async function refreshPublication(item,query){
     const fresh=terminalUploadAcknowledgement(item,await query(),{source:'query'});
     if(fresh.ok&&fresh.receipt.indicatorStatus)result=fresh.receipt;
   }catch{}
-  return {...result,checks,nextCheck:Date.now()+Math.min(300000,15000*2**checks)};
+  const fast=result.indicatorStatus==='pending'||result.digestionStatus==='pending';
+  return {...result,checks,nextCheck:Date.now()+(fast?Math.min(300000,15000*2**Math.min(checks,5)):15*60*1000)};
 }
 function uploadDomain(filename,metadata={}){
   if(metadata.domainIntent==='health'||/体检|健康|病历|化验|医院|门诊|接种|health|medical|check[ -]?up/i.test(filename))return 'health';

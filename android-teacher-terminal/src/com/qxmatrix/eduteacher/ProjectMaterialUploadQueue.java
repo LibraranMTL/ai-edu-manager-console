@@ -115,6 +115,7 @@ final class ProjectMaterialUploadQueue {
     static final class ReceiptResult {
         String archiveStatus = "";
         public String indicatorStatus = "";
+        public String digestionStatus = "";
         final String status;
         final String hostId;
         final String dataGeneration;
@@ -148,6 +149,7 @@ final class ProjectMaterialUploadQueue {
     static final class UploadResult {
         String archiveStatus = "";
         public String indicatorStatus = "";
+        public String digestionStatus = "";
         final String receiptStatus;
         final String hostId;
         final String dataGeneration;
@@ -272,6 +274,7 @@ final class ProjectMaterialUploadQueue {
         final String receiptGeneration;
         final String archiveStatus;
         final String indicatorStatus;
+        final String digestionStatus;
         final int publicationChecks;
         final String materialId;
         final int materialVersion;
@@ -302,6 +305,7 @@ final class ProjectMaterialUploadQueue {
             lastMessage = value.getProperty("lastMessage", "");
             receiptHostId = value.getProperty("receiptHostId", "");
             indicatorStatus = value.getProperty("indicatorStatus","");
+            digestionStatus=value.getProperty("digestionStatus","");
             publicationChecks=Integer.parseInt(value.getProperty("publicationChecks","0"));
             archiveStatus = value.getProperty("archiveStatus","");
             receiptGeneration = value.getProperty("receiptGeneration", "");
@@ -471,7 +475,7 @@ final class ProjectMaterialUploadQueue {
         if(runtime==null||!runtime.complete())return;
         for(Item item:list()){
             if(!STATE_RECEIVED.equals(item.state))continue;
-            if("pending".equals(item.indicatorStatus)&&item.publicationChecks<6&&sameRuntimeScope(item,runtime)
+            if(com.qxmatrix.terminallearning.HealthIntake.receiptPending(item.archiveStatus,item.indicatorStatus,item.digestionStatus)&&item.publicationChecks<6&&sameRuntimeScope(item,runtime)
                 &&System.currentTimeMillis()-item.updatedAt>=15000) {
                 ReceiptResult fresh=null;
                 try{
@@ -635,6 +639,7 @@ final class ProjectMaterialUploadQueue {
                 uploaded.receiptId, uploaded.size, uploaded.sha256,
                 uploaded.materialId, uploaded.materialVersion);
             accepted.indicatorStatus=uploaded.indicatorStatus;
+            accepted.digestionStatus=uploaded.digestionStatus;
             accepted.archiveStatus=uploaded.archiveStatus;
             update(uploading, STATE_RECEIVED, "", "主机已持久接收并返回可核对的逐项回执。",
                 accepted, false);
@@ -677,6 +682,7 @@ final class ProjectMaterialUploadQueue {
             value.setProperty("receiptGeneration", receipt.dataGeneration);
             value.setProperty("archiveStatus",clean(receipt.archiveStatus));
             value.setProperty("indicatorStatus",clean(receipt.indicatorStatus));
+            value.setProperty("digestionStatus",clean(receipt.digestionStatus));
             value.setProperty("materialId", receipt.materialId);
             value.setProperty("materialVersion", String.valueOf(receipt.materialVersion));
         }
@@ -788,6 +794,7 @@ final class ProjectMaterialUploadQueue {
         value.setProperty("receiptGeneration", item.receiptGeneration);
         value.setProperty("archiveStatus",item.archiveStatus);
         value.setProperty("indicatorStatus",item.indicatorStatus);
+        value.setProperty("digestionStatus",item.digestionStatus);
         value.setProperty("publicationChecks",String.valueOf(item.publicationChecks));
         value.setProperty("materialId", item.materialId);
         value.setProperty("materialVersion", String.valueOf(item.materialVersion));

@@ -251,6 +251,9 @@ type Student = {
   address?: string;
   guardian?: string | Record<string, unknown>;
   goal: string;
+  englishName?: string;
+  formerNames?: string;
+  otherNames?: string;
   nationality?: string;
   residenceVisaStatus?: string;
   birthDate?: string;
@@ -4477,6 +4480,9 @@ const defaultDraft: StudentDraft = {
   phone: '',
   email: '',
   goal: '建立长期学情档案，持续整理学习资料，并辅助家长做升学与能力发展判断',
+  englishName: '',
+  formerNames: '',
+  otherNames: '',
   nationality: '',
   residenceVisaStatus: '',
   birthDate: '',
@@ -10370,6 +10376,9 @@ ${sourceText}`;
       email: student.email ?? '',
       goal: student.goal,
       languageProfile: student.languageProfile,
+      englishName: student.englishName ?? '',
+      formerNames: student.formerNames ?? '',
+      otherNames: student.otherNames ?? '',
       nationality: student.nationality ?? '',
       residenceVisaStatus: student.residenceVisaStatus ?? '',
       birthDate: student.birthDate,
@@ -10819,7 +10828,7 @@ ${sourceText}`;
       for (let attempt = 0; attempt < 5 && !verified; attempt += 1) {
         try {
           const result = JSON.parse(await bridge()!.getStudents!());
-          verified = result.ok && result.students?.some((student: Student) => student.id === selectedStudent.id && (student.birthDate || '') === birthDate);
+          verified = result.ok && result.students?.some((student: Student) => student.id === selectedStudent.id && (student.birthDate || '') === birthDate && ['englishName','formerNames','otherNames'].every(key => String(student[key as keyof Student] || '') === String(studentEditDraft[key as keyof StudentDraft] || '').normalize('NFKC').trim()));
         } catch { /* A subsequent read may complete after the index write. */ }
         if (!verified) await new Promise(resolve => setTimeout(resolve, 250));
       }

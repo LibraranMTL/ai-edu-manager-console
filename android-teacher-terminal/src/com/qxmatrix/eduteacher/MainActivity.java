@@ -116,8 +116,8 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     static final int REQUEST_CAPTURE_STUDENT_QR = 8110;
     static final int REQUEST_AUTO_DELIVERY_FOLDER = 8111;
     static final int REQUEST_IMPORT_CONVERSATION_FILE = 8112;
-    static final String VERSION_NAME = "0.1.9";
-    static final int VERSION_CODE = 10;
+    static final String VERSION_NAME = "0.1.10";
+    static final int VERSION_CODE = 11;
     static final String CONNECTION_BACKUP_KIND = "ai-edu-manager-teacher-connection-backup";
     static final int CONNECTION_BACKUP_VERSION = 1;
     static final String UPDATE_MANIFEST_URL = "https://www.greatbg.com/download/edu-manager-version.json";
@@ -4454,7 +4454,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
             for (ProjectMaterialUploadQueue.Item item : items) {
                 if (ProjectMaterialUploadQueue.STATE_RECEIVED.equals(item.state)) {
                     received++;
-                    if("pending".equals(item.indicatorStatus)&&item.publicationChecks<6)followPublication=true;
+                    if(com.qxmatrix.terminallearning.HealthIntake.receiptPending(item.archiveStatus,item.indicatorStatus,item.digestionStatus)&&item.publicationChecks<6)followPublication=true;
                 }
                 else if (ProjectMaterialUploadQueue.STATE_RECEIPT_UNKNOWN.equals(item.state)) unknown++;
                 else if (ProjectMaterialUploadQueue.STATE_PAUSED_AUTH.equals(item.state)
@@ -4477,7 +4477,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
                         boolean held="held".equals(item.archiveStatus);
                         summary.append("\n   ").append(held?(en?"Original retained only":"仅保留原件"):
                             "reused".equals(item.archiveStatus)?(en?"Original reused":"复用原件"):(en?"Archived":"已归档"))
-                            .append(" · ").append(item.studentId).append(held?"":"/健康/raw").append(" · ").append(item.requestId).append(com.qxmatrix.terminallearning.HealthIntake.indicator(item.indicatorStatus,en));
+                            .append(" · ").append(item.studentId).append(held?"":"/健康/raw").append(" · ").append(item.requestId).append(com.qxmatrix.terminallearning.HealthIntake.digestion(item.digestionStatus,en)).append(com.qxmatrix.terminallearning.HealthIntake.indicator(item.indicatorStatus,en));
                     }
                 shown++;
             }
@@ -8008,6 +8008,7 @@ class TeacherMaterialQueueTransport implements ProjectMaterialUploadQueue.Transp
                 receipt == null ? 0 : receipt.optInt("materialVersion", 0));
             result.archiveStatus=json.optString("archiveStatus","");
             result.indicatorStatus=json.optString("indicatorStatus","");
+            result.digestionStatus=json.optString("digestionStatus","");
             return result;
         } catch (ProjectMaterialUploadQueue.QueueTransportException error) {
             throw error;
@@ -8052,6 +8053,7 @@ class TeacherMaterialQueueTransport implements ProjectMaterialUploadQueue.Transp
                 evidence.optString("materialId", ""), evidence.optInt("materialVersion", 0), legacy);
             result.archiveStatus=json.optString("archiveStatus","");
             result.indicatorStatus=json.optString("indicatorStatus","");
+            result.digestionStatus=json.optString("digestionStatus","");
             return result;
         } catch (ProjectMaterialUploadQueue.QueueTransportException error) {
             throw error;

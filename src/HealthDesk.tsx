@@ -4,6 +4,7 @@ import {PracticeFilePreview} from './PracticeFilePreview';
 import {HealthWorkspace,indicatorName,type Wiki,type HealthBridge} from './HealthWorkspace';
 import type {TransferWatch} from './HealthTransfers';
 import './health-desk.css';
+import {digestionReceipt} from './health-receipt';
 
 type Bridge=(sid:string,action:string,input?:Record<string,unknown>)=>Promise<string>;
 type Common={id:string;api:Bridge};
@@ -12,8 +13,8 @@ type LegacyState={ownership:string;digestion:string;verification:string;original
 type Preview={actualPath?:string;legacy?:LegacyState;currentFolder?:string;name:string;mime?:string;bytes?:Uint8Array;text?:string;size:number;limited?:boolean;sha:string;history:Receipt[]};
 export type PreviewBridge=(sid:string,body:{id:string;state:string})=>Promise<{ok:boolean;data?:Preview}>;
 export type Space={home:string;mode?:string;raw?:string;wiki?:string;outputs?:string;version:number;enabled:boolean;online:boolean;source:string;last:number;status:string;scanInterval?:number;externalSync?:{snapshot:string;at:number}|null};
-export type Counts={assets:number;included:number;held:number;contextOnly?:number;historical?:Record<string,number>;pending:number;jobs:number;retries:number;gaps:number;completed:number};
-type Asset={legacy?:LegacyState;id:string;name:string;kind:string;state:string;received?:number;exam?:string;reason?:string;fields:string};
+export type Counts={assets:number;included:number;awaitingDigest?:number;held:number;contextOnly?:number;historical?:Record<string,number>;pending:number;jobs:number;retries:number;gaps:number;completed:number};
+type Asset={legacy?:LegacyState;id:string;name:string;kind:string;state:string;received?:number;exam?:string;reason?:string;digestionStatus?:string;fields:string};
 type Item={rowid:number;source:string;reason:string;field:string;date?:string;name?:string;page?:number;resolution?:{type:string;name:string;value:number;op?:string;unit:string;source:string};
   evidence?:string;evidenceName?:string;evidenceDate?:string;at?:number;revision:string};
 type Page<T>={items:T[];total:number;page:number};
@@ -28,7 +29,7 @@ function useWords(){
     education_batch:t('历史教育批次','Legacy education batch'),smart_inbox:t('智能收件箱','Smart inbox'),filesystem_discovery:t('原始目录','Originals folder'),
     bound_folder:t('自动导入目录','Linked folder'),history:t('历史导入','Import'),host:t('主机','Host'),student_session:t('学生端','Student'),student:t('学生端','Student'),teacher:t('教师端','Teacher'),
     windows_teacher:t('Windows 教师端','Windows teacher'),windows_student:t('Windows 学生端','Windows student'),
-    recover:t('恢复','Restore'),correction:t('纠正','Correction'),identity_unresolved:t('归属未匹配','Identity unresolved'),conversation_context_only:t('会话资料，仅保留上下文','Conversation retained as context'),
+    recover:t('恢复','Restore'),correction:t('纠正','Correction'),identity_unresolved:t('归属未匹配','Identity unresolved'),indicator_unresolved:t('指标待核验','Evidence pending'),conversation_context_only:t('会话资料，仅保留上下文','Conversation retained as context'),
     unreadable:t('无法识别','Unreadable'),queued:t('等待扫描','Scheduled'),current:t('已扫描','Up to date'),
     blocked:t('来源不可用或绑定已变化','Folder unavailable or binding changed'),paused:t('已暂停','Paused'),
     conflict:t('同日读数冲突，需能区分测量时间的原件','Conflicting values. Supply the original with measurement times.'),
@@ -42,13 +43,13 @@ function useWords(){
     transfer_failed:t('操作未完成，原件仍保留。','Operation incomplete. Originals retained.'),
     target_exists:t('已有同名目录，请选择空的新位置。','Destination exists. Choose a new location.'),
     unsafe_path:t('不能与教育库、项目、健康目录或其他来源重叠。','Choose a separate location outside existing workspaces and sources.'),
-    disk_full:t('可用空间不足。','Not enough free space.'),identity_conflict:t('来源或学生身份发生变化。','Source or student identity changed.'),
+    disk_full:t('可用空间不足。','Not enough free space.'),identity_conflict:t('身份冲突','Identity conflict'),
     pending_archive:t('请等待归档完成。','Wait for archiving to finish.'),source_changed:t('资料已更新，请刷新。','Data changed. Refresh and try again.'),
     migration_busy:t('有主机任务正在运行，请稍后重试。','Wait for host tasks to finish.'),
     transfer_busy:t('正在处理资料，请稍后重试。','Processing files. Try again shortly.'),
     archive_busy:t('正在归档，请稍后重试。','Archiving. Try again shortly.')
   };
-  return {t,label:(k:string)=>labels[k]||k,clock:(n?:number)=>n?new Date(n).toLocaleString(en?'en-US':'zh-CN'):'—'};
+  return {t,en,label:(k:string)=>labels[k]||k,clock:(n?:number)=>n?new Date(n).toLocaleString(en?'en-US':'zh-CN'):'—'};
 }
 function usePage<T>({api,id}:Common,action:string,body:object,refresh:number){
   const [value,set]=useState<Page<T>>(),[failed,fail]=useState(false);
@@ -80,11 +81,11 @@ export function HealthOverview({id,api,counts,refresh,open}:{counts:Counts;refre
   return <>
     <div className="hd-totals">
       <button type="button" onClick={()=>open('archived')}><strong>{counts.included}</strong>{t('独立原件证据','Independent originals')}</button>
-      <button type="button" onClick={()=>open('inactive')}><strong>{counts.assets-counts.included}</strong>{t('排除及隔离','Excluded or isolated')}</button>
+      <button type="button" onClick={()=>open('inactive')}><strong>{counts.assets-counts.included-(counts.awaitingDigest||0)}</strong>{t('排除及隔离','Excluded or isolated')}</button>
       <button type="button" onClick={()=>open('held')}><strong>{counts.held}</strong>{t('仅保留收件','Held receipts')}</button>
       <div><strong>{counts.jobs}</strong>{t('处理中','Processing')} · {t('重试','Retry')} {counts.retries}</div>
     </div>
-    <p className="hd-meta">{t('归档原件','Archived originals')} {counts.assets}　{t('收件或归档中','Intake in progress')} {counts.pending}</p>
+    <p className="hd-meta">{t('归档原件','Archived originals')} {counts.assets}　{t('待消化或指标待核验','Awaiting digestion or evidence')} {counts.awaitingDigest||0}　{t('收件或归档中','Intake in progress')} {counts.pending}</p>
     {!!counts.contextOnly&&<p className="hd-meta">{t('已保留会话资料','Conversation files retained')} · {counts.contextOnly}　{t('会话中的引用及 AI 生成内容不作为体检实测指标。','Quoted and AI-generated content is excluded from measured health results.')}</p>}
     {Object.keys(counts.historical||{}).length>0&&<p className="hd-meta">{t('历史收件消化状态','Historical intake digestion')} · {t('已关联旧 Wiki / 图册','Existing Wiki/chart linked')} {counts.historical?.existing||0} · {t('已自动识别','Automatically extracted')} {counts.historical?.extracted||0} · {t('识别冲突','Extraction conflict')} {counts.historical?.conflict||0} · {t('不可读','Unreadable')} {counts.historical?.unreadable||0} · {t('待消化','Pending')} {counts.historical?.pending||0}<br/>{t('旧知识按其证据状态参与历史报告与趋势；新识别内容经独立核验后才能更新实测指标。','Historical knowledge contributes to reports and trends according to source status. Newly extracted content updates measurements after independent verification.')}</p>}
     {counts.held>(counts.contextOnly||0)&&!Object.keys(counts.historical||{}).length&&<p className="hd-meta">{t('仅保留收件的内容待独立核验后可更新指标。','Held receipts can update measurements after independent verification.')}</p>}
@@ -154,7 +155,7 @@ const blank={query:'',kind:'',state:'',start:'',end:'',by:'exam',size:10,page:1}
 export function HealthFiles({api,id,preview,initial,revision,refresh,busy,include,wiki,records=[]}:Common&{
   wiki?:Wiki;records?:{source:string;assetId?:string}[];
   preview:PreviewBridge;initial:{state:string;query:string};revision:string;refresh:number;busy:boolean;include:(id:string,value:boolean)=>void}){
-  const {t,label,clock}=useWords();
+  const {t,en,label,clock}=useWords();
   const [filter,set]=useState({...blank,...initial}),[selection,choose]=useState<Selection>();
   const {value,failed}=usePage<Asset>({api,id},'listHealth',filter,refresh);
   function change(fields:Partial<typeof blank>){choose(undefined);set({...filter,page:1,...fields})}
@@ -180,7 +181,7 @@ export function HealthFiles({api,id,preview,initial,revision,refresh,busy,includ
     {failed?<p role="alert">{t('资料读取失败，请刷新。','Unable to list files. Refresh and try again.')}</p>:!value?<p>{t('读取资料中…','Loading files…')}</p>:<>
       {!value.total&&<p className="hd-empty">{t('没有匹配的资料。可重置筛选或上传原件。','No matching files. Reset filters or upload an original.')}</p>}
       {value.items.map(a=><article className="hd-line" key={a.id}>
-        <div><small>{label(a.kind)} · {label(a.state)} {a.reason&&a.reason!=='ok'&&!(a.reason==='identity_unresolved'&&a.legacy?.ownership==='confirmed')&&' · '+label(a.reason)}</small><p><strong>{a.name}</strong></p>{a.legacy&&<p><small>{legacyLabel(a.legacy,t)}</small></p>}
+        <div><small>{label(a.kind)} · {label(a.state)}{digestionReceipt(a.digestionStatus,en)} {a.reason&&a.reason!=='ok'&&!(a.reason==='identity_unresolved'&&a.legacy?.ownership==='confirmed')&&' · '+label(a.reason)}</small><p><strong>{a.name}</strong></p>{a.legacy&&<p><small>{legacyLabel(a.legacy,t)}</small></p>}
           <small>{t('检查','Exam')} {a.exam||'—'} · {t('收件','Received')} {clock(a.received)} · {a.id.slice(0,10)}</small>
           {!!a.fields&&<p>{a.fields.split(' ').map(k=>indicatorName(k,t)).join(' · ')}</p>}</div>
         <div className="hd-actions">

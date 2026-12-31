@@ -141,6 +141,7 @@ public final class ProjectMaterialUploadQueue {
         public long updatedAt;
         public String archiveStatus = "";
         public String indicatorStatus = "";
+        public String digestionStatus = "";
         public int publicationChecks;
         public String lastError;
         public String receiptStatus;
@@ -399,13 +400,17 @@ public final class ProjectMaterialUploadQueue {
         return applyReceipt(requestId,status,receiptSha256,returnedGeneration,archiveStatus,"");
     }
     public synchronized Entry applyReceipt(String requestId,String status,String receiptSha256,String returnedGeneration,String archiveStatus,String indicatorStatus) throws Exception {
+        return applyReceipt(requestId,status,receiptSha256,returnedGeneration,archiveStatus,indicatorStatus,"");
+    }
+    public synchronized Entry applyReceipt(String requestId,String status,String receiptSha256,String returnedGeneration,String archiveStatus,String indicatorStatus,String digestionStatus) throws Exception {
         synchronized (PROCESS_LOCK) {
         Entry entry = requireEntry(requestId);
-        if(entry.state==State.RECEIVED && "pending".equals(entry.indicatorStatus)) {
+        if(entry.state==State.RECEIVED && com.qxmatrix.terminallearning.HealthIntake.receiptPending(entry.archiveStatus,entry.indicatorStatus,entry.digestionStatus)) {
             if("received_verified".equals(status)&&entry.dataGeneration.equals(returnedGeneration)
                 &&entry.contentSha256.equalsIgnoreCase(receiptSha256)&&archiveStatus.matches("held|archived|reused")
                 &&indicatorStatus.matches("published|partial|pending|none")){
                 entry.indicatorStatus=indicatorStatus;
+                entry.digestionStatus=clean(digestionStatus);
                 entry.archiveStatus=archiveStatus;
             }
             entry.publicationChecks++;
@@ -430,6 +435,7 @@ public final class ProjectMaterialUploadQueue {
                 entry.state = State.RECEIVED;
                 entry.archiveStatus = clean(archiveStatus);
                 entry.indicatorStatus = clean(indicatorStatus);
+                entry.digestionStatus = clean(digestionStatus);
                 entry.lastError = "";
             }
         } else if ("not_found".equals(normalized)) {
@@ -516,6 +522,7 @@ public final class ProjectMaterialUploadQueue {
         values.setProperty("updatedAt", String.valueOf(entry.updatedAt));
         values.setProperty("publicationChecks",String.valueOf(entry.publicationChecks));
         values.setProperty("indicatorStatus", clean(entry.indicatorStatus));
+        values.setProperty("digestionStatus",clean(entry.digestionStatus));
         values.setProperty("archiveStatus", clean(entry.archiveStatus));
         values.setProperty("lastError", clean(entry.lastError));
         values.setProperty("receiptStatus", clean(entry.receiptStatus));
@@ -565,6 +572,7 @@ public final class ProjectMaterialUploadQueue {
             clean(values.getProperty("lastError")), clean(values.getProperty("receiptStatus")));
         saved.publicationChecks=Integer.parseInt(values.getProperty("publicationChecks","0"));
         saved.indicatorStatus=clean(values.getProperty("indicatorStatus",""));
+        saved.digestionStatus=clean(values.getProperty("digestionStatus",""));
         saved.archiveStatus=clean(values.getProperty("archiveStatus"));
         return saved;
     }

@@ -29,11 +29,11 @@ test('auto routes detectable health safely, retains explicit education for histo
  assert.match(buildTargetUploadPath(health,'notes.pdf'),/domainIntent=health/);
  assert.match(buildTargetUploadPath({type:'project',id:'P',studentId:'TEST'},'notes.pdf'),/api\/projects\/P\/materials/);
 });
-test('teacher 0.1.9 update code and APK naming are consistent',()=>{
+test('teacher 0.1.10 update code and APK naming are consistent',()=>{
  const m=read('android-teacher-terminal/AndroidManifest.xml');
- assert.match(m,/android:versionCode="10"/);assert.match(m,/android:versionName="0\.1\.9"/);
+ assert.match(m,/android:versionCode="11"/);assert.match(m,/android:versionName="0\.1\.10"/);
  const a=read('android-teacher-terminal/src/com/qxmatrix/eduteacher/MainActivity.java');
- assert.match(a,/VERSION_NAME = "0\.1\.9"/);assert.match(a,/VERSION_CODE = 10/);
+ assert.match(a,/VERSION_NAME = "0\.1\.10"/);assert.match(a,/VERSION_CODE = 11/);
  assert.match(a,/versionCode > MainActivity.VERSION_CODE/);
- assert.match(read('android-teacher-terminal/build.ps1'),/teacher-terminal-0\.1\.9/);
+ assert.match(read('android-teacher-terminal/build.ps1'),/teacher-terminal-0\.1\.10/);
 });

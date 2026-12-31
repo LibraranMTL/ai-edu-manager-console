@@ -1,0 +1,46 @@
+{
+  "baseline": "e9b21e10bf68d7d3819c3ca4c132267d2869f93b",
+  "scope": "Requested health intake, scoped expert consultation and optional nationality/visa fields. Candidate regression reference only. No release approval. G1 updates exact projections for the requested F1-F6 changes.",
+  "changes": [
+    {
+      "file": "src/CloudDocumentsPanel.tsx",
+      "beforeBusinessSha256": "1c49359b21f76cc024c58d09d92adc7539f3824a5cc0311dcfd3bf985025f954",
+      "previousBusinessSha256": "9664abb8185cd53e2a5627a6f4f2fbed66325f07f06eb3adbdb53861b898d085",
+      "businessSha256": "1cab05182e2afac69cf25868d3d67d295457278878ff505a925640c5b3bf4f72",
+      "priorHealthBusinessSha256": "3f84813cbf6ab5eea41096c63ae3070025d1eb371daea62df75ddf178722cc40",
+      "reason": "Reuse existing expert authorization entry with fixed learning, health and combined report versions; prevent ordinary cloud view from loading in the scoped flow."
+    },
+    {
+      "file": "src/main.tsx",
+      "beforeBusinessSha256": "e23e495d4c8638847098610f5e196bb05c76e0d9362e41ae68aa3870582f8527",
+      "previousBusinessSha256": "ca1f3a0a50bd993a6f5f6fe78097b01cb3743b60fdd9a09a5766354e712eab36",
+      "businessSha256": "9a9743e9a77f3e3621653533839699cc46ba30cc928f564a791b40591ae8eb72",
+      "profileShortcutBase": "b156d0e7b88303c0516fb27fdbce52468cb2629ca2c78bd2a5bc230e7b368631",
+      "profileShortcutDelta": {
+        "base": "6788321a3107238af48052fb88ea2dbd4f6b487e",
+        "reason": "Ignore results for a previously selected student after opening the original materials directory.",
+        "addedComparisons": [
+          "selectedStudentIdRef.current !== student.id",
+          "selectedStudentIdRef.current === student.id"
+        ]
+      },
+      "priorHealthBusinessSha256": "2e4ceb9e8d30558d4192b83fc5308f5ac54fe2932753879a52ebf29861656fc9",
+      "reason": "Approved health module integration, student residence profile fields, source library entry, navigation updates, version-specific expert sharing and material domain selection. G4 adds a student-bound health navigation entry. Corrected the observed invalid birth-date entry with complete date validation and a host read-back before save confirmation; candidate evidence only."
+    },
+    {
+      "file": "src/terminal-main.tsx",
+      "beforeBusinessSha256": "dddd3bf4823d5d43c747e8477523037ef2f615141682c053e10e7063055d9c2c",
+      "previousBusinessSha256": "e33801b8be27906f2a67433aad75eaa9fb9c5d85bae93ed23ef05ca7b8eff628",
+      "businessSha256": "17d61b4830ec1fe1d404295a4acb9e89f5a5cb0cbca9cac34e1e530e623f8a4d",
+      "priorHealthBusinessSha256": "95297b61a26547fbb01d8cc6880d6eb577383fb96494490917fecf878ec10f50",
+      "reason": "Existing health receipts and user-selected domain, preserved in the student upload queue."
+    },
+    {
+      "file": "src/CaptureInboxPanel.tsx",
+      "beforeBusinessSha256": "fbf2ea34362169b83f2d88dc1d61c39abdcc523785f193076e029832c2e1299b",
+      "previousBusinessSha256": "fbf2ea34362169b83f2d88dc1d61c39abdcc523785f193076e029832c2e1299b",
+      "businessSha256": "6b9b29e80a024317bbb2838c9b6521dcf2ab4b91156980c928fb5183a9652fdb",
+      "reason": "User-selected collection domain, student-bound private intake receipts, bilingual status and frozen audio capture."
+    }
+  ]
+}

@@ -106,12 +106,12 @@ public final class ProjectMaterialUploadJobService extends JobService {
                 for (ProjectMaterialUploadQueue.Entry entry : entries) {
                     if (entry.state == ProjectMaterialUploadQueue.State.RECEIVED) {
                         received += 1;
-                        if ("pending".equals(entry.indicatorStatus)&&entry.publicationChecks<6&&scope.credentialAvailable
+                        if (com.qxmatrix.terminallearning.HealthIntake.receiptPending(entry.archiveStatus,entry.indicatorStatus,entry.digestionStatus)&&entry.publicationChecks<6&&scope.credentialAvailable
                             &&entry.hostId.equals(scope.hostId)&&entry.deviceId.equals(scope.deviceId)
                             &&entry.studentId.equals(scope.studentId)&&entry.dataGeneration.equals(scope.dataGeneration)) {
                             try { entry=queryReceipt(queue,entry,base,token); }
                             catch(Exception ignored){ entry=queue.applyReceipt(entry.requestId,"scope_unverifiable","",entry.dataGeneration); }
-                            if ("pending".equals(entry.indicatorStatus)&&entry.publicationChecks<6)retry=true;
+                            if (com.qxmatrix.terminallearning.HealthIntake.receiptPending(entry.archiveStatus,entry.indicatorStatus,entry.digestionStatus)&&entry.publicationChecks<6)retry=true;
                         }
                         continue;
                     }
@@ -169,7 +169,7 @@ public final class ProjectMaterialUploadJobService extends JobService {
                     }
                     ProjectMaterialUploadQueue.Entry current = queue.get(entry.requestId);
                     if (current != null && current.state == ProjectMaterialUploadQueue.State.RECEIVED) {
-                        if("pending".equals(current.indicatorStatus))retry=true;
+                        if(com.qxmatrix.terminallearning.HealthIntake.receiptPending(current.archiveStatus,current.indicatorStatus,current.digestionStatus))retry=true;
                         rememberCaptureDelivery(context, current);
                         received += 1;
                     }
@@ -218,7 +218,7 @@ public final class ProjectMaterialUploadJobService extends JobService {
         }
         String sha256 = receipt == null ? "" : receipt.optString("sha256", "");
         return queue.applyReceipt(entry.requestId, response.optString("status", ""), sha256,
-            response.optString("dataGeneration", ""),response.optString("archiveStatus",""),response.optString("indicatorStatus",""));
+            response.optString("dataGeneration", ""),response.optString("archiveStatus",""),response.optString("indicatorStatus",""),response.optString("digestionStatus",""));
     }
 
     private static ProjectMaterialUploadQueue.Entry uploadThenVerify(ProjectMaterialUploadQueue queue,

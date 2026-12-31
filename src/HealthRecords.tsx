@@ -1,6 +1,6 @@
 import {HealthOverview,HealthFiles,HealthSettings,type Space,type Counts,type PreviewBridge} from './HealthDesk';
 import {HealthTransfers,type TransferWatch} from './HealthTransfers';
-import {indicatorReceipt} from './health-receipt';
+import {indicatorReceipt,digestionReceipt} from './health-receipt';
 import React,{useState,useEffect} from 'react';
 import {useHostUiLocale} from './host-ui-locale';
 import './health-records.css';
@@ -9,10 +9,13 @@ import {HealthWorkspace,HealthProcessing,indicatorName,type Processing,type Wiki
 
 type Bridge=(id:string,action:string,body?:Record<string,unknown>)=>Promise<string>;
 type Choice={name?:string;domain?:string;objectId:string; revisionId:string; type:string; content?:string;date?:string};
-type Form={nationality?:string;residenceVisaStatus?:string};
+type Form={nationality?:string;residenceVisaStatus?:string;englishName?:string;formerNames?:string;otherNames?:string};
 export function ResidenceFields({value,change}:{value:Form;change:(fields:Form)=>void}){
   const en=useHostUiLocale().startsWith('en');
-  return <><label>{en?'Nationality (optional)':'国籍（可选）'}<input name="nationality" autoComplete="off" maxLength={100} value={value.nationality||''} onChange={e=>change({nationality:e.target.value})}/></label>
+  return <><label>{en?'English name (optional)':'英文名（可选）'}<input name="englishName" autoComplete="off" maxLength={120} value={value.englishName||''} onChange={e=>change({englishName:e.target.value})}/></label>
+    <label>{en?'Former names (optional)':'曾用名（可选）'}<input name="formerNames" autoComplete="off" maxLength={480} value={value.formerNames||''} placeholder={en?'Separate names with semicolons':'多个姓名用分号分隔'} onChange={e=>change({formerNames:e.target.value})}/></label>
+    <label>{en?'Other names (optional)':'其他姓名（可选）'}<input name="otherNames" autoComplete="off" maxLength={480} value={value.otherNames||''} placeholder={en?'Separate names with semicolons':'多个姓名用分号分隔'} onChange={e=>change({otherNames:e.target.value})}/></label>
+    <label>{en?'Nationality (optional)':'国籍（可选）'}<input name="nationality" autoComplete="off" maxLength={100} value={value.nationality||''} onChange={e=>change({nationality:e.target.value})}/></label>
     <label>{en?'Visa status in country of residence (optional)':'居住国签证身份（可选）'}<input name="residenceVisaStatus" autoComplete="off" maxLength={100} value={value.residenceVisaStatus||''} onChange={e=>change({residenceVisaStatus:e.target.value})}/></label></>;
 }
 function useLabels(){
@@ -29,7 +32,7 @@ function useLabels(){
     windows_student:tr('Windows 学生端','Windows student'),windows_teacher:tr('Windows 教师端','Windows teacher'),
     recover:tr('恢复','Restore'),correction:tr('分类纠正','Reclassification'),
     retired:tr('已移出健康档案','Removed from health'),original:tr('原件','Original'),archived:tr('已归档','Archived'),held:tr('仅保留原件','Original retained only'),
-    reused:tr('复用原件','Original reused'),pending:tr('待归档','Pending'),identity_unresolved:tr('归属未匹配','Identity unresolved'),conversation_context_only:tr('会话资料，仅保留上下文','Conversation retained as context'),
+    reused:tr('复用原件','Original reused'),pending:tr('待归档','Pending'),identity_unresolved:tr('归属未匹配','Identity unresolved'),indicator_unresolved:tr('指标待核验','Evidence pending'),identity_conflict:tr('身份冲突','Identity conflict'),conversation_context_only:tr('会话资料，仅保留上下文','Conversation retained as context'),
     awaiting_receipt:tr('识别已恢复，等待原终端回查','Recovered. Awaiting original terminal receipt.'),missing_unit:tr('缺少单位','Missing unit'),unsupported_unit:tr('未知单位','Unknown unit'),ocr_failed:tr('页面未识别','Unreadable page'),
     multiple_values:tr('同一项目多值','Multiple results'),ambiguous_value:tr('读数不明确','Ambiguous reading'),specimen_mismatch:tr('标本类型不匹配，未计入该指标','Specimen does not match this measurement'),unreadable:tr('无法识别','Unreadable'),partial:tr('仅部分指标可用','Partial results'),date_unresolved:tr('日期不确定','Date unresolved')
   };
@@ -40,7 +43,7 @@ async function invoke(api:Bridge,id:string,action:string,body?:Record<string,unk
 }
 type Row={source:string;assetId?:string;relativePath?:string;canRestore?:boolean;date:string;event?:string;fields:Record<string,{value:number;unit:string;conflict:boolean}>};
 type Snapshot=Omit<Processing,'records'>&{reportRefresh?:Record<string,{checked:number;revision:string}>;studentId:string;space:Space;summary?:Counts;revision:string;excluded?:{source:string;name:string;restorable:number}[];wiki:Wiki;folder:string;devices:{id:string;name:string}[];teachers:string[];records:(Row&Processing['records'][number])[];reports:Choice[];
-  receipts:{archivedFolder?:string;issues?:{page?:number;key?:string;reason:string}[];op:string;source:string;archiveStatus:string;indicatorStatus?:string;assetId?:string;name:string;reason:string}[];
+  receipts:{archivedFolder?:string;issues?:{page?:number;key?:string;reason:string}[];op:string;source:string;archiveStatus:string;indicatorStatus?:string;digestionStatus?:string;assetId?:string;name:string;reason:string}[];
   consultations:{operationId:string;type:string;recipient:string;expiresAt:number;revoked:boolean;revokePending?:boolean;pending:boolean}[]};
 export function HealthRecords({id,name,api,watch,expert,progress,preview}:{preview:PreviewBridge;progress?:TransferWatch;id:string;name:string;api:Bridge;watch?:WatchHealth;expert:(type:string,revision:string)=>void}){
   const {tr,label,en}=useLabels();
@@ -102,7 +105,7 @@ export function HealthRecords({id,name,api,watch,expert,progress,preview}:{previ
       <details><summary>{tr('资料处理记录','Processing history')}</summary>{data.summary&&<HealthOverview id={id} api={api} counts={data.summary} refresh={refresh} open={openFiles}/>}
       <HealthProcessing key={id+data.revision} data={data} read={offset=>invoke(api,id,"readingsPage",{offset,revision:data.revision})}/>
       <details><summary>{tr('最近归档','Recent intake')} · {data.receipts.length}</summary>
-      {data.receipts.map((r,i)=><p key={i}>{label(r.source)} · {r.name} · {label(r.archiveStatus)}{indicatorReceipt(r.indicatorStatus,en)} {r.reason!=='ok'&&label(r.reason)}
+      {data.receipts.map((r,i)=><p key={i}>{label(r.source)} · {r.name} · {label(r.archiveStatus)}{digestionReceipt(r.digestionStatus,en)}{indicatorReceipt(r.indicatorStatus,en)} {r.reason!=='ok'&&label(r.reason)}
         {r.issues?.map((x,k)=><small key={k}><br/>{x.page?'P.'+x.page:''} {x.key&&indicatorName(x.key,tr)} · {label(x.reason)}</small>)}<br/><small>{r.op} {r.assetId&&" · "+r.assetId} · {['archived','reused'].includes(r.archiveStatus)?<>{tr('归档时','At intake')} {r.archivedFolder||tr('未记录','Not recorded')}<br/>{tr('当前目录','Current folder')} {data.folder}</>:'—'}</small></p>)}</details>
       </details>
       <HealthFiles key={id+initial.state+initial.query} id={id} api={api} wiki={data.wiki} records={data.records} preview={preview} initial={initial} refresh={refresh} revision={data.revision} busy={busy}

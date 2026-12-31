@@ -7,7 +7,7 @@ const { atomicJson } = require('./windows-teacher-service.cjs');
 const { isTerminalUploadFile } = require('./terminal-upload.cjs');
 
 const sameTarget = (left, right) => left && right && ['deviceId', 'hostId', 'studentId', 'projectId', 'dataGeneration']
-  .every(field => left[field] === right[field]);
+  .every(field => left[field] === right[field]) && (left.domainIntent||'auto')===(right.domainIntent||'auto');
 const displayFile = item => ({ id: item.uploadId, name: item.name || path.basename(item.file), sourceType: item.sourceType });
 const fileSignature = stat => String(stat.size) + ':' + String(stat.mtimeMs);
 const closed = { active: false, count: 0 };
@@ -26,13 +26,13 @@ function createTeacherCollection({ root, authorize, config, stageFiles, screensh
 
   function pendingFor(target) {
     const deviceId = config()?.deviceId;
-    return getDrafts().filter(item => item.deviceId === deviceId && item.studentId === target.studentId && item.projectId === target.projectId);
+    return getDrafts().filter(item => item.deviceId === deviceId && item.studentId === target.studentId && item.projectId === target.projectId && (item.domainIntent||'auto')===(target.domainIntent||'auto'));
   }
 
   function captureStatus(input, current = capture) {
     if (!current) return closed;
     return { active: true, count: current.count, matchesTarget: input.studentId === current.target.studentId &&
-      input.projectId === current.target.projectId, message: current.error || '' };
+      input.projectId === current.target.projectId && (input.domainIntent||'auto')===(current.target.domainIntent||'auto'), message: current.error || '' };
   }
 
   function state(input) {

@@ -175,7 +175,15 @@ public class CaptureAutoDeliveryJobService extends JobService {
                 + "&courseStartedAt=" + encode(String.valueOf(courseStartedAt))
                 + "&courseCompletedAt=" + encode(String.valueOf(courseCompletedAt));
         }
+        String generation = "";
+        if ("student".equals(targetType)) {
+            String domain = com.qxmatrix.terminallearning.HealthIntake.intent(image.getName(),true);
+            generation = com.qxmatrix.terminallearning.HealthIntake.probe(base,token,studentId,"",domain);
+            url += "&domainIntent="+domain;
+        }
         HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
+        connection.setInstanceFollowRedirects(false);
+        if (!generation.isEmpty()) connection.setRequestProperty("X-Edu-Data-Generation",generation);
         connection.setConnectTimeout(8000);
         connection.setReadTimeout(60000);
         connection.setRequestMethod("POST");
@@ -194,6 +202,14 @@ public class CaptureAutoDeliveryJobService extends JobService {
         int code = connection.getResponseCode();
         String response = readText(code >= 200 && code < 300 ? connection.getInputStream() : connection.getErrorStream());
         if (code < 200 || code >= 300) throw new Exception(response.length() > 0 ? response : "HTTP " + code);
+        if(!generation.isEmpty()){
+            JSONObject reply=new JSONObject(response);
+            if(reply.has("archiveStatus")&&(!"received_verified".equals(reply.optString("status"))||
+                !studentId.equals(reply.optString("studentId"))||!generation.equals(reply.optString("dataGeneration"))||
+                !reply.optString("archiveStatus").matches("archived|reused|held")||
+                !reply.optString("indicatorStatus").matches("published|partial|pending|none")))
+                throw new java.io.IOException("health_receipt_unverified");
+        }
     }
 
     static void completeCaptureSession(String base, String token, String studentId, String projectId, JSONObject session, int expectedItemCount) throws Exception {

@@ -1,9 +1,10 @@
+import {indicatorReceipt,intakeMessage} from './health-receipt';
 import {ht,hf,useUiLocale,LanguageControl} from './secondary-ui-locale';
 import { useEffect, useRef, useState } from 'react';
 
 type Student = { studentId: string; name: string };
 type Project = { id: string; name: string; status: string };
-type Receipt = { queueId: string; filename: string; state: string; lastError?: string };
+type Receipt = { receipt?: {archiveStatus?:string;indicatorStatus?:string;folder?:string|null};studentId?:string;uploadId?:string;queueId: string; filename: string; state: string; lastError?: string };
 export type CollectionState = {
   files: { id: string; name: string; sourceType: string }[];
   capture: { active: boolean; count: number; matchesTarget?: boolean; message?: string };
@@ -20,6 +21,7 @@ type Tab = 'capture' | 'conversation' | 'auto' | '';
 export function WindowsTeacherUpload({ student, projects, uploads, refresh, call }: {
   student: Student; projects: Project[]; uploads: Receipt[]; refresh: () => Promise<void>; call: Call;
 }) {
+  const receiptLocale=useUiLocale();
   const [projectId, setProjectId] = useState('');
   const [state, setState] = useState<CollectionState>(empty);
   const [panel, setPanel] = useState<Tab>('');
@@ -33,13 +35,17 @@ export function WindowsTeacherUpload({ student, projects, uploads, refresh, call
   const operation = useRef(0);
   const studentId = student.studentId;
   const targetName = student.name + ' · ' + (projects.find(item => item.id === projectId)?.name || '学生原始资料库');
-  const target = { studentId, projectId };
+  const domainEnglish=receiptLocale.startsWith('en');
+  const [domainChoice,setDomainChoice]=useState({sid:'',intent:'auto'});
+  const domainIntent=domainChoice.sid===studentId?domainChoice.intent:'auto';
+  const setDomainIntent=(intent:string)=>setDomainChoice({sid:studentId,intent});
+  const target = { studentId, projectId, domainIntent:projectId?"auto":domainIntent };
 
   useEffect(() => {
     let live = true;
     const load = () => {
       const serial = operation.current;
-      void call<CollectionState>('collection-state', { studentId, projectId }).then(value => {
+      void call<CollectionState>('collection-state', target).then(value => {
         if (live && serial === operation.current) setState(value);
       }).catch(error => {
         if (live && serial === operation.current) setError(error.message);
@@ -49,7 +55,7 @@ export function WindowsTeacherUpload({ student, projects, uploads, refresh, call
     load();
     const timer = window.setInterval(load, 2600);
     return () => { live = false; ++operation.current; window.clearInterval(timer); };
-  }, [studentId, projectId, call]);
+  }, [studentId, projectId, domainIntent, call]);
 
   async function perform(task: () => Promise<void>) {
     ++operation.current;
@@ -87,6 +93,11 @@ export function WindowsTeacherUpload({ student, projects, uploads, refresh, call
     <label>{ht("目标资料库")}<select value={projectId} onChange={event => { setProjectId(event.target.value); setPanel(''); setError(''); }}
       disabled={busy}><option value="">{ht("学生原始资料库")}</option>
       {projects.filter(item => item.status !== 'sealed').map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+    {!projectId && <label>{domainEnglish?'Material type':'资料类型'} <select disabled={busy || !!state.capture.active} value={domainIntent} onChange={event=>setDomainIntent(event.target.value)}>
+        <option value="auto">{domainEnglish?'Automatic':'自动识别'}</option>
+        <option value="health">{domainEnglish?'Health records':'健康档案'}</option>
+        <option value="education">{domainEnglish?'Education':'教育资料'}</option>
+      </select></label>}
     <div className="actions">
       <button disabled={busy} onClick={() => void action('pick-files')}>{ht("选择文件")}</button>
       <button disabled={busy} onClick={() => void action('pick-files', { kind: 'images' })}>{ht("选择图片")}</button>
@@ -144,7 +155,8 @@ export function WindowsTeacherUpload({ student, projects, uploads, refresh, call
         await call('retry'); await refresh();
       })}>{ht("核对回执并重试")}</button>}
       <ul className="upload-list">{uploads.map(item => <li key={item.queueId}><span>{item.filename}</span><small>
-        {item.state === 'received' ? ht('已收到') : item.state === 'uploading' ? ht('上传中') : ht('待核对')}{item.lastError ? ' · ' + item.lastError : ''}
+        {item.state==='received'&&item.receipt?.archiveStatus&&<span>{item.studentId} · {item.receipt.archiveStatus==='held'?(receiptLocale.startsWith('en')?'Original retained only':'仅保留原件'):item.receipt.archiveStatus==='reused'?(receiptLocale.startsWith('en')?'Original reused':'复用原件'):(receiptLocale.startsWith('en')?'Archived':'已归档')} · {item.receipt.folder||'—'} · {item.uploadId}{indicatorReceipt(item.receipt?.indicatorStatus,receiptLocale.startsWith('en'))} </span>}
+        {item.state === 'received' ? ht('已收到') : item.state === 'uploading' ? ht('上传中') : ht('待核对')}{item.lastError ? ' · ' + intakeMessage(item.lastError,domainEnglish) : ''}
       </small></li>)}</ul>
     </section>}
   </section>;

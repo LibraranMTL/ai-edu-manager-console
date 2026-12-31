@@ -107,11 +107,14 @@ final class ProjectMaterialUploadQueue {
         String filename;
         String sourceType;
         String extraQuery;
+        String domainIntent = "auto";
         String requestId;
         long createdAt;
     }
 
     static final class ReceiptResult {
+        String archiveStatus = "";
+        public String indicatorStatus = "";
         final String status;
         final String hostId;
         final String dataGeneration;
@@ -143,6 +146,8 @@ final class ProjectMaterialUploadQueue {
     }
 
     static final class UploadResult {
+        String archiveStatus = "";
+        public String indicatorStatus = "";
         final String receiptStatus;
         final String hostId;
         final String dataGeneration;
@@ -253,6 +258,7 @@ final class ProjectMaterialUploadQueue {
         final String filename;
         final String sourceType;
         final String extraQuery;
+        final String domainIntent;
         final String payloadName;
         final long size;
         final String sha256;
@@ -264,6 +270,9 @@ final class ProjectMaterialUploadQueue {
         final String lastMessage;
         final String receiptHostId;
         final String receiptGeneration;
+        final String archiveStatus;
+        final String indicatorStatus;
+        final int publicationChecks;
         final String materialId;
         final int materialVersion;
         final boolean legacyReceipt;
@@ -280,6 +289,7 @@ final class ProjectMaterialUploadQueue {
             targetName = value.getProperty("targetName", "");
             filename = value.getProperty("filename", "");
             sourceType = value.getProperty("sourceType", "android_teacher_terminal_file");
+            domainIntent = value.getProperty("domainIntent","auto");
             extraQuery = value.getProperty("extraQuery", "");
             payloadName = value.getProperty("payloadName", "");
             size = number(value.getProperty("size"), -1L);
@@ -291,6 +301,9 @@ final class ProjectMaterialUploadQueue {
             lastCode = value.getProperty("lastCode", "");
             lastMessage = value.getProperty("lastMessage", "");
             receiptHostId = value.getProperty("receiptHostId", "");
+            indicatorStatus = value.getProperty("indicatorStatus","");
+            publicationChecks=Integer.parseInt(value.getProperty("publicationChecks","0"));
+            archiveStatus = value.getProperty("archiveStatus","");
             receiptGeneration = value.getProperty("receiptGeneration", "");
             materialId = value.getProperty("materialId", "");
             materialVersion = (int) number(value.getProperty("materialVersion"), 0L);
@@ -393,6 +406,7 @@ final class ProjectMaterialUploadQueue {
         value.setProperty("targetId", clean(request.targetId));
         value.setProperty("targetName", clean(request.targetName));
         value.setProperty("filename", clean(request.filename));
+        value.setProperty("domainIntent", request.domainIntent);
         value.setProperty("sourceType", clean(request.sourceType).length() == 0
             ? "android_teacher_terminal_file" : clean(request.sourceType));
         value.setProperty("extraQuery", clean(request.extraQuery));
@@ -451,6 +465,23 @@ final class ProjectMaterialUploadQueue {
             }
         });
         return result;
+    }
+
+    synchronized void refreshPublications(Transport transport, RuntimeScope runtime) throws Exception {
+        if(runtime==null||!runtime.complete())return;
+        for(Item item:list()){
+            if(!STATE_RECEIVED.equals(item.state))continue;
+            if("pending".equals(item.indicatorStatus)&&item.publicationChecks<6&&sameRuntimeScope(item,runtime)
+                &&System.currentTimeMillis()-item.updatedAt>=15000) {
+                ReceiptResult fresh=null;
+                try{
+                    ReceiptResult r=transport.queryReceipt(item);
+                    if(r!=null&&RECEIPT_VERIFIED.equals(r.status)&&receiptScopeProblem(item,r,true).isEmpty()
+                        &&r.archiveStatus.matches("held|archived|reused")&&r.indicatorStatus.matches("published|partial|pending|none"))fresh=r;
+                }catch(QueueTransportException ignored){}
+                update(item,STATE_RECEIVED,item.lastCode,item.lastMessage,fresh,false);
+            }
+        }
     }
 
     synchronized BatchResult process(Transport transport, RuntimeScope runtime, int limit) throws Exception {
@@ -603,6 +634,8 @@ final class ProjectMaterialUploadQueue {
                 uploaded.dataGeneration, uploaded.targetType, uploaded.targetId, uploaded.studentId,
                 uploaded.receiptId, uploaded.size, uploaded.sha256,
                 uploaded.materialId, uploaded.materialVersion);
+            accepted.indicatorStatus=uploaded.indicatorStatus;
+            accepted.archiveStatus=uploaded.archiveStatus;
             update(uploading, STATE_RECEIVED, "", "主机已持久接收并返回可核对的逐项回执。",
                 accepted, false);
             result.received = true;
@@ -635,12 +668,15 @@ final class ProjectMaterialUploadQueue {
         Properties value = toProperties(item);
         value.setProperty("state", state);
         value.setProperty("updatedAt", String.valueOf(System.currentTimeMillis()));
+        if(STATE_RECEIVED.equals(item.state))value.setProperty("publicationChecks",String.valueOf(item.publicationChecks+1));
         value.setProperty("lastCode", clean(code));
         value.setProperty("lastMessage", clean(message));
         if (incrementAttempts) value.setProperty("attempts", String.valueOf(item.attempts + 1));
         if (receipt != null) {
             value.setProperty("receiptHostId", receipt.hostId);
             value.setProperty("receiptGeneration", receipt.dataGeneration);
+            value.setProperty("archiveStatus",clean(receipt.archiveStatus));
+            value.setProperty("indicatorStatus",clean(receipt.indicatorStatus));
             value.setProperty("materialId", receipt.materialId);
             value.setProperty("materialVersion", String.valueOf(receipt.materialVersion));
         }
@@ -736,6 +772,7 @@ final class ProjectMaterialUploadQueue {
         value.setProperty("targetId", item.targetId);
         value.setProperty("targetName", item.targetName);
         value.setProperty("filename", item.filename);
+        value.setProperty("domainIntent", item.domainIntent);
         value.setProperty("sourceType", item.sourceType);
         value.setProperty("extraQuery", item.extraQuery);
         value.setProperty("payloadName", item.payloadName);
@@ -749,6 +786,9 @@ final class ProjectMaterialUploadQueue {
         value.setProperty("lastMessage", item.lastMessage);
         value.setProperty("receiptHostId", item.receiptHostId);
         value.setProperty("receiptGeneration", item.receiptGeneration);
+        value.setProperty("archiveStatus",item.archiveStatus);
+        value.setProperty("indicatorStatus",item.indicatorStatus);
+        value.setProperty("publicationChecks",String.valueOf(item.publicationChecks));
         value.setProperty("materialId", item.materialId);
         value.setProperty("materialVersion", String.valueOf(item.materialVersion));
         value.setProperty("legacyReceipt", String.valueOf(item.legacyReceipt));

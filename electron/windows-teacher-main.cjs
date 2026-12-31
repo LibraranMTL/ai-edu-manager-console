@@ -265,16 +265,23 @@ function setQueueItem(item, changes) {
 }
 function uploadRoute(item) {
   return PREFIX + '/upload?' + new URLSearchParams({ studentId: item.studentId,
+    domainIntent:item.target.type==='project'?'auto':require('./terminal-upload.cjs').uploadDomain(item.filename,{...item,domainIntent:item.target.domainIntent}),
     projectId: item.target.type === 'project' ? item.target.id : '', uploadId: item.uploadId, filename: item.filename, sourceType: item.sourceType });
 }
 async function flush() {
   if (draining) return draining;
   draining = (async () => {
     const config = readConfig();
-    if (!config || !queue().items.some(item => item.state !== 'received' && item.deviceId === config.deviceId)) return;
+    const {needsPublicationUpdate,refreshPublication}=require('./terminal-upload.cjs');
+    if (!config || !queue().items.some(item => (item.state !== 'received'||needsPublicationUpdate(item)) && item.deviceId === config.deviceId)) return;
     const status = await statusFor(config);
     if (status.status !== 'active') return;
     const connection = host(config);
+    for(const item of queue().items.filter(i=>i.deviceId===config.deviceId&&i.hostId===status.hostId&&
+        i.dataGeneration===status.dataGeneration&&needsPublicationUpdate(i)).slice(0,2)){
+      const receipt=await refreshPublication(item,()=>callHost(connection,uploadRoute(item),{headers:{'x-edu-data-generation':item.dataGeneration}}));
+      setQueueItem(item,{receipt});
+    }
     for (const item of queue().items) {
       if (item.state === 'received' || item.deviceId !== config.deviceId || item.hostId !== status.hostId) continue;
       if (item.dataGeneration !== status.dataGeneration) {
@@ -288,6 +295,11 @@ async function flush() {
         let accepted = terminalUploadAcknowledgement(item, response, { source: 'query' });
         if (!accepted.ok) {
           if (response.status !== 'not_found') throw Error('原接收回执暂不能核对。');
+          if(item.target.type==='student'){
+            const support=await callHost(connection,route+'&intakeProbe=2',{headers});
+            if(support.intakeContract!==2||support.studentId!==item.studentId||support.dataGeneration!==item.dataGeneration)
+              throw Error('主机暂不支持安全归档或目标已变化，原件保留在本机。');
+          }
           const staged = verifyTerminalStagedCopy(item);
           if (!staged.ok) throw Error('本机暂存资料无法核对。');
           setQueueItem(item, { state: 'uploading' });
@@ -320,14 +332,15 @@ async function authorizeTarget(input) {
   }
   if (config.deviceId !== readConfig()?.deviceId) throw Error('连接已变化，请重新选择目标。');
   return { hostId: status.hostId, dataGeneration: status.dataGeneration, deviceId: config.deviceId, hostUrl: config.address,
-    studentId: student.studentId, studentName: student.name, projectId, projectName };
+    studentId: student.studentId, studentName: student.name, projectId, projectName,
+    domainIntent: !projectId && ['health','education'].includes(input.domainIntent)?input.domainIntent:'auto' };
 }
 
 function stageFiles(target, items) {
   for (const item of items) stageTerminalUpload({
     sourcePath: item.file, queuePath: queueFile(), stagingDir: path.join(root(), 'upload-staging'), uploadId: item.uploadId,
     hostId: target.hostId, dataGeneration: target.dataGeneration, hostUrl: target.hostUrl, deviceId: target.deviceId,
-    studentId: target.studentId, target: { type: target.projectId ? 'project' : 'student', id: target.projectId || target.studentId, studentId: target.studentId },
+    studentId: target.studentId, target: { domainIntent:target.domainIntent, type: target.projectId ? 'project' : 'student', id: target.projectId || target.studentId, studentId: target.studentId },
     sourceType: item.sourceType,
   });
   void flush().catch(() => {});

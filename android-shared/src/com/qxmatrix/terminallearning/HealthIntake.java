@@ -51,6 +51,14 @@ public final class HealthIntake {
             return epoch;
         } finally {c.disconnect();}
     }
+    public static String studentDestinationLabel(String studentName, String intent, String archiveStatus, boolean en) {
+        // A host health receipt also identifies automatic and historical queue entries.
+        boolean health = "health".equals(intent) || "archived".equals(archiveStatus)
+            || "held".equals(archiveStatus) || "reused".equals(archiveStatus);
+        String library = health ? (en ? "Health source library" : "健康档案原始资料库")
+            : (en ? "Student original materials library" : "学生原始资料库");
+        return library + " · " + studentName;
+    }
     public static boolean receiptPending(String archiveStatus,String indicatorStatus,String digestionStatus) {
         return "pending".equals(indicatorStatus)||"pending".equals(digestionStatus)||
             "held".equals(archiveStatus)&&(digestionStatus==null||digestionStatus.isEmpty());

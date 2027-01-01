@@ -127,8 +127,8 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
     static final int REQUEST_DIRECT_UPLOAD = 8112;
     static final int REQUEST_DIRECT_IMAGE_UPLOAD = 8113;
     static final int REQUEST_IMPORT_CONVERSATION_FILE = 8114;
-    static final String VERSION_NAME = "0.6.43";
-    static final int VERSION_CODE = 113;
+    static final String VERSION_NAME = "0.6.44";
+    static final int VERSION_CODE = 114;
     static final String CONNECTION_BACKUP_KIND = "ai-edu-manager-tablet-connection-backup";
     static final int CONNECTION_BACKUP_VERSION = 1;
     static final String UPDATE_MANIFEST_URL = "https://www.greatbg.com/download/edu-manager-version.json";
@@ -5037,7 +5037,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         }
         final ArrayList<UploadTarget> targets = new ArrayList<UploadTarget>();
         targets.add(new UploadTarget("student", studentId, studentName + "原始资料库", studentId));
-        targets.add(new UploadTarget("student", studentId, studentName + (com.qxmatrix.terminallearning.TerminalUiLocale.isEnglish() ? " · Health records" : " · 健康档案原始资料库"), studentId, "health"));
+        targets.add(new UploadTarget("student", studentId, studentName + (com.qxmatrix.terminallearning.TerminalUiLocale.isEnglish() ? " · Health source library" : " · 健康档案原始资料库"), studentId, "health"));
 
         for (LearningProject project : projectsForSelectedStudent()) targets.add(new UploadTarget("project", project.id, project.name, studentId));
         String[] labels = new String[targets.size()];
@@ -5368,7 +5368,8 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         if ("student".equals(entry.targetType)) {
             String name = selectedStudent != null && selectedStudent.id.equals(entry.studentId)
                 ? selectedStudent.name : entry.studentId;
-            return com.qxmatrix.terminallearning.TerminalUiLocale.f("学生原始资料库 · {0}", name);
+            return com.qxmatrix.terminallearning.HealthIntake.studentDestinationLabel(name, entry.domainIntent,
+                entry.archiveStatus, com.qxmatrix.terminallearning.TerminalUiLocale.isEnglish());
         }
         for (LearningProject project : projectsForSelectedStudent()) {
             if (project.id.equals(entry.targetId)) return com.qxmatrix.terminallearning.TerminalUiLocale.f("项目资料 · {0}", project.name);
@@ -5436,7 +5437,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Adap
         }
         final ArrayList<UploadTarget> targets = new ArrayList<UploadTarget>();
         targets.add(new UploadTarget("student", selectedStudent.id, selectedStudent.name + "原始资料库", selectedStudent.id));
-        targets.add(new UploadTarget("student", selectedStudent.id, selectedStudent.name + (com.qxmatrix.terminallearning.TerminalUiLocale.isEnglish() ? " · Health records" : " · 健康档案原始资料库"), selectedStudent.id, "health"));
+        targets.add(new UploadTarget("student", selectedStudent.id, selectedStudent.name + (com.qxmatrix.terminallearning.TerminalUiLocale.isEnglish() ? " · Health source library" : " · 健康档案原始资料库"), selectedStudent.id, "health"));
 
         List<LearningProject> bound = projectsForSelectedStudent();
         for (LearningProject project : bound) {
@@ -9890,7 +9891,7 @@ class EnqueueProjectMaterialsTask implements Runnable {
                     activity.uploadResultText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.f("本机准备上传失败 {0} 个，未发送到主机。首个失败：{1}", finalFailureLabels.size(), firstFailure));
                 } else {
                     activity.uploadResultText.setText(com.qxmatrix.terminallearning.TerminalUiLocale.f("最近操作：{0}{1}{2}{3}。收到主机回执后，下面状态会显示“主机已确认接收并登记”。", queuedCount, com.qxmatrix.terminallearning.TerminalUiLocale.t(" 个资料已安全保存并开始发送；若网络中断，本机会自动重试。"
-                        + "\n上传目标："), ("project".equals(target.type) ? com.qxmatrix.terminallearning.TerminalUiLocale.t("项目资料 · ") : com.qxmatrix.terminallearning.TerminalUiLocale.t("学生原始资料库 · ")), target.name.replace("原始资料库", "")));
+                        + "\n上传目标："), target.uploadLabel(), ""));
                 }
                 activity.refreshProjectMaterialQueueStatus();
                 if (reloadAfterFinish && queuedCount > 0) {

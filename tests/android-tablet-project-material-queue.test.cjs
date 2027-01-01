@@ -55,12 +55,22 @@ test('Android student terminal routes manual project materials through the priva
   assert.match(main, /remove\(PREF_HOST_DEVICE_ID\)[\s\S]*remove\(PREF_HOST_DATA_GENERATION\)/);
   assert.match(build, /ProjectMaterialUploadQueue\.java/);
   assert.match(build, /ProjectMaterialUploadJobService\.java/);
+  assert.match(main, /HealthIntake\.studentDestinationLabel\(name, entry\.domainIntent,\s*entry\.archiveStatus/);
+  assert.match(main, /target\.uploadLabel\(\), ""\)\)/);
+
 });
 
 test('durable queue preserves immutable scope and enforces receipt-first crash and generation recovery', (t) => {
   const javac = javaTool('javac');
   const java = javaTool('java');
   if (!javac || !java) return t.skip('JDK is unavailable');
+  const androidJar = [
+    path.join(root, '.android-tools', 'sdk', 'platforms', 'android-34', 'android.jar'),
+    ...[process.env.ANDROID_HOME, process.env.ANDROID_SDK_ROOT].filter(Boolean)
+      .map(sdk => path.join(sdk, 'platforms', 'android-34', 'android.jar')),
+  ].find(file => fs.existsSync(file));
+  if (!androidJar) return t.skip('Android SDK platform 34 is unavailable');
+
 
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'edu-android-material-queue-'));
   t.after(() => fs.rmSync(temp, { recursive: true, force: true }));
@@ -82,6 +92,19 @@ public final class QueueHarness {
   }
 
   public static void main(String[] args) throws Exception {
+    String name = "合成学生";
+    check(com.qxmatrix.terminallearning.HealthIntake.studentDestinationLabel(name, "health", "", false)
+        .equals("健康档案原始资料库 · " + name), "explicit health target");
+    for (String status : new String[]{"archived", "reused", "held"}) {
+      check(com.qxmatrix.terminallearning.HealthIntake.studentDestinationLabel(name, "auto", status, false)
+          .equals("健康档案原始资料库 · " + name), "old automatic health receipt " + status);
+      check(com.qxmatrix.terminallearning.HealthIntake.studentDestinationLabel(name, "health", status, true)
+          .equals("Health source library · " + name), "English health receipt " + status);
+    }
+    check(com.qxmatrix.terminallearning.HealthIntake.studentDestinationLabel(name, "auto", "", false)
+        .equals("学生原始资料库 · " + name), "unclassified student target");
+    check(com.qxmatrix.terminallearning.HealthIntake.studentDestinationLabel(name, "education", "", true)
+        .equals("Student original materials library · " + name), "education target");
     File root = new File(args[0]);
     ProjectMaterialUploadQueue queue = new ProjectMaterialUploadQueue(root);
     ProjectMaterialUploadQueue.Metadata metadata = new ProjectMaterialUploadQueue.Metadata(
@@ -210,10 +233,13 @@ public final class QueueHarness {
 `, 'utf8');
 
   const queueSource = path.join(root, 'android-tablet-terminal', 'src', 'com', 'qxmatrix', 'eduterminal', 'ProjectMaterialUploadQueue.java');
-  const compile = spawnSync(javac, ['-encoding', 'UTF-8', '-d', temp, queueSource, harness], { encoding: 'utf8' });
+  const healthSources = ['HealthIntake.java', 'TerminalUiLocale.java', 'UiSystemMessageTranslator.java']
+    .map(name => path.join(root, 'android-shared', 'src', 'com', 'qxmatrix', 'terminallearning', name));
+  const compile = spawnSync(javac, ['-encoding', 'UTF-8', '-cp', androidJar, '-d', temp,
+    ...healthSources, queueSource, harness], { encoding: 'utf8' });
   assert.equal(compile.status, 0, `${compile.stdout}\n${compile.stderr}`);
   const queueRoot = path.join(temp, 'queue-state');
-  const run = spawnSync(java, ['-cp', temp, 'com.qxmatrix.eduterminal.QueueHarness', queueRoot], { encoding: 'utf8' });
+  const run = spawnSync(java, ['-cp', [temp, androidJar].join(path.delimiter), 'com.qxmatrix.eduterminal.QueueHarness', queueRoot], { encoding: 'utf8' });
   assert.equal(run.status, 0, `${run.stdout}\n${run.stderr}`);
   assert.match(run.stdout, /QUEUE_HARNESS_OK/);
 });

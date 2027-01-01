@@ -97,8 +97,8 @@ test('current client sources and formal manifest remain aligned', () => {
   assert.equal(terminalVersion.versionName, terminalCandidate ? nextWindowsVersion(formal.windowsTerminalVersionName) : formal.windowsTerminalVersionName);
   if (!terminalCandidate) assert.equal(terminalVersion.releaseStatus, formal.windowsTerminalReleaseStatus);
   assert.ok([formal.windowsVersionName, nextWindowsVersion(formal.windowsVersionName),require('../docs/delivery/all-client-candidate-versions-20261209.json').windowsHost].includes(candidate.version));
-  assert.equal(formal.tabletTerminalVersionName, '0.6.43');
-  assert.equal(formal.tabletTerminalVersionCode, 113);
+  assert.equal(formal.tabletTerminalVersionName, '0.6.44');
+  assert.equal(formal.tabletTerminalVersionCode, 114);
   assert.equal(formal.teacherTerminalVersionName, '0.1.10');
   assert.equal(formal.teacherTerminalVersionCode, 11);
   const standaloneBuild = read('android-standalone-manager/app/build.gradle.kts');

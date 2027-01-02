@@ -312,7 +312,7 @@ function createHealthIntake({root,studentById,hostId,generation,runtimeRoot,educ
   }
   const linkedPending=new Set(),educationClear=new Map();
   const verifiedFiles=new Map(),warming=new Map();
-  let closed=false;
+  let closed=false,migrationPaused=false;
   function stamp(stat,hash){
     check(stat.isFile()&&Number(stat.nlink)===1,409,'health_source_path');
     return [hash,stat.dev,stat.ino,stat.size,stat.mtimeNs,stat.ctimeNs].join(':');
@@ -1397,6 +1397,13 @@ function createHealthIntake({root,studentById,hostId,generation,runtimeRoot,educ
       }
       return transfers.execute(action,sid,input,chosen);
     },
+    pauseForHostMigration(){
+      check(!queues.size&&!warming.size&&!work.busy()&&!transfers?.busy(),409,'health_migration_busy');
+      migrationPaused=true;
+    },
+    resumeAfterHostMigration(){
+      migrationPaused=false;
+    },
     recoverTransfers(){transfers?.recover()},
     registerVaultOriginal(sid,file,sha){return spaces.registerOriginal(sid,file,sha)},
     vaultOriginal(sid,sha){return spaces.original(sid,null,sha)},
@@ -1410,7 +1417,7 @@ function createHealthIntake({root,studentById,hostId,generation,runtimeRoot,educ
       linkedPending.add(sid);
       setTimeout(async()=>{
         linkedPending.delete(sid);
-        if(closed||!api.healthAvailable(sid))return;
+        if(closed||migrationPaused||!api.healthAvailable(sid))return;
         if(transfers?.busy()||queues.has(sid)){api.refreshLinked(sid);return}
         try{
           scheduleIdentityRecovery(sid);
@@ -1425,7 +1432,7 @@ function createHealthIntake({root,studentById,hostId,generation,runtimeRoot,educ
       },300).unref?.();
     },
     maintainOne(){
-      if(transfers?.busy())return;
+      if(migrationPaused||transfers?.busy())return;
       const eligible="SELECT sid FROM assets WHERE active=1 UNION SELECT sid FROM health_vault_mounts UNION SELECT sid FROM ops WHERE json_extract(meta,'$.archiveStatus')='held' AND json_extract(meta,'$.declaredHealth')=1";
       const next=one('SELECT sid FROM ('+eligible+') WHERE sid>? ORDER BY sid LIMIT 1',maintenanceCursor)||
         one('SELECT sid FROM ('+eligible+') ORDER BY sid LIMIT 1');

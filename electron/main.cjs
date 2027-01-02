@@ -396,7 +396,7 @@ function practiceHealthChanged(sid){
   practiceHealthUpdates.set(sid,setTimeout(()=>{
     practiceHealthUpdates.delete(sid);
     try{
-      if(fs.existsSync(path.join(app.getPath('userData'),'student-health-v1','health.sqlite')))healthIntake().refreshLinked(sid);
+      if(fs.existsSync(path.join(healthStorageRoot(),'health.sqlite')))healthIntake().refreshLinked(sid);
     }catch{/* Rebuild on the next permitted read. */}
   },800));
 }
@@ -526,6 +526,9 @@ function getObsidianVaults() {
   }), open: (uri) => shell.openExternal(uri) });
 }
 let healthIntakeRuntime;
+function healthStorageRoot() {
+  return require('./health-host-backup.cjs').activeHealthRoot(app.getPath('userData'));
+}
 const healthReplayRequests = new WeakMap();
 function healthTaskService(){
   return {
@@ -573,7 +576,7 @@ function healthTaskService(){
 function assertOutsideHealth(dirs){
   if(!healthIntakeRuntime)return;
   const {isSameOrInside}=require('./host-migration.cjs');
-  const privateDirs=[path.join(app.getPath('userData'),'student-health-v1'),...healthIntakeRuntime.privateRoots()];
+  const privateDirs=[healthStorageRoot(),path.join(app.getPath('userData'),'student-health-v1'),path.join(app.getPath('userData'),'student-health-v1-restores'),...healthIntakeRuntime.privateRoots()];
   for(const dir of dirs.filter(Boolean)){
     const location=fs.existsSync(dir)?fs.realpathSync.native(dir):path.resolve(dir);
     if(privateDirs.some(p=>isSameOrInside(p,location)||isSameOrInside(location,p)))
@@ -594,7 +597,7 @@ function transferLedger(file,field,sid){
 }
 function healthIntake() {
   return healthIntakeRuntime ||= require('./health-intake.cjs').createHealthIntake({
-    root:path.join(app.getPath('userData'),'student-health-v1'),studentById:findStudent,
+    root:healthStorageRoot(),studentById:findStudent,
     learning:publishedLearningForHealth,workService:healthTaskService(),
     recoveryActors:healthRecoveryActors,
     transferPorts:{
@@ -635,7 +638,7 @@ function healthIntake() {
     },
     onChange:(sid,revision)=>{
       if(mainWindow&&!mainWindow.isDestroyed())mainWindow.webContents.send('health:revision',sid,revision);
-      if(consultationRuntime)void consultationRuntime.reconcile().catch(()=>{});
+      if(consultationRuntime)try{void projectArchiveRuntime.track(()=>consultationRuntime.reconcile()).catch(()=>{})}catch{}
     },
     hostId:()=>getHostIdentity().hostId,generation:hostDataGenerationId,
     educationRoots:()=>readStudentsIndex().flatMap(s=>[s.rootPath,s.rawPath,s.summaryPath,s.outputPath])
@@ -1190,7 +1193,7 @@ function publishValidatedReport(options) {
   const result = publishValidatedReportBase(options);
   if(result.ok)setImmediate(()=>{
     try{
-      if(!fs.existsSync(path.join(app.getPath('userData'),'student-health-v1','health.sqlite')))return;
+      if(!fs.existsSync(path.join(healthStorageRoot(),'health.sqlite')))return;
       const file=path.resolve(result.path).toLowerCase();
       const matches=readStudentsIndex().filter(student=>LEARNING_REPORTS.some(definition=>
         path.resolve(learningReportPathForStudent(student,definition)).toLowerCase()===file));
@@ -1868,6 +1871,72 @@ function renameHostIdentity(displayName) {
   notify('onNativeHostServiceChanged', getHostServiceStatus());
   return JSON.stringify({ ok: true, identity, message: '主机名称已更新，固定主机码保持不变。', status: JSON.parse(getHostServiceStatus()) });
 }
+const knowledge = require('./knowledge-share.cjs');
+const knowledgeRoot = () => path.join(app.getPath('userData'),'knowledge-direct-v1');
+function knowledgeStudent(sid) {
+  const student = collaborationStudentByExactId(sid);
+  return student && !student.archived && student.status !== 'archived' && studentActivity(student)!=='inactive' ? student : null;
+}
+function knowledgeProjects(sid) {
+  return readProjectMetadata().map(normalizeProjectMetadata).filter(p=>p.studentIds?.includes(sid) && p.status!=='archived');
+}
+function knowledgeSourcePages(sid, library) {
+  const student=knowledgeStudent(sid);
+  if (!student || !healthIntake()) throw Error('学生或资料隔离服务尚不可用。');
+  const s=studentArchiveRoots(student);
+  const denied=[s.rawRoot,s.reportRoot,s.growthRoot,s.archiveRoot,knowledgeRoot()];
+  if (library==='student') {
+    const state=readStudentArchiveSyncState();
+    const localNodeId=readCollaborationState().node.nodeId;
+    return knowledge.knowledgePages({library,roots:{student:s.knowledgeRoot},denied,checkRoot:assertOutsideHealth,
+      localFiles:files=>filterLocallyAuthoredStudentArchiveFiles({files,state,localNodeId})});
+  }
+  const project=knowledgeProjects(sid).find(p=>'project:'+p.id===library);
+  if (!project) throw Error('该学生未关联此项目。');
+  const dirs=projectPathsFor(project.name,project.projectRootPath,project);
+  const roots={concept:project.conceptPath,entity:project.entityPath,summary:project.summaryPath,qa:dirs.qaPath,synthesis:dirs.synthesisPath};
+  const saved=safeReadJson(projectKnowledgeReviewPath(project),{});
+  const reviews=new Map((saved?.records||[]).filter(r=>['verified','published'].includes(r.status) && r.relativePath)
+    .map(r=>[r.kind+'/'+String(r.relativePath).replace(/\\/g,'/').toLowerCase(),r]));
+  return knowledge.knowledgePages({library,roots,denied:[...denied,project.rawPath,dirs.rawPath],reviews,checkRoot:assertOutsideHealth});
+}
+function withKnowledge(fn) {
+  const service=knowledge.service(knowledgeRoot(),{
+    state:readCollaborationState,student:knowledgeStudent,archive:studentArchiveSyncEnabled,secret:collaborationDirectSecret,
+    label:p=>discoveredCollaborationHosts.get(p.node)?.displayName || p.node,
+    libraries:sid=>[{id:'student',title:'学生知识库'},...knowledgeProjects(sid).map(p=>({id:'project:'+p.id,title:p.name}))],
+    pages:knowledgeSourcePages,deliveries:()=>readDirectDeliveryStore().deliveries,
+    enqueue:record=>{ updateDirectDelivery(record.manifestId,record); clearDirectDeliveryPeerCircuit(record); scheduleDirectDeliveryMonitor(1000); },
+    cancel:id=>updateDirectDeliveryStatus(id,'cancel'),
+  });
+  try { return fn(service); } finally { service.close(); }
+}
+let knowledgeTimer;
+function startKnowledgeTimer() {
+  clearTimeout(knowledgeTimer);
+  const tick=()=>{
+    try {
+      if (fs.existsSync(path.join(knowledgeRoot(),'knowledge.sqlite')) && projectArchiveRuntime.status().ready &&
+          readCollaborationState().enabled && publicLicenseStatus().active) withKnowledge(s=>s.tick());
+    } catch (e) { console.warn('Knowledge sync:',e.message); }
+    knowledgeTimer=setTimeout(tick,300000);
+  };
+  knowledgeTimer=setTimeout(tick,15000);
+}
+function checkKnowledgeScope(auth,manifest) {
+  const state=readCollaborationState();
+  knowledge.assertManifest(manifest,state,auth.binding.bindingId,collaborationDirectSecret,true);
+  if (auth.sourceNodeId!==manifest.sourceNodeId || !knowledgeStudent(manifest.files[0].studentId)) throw Error('目标学生或来源不匹配。');
+}
+function importKnowledge(auth,manifest,folder) {
+  checkKnowledgeScope(auth,manifest);
+  const db=knowledge.openDb(knowledgeRoot());
+  try {
+    const receipt=knowledge.receive(db,manifest,folder,collaborationDirectSecret(auth.binding));
+    notify('onNativeCollaborationChanged',JSON.stringify({manifestId:manifest.manifestId,receipt}));
+    return {ok:true,receipt,knowledgeVersion:1};
+  } finally { db.close(); }
+}
 function collaborationRootPath() {
   const configured = String(readSettings().collaborationRootPath || '').trim();
   const fallback = path.join(defaultStudentBaseDir(), '.edu-manager', 'collaboration');
@@ -1931,10 +2000,10 @@ function collaborationDirectTargets(binding, peerNodeId) {
     localEndpoints,
   ));
 }
-function tailscaleOnlinePeerEndpoints() {
+async function tailscaleOnlinePeerEndpoints() {
   try {
-    const result = spawnSync('tailscale.exe', ['status', '--json'], { encoding: 'utf8', windowsHide: true, timeout: 5_000, maxBuffer: 2 * 1024 * 1024 });
-    if (result.status !== 0 || !String(result.stdout || '').trim()) return [];
+    const result = await require('node:util').promisify(require('node:child_process').execFile)('tailscale.exe', ['status', '--json'], { encoding: 'utf8', windowsHide: true, timeout: 5_000, maxBuffer: 2 * 1024 * 1024 });
+    if (!String(result.stdout || '').trim()) return [];
     const status = JSON.parse(result.stdout);
     return routeDirectEndpoints(Object.values(status?.Peer || {}).flatMap((peer) => peer?.Online === false ? [] : (peer?.TailscaleIPs || []).filter((address) => isTailscaleEndpoint(`http://${address}:${getHostServicePort()}`)).map((address) => `http://${address}:${getHostServicePort()}`)));
   } catch {
@@ -1956,13 +2025,14 @@ async function probeCollaborationEndpoint(endpoint, expectedNodeId) {
   }
 }
 async function refreshCollaborationPeerEndpoints(peerNodeId) {
-  const state = readCollaborationState();
   const binding = collaborationBindingForPeer(peerNodeId);
   if (!binding) return [];
-  const candidates = routeDirectEndpoints([...collaborationDirectTargets(binding, peerNodeId), ...tailscaleOnlinePeerEndpoints()]);
+  const candidates = routeDirectEndpoints([...collaborationDirectTargets(binding, peerNodeId), ...await tailscaleOnlinePeerEndpoints()]);
   const results = await Promise.all(candidates.map(async (endpoint) => ({ endpoint, matches: await probeCollaborationEndpoint(endpoint, peerNodeId) })));
   const verified = routeDirectEndpoints(results.filter((item) => item.matches).map((item) => item.endpoint));
   if (!verified.length) return [];
+  const state=readCollaborationState();
+  if (!state.enabled || !state.bindings.some(b=>b.bindingId===binding.bindingId && b.status==='active' && !b.revokedAt)) return [];
   let changed = false;
   const bindings = state.bindings.map((item) => {
     if (item.bindingId !== binding.bindingId) return item;
@@ -2019,7 +2089,10 @@ function inspectDirectDeliveryPackage(record = {}) {
   const studentArchiveFile = files.find((item) => item.objectType === 'student_archive_publication');
   const taskFile = files.find((item) => item.objectType === 'collaboration_task');
   const conversationFile = files.find((item) => item.objectType === 'agent_conversation_submission');
-  if (publicationFile) {
+  if (objectTypes.has(knowledge.TYPE)) {
+    displayName=record.displayName || '知识分享';
+    packageKind='知识分享';
+  } else if (publicationFile) {
     const publication = safeReadJson(path.join(contentRoot, safeRelativePath(publicationFile.relativePath)), null);
     displayName = String(publication?.project?.name || '');
     lineageId = String(publication?.lineageId || publication?.publicationId || '');
@@ -2129,11 +2202,26 @@ async function deliverDirectQueueRecord(record) {
   const manifest = safeReadJson(path.join(record.packageRoot, 'manifest.json'), null);
   if (!manifest?.manifestId || manifest.manifestId !== record.manifestId) throw new Error('待发送协作包已经不存在或清单不匹配。');
   const state = readCollaborationState();
-  const authBinding = collaborationAuthBindingForPackage(manifest, record.packageRoot) || state.bindings.find((binding) => binding.bindingId === record.bindingId && binding.status === 'active' && !binding.revokedAt);
+  const isKnowledge=manifest.files?.some(f=>f.objectType===knowledge.TYPE);
+  if (isKnowledge) {
+    knowledge.assertManifest(manifest,state,record.bindingId,collaborationDirectSecret,false);
+    if (manifest.targetNodeId!==record.targetNodeId || manifest.files[0].sourceStudentId!==record.knowledgeStudent ||
+        !knowledgeStudent(record.knowledgeStudent) || (record.knowledgeRule && !withKnowledge(s=>s.active(record.knowledgeRule)))) throw Error('分享范围或自动同步规则已失效。');
+  }
+  const authBinding = (!isKnowledge && collaborationAuthBindingForPackage(manifest, record.packageRoot)) || state.bindings.find((binding) => binding.bindingId === record.bindingId && binding.status === 'active' && !binding.revokedAt);
   const routeBinding = collaborationBindingForPeer(record.targetNodeId);
   const secret = authBinding ? collaborationDirectSecret(authBinding) : '';
   const baseUrls = collaborationDirectTargets(routeBinding, record.targetNodeId);
-  if (!authBinding || !secret || !baseUrls.length) throw new Error('对端直传地址暂不可用。');
+  if (!authBinding || !secret) throw new Error('对端直传授权不可用。');
+  if (!baseUrls.length || record.status==='waiting_peer' || (isKnowledge && record.status==='retry_waiting')) {
+    const verified = await refreshCollaborationPeerEndpoints(record.targetNodeId).catch(()=>[]);
+    const latest=readDirectDeliveryStore().deliveries[record.manifestId];
+    if (!latest || ['paused','cancelled'].includes(latest.status) || !readCollaborationState().enabled) return {ok:false,stopped:true};
+    const liveState=readCollaborationState();
+    if (!liveState.bindings.some(b=>b.bindingId===authBinding.bindingId && b.status==='active' && !b.revokedAt)) throw Error('协作授权已失效。');
+    if (isKnowledge) knowledge.assertManifest(manifest,liveState,record.bindingId,collaborationDirectSecret,false);
+    if (verified.length) baseUrls.splice(0,baseUrls.length,...verified);
+  }
   const control = directDeliveryControl(record.manifestId);
   control.stopped = false;
   control.lastProgressWriteAt = 0;
@@ -2164,6 +2252,10 @@ async function deliverDirectQueueRecord(record) {
   const lastError = selectDirectDeliveryError(endpointErrors);
   const latest = readDirectDeliveryStore().deliveries[record.manifestId] || record;
   if (latest.status === 'paused' || latest.status === 'cancelled') return { ok: false, stopped: true, manifestId: record.manifestId };
+  if (control.stopped) {
+    updateDirectDelivery(record.manifestId,{status:'queued',nextAttemptAt:'',progress:null});
+    return { ok:false,stopped:true,manifestId:record.manifestId };
+  }
   const attempt = Math.max(Number(latest.attempt || 0), Number(record.attempt || 0) + 1);
   const peerFailureCount = Math.max(Number(latest.peerFailureCount || 0), Number(record.peerFailureCount || 0)) + 1;
   const waitingPeer = peerFailureCount >= 5;
@@ -2180,15 +2272,17 @@ async function deliverDirectQueueRecord(record) {
 }
 async function processDirectDeliveryQueue() {
   if (!projectArchiveRuntime.status().ready) return { ok: true, skipped: true, reason: 'archive_busy' };
-  if (collaborationDirectDeliveryRunning) return { ok: true, skipped: true };
+  if (collaborationDirectDeliveryRunning || !readCollaborationState().enabled) return { ok: true, skipped: true };
   collaborationDirectDeliveryRunning = true;
   try {
     const store = readDirectDeliveryStore();
-    const due = dueDeliveries(store, Date.now());
+    const due = dueDeliveries(store, Date.now()).sort((a,b)=>Number(!!b.knowledgeStudent)-Number(!!a.knowledgeStudent));
     const results = [];
     for (const record of due) {
       if (!projectArchiveRuntime.status().ready) break;
+      if (!readCollaborationState().enabled) break;
       if (directDeliveryPeerCircuitUntil(record) > Date.now()) continue;
+      if (record.knowledgeStudent && !['queued','waiting_peer','retry_waiting'].includes(readDirectDeliveryStore().deliveries[record.manifestId]?.status)) continue;
       try {
         results.push(await deliverDirectQueueRecord(record));
       } catch (error) {
@@ -2257,6 +2351,7 @@ function updateDirectDeliveryStatus(manifestId, action) {
 }
 function directDeliveryMonitorDelay(now = Date.now()) {
   try {
+    if (!readCollaborationState().enabled) return 60000;
     return nextDeliveryWakeDelay(readDirectDeliveryStore(), now, { minimumMs: 5_000, idleMs: 60_000, maximumMs: 60 * 60 * 1000, circuitUntil: directDeliveryPeerCircuitUntil });
   } catch {
     return 60_000;
@@ -2272,6 +2367,7 @@ function scheduleDirectDeliveryMonitor(delayMs) {
 }
 function startDirectDeliveryMonitor() {
   stopDirectDeliveryMonitor();
+  startKnowledgeTimer();
   const current = readDirectDeliveryStore();
   const restored = recoverInterruptedDeliveries(current);
   if (JSON.stringify(restored) !== JSON.stringify(current)) writeDirectDeliveryStore(restored);
@@ -2279,6 +2375,7 @@ function startDirectDeliveryMonitor() {
   scheduleDirectDeliveryMonitor(1_500);
 }
 function stopDirectDeliveryMonitor() {
+  clearTimeout(knowledgeTimer);
   if (collaborationDirectDeliveryTimer) clearTimeout(collaborationDirectDeliveryTimer);
   collaborationDirectDeliveryTimer = null;
   for (const control of collaborationDirectDeliveryControls.values()) control.stopped = true;
@@ -2338,6 +2435,7 @@ function initializeCollaborationWorkspace() {
     const state = writeCollaborationState({ ...readCollaborationState(), enabled: true });
     const transport = collaborationTransport();
     const layout = transport.ensureNode(state.node.nodeId);
+    scheduleDirectDeliveryMonitor(1000);
     appendHostTimeline({ type: 'collaboration_initialized', title: 'Knowledge collaboration initialized', detail: layout.nodeRoot });
     return JSON.stringify({ ok: true, state, layout, transport: collaborationDirectDescriptor(), transports: [collaborationDirectDescriptor(), transport.describe({ nodeId: state.node.nodeId })], message: '协作空间已初始化。内置直传为默认方案，无需普通用户配置 Syncthing。' });
   } catch (error) {
@@ -2347,6 +2445,8 @@ function initializeCollaborationWorkspace() {
 function setCollaborationEnabled(enabled) {
   try {
     const state = writeCollaborationState({ ...readCollaborationState(), enabled: Boolean(enabled) });
+    if (!state.enabled) for (const control of collaborationDirectDeliveryControls.values()) control.stopped=true;
+    else scheduleDirectDeliveryMonitor(1000);
     const transport = collaborationTransport();
     const layout = state.enabled ? transport.ensureNode(state.node.nodeId) : null;
     appendHostTimeline({ type: 'collaboration_mode_changed', title: 'Knowledge collaboration mode changed', detail: state.enabled ? 'enabled' : 'disabled' });
@@ -3943,6 +4043,12 @@ async function handleCollaborationDevicePairJoin(request, response) {
 function applyCollaborationStudentMapping(state, studentMap, mappingBinding, secret) {
   const next = writeCollaborationState({ ...state, enabled: true, bindings: [...state.bindings.filter((item) => item.bindingId !== mappingBinding.bindingId), mappingBinding], studentMaps: [...state.studentMaps.filter((item) => item.studentMapId !== studentMap.studentMapId), studentMap] });
   saveCollaborationDirectSecret(mappingBinding.bindingId, secret);
+  // First desktop mapping grants a destination, not a full archive subscription.
+  const sid=studentMap.participantStudents.find(p=>p.nodeId===state.node.nodeId)?.studentId;
+  if (sid && !studentArchiveSyncPeers(sid,state).length && !Object.hasOwn(studentArchiveSyncPolicy(),sid)
+      && !mappingBinding.participantNodeIds.some(node=>/^node-android-/i.test(node))) {
+    writeSettings({...readSettings(),studentArchiveSyncPolicy:{...studentArchiveSyncPolicy(),[sid]:false}});
+  }
   collaborationTransport().ensureNode(next.node.nodeId);
   refreshStudentArchiveSyncWatchers();
   return next;
@@ -7071,10 +7177,11 @@ function runHostMigrationWorker(action, options = {}, onProgress) {
 async function getHostMigrationPlan() {
   try {
     const sourceState = hostMigrationSources([]);
-    const managedInspection = await runHostMigrationWorker('inspect-sources', { sources: sourceState.sources, requiredDirectories: sourceState.requiredDirectories });
+    const healthPlan = require('./health-host-backup.cjs').planHealthBackup(healthStorageRoot());
+    const managedInspection = await runHostMigrationWorker('inspect-sources', { sources: [...sourceState.sources, ...healthPlan.sources], requiredDirectories: sourceState.requiredDirectories });
     const externalInspection = await runHostMigrationWorker('inspect-sources', { sources: sourceState.external });
     const externalById = new Map(externalInspection.sources.map((item) => [item.id, item]));
-    return JSON.stringify({ ok: true, schema: 'edu-manager.migration-plan.v1', managedRoot: sourceState.managedRoot, managed: { fileCount: managedInspection.fileCount, totalBytes: managedInspection.totalBytes }, externalSources: sourceState.external.map((item) => ({ ...item, ...externalById.get(item.id) || {} })), requiredProjectDirectories: sourceState.requiredDirectories, security: { passwordRequired: false, excluded: ['License', 'API Token', '固定主机身份', '终端授权令牌', '协作直传密钥', '平台私钥'], targetAction: '新电脑重新激活并重新连接终端' } });
+    return JSON.stringify({ ok: true, schema: 'edu-manager.migration-plan.v1', managedRoot: sourceState.managedRoot, managed: { fileCount: managedInspection.fileCount + Number(healthPlan.present), totalBytes: managedInspection.totalBytes + (healthPlan.present ? fs.statSync(path.join(healthStorageRoot(),'health.sqlite')).size : 0) }, healthArchive: { present: healthPlan.present, externalRootCount: healthPlan.roots.length }, externalSources: sourceState.external.map((item) => ({ ...item, ...externalById.get(item.id) || {} })), requiredProjectDirectories: sourceState.requiredDirectories, security: { passwordRequired: false, excluded: ['License', 'API Token', '固定主机身份', '终端授权令牌', '协作直传密钥', '平台私钥'], targetAction: '新电脑重新激活并重新连接终端' } });
   } catch (error) {
     return JSON.stringify({ ok: false, message: `迁移内容分析失败：${error.message}` });
   }
@@ -7113,6 +7220,7 @@ async function withHostMigrationMaintenance(work) {
   try {
     return await projectArchiveRuntime.maintenance(async () => {
       runtimeState = await quiesceHostForMigration();
+      if (typeof healthIntakeRuntime !== 'undefined') healthIntakeRuntime?.pauseForHostMigration();
       return work();
     });
   } finally {
@@ -7125,6 +7233,7 @@ async function withHostMigrationMaintenance(work) {
         app.emit?.('host-exit-context', 'migration_recovery'); app.quit();
         throw Object.assign(new Error(recovery.issues[0].message), { code: 'migration_recovery_required', recoveryPath: recovery.issues[0].journalPath });
       }
+      if (typeof healthIntakeRuntime !== 'undefined') healthIntakeRuntime?.resumeAfterHostMigration();
       resumeHostAfterMigration(runtimeState);
     }
   }
@@ -7153,7 +7262,11 @@ async function createHostMigrationPackage(event, optionsJson) {
           const reportSource = new DatabaseSync(projectReportDatabasePath(), { readOnly: true });
           try { await backupSqlite(reportSource, projectReportSnapshotPath); } finally { reportSource.close(); }
         }
-        return await runHostMigrationWorker('create', { destinationParent: selected.filePaths[0], managedRoot: sourceState.managedRoot, userDataRoot: app.getPath('userData'), appVersion: APP_VERSION, hostDisplayName: getHostIdentity().displayName, sources: sourceState.sources, requiredDirectories: sourceState.requiredDirectories, virtualFiles: migrationStateVirtualFiles(snapshotPath, projectSnapshotPath, fs.existsSync(taskSnapshotPath) ? taskSnapshotPath : '', fs.existsSync(projectReportSnapshotPath) ? projectReportSnapshotPath : ''), unresolvedExternalSources: sourceState.external.filter((item) => !item.required && !selectedIds.has(item.id)) }, (payload) => emitHostMigrationProgress(event, payload));
+        const health = typeof healthStorageRoot === 'function' ? require('./health-host-backup.cjs') : null;
+        const healthSnapshot = path.join(snapshotRoot, 'health.sqlite');
+        const healthPlan = health ? await health.snapshotHealthBackup(healthStorageRoot(), healthSnapshot) : null;
+        const healthFiles = healthPlan?.present ? [{ kind: 'state', id: 'health-store', relativePath: 'migration-health/store/health.sqlite', sourcePath: healthSnapshot }] : [];
+        return await runHostMigrationWorker('create', { destinationParent: selected.filePaths[0], managedRoot: sourceState.managedRoot, userDataRoot: app.getPath('userData'), appVersion: APP_VERSION, hostDisplayName: getHostIdentity().displayName, sources: [...sourceState.sources, ...(healthPlan?.sources || [])], requiredDirectories: sourceState.requiredDirectories, virtualFiles: [...migrationStateVirtualFiles(snapshotPath, projectSnapshotPath, fs.existsSync(taskSnapshotPath) ? taskSnapshotPath : '', fs.existsSync(projectReportSnapshotPath) ? projectReportSnapshotPath : ''), ...healthFiles], ...(healthPlan ? { manifestExtensions: { healthArchive: health.healthManifest(healthPlan) } } : {}), unresolvedExternalSources: sourceState.external.filter((item) => !item.required && !selectedIds.has(item.id)) }, (payload) => emitHostMigrationProgress(event, payload));
       } finally {
         const resolvedTemp = path.resolve(os.tmpdir());
         const resolvedSnapshotRoot = path.resolve(snapshotRoot);
@@ -7359,6 +7472,11 @@ async function restoreHostMigrationPackage(event, optionsJson) {
     return await withHostMigrationMaintenance(async () => {
       const activeLicense = publicLicenseStatus();
       const result = await runHostMigrationWorker('restore', { packageRoot: packagePath, targetRoot, userDataDir: app.getPath('userData'), password, currentAppVersion: APP_VERSION, maxActiveStudents: Number(activeLicense.maxActiveStudents || activeLicense.studentLimit || 0) }, (payload) => emitHostMigrationProgress(event, payload));
+      if (result.healthRestore && typeof healthIntakeRuntime !== 'undefined') {
+        healthIntakeRuntime?.close();
+        healthIntakeRuntime = null;
+        consultationRuntime = null;
+      }
       if (typeof assetStore === 'function') {
         const sqliteSnapshot = path.join(app.getPath('userData'), 'migration-assets', 'asset-index.sqlite3');
         if (fs.existsSync(sqliteSnapshot)) {
@@ -7412,11 +7530,15 @@ async function restoreHostMigrationPackage(event, optionsJson) {
       platformCourseDraftStoreInstance = null;
       licenseTrustStoreInstance = null;
       invalidateArchiveAccessCache();
+      if (result.healthRestore?.restored) {
+        const restoredHealth = healthIntake();
+        for (const student of readStudentsIndex()) restoredHealth.refreshLinked(String(student.id));
+      }
       const reportRecovery = readStudentsIndex().map(toHostStudent).map((student) => recoverLearningReportsForStudent(student));
       const recoveredReportCount = reportRecovery.reduce((sum, item) => sum + item.recovered.length, 0);
       const unresolvedReportCount = reportRecovery.reduce((sum, item) => sum + item.unresolved.length, 0);
       appendHostTimeline({ type: 'migration_package_restored', title: 'Migration package restored', detail: targetRoot, migrationId: result.migrationId, fileCount: result.fileCount, totalBytes: result.totalBytes });
-      return JSON.stringify({ ...result, studentRecords: readStudentsIndex().map(toHostStudent), projectRecords: readProjects().map(normalizeProject), projectReportRestore, reportRecovery, message: `迁移恢复完成：${targetRoot}。${projectReportRestore.restored ? `已恢复 ${projectReportRestore.versionCount} 个项目报告版本（含 ${projectReportRestore.completionCount} 个结项版）。` : '源迁移包没有项目报告历史，本机未保留其他主机的项目报告。'}${recoveredReportCount ? `已从历史教育档案恢复 ${recoveredReportCount} 份学情报告。` : ''}${unresolvedReportCount ? `另有 ${unresolvedReportCount} 份报告在迁移资料中只有占位模板，需通过周期更新任务生成正式正文。` : ''}License、终端和跨主机协作凭据需要在本机重新授权。` });
+      return JSON.stringify({ ...result, studentRecords: readStudentsIndex().map(toHostStudent), projectRecords: readProjects().map(normalizeProject), projectReportRestore, reportRecovery, message: `迁移恢复完成：${targetRoot}。${result.healthRestore?.restored ? `已恢复健康档案及 ${result.healthRestore.originalCount} 份健康原件记录。` : result.healthRestore ? '来源主机未建立健康档案。' : '旧迁移包未包含统一健康档案备份。'}${projectReportRestore.restored ? `已恢复 ${projectReportRestore.versionCount} 个项目报告版本（含 ${projectReportRestore.completionCount} 个结项版）。` : '源迁移包没有项目报告历史，本机未保留其他主机的项目报告。'}${recoveredReportCount ? `已从历史教育档案恢复 ${recoveredReportCount} 份学情报告。` : ''}${unresolvedReportCount ? `另有 ${unresolvedReportCount} 份报告在迁移资料中只有占位模板，需通过周期更新任务生成正式正文。` : ''}License、终端和跨主机协作凭据需要在本机重新授权。` });
     });
   } catch (error) {
     return JSON.stringify({ ok: false, code: error.code || 'migration_failed', retryable: ['archive_busy', 'migration_busy'].includes(error.code), message: `迁移恢复失败：${error.message}`, recoveryPath: error.recoveryPath || '' });
@@ -7812,6 +7934,21 @@ function promoteCompatibilityQueueForPeer(peerNodeId, binding) {
   notify('onNativeCollaborationChanged', JSON.stringify({ peerNodeId, status: 'direct_queue_upgraded', manifestIds: promoted.promotedManifestIds }));
   return promoted.promotedManifestIds;
 }
+const lastKnowledgePeerSeen = new Map();
+function wakeReturningPeer(peerNodeId) {
+  const previous=lastKnowledgePeerSeen.get(peerNodeId)||0;
+  lastKnowledgePeerSeen.set(peerNodeId,Date.now());
+  if (Date.now()-previous<90000) return;
+  const store=readDirectDeliveryStore();
+  let changed=false;
+  for (const item of Object.values(store.deliveries)) {
+    if (item.targetNodeId!==peerNodeId || !['waiting_peer','retry_waiting'].includes(item.status)) continue;
+    clearDirectDeliveryPeerCircuit(item);
+    Object.assign(item,{status:'queued',nextAttemptAt:'',peerProbeAt:'',peerFailureCount:0});
+    changed=true;
+  }
+  if (changed) { writeDirectDeliveryStore(store); scheduleDirectDeliveryMonitor(1000); }
+}
 function rememberDiscoveredCollaborationHost(payload, remote) {
   const state = readCollaborationState();
   const peerNodeId = String(payload?.deviceId || '').trim();
@@ -7831,7 +7968,10 @@ function rememberDiscoveredCollaborationHost(payload, remote) {
     return merged.binding;
   });
   if (changed) writeCollaborationState({ ...state, bindings });
-  if (upgradedBinding) promoteCompatibilityQueueForPeer(peerNodeId, upgradedBinding);
+  if (upgradedBinding && state.enabled) {
+    promoteCompatibilityQueueForPeer(peerNodeId, upgradedBinding);
+    wakeReturningPeer(peerNodeId);
+  }
   return Boolean(upgradedBinding);
 }
 function rememberDiscoveredTablet(payload, remote) {
@@ -29834,7 +29974,8 @@ function directPackagePaths(manifestId) {
   const state = readCollaborationState();
   const safeId = String(manifestId || '');
   if (!/^[A-Za-z0-9._-]{1,160}$/.test(safeId)) throw new Error('协作包标识无效。');
-  const root = path.join(collaborationRootPath(), '.direct-received', state.node.nodeId);
+  if (safeId==='.' || safeId==='..') throw Error('协作包标识无效。');
+  const root = safeId.startsWith('knowledge-') ? path.join(knowledgeRoot(),'incoming',state.node.nodeId) : path.join(collaborationRootPath(), '.direct-received', state.node.nodeId);
   return { state, writing: path.join(root, `.${safeId}.writing`), completed: path.join(root, safeId) };
 }
 function directPackageFilePath(locations, file) {
@@ -29943,13 +30084,22 @@ async function handleCollaborationDirectInit(request, response, pathname) {
       throw new Error('协作包总大小超出限制。');
     }
     assertDirectStudentArchiveManifestScope(auth, files);
+    const isKnowledge=files.some(f=>f.objectType===knowledge.TYPE);
+    if (isKnowledge !== String(manifest.manifestId).startsWith('knowledge-')) throw Error('协作包类型不匹配。');
+    if (isKnowledge) checkKnowledgeScope(auth,manifest);
     const locations = directPackagePaths(manifest.manifestId);
     if (fs.existsSync(locations.completed)) {
+      if (isKnowledge) {
+        const saved=safeReadJson(path.join(locations.completed,'manifest.json'),null);
+        if (JSON.stringify(saved)!==JSON.stringify(manifest)) throw Error('知识清单不一致。');
+        sendJson(response,200,{...importKnowledge(auth,manifest,locations.completed),duplicate:true});
+        return;
+      }
       sendJson(response, 200, { ok: true, duplicate: true, manifestId: manifest.manifestId });
       return;
     }
     fs.mkdirSync(path.join(locations.writing, 'content'), { recursive: true });
-    const importLedger = safeReadJson(collaborationImportLedgerPath(), { objects: {} });
+    const importLedger = isKnowledge ? {} : safeReadJson(collaborationImportLedgerPath(), { objects: {} });
     for (const file of files) {
       const known = importLedger.objects?.[file.objectId];
       if (!known?.importedPath || String(known.sha256 || '') !== String(file.sha256 || '') || !fs.existsSync(known.importedPath)) continue;
@@ -29993,7 +30143,7 @@ async function handleCollaborationDirectInit(request, response, pathname) {
       }
       fileProgress.push({ index, receivedBytes, size: Number(file.size || 0), complete: receivedBytes === Number(file.size || 0) });
     }
-    sendJson(response, 200, { ok: true, manifestId: manifest.manifestId, fileCount: files.length, protocolVersion: DIRECT_PROTOCOL_VERSION, supportsResume: true, maxChunkBytes: 8 * 1024 * 1024, files: fileProgress });
+    sendJson(response, 200, { ok: true, manifestId: manifest.manifestId, ...(isKnowledge?{knowledgeVersion:1}:{}), fileCount: files.length, protocolVersion: DIRECT_PROTOCOL_VERSION, supportsResume: true, maxChunkBytes: 8 * 1024 * 1024, files: fileProgress });
   } catch (error) {
     sendJson(response, 400, { ok: false, message: `初始化协作直传失败：${error.message}` });
   }
@@ -30013,6 +30163,7 @@ async function handleCollaborationDirectChunk(request, response, pathname, manif
     if (manifest.sourceNodeId !== auth.sourceNodeId || manifest.targetNodeId !== auth.state.node.nodeId) {
       throw new Error('协作包与当前绑定不匹配。');
     }
+    if (manifestId.startsWith('knowledge-')) checkKnowledgeScope(auth,manifest);
     if (String(request.headers['x-edu-file-sha256'] || '') !== String(file.sha256 || '')) throw new Error('协作文件总摘要声明不匹配。');
     const offset = Number(offsetValue);
     if (!Number.isSafeInteger(offset) || offset < 0 || offset + bodyBuffer.length > Number(file.size)) throw new Error('协作文件分块位置无效。');
@@ -30061,6 +30212,7 @@ async function handleCollaborationDirectFile(request, response, pathname, manife
     if (manifest.sourceNodeId !== auth.sourceNodeId || manifest.targetNodeId !== auth.state.node.nodeId) {
       throw new Error('协作包与当前绑定不匹配。');
     }
+    if (manifestId.startsWith('knowledge-')) checkKnowledgeScope(auth,manifest);
     if (auth.verified.contentSha256 !== file.sha256) throw new Error('协作文件声明摘要不匹配。');
     const targetPath = directPackageFilePath(locations, file);
     const streamed = await streamRequestToFile(request, { targetPath, maxBytes: MAX_UPLOAD_BYTES, expectedBytes: Number(file.size), hashAlgorithm: 'sha256' });
@@ -30097,6 +30249,10 @@ async function handleCollaborationDirectCommit(request, response, pathname, mani
       packageRoot = locations.completed;
     }
     const manifest = safeReadJson(path.join(packageRoot, 'manifest.json'), null);
+    if (manifestId.startsWith('knowledge-')) {
+      sendJson(response,200,importKnowledge(auth,manifest,packageRoot));
+      return;
+    }
     assertDirectStudentArchiveContentScope(auth, manifest, packageRoot);
     const receipt = importCollaborationPackage(collaborationRootPath(), { packageRoot, manifest }, { targetNodeId: auth.state.node.nodeId, ledgerPath: collaborationImportLedgerPath() });
     const taskImport = ingestImportedCollaborationTasks();
@@ -32678,20 +32834,20 @@ function healthConsultations(){
 function scheduleHealthRevocations(){
   const check=async()=>{
     try{
-      if(fs.existsSync(path.join(app.getPath('userData'),'student-health-v1','health.sqlite')))
-        await healthConsultations().reconcile();
+      if(fs.existsSync(path.join(healthStorageRoot(),'health.sqlite')))
+        await projectArchiveRuntime.track(()=>healthConsultations().reconcile());
     }catch{console.warn('health_revocation_check_deferred')}
   };
   const timer=setInterval(check,30000);
   // Stage one student's maintenance per tick. No discovery scan of education folders.
   const maintenance=setInterval(()=>{
     try{
-      if(fs.existsSync(path.join(app.getPath('userData'),'student-health-v1','health.sqlite')))
-        healthIntake().maintainOne();
+      if(fs.existsSync(path.join(healthStorageRoot(),'health.sqlite')))
+        projectArchiveRuntime.track(()=>healthIntake().maintainOne());
     }catch{console.warn('health_wiki_maintenance_deferred')}
   },15*60*1000);
   const pump=setInterval(()=>{
-    if(!businessStartupReady||!publicLicenseStatus().active||!fs.existsSync(path.join(app.getPath('userData'),'student-health-v1','health.sqlite')))return;
+    if(!businessStartupReady||!publicLicenseStatus().active||!fs.existsSync(path.join(healthStorageRoot(),'health.sqlite')))return;
     try{
       void Promise.resolve(projectArchiveRuntime.track(()=>healthIntake().workTick())).catch(()=>{});
     }catch{}
@@ -33149,6 +33305,10 @@ ipcMain.on('bridge:getHostDevices', (event) => {
 ipcMain.on('bridge:renameHostIdentity', (event, displayName) => {
   licensedIpc(event, '主机身份设置', () => renameHostIdentity(displayName));
 });
+ipcMain.handle('bridge:knowledgeShare', (_event,input) => licensedInvoke('知识分享',()=>{
+  if (!projectArchiveRuntime.status().ready) throw Error('资料库正在维护，请稍后再试。');
+  return JSON.stringify({ok:true,...withKnowledge(s=>s.run(input))});
+}));
 ipcMain.on('bridge:getCollaborationState', (event) => {
   event.returnValue = getCollaborationState();
 });
@@ -33963,7 +34123,7 @@ if (aiRoutingMigrationOnly) {
         }
           if(!idleProbe){
             try{
-              if(fs.existsSync(path.join(app.getPath('userData'),'student-health-v1','health.sqlite')))
+              if(fs.existsSync(path.join(healthStorageRoot(),'health.sqlite')))
                 healthIntake().recoverTransfers();
               scheduleHealthRevocations();
             }catch{

@@ -6,7 +6,17 @@ const SCHEMA = 'edu-manager.migration-state-install.v1';
 const JOURNAL = 'state-install.json';
 
 function hashFile(file) {
-  return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+  const hash = crypto.createHash('sha256');
+  const buffer = Buffer.allocUnsafe(1024 * 1024);
+  const fd = fs.openSync(file, 'r');
+  try {
+    for (;;) {
+      const count = fs.readSync(fd, buffer, 0, buffer.length, null);
+      if (!count) break;
+      hash.update(buffer.subarray(0, count));
+    }
+  } finally { fs.closeSync(fd); }
+  return hash.digest('hex');
 }
 
 function samePath(left, right) {

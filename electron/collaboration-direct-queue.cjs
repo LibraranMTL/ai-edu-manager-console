@@ -68,6 +68,7 @@ function normalizeDelivery(record = {}, manifestId = '') {
     receipt: record.receipt && typeof record.receipt === 'object' ? record.receipt : null,
     displayName: String(record.displayName || ''),
     packageKind: String(record.packageKind || ''),
+    ...(record.knowledgeStudent ? {knowledgeStudent:String(record.knowledgeStudent), knowledgeRule:String(record.knowledgeRule || '')} : {}),
     packageCreatedAt: String(record.packageCreatedAt || ''),
     fileCount: Math.max(0, Number(record.fileCount || 0)),
     totalBytes: Math.max(0, Number(record.totalBytes || 0)),

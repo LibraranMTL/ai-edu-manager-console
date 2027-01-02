@@ -9,7 +9,7 @@ function fixture(t,identity={}){
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'health-legacy-')),instances=[];
  t.after(()=>{for(const h of instances)h.close();fs.rmSync(root,{recursive:true,force:true})});
  const sid=identity.id||'STU-LEGACY',student={id:sid,name:'Synthetic',birthDate:'2022-01-01',loginId:'S-2345-'+loginIdChecksum('2345'),...identity};
- const open=(label,learning=()=>null)=>{
+ const open=(label,learning=()=>null,healthRoot=null,userData=null,generation=label)=>{
   const base=path.join(root,label),s={...student,rootPath:path.join(base,'education')};
   s.rawPath=path.join(s.rootPath,'raw');s.summaryPath=path.join(s.rootPath,'wiki');s.outputPath=path.join(s.rootPath,'outputs');
   for(const p of [s.rawPath,s.summaryPath,s.outputPath])fs.mkdirSync(p,{recursive:true});
@@ -17,8 +17,8 @@ function fixture(t,identity={}){
   const ports={readStudentsIndex:()=>[s],readStudentMaterials:()=>materials,readUploadRecords:()=>uploads,
    writeStudentMaterials:(_,v)=>materials=v,writeUploadRecords:v=>uploads=v,readStudentDigestState:()=>state,
    writeStudentDigestState:(_,v)=>state=v,checkDigest:()=>{},projectRoots:()=>[],assetStore:()=>({findByFingerprint:()=>null}),
-   sanitizeName:n=>n,getRawDir:()=>s.rawPath,isAllowedUploadFile:()=>true,protectedRoots:()=>[s.rootPath],progress:()=>{},refresh:()=>{},reportBodies:()=>[]};
-  const h=createHealthIntake({root:path.join(base,'health'),studentById:id=>id===sid?s:null,hostId:()=>label,generation:()=>label,
+   sanitizeName:n=>n,getRawDir:()=>s.rawPath,isAllowedUploadFile:()=>true,protectedRoots:()=>[s.rootPath,...(userData?[userData]:[])],progress:()=>{},refresh:()=>{},reportBodies:()=>[]};
+  const h=createHealthIntake({root:healthRoot||path.join(base,'health'),studentById:id=>id===sid?s:null,hostId:()=>label,generation:()=>generation,
    transferPorts:ports,educationRoots:()=>[s.rootPath],learning,workService:{ready:(_,k)=>k!=='semantic',active:()=>true,mirror:()=>{},provider:()=>({get:async()=>null})}});
   instances.push(h);return h;
  };
@@ -514,4 +514,82 @@ test('student health relocation retains originals and isolates the shared host t
   assert.deepEqual(h.original(f.sid,a.assetId||a.source),f.sample);
   assert.equal(runtime.status().ready,true);
  }finally{unblock();await unrelated}
+});
+
+test('unified host backup round-trips a mounted health vault, private state and original report versions',async t=>{
+ const f=fixture(t),source=f.open('host');
+ const backup=require('../electron/health-host-backup.cjs');
+ const migration=require('../electron/host-migration.cjs');
+ const {DatabaseSync}=require('node:sqlite');
+ const sourceRoot=path.join(f.root,'host','health'),managedRoot=path.join(f.root,'host','education');
+ const destinationParent=path.join(f.root,'exports'),targetRoot=path.join(f.root,'restored-education');
+ const userDataDir=path.join(f.root,'restored-userdata'),oldRoot=path.join(userDataDir,'student-health-v1');
+ fs.mkdirSync(oldRoot,{recursive:true});fs.writeFileSync(path.join(oldRoot,'old.txt'),'previous host data');
+ await source.transfer('history',f.sid,{},f.vault);
+ await source.transfer('takeover',f.sid,{version:source.settings(f.sid).version},f.vault);
+ const next=await source.submit({sid:f.sid,actor:()=>({type:'admin'}),op:'new',name:'check.txt',
+  bytes:Buffer.from('Student ID: '+f.sid+'\nRecord date: 2026-01-01\nHeight: 110 cm'),domain:'health'});
+ const before=source.snapshot(f.sid);
+ const held=await source.submit({sid:f.sid,actor:()=>({type:'admin'}),op:'held',name:'conflict.txt',
+  bytes:Buffer.from('Student ID: OTHER-STUDENT\nRecord date: 2026-01-01\nHeight: 999 cm'),domain:'health'});
+ assert.equal(held.archiveStatus,'held');
+ source.grant(f.sid,'old-teacher',true);
+ source.remember(f.sid,{operationId:'old-expert',expiresAt:Date.now()+60000,grantId:'old-grant'});
+ const snapshot=path.join(f.root,'health-snapshot.sqlite');
+ const plan=await backup.snapshotHealthBackup(sourceRoot,snapshot);
+ assert.equal(plan.roots.length,1);
+ const options={destinationParent,managedRoot,userDataRoot:path.join(f.root,'host'),
+  sources:[{kind:'managed',id:'managed',rootPath:managedRoot},...plan.sources],
+  virtualFiles:[{kind:'state',id:'health-store',relativePath:'migration-health/store/health.sqlite',sourcePath:snapshot}],
+  manifestExtensions:{healthArchive:backup.healthManifest(plan)}};
+ const pack=await migration.createMigrationPackage(options);
+ assert.equal((await migration.inspectMigrationPackage(pack.packagePath)).healthArchive.present,true);
+ const result=await migration.restoreMigrationPackage({packageRoot:pack.packagePath,targetRoot,userDataDir});
+ assert.equal(result.healthRestore.restored,true);
+ assert.equal(result.healthRestore.originalCount,3);
+ const restoredRoot=backup.activeHealthRoot(userDataDir);
+ assert.notEqual(restoredRoot,sourceRoot);
+ assert.equal(fs.readFileSync(path.join(oldRoot,'old.txt'),'utf8'),'previous host data');
+ const verified=new DatabaseSync(path.join(restoredRoot,'health.sqlite'),{readOnly:true});
+ assert.equal(verified.prepare('SELECT count(*) AS n FROM grants').get().n,0);
+ assert.equal(verified.prepare('SELECT count(*) AS n FROM consultations').get().n,0);
+ verified.close();
+ const restoredGeneration=JSON.parse(fs.readFileSync(path.join(userDataDir,'host-data-generation.json'),'utf8')).id;
+ const restored=f.open('restored',()=>null,restoredRoot,userDataDir,restoredGeneration);
+ assert.equal(restored.receipt(f.sid,{type:'admin'},'held').archiveStatus,'held');
+ assert.equal(restored.settings(f.sid).online,true);
+ assert.equal(restored.settings(f.sid).mode,'vault');
+ assert.notEqual(restored.settings(f.sid).home,f.vault);
+ const after=restored.snapshot(f.sid);
+ assert.equal(after.records.length,before.records.length);
+ assert.equal(after.records.map(r=>r.fields.height.value).join(','),before.records.map(r=>r.fields.height.value).join(','));
+ assert.equal(fs.readFileSync(path.join(restored.settings(f.sid).outputs,'historic.html'),'utf8'),fs.readFileSync(path.join(f.outputs,'historic.html'),'utf8'));
+ assert.deepEqual(fs.readFileSync(path.join(restored.settings(f.sid).raw,'first.txt')),f.sample);
+ assert(fs.existsSync(path.join(restored.settings(f.sid).raw,next.assetId,'check.txt')));
+ assert.equal(restored.history(f.sid).length,0);
+ const added=await restored.submit({sid:f.sid,actor:()=>({type:'admin'}),op:'after-restore',name:'newer.txt',
+  bytes:Buffer.from('Student ID: '+f.sid+'\nRecord date: 2026-03-01\nHeight: 111 cm'),domain:'health'});
+ assert.equal(added.archiveStatus,'archived');
+ assert.equal(restored.snapshot(f.sid).records.length,3);
+ assert.equal(source.snapshot(f.sid).records.length,2);
+ // A restored internal vault can be included again without duplicating its tree.
+ const second=await backup.snapshotHealthBackup(restoredRoot,path.join(f.root,'second.sqlite'));
+ assert.equal(second.roots.length,0);
+ const secondPack=await migration.createMigrationPackage({...options,
+  sources:[{kind:'managed',id:'managed',rootPath:managedRoot},...second.sources],
+  virtualFiles:[{kind:'state',id:'health-store',relativePath:'migration-health/store/health.sqlite',sourcePath:path.join(f.root,'second.sqlite')}],
+  manifestExtensions:{healthArchive:backup.healthManifest(second)}});
+ const target2=path.join(f.root,'second-education'),state2=path.join(f.root,'second-state');
+ const again=await migration.restoreMigrationPackage({packageRoot:secondPack.packagePath,targetRoot:target2,userDataDir:state2});
+ const restored2=f.open('restored2',()=>null,backup.activeHealthRoot(state2),state2,JSON.parse(fs.readFileSync(path.join(state2,'host-data-generation.json'),'utf8')).id);
+ assert.equal(again.healthRestore.originalCount,4);
+ assert.equal(restored2.settings(f.sid).online,true);
+ assert.equal(restored2.snapshot(f.sid).records.length,3);
+ const rollbackState=path.join(f.root,'rollback-state'),rollbackTarget=path.join(f.root,'rollback-target');
+ fs.mkdirSync(path.join(rollbackState,'student-health-v1'),{recursive:true});
+ fs.writeFileSync(path.join(rollbackState,'student-health-v1','keep.txt'),'keep');
+ await assert.rejects(migration.restoreMigrationPackage({packageRoot:pack.packagePath,targetRoot:rollbackTarget,userDataDir:rollbackState,
+  onProgress:progress=>{if(progress.phase==='installing-state'&&progress.current==='health-active-storage.json')throw Error('injected');}}),/injected/);
+ assert.equal(backup.activeHealthRoot(rollbackState),path.join(rollbackState,'student-health-v1'));
+ assert.equal(fs.readFileSync(path.join(rollbackState,'student-health-v1','keep.txt'),'utf8'),'keep');
 });

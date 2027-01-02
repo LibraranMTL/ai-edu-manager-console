@@ -42,7 +42,13 @@ function createSpaces({db,root,ports,checkedDirectory,active,freeze,files}){
   function distinct(dir,ignore='',target=dir){
     rootOf(dir);
     need(path.dirname(dir)!==dir,'unsafe_path');
-    for(const other of [root,...(ports?.protectedRoots()||[])].filter(Boolean))need(!overlaps(dir,other),'unsafe_path');
+    const restored=require('./health-host-backup.cjs').insideRestoredLocation(root,dir)&&
+      (Array.isArray(ignore)?ignore:[ignore]).includes(dir);
+    const userData=path.dirname(path.dirname(root));
+    for(const other of [root,...(ports?.protectedRoots()||[])].filter(Boolean)){
+      if(restored&&(other===root||other===userData))continue;
+      need(!overlaps(dir,other),'unsafe_path');
+    }
     for(const other of roots())if(!(Array.isArray(ignore)?ignore:[ignore]).includes(other))need(!overlaps(target,other),'unsafe_path');
   }
   function identity(s){

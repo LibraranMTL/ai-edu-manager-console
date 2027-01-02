@@ -195,7 +195,14 @@ async function sendDirectCollaborationPackage(options = {}) {
     timeoutMs: options.timeoutMs,
   }, initBody);
 
-  if (initialized?.duplicate) return initialized;
+  const knowledge = manifest.files.some(f => f.objectType === 'knowledge_snapshot_v1');
+  if (knowledge && initialized?.knowledgeVersion !== 1) throw Error('对端尚不支持知识分享，请更新对端主机。');
+  function checked(result) {
+    if (knowledge && (result?.receipt?.status !== 'imported' || result.receipt.manifestId !== manifest.manifestId ||
+        result.receipt.proof !== require('./knowledge-share.cjs').receiptFor(manifest,auth.secret).proof)) throw Error('未收到有效知识入库回执。');
+    return result;
+  }
+  if (initialized?.duplicate) return checked(initialized);
   const resumable = initialized?.supportsResume === true && Array.isArray(initialized?.files);
   const remoteFiles = new Map((initialized?.files || []).map((file) => [Number(file.index), file]));
   const chunkBytes = normalizeChunkBytes(Math.min(
@@ -287,7 +294,7 @@ async function sendDirectCollaborationPackage(options = {}) {
       'content-length': commitBody.length,
     }),
     timeoutMs: options.timeoutMs,
-  }, commitBody);
+  }, commitBody).then(checked);
 }
 
 module.exports = {

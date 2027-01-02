@@ -8,6 +8,7 @@ const { validateRegistry } = require('./project-materials.cjs');
 const { identifier, positiveVersion, sha256 } = require('./project-material-contract.cjs');
 const { prepareMigrationStateInstall, installMigrationStateFiles, commitMigrationStateInstall,
   rollbackMigrationStateInstall } = require('./host-migration-state-install.cjs');
+const { validateHealthSnapshot, prepareHealthRestore, PREFIX: HEALTH_PREFIX } = require('./health-host-backup.cjs');
 const { stageRestoredDataGeneration } = require('./host-data-generation.cjs');
 
 const PACKAGE_SCHEMA = 'edu-manager.migration-package.v1';
@@ -87,11 +88,12 @@ function validateRequiredDirectories(sources, directories = []) {
 }
 
 function requiredSourceFile(source, filePath) {
-  return (source.requiredDirectories || []).some((item) => isSameOrInside(item.rootPath, filePath));
+  return source.strictSnapshot || (source.requiredDirectories || []).some((item) => isSameOrInside(item.rootPath, filePath));
 }
 
 function walkFiles(rootPath, options = {}) {
   const root = path.resolve(rootPath);
+  if (options.strictSnapshot && fs.existsSync(root) && fs.realpathSync.native(root).toLowerCase() !== root.toLowerCase()) throw new Error('健康档案目录包含链接：' + root);
   if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) {
     if (options.required) throw new Error(`必需迁移目录不可访问：${options.label || root}`);
     return [];
@@ -110,11 +112,13 @@ function walkFiles(rootPath, options = {}) {
       if (excludes.has(entry.name)) continue;
       const relativePath = relativeDir ? path.join(relativeDir, entry.name) : entry.name;
       const absolutePath = path.join(root, relativePath);
+      if ((options.excludeRelativePaths || []).includes(relativePath.replace(/\\/g, '/'))) continue;
       const stat = fs.lstatSync(absolutePath);
       if (stat.isSymbolicLink()) {
-        if (requiredSourceFile(options, absolutePath)) throw new Error(`完整项目迁移不能忽略链接资料，请先显式收存或修复：${relativePath}`);
+        if (requiredSourceFile(options, absolutePath)) throw new Error(`完整迁移不能忽略链接资料，请先显式收存或修复：${relativePath}`);
         continue;
       }
+      if (options.strictSnapshot && !stat.isDirectory() && (!stat.isFile() || stat.nlink !== 1)) throw new Error('健康档案包含链接或不支持的资料：' + relativePath);
       if (stat.isDirectory()) queue.push(relativePath);
       else if (stat.isFile()) {
         const portable = relativePath.replace(/\\/g, '/');
@@ -269,6 +273,11 @@ async function createMigrationPackage(options = {}) {
   const salt = password ? crypto.randomBytes(16) : null;
   const key = password ? deriveKey(password, salt) : null;
   const virtualFiles = Array.isArray(options.virtualFiles) ? options.virtualFiles : [];
+  if (options.manifestExtensions?.healthArchive?.present) {
+    const snapshot = virtualFiles.find(item => item.relativePath === HEALTH_PREFIX + '/store/health.sqlite');
+    if (!snapshot?.sourcePath) throw Error('完整迁移缺少健康数据库快照。');
+    validateHealthSnapshot(options.manifestExtensions.healthArchive, snapshot.sourcePath);
+  }
   const sourceFiles = sources.flatMap((source) => walkFiles(source.rootPath, source).map((file) => ({ source, file })));
   const sourceSnapshots = new Map(sources.map((source) => [source, sourceFiles.filter((item) => item.source === source).map((item) => item.file)]));
   const sourceHashes = new Map(sources.map((source) => [source, new Map()]));
@@ -323,6 +332,9 @@ async function createMigrationPackage(options = {}) {
       if (comparison.added.length || comparison.removed.length || comparison.modified.length) sourceChangeWarnings.push(snapshotChangeWarning(source, comparison));
     }
     validateRequiredDirectories(sources, requiredDirectories);
+    if (options.manifestExtensions?.healthArchive?.present) {
+      validateHealthSnapshot(options.manifestExtensions.healthArchive, virtualFiles.find(item => item.relativePath === HEALTH_PREFIX + '/store/health.sqlite').sourcePath);
+    }
     const manifest = {
       schema: String(options.manifestSchema || MANIFEST_SCHEMA),
       migrationId,
@@ -423,6 +435,7 @@ async function inspectMigrationPackage(packageRoot) {
     totalBytes: checked.manifest.files.reduce((sum, item) => sum + Number(item.size || 0), 0),
     externalSources: checked.manifest.externalSources || [],
     storedVerified,
+    healthArchive: checked.manifest.healthArchive ? { present: checked.manifest.healthArchive.present } : null,
     sourceManagedRoot: checked.manifest.source?.managedRoot || '',
     sourceUserDataRoot: checked.manifest.source?.userDataRoot || '',
   };
@@ -503,10 +516,15 @@ function remapJsonFile(filePath, sourceManagedRoot, targetManagedRoot, sourceUse
   atomicJson(filePath, next);
 }
 
+function isHealthPayload(relativePath) {
+  return String(relativePath || '').replace(/\\/g, '/').toLowerCase().startsWith(HEALTH_PREFIX + '/');
+}
+
 function isImmutableMigrationData(relativePath) {
   const parts = String(relativePath || '').replace(/\\/gu, '/').toLowerCase().split('/');
   // These records contain content hashes, fixed evidence selections or recovery
   // preimages. A migration changes their location, never their recorded bytes.
+  if (parts[0] === HEALTH_PREFIX) return true;
   if (parts.some((part) => ['project-materials', 'asset-version-snapshots', 'growth-recovery'].includes(part))) return true;
   const archive = parts.lastIndexOf('education-archive-versions');
   return archive >= 0 && parts.slice(archive + 1).join('/') !== 'latest.json';
@@ -594,12 +612,18 @@ async function restoreMigrationPackage(options = {}) {
   if (options.currentAppVersion && versionIsNewer(checked.manifest.appVersion, options.currentAppVersion)) {
     throw new Error(`迁移包来自较新的主机端 ${checked.manifest.appVersion}，请先升级当前主机端 ${options.currentAppVersion}。`);
   }
-  const requiredBytes = checked.manifest.files.filter((item) => item.category !== 'state').reduce((sum, item) => sum + Number(item.size || 0), 0);
+  const requiredBytes = checked.manifest.files.reduce((sum, item) => sum + Number(item.size || 0), 0);
+  const stateBytes = checked.manifest.files.filter(item => item.category === 'state').reduce((sum,item) => sum + Number(item.size || 0),0);
+  const sameVolume = path.parse(targetRoot).root.toLowerCase() === path.parse(userDataDir).root.toLowerCase();
   const volumeRoot = fs.existsSync(path.dirname(targetRoot)) ? path.dirname(targetRoot) : path.parse(targetRoot).root;
   if (typeof fs.statfsSync === 'function' && fs.existsSync(volumeRoot)) {
     const volume = fs.statfsSync(volumeRoot);
     const availableBytes = Number(volume.bavail) * Number(volume.bsize);
-    if (Number.isFinite(availableBytes) && availableBytes < Math.ceil(requiredBytes * 1.1)) throw new Error(`目标磁盘空间不足：至少需要 ${Math.ceil(requiredBytes * 1.1)} 字节可用空间。`);
+    if (Number.isFinite(availableBytes) && availableBytes < Math.ceil((requiredBytes + (sameVolume ? stateBytes : 0)) * 1.1)) throw new Error(`目标磁盘空间不足：至少需要 ${Math.ceil((requiredBytes + (sameVolume ? stateBytes : 0)) * 1.1)} 字节可用空间。`);
+  }
+  if (!sameVolume && typeof fs.statfsSync === 'function' && fs.existsSync(userDataDir)) {
+    const volume = fs.statfsSync(userDataDir);
+    if (Number(volume.bavail) * Number(volume.bsize) < Math.ceil(stateBytes * 1.1)) throw Error('主机状态及健康档案恢复磁盘空间不足。');
   }
   const password = String(options.password || '');
   if (checked.manifest.encrypted && !password) throw new Error('该迁移包已加密，请输入迁移密码。');
@@ -694,7 +718,10 @@ async function restoreMigrationPackage(options = {}) {
     }
     // Package integrity alone cannot prove that a registry's pinned versions
     // were actually included. Validate the graph before activating any data.
-    const materialValidation = validateRestoredMaterialData(restoredEntries);
+    const materialValidation = validateRestoredMaterialData(new Map([...restoredEntries].filter(([, item]) => !(item.entry.category === 'state' && isHealthPayload(item.originalPath)))));
+    const generationFile = stageRestoredDataGeneration(stateStage, migrationId);
+    const dataGeneration = JSON.parse(fs.readFileSync(generationFile, 'utf8')).id;
+    const healthRestore = prepareHealthRestore({ manifest: checked.manifest.healthArchive, stateStage, userDataDir, migrationId, dataGeneration });
     const currentSettingsPath = path.join(userDataDir, 'settings.json');
     const currentSettings = fs.existsSync(currentSettingsPath) ? JSON.parse(fs.readFileSync(currentSettingsPath, 'utf8')) : {};
     const stagedSettingsPath = path.join(stateStage, 'settings.json');
@@ -706,7 +733,6 @@ async function restoreMigrationPackage(options = {}) {
       studentBaseDir: targetRoot,
       archiveRoot: targetRoot,
     });
-    stageRestoredDataGeneration(stateStage, migrationId);
     journalPath = prepareMigrationStateInstall({ stateStage, managedStage, userDataDir, rollbackRoot, targetRoot, migrationId });
     if (fs.existsSync(targetRoot)) fs.rmdirSync(targetRoot);
     fs.renameSync(managedStage, targetRoot);
@@ -726,6 +752,7 @@ async function restoreMigrationPackage(options = {}) {
       remappedMetadataFiles,
       preservedDataFiles,
       materialValidation,
+      healthRestore,
       restoredStateFiles: checked.manifest.files.filter((entry) => entry.category === 'state')
         .map((entry) => String(entry.destinationRelativePath || entry.relativePath || '').replace(/\\/g, '/')),
       requiredDirectoryCount: (checked.manifest.requiredDirectories || []).length,

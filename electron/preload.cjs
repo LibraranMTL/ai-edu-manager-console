@@ -786,6 +786,8 @@ contextBridge.exposeInMainWorld('AndroidBridge', { academicsGrowthAction(input) 
   return invokeLegacy('bridge:getHostDevices');
 }, renameHostIdentity(displayName) {
   return invokeLegacy('bridge:renameHostIdentity', displayName);
+}, knowledgeShare(input) {
+  return ipcRenderer.invoke('bridge:knowledgeShare', input);
 }, getCollaborationState() {
   return invokeLegacy('bridge:getCollaborationState');
 }, setStudentArchiveSyncEnabled(studentId, enabled) {

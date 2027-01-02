@@ -5,6 +5,7 @@ import { ht, hf, hs, hostGradeDisplayName, useHostUiLocale, setHostUiLocale, hos
 import { brandAssetsForLocale } from './brand-assets';
 import desktopConnectorTools from '../shared/desktop-connector-tools.json';
 import React, { useEffect, useMemo, useState } from 'react';
+import { KnowledgeDirect } from './KnowledgeDirect';
 const HostLearningWorkflow = React.lazy(() => import('./HostLearningWorkflow').then(m => ({ default: m.HostLearningWorkflow })));
 import { createRoot } from 'react-dom/client';
 const CloudDocumentsPanel = React.lazy(() => import('./CloudDocumentsPanel').then(module => ({ default: module.CloudDocumentsPanel })));
@@ -1210,6 +1211,7 @@ type HostMigrationPlan = {
   message?: string;
   managedRoot?: string;
   managed?: { fileCount?: number; totalBytes?: number };
+  healthArchive?: { present: boolean; externalRootCount: number };
   externalSources?: HostMigrationExternalSource[];
   security?: { passwordRequired?: boolean; excluded?: string[]; targetAction?: string };
 };
@@ -1226,6 +1228,7 @@ type HostMigrationInspection = {
   fileCount?: number;
   totalBytes?: number;
   externalSources?: HostMigrationExternalSource[];
+  healthArchive?: { present: boolean } | null;
 };
 
 type HostMigrationProgress = {
@@ -1583,6 +1586,7 @@ type AndroidBridge = {
   getHostDevices?: () => Promise<string>;
   renameHostIdentity?: (displayName: string) => Promise<string>;
   getCollaborationState?: () => Promise<string>;
+  knowledgeShare?: (input:unknown) => Promise<string>;
   setStudentArchiveSyncEnabled?: (studentId: string, enabled: boolean) => Promise<string>;
   syncStudentArchiveNow?: (studentId: string) => Promise<string>;
   setTeamKnowledgePolicy?: (optionsJson: string) => Promise<string>;
@@ -22891,6 +22895,11 @@ ${JSON.stringify(items, null, 2)}
             )}
             {isWindows && settingsSubmenu === 'collaboration' && (
               <div className="notice">
+                <KnowledgeDirect key={selectedStudent?.id || ''} sid={selectedStudent?.id || ''} name={selectedStudent?.name || ''} en={language==='en'}
+                  enabled={!!collaborationState?.state?.enabled} request={bridge()?.knowledgeShare}
+                  enable={async()=>applyCollaborationResult(await bridge()?.initializeCollaborationWorkspace?.())}
+                  stopArchive={async()=>{if(selectedStudent) await applyCollaborationResult(await bridge()?.setStudentArchiveSyncEnabled?.(selectedStudent.id,false))}}
+                  retry={id=>updateDirectDeliveryFromSettings(id,'retry')} />
                 <div className="mini-heading">
                   <strong>{hs("多端知识协作", false, false)}</strong>
                   <span>{hs("先建立设备信任，再按学生精确选择共享范围；不设置学生档案权威端，冲突内容保留副本。", false, false)}</span>
@@ -23673,7 +23682,7 @@ ${JSON.stringify(items, null, 2)}
             {isWindows && settingsSubmenu === 'basic' && (
               <div className="notice">
                 <strong>{hs("备份与迁移", false, false)}</strong>
-                <p>{hs("日常备份仅保存索引和主机状态 JSON，不包含工作空间原文、固定版本文件或知识文档；需要恢复完整资料时，请创建并校验下方的换机迁移包。", false, false)}</p>
+                <p>{hs("日常状态备份保存索引和主机状态，不包含原件、知识文档或健康档案；完整资料（含健康档案）请使用下方的统一换机迁移包。", false, false)}</p>
                 <div className="actions">
                   <button className="secondary" onClick={backupHostData}>
                     <FileDown size={18} />
@@ -23724,7 +23733,7 @@ ${JSON.stringify(items, null, 2)}
                 <details className="advanced-panel">
                   <summary>{hs("迁移到新电脑 / 从迁移包恢复", false, false)}</summary>
                   <div className="notice muted">
-                    <strong>{hs("完整换机迁移", false, false)}</strong>
+                    <strong>{hs("完整备份与换机迁移", false, false)}</strong>
                     <p>{hs("迁移采用“复制 → 哈希校验 → 暂存恢复 → 切换”流程，不删除旧电脑资料，也不会覆盖新电脑的非空目录。", false, false)}</p>
                     <div className="actions">
                       <button className="secondary" type="button" onClick={analyzeHostMigration} disabled={hostMigrationBusy}>
@@ -23740,6 +23749,13 @@ ${JSON.stringify(items, null, 2)}
                           </span>
                           <em>{hs("必选", false, false)}</em>
                         </div>
+                        {hostMigrationPlan.healthArchive?.present && <div className="download-item">
+                          <span>
+                            <strong>{ht("健康档案（含外部挂载目录）")}</strong>
+                            <small>{ht("外部健康目录")} {hostMigrationPlan.healthArchive.externalRootCount}</small>
+                          </span>
+                          <em>{hs("必选", false, false)}</em>
+                        </div>}
                         {(hostMigrationPlan.externalSources || []).map((source) => (
                           <label className="download-item" key={source.id}>
                             <span>
@@ -23759,11 +23775,11 @@ ${JSON.stringify(items, null, 2)}
                           </label>
                         ))}
                         {(hostMigrationPlan.externalSources || []).length === 0 && <p className="muted-text">{hs("没有发现位于受管资料根目录之外的接管知识库或项目工作空间。", false, false)}</p>}
-                        <p className="muted-text">{hs("学生知识库、原始资料、学情分析汇总、能力模型、输出结果和教育档案历史版本为必选；项目目录默认全部包含。迁移包无需设置密码，并保留逐文件 SHA-256 完整性校验。", false, false)}</p>
+                        <p className="muted-text">{hs("统一迁移包自动包含学生和项目资料、教育档案历史版本以及健康档案数据库、原件、Wiki、报告和历史图册（含外部挂载健康目录）。逐文件 SHA-256 校验。迁移包未加密，请保存到受保护的位置。", false, false)}</p>
                         <p className="muted-text">{hs("不会迁移：", false, true)}{hostMigrationPlan.security?.excluded?.join('、')}{hs("。新电脑需要重新激活并重新连接终端。", true, false)}</p>
                         <div className="actions">
                           <button className="primary" type="button" onClick={createHostMigrationPackage} disabled={hostMigrationBusy}>
-                            <FileDown size={18} />{hs("创建迁移包", false, false)}</button>
+                            <FileDown size={18} />{hs("创建完整备份/迁移包", false, false)}</button>
                         </div>
                       </div>
                     )}
@@ -23785,6 +23801,9 @@ ${JSON.stringify(items, null, 2)}
                             <strong>{hs("迁移包校验通过", false, false)}</strong>
                             <small>{hostMigrationInspection.fileCount || 0} {hs("个文件 ·", true, true)}{ht(formatFileSize(hostMigrationInspection.totalBytes || 0))} {hs("· 来源版本", true, true)}{hostMigrationInspection.appVersion || ht("未知")}</small>
                             <small>{hostMigrationInspection.packagePath}</small>
+                            <small>{hostMigrationInspection.healthArchive?.present
+                              ? ht("包含完整健康档案") : hostMigrationInspection.healthArchive
+                                ? ht("来源主机无健康档案") : ht("旧迁移包未包含统一健康档案备份")}</small>
                           </span>
                           <em>{hostMigrationInspection.encrypted ? ht("旧版加密包") : ht("标准迁移包")}</em>
                         </div>
